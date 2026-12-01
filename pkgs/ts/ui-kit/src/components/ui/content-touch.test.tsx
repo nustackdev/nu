@@ -144,7 +144,7 @@ describe("Toaster", () => {
 			id = toast({ title: "hi" });
 		});
 		const vp = q("[data-slot=toast-viewport]");
-		expect(vp?.className).toContain("bottom-0");
+		expect(vp?.className).toContain("bottom-[var(--frame-bottom,0px)]");
 		expect(vp?.className).not.toContain("top-0");
 	});
 

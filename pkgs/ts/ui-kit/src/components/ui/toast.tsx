@@ -19,6 +19,10 @@
 // the thumb, the on-screen keyboard and the buttons at the bottom of the
 // screen, under the notch's safe area. The newest sits on top, a toast drops
 // in from above and is swiped up to go. Same toasts, same API.
+//
+// Inside an AppFrame (./app-frame.tsx, its overlay slot) the stack reads the
+// frame's edges: under `--frame-top` on touch, over `--frame-bottom` (the
+// bottom bar) otherwise. Outside one it falls back to the safe areas.
 
 import { cva } from "class-variance-authority";
 import {
@@ -355,10 +359,10 @@ export function Toaster({ className, label = "Notifications" }: ToasterProps) {
 							// area only ever adds to the usual edge air.
 							[
 								"fixed inset-x-0 top-0 z-50 mx-auto flex max-h-dvh w-full max-w-sm flex-col-reverse gap-2 p-4 outline-none",
-								"pt-[max(1rem,env(safe-area-inset-top))]",
+								"pt-[max(1rem,var(--frame-top,env(safe-area-inset-top)))]",
 								"pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]",
 							]
-						: "fixed bottom-0 right-0 z-50 flex max-h-screen w-full max-w-sm flex-col gap-2 p-4 outline-none",
+						: "fixed right-0 bottom-[var(--frame-bottom,0px)] z-50 flex max-h-screen w-full max-w-sm flex-col gap-2 p-4 outline-none",
 					className,
 				)}
 			/>

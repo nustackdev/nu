@@ -557,10 +557,22 @@ body {
 
 /* ============================== app chrome ================================
  * The phone's two bars, AppBar on top and BottomBar under the thumb, share
- * one height, written here once.
+ * one height, written here once. AppFrame (components/ui/app-frame.tsx)
+ * says where its edges are, for what lays itself against them (the screen
+ * sheet, the toasts): `--frame-top` is the top safe area, `--frame-bottom`
+ * the bottom one plus the bottom bar while a visible one sits in the frame.
+ * Read with a fallback (`var(--frame-top, env(safe-area-inset-top))`), so
+ * the same surface outside a frame keeps clear of the safe areas alone.
  * ==========================================================================*/
 :root {
 	--bar-height: 3.5rem;
+}
+[data-slot="app-frame"] {
+	--frame-top: env(safe-area-inset-top);
+	--frame-bottom: env(safe-area-inset-bottom);
+}
+[data-slot="app-frame"]:has(> [data-slot="bottom-bar"]:not([hidden])) {
+	--frame-bottom: calc(var(--bar-height) + env(safe-area-inset-bottom));
 }
 
 /* Bottom sheets: vaul's own motion (500ms, its own curve) onto ours. Slow

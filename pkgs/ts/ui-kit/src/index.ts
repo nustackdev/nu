@@ -32,6 +32,7 @@ export {
 	type AppBarBackProps,
 	type AppBarProps,
 } from "./components/ui/app-bar";
+export { AppFrame, AppFrameBody, type AppFrameProps } from "./components/ui/app-frame";
 export { Audio, type AudioProps } from "./components/ui/audio";
 export { Autocomplete, type AutocompleteProps } from "./components/ui/autocomplete";
 export { Avatar, AvatarFallback, AvatarImage } from "./components/ui/avatar";
