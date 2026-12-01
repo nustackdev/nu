@@ -20,7 +20,9 @@
 // The lanes are a grid: the side columns are at least what they hold and
 // otherwise share what the title leaves equally, so a short title sits at
 // the bar's centre and a long one pushes off centre rather than truncating
-// early. A 4px gutter puts a 44px button's glyph 16px in from the edge.
+// early. The bar pads to the keyline (`--frame-gutter`) less the 12px a
+// 44px button keeps around its 20px glyph, so the outer glyphs, and a text
+// action's text, land on the keyline, in line with the screen's content.
 //
 // Actions are kit buttons, nothing drawn by hand: with an icon an IconButton
 // lg ghost (44 in the 56 bar, glyph 20, the label as its accessible name),
@@ -63,7 +65,8 @@ function AppBar({ start, title, subtitle, actions, className, ...props }: AppBar
 		<header
 			data-slot="app-bar"
 			className={cn(
-				"grid h-(--bar-height) w-full min-w-0 shrink-0 items-center px-1 select-none",
+				"grid h-(--bar-height) w-full min-w-0 shrink-0 items-center select-none",
+				"px-[calc(var(--frame-gutter)-0.75rem)]",
 				"grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)]",
 				className,
 			)}

@@ -74,16 +74,26 @@ function AppFrame({ bottomBar, overlay, className, children, ...props }: AppFram
 	);
 }
 
+type AppFrameBodyProps = React.HTMLAttributes<HTMLDivElement> & {
+	/**
+	 * Pad the sides to the keyline (`--frame-gutter`), so content lines up
+	 * with the AppBar's outer glyphs. On by default; off for a screen whose
+	 * rows run edge to edge and pad themselves (a list, a pager).
+	 */
+	gutter?: boolean;
+};
+
 /**
  * A screen's scroller: the rest of the height under its AppBar, scrolling up
- * and down, the scroll held inside it.
+ * and down, the scroll held inside it, its sides on the keyline.
  */
-function AppFrameBody({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+function AppFrameBody({ gutter = true, className, ...props }: AppFrameBodyProps) {
 	return (
 		<div
 			data-slot="app-frame-body"
 			className={cn(
 				"min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain",
+				gutter && "px-(--frame-gutter)",
 				className,
 			)}
 			{...props}

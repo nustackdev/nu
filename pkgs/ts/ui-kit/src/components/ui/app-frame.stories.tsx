@@ -52,7 +52,7 @@ function FrameDemo() {
 				/>
 			)}
 			<AppFrameBody>
-				<div className="flex flex-col px-4 pb-6">
+				<div className="flex flex-col px-(--frame-gutter) pb-6">
 					<Button
 						variant="secondary"
 						className="my-3 self-start"

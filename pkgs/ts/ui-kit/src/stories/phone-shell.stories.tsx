@@ -60,7 +60,7 @@ function PlaneRow({ name }: { name: string }) {
 		<Button
 			variant="ghost"
 			size="lg"
-			className="w-full justify-start"
+			className="w-full justify-start px-3"
 			onClick={() => go(`plane/${encodeURIComponent(name)}`)}
 		>
 			{name}
@@ -72,7 +72,7 @@ function Home() {
 	return (
 		<>
 			<AppBar start={<AppBarBack />} title="Home" />
-			<AppFrameBody className="px-2 pb-6">
+			<AppFrameBody gutter={false} className="px-[calc(var(--frame-gutter)-0.75rem)] pb-6">
 				<p className="px-3 py-3 text-sm text-text-secondary">
 					Open a plane, then go back with the ‹.
 				</p>
@@ -102,7 +102,7 @@ function Plane({ name }: { name: string }) {
 					</>
 				}
 			/>
-			<AppFrameBody className="px-4 pb-6">
+			<AppFrameBody className="pb-6">
 				{ROWS.map((r) => (
 					<p key={r} className="border-b border-border-subtle py-3 text-text-primary">
 						{name}: {r}
@@ -117,7 +117,7 @@ function SearchScreen() {
 	return (
 		<>
 			<AppBar start={<AppBarBack />} title="Search" />
-			<AppFrameBody className="px-4 pt-2 pb-6">
+			<AppFrameBody className="pt-2 pb-6">
 				<Input size="lg" placeholder="Search planes" aria-label="Search planes" />
 			</AppFrameBody>
 		</>
@@ -144,7 +144,7 @@ function Desk({ editing, onEditing }: { editing: boolean; onEditing: (on: boolea
 			)}
 			<Pager index={index} onIndexChange={setIndex} label="Weekly review" locked={editing}>
 				{PANES.map((p) => (
-					<PagerPage key={p} className="px-4 pb-6">
+					<PagerPage key={p} className="px-(--frame-gutter) pb-6">
 						{ROWS.map((r) => (
 							<p key={r} className="border-b border-border-subtle py-3 text-text-primary">
 								{p}: {r}
@@ -184,7 +184,7 @@ function Shell() {
 					<Sheet variant="screen" mark="sidebar">
 						<SheetContent side="left" aria-label="Planes">
 							<AppBar title="Planes" actions={<AppBarAction label="Add plane" icon={<Plus />} />} />
-							<AppFrameBody className="px-2 pb-6">
+							<AppFrameBody gutter={false} className="px-[calc(var(--frame-gutter)-0.75rem)] pb-6">
 								{PLANES.map((p) => (
 									<PlaneRow key={p} name={p} />
 								))}

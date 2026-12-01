@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- One keyline for phone screens: bar icons, content and lists line up at 16px
 - Screen sheets pass their node to a caller's ref without losing swipe and focus
 - App frame takes a ref, so an app can catch the links inside it
 - Apps can size their own touch rows on the kit's control scale

@@ -563,9 +563,18 @@ body {
  * the bottom one plus the bottom bar while a visible one sits in the frame.
  * Read with a fallback (`var(--frame-top, env(safe-area-inset-top))`), so
  * the same surface outside a frame keeps clear of the safe areas alone.
+ *
+ * `--frame-gutter` is the keyline (iOS layout margins, Material's margin):
+ * one horizontal margin every edge item of a screen lines up to. The
+ * AppBar's outer glyphs, a screen's content, a list's leading icons and its
+ * trailing chevrons all sit 16px in from the screen's edges, so nothing
+ * jogs by a few pixels between the bar and what is under it. A surface
+ * works its own padding out from it (the gutter less what its rows pad
+ * themselves) rather than writing a number.
  * ==========================================================================*/
 :root {
 	--bar-height: 3.5rem;
+	--frame-gutter: 1rem;
 }
 [data-slot="app-frame"] {
 	--frame-top: env(safe-area-inset-top);
