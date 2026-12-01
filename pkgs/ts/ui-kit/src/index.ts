@@ -335,6 +335,7 @@ export { NumberInput, numberInputVariants } from "./components/ui/number-input";
 export type { OverflowTooltipProps } from "./components/ui/overflow-tooltip";
 export { OverflowTooltip } from "./components/ui/overflow-tooltip";
 export { PageLink, type PageLinkProps, pageLinkVariants } from "./components/ui/page-link";
+export { Pager, PagerPage, type PagerProps } from "./components/ui/pager";
 export {
 	Panel,
 	PanelContent,
