@@ -419,9 +419,11 @@ export {
 	SheetDescription,
 	SheetFooter,
 	SheetHeader,
+	type SheetProps,
 	SheetTitle,
 	SheetTitleBox,
 	SheetTrigger,
+	type SheetVariant,
 	sheetContentVariants,
 } from "./components/ui/sheet";
 export { Shortcut, type ShortcutProps } from "./components/ui/shortcut";

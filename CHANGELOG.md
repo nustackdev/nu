@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Screen sheets slide over a phone screen, live bottom bar, closed by back
 - App frame for phone apps: safe areas, a scroll body, the bars, overlays
 - Bottom bar for a phone's top-level places, current one in heavier ink
 - App bar for phone screens: title, back that stays in the app, actions

@@ -1,5 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { House, Menu, Plus, Search } from "lucide-react";
+import { useEffect } from "react";
+import { Phone } from "../../stories/phone";
+import { History, useMark } from "../../tree/history";
+import { AppBar, AppBarAction } from "./app-bar";
+import { AppFrame, AppFrameBody } from "./app-frame";
 import { Badge } from "./badge";
+import { BottomBar, BottomBarItem } from "./bottom-bar";
 import { Button } from "./button";
 import {
 	Sheet,
@@ -113,6 +120,77 @@ export const Open: StoryObj = {
 			</Sheet>
 		</div>
 	),
+};
+
+// The screen variant: a full-width screen over the one under it, between the
+// AppFrame edges, no scrim, the bottom bar live. Its open state is the
+// history mark "sidebar": the bar's Planes item pushes and drops it, back
+// closes it, so does a swipe left (a mouse drag works too) or Esc.
+const PLANES = ["Favorites", "Weekly review", "Ideas", "Reading list", "Journal", "Recipes"];
+
+function ScreenSheetDemo({ marked = true }: { marked?: boolean }) {
+	const open = useMark("sidebar") !== undefined;
+	// A reload while open lands on a marked entry with nothing under it.
+	useEffect(() => History.settleMarks(), []);
+	const toggle = () => (open ? History.dropMark("sidebar") : History.pushMark("sidebar"));
+	return (
+		<AppFrame
+			className="h-full"
+			overlay={
+				<Sheet variant="screen" mark={marked ? "sidebar" : undefined} defaultOpen={!marked}>
+					<SheetContent side="left" aria-label="Planes">
+						<AppBar title="Planes" actions={<AppBarAction label="Add plane" icon={<Plus />} />} />
+						<AppFrameBody className="px-2 pb-6">
+							{PLANES.map((p) => (
+								<SheetClose key={p} asChild>
+									<Button variant="ghost" size="lg" className="w-full justify-start">
+										{p}
+									</Button>
+								</SheetClose>
+							))}
+						</AppFrameBody>
+					</SheetContent>
+				</Sheet>
+			}
+			bottomBar={
+				<BottomBar label="Places">
+					<BottomBarItem
+						label="Planes"
+						icon={<Menu />}
+						active={open}
+						aria-expanded={open}
+						onClick={toggle}
+					/>
+					<BottomBarItem label="Home" icon={<House />} active={!open} onClick={() => {}} />
+					<BottomBarItem label="Search" icon={<Search />} active={false} onClick={() => {}} />
+				</BottomBar>
+			}
+		>
+			<AppBar title="Home" />
+			<AppFrameBody className="px-4 text-sm text-text-secondary">
+				<p className="py-4">Tap Planes in the bar to open the sidebar screen.</p>
+			</AppFrameBody>
+		</AppFrame>
+	);
+}
+
+export const Screen: StoryObj = {
+	render: () => (
+		<Phone>
+			<ScreenSheetDemo />
+		</Phone>
+	),
+	globals: { touch: "on" },
+};
+
+// The same screen, open at load and held by its own state rather than a mark.
+export const ScreenOpen: StoryObj = {
+	render: () => (
+		<Phone>
+			<ScreenSheetDemo marked={false} />
+		</Phone>
+	),
+	globals: { touch: "on" },
 };
 
 const meta: Meta = {
