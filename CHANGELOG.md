@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Every kit control takes a 44px tap on touch, built in, not opted into
 - Large controls grow to 44px, the touch size, with 16px text
 
 ## 0.9.2 - 2026-11-28

@@ -44,6 +44,7 @@ import {
 } from "../../lib/media/model";
 import type { MediaApi } from "../../lib/media/use-media";
 import { useTouch } from "../../lib/touch";
+import { control } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 import { Button } from "./button";
 import {
@@ -162,7 +163,7 @@ export function Scrubber({
 			className={cn(
 				"group/scrub relative flex h-4 w-full touch-none select-none items-center rounded-sm",
 				// Touch: a 44px tall tap area; the buttons under it come later and win.
-				"nu-tap",
+				control.hit,
 				"cursor-default outline-hidden",
 				"focus-visible:ring-2 focus-visible:ring-ring",
 				!live && "pointer-events-none",

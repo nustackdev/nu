@@ -2,16 +2,15 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import type * as React from "react";
 
+import { control } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 
 const radioGroupItemVariants = cva(
 	[
 		"aspect-square inline-flex shrink-0 items-center justify-center rounded-full",
 		"border border-border-default bg-bg-surface",
-		"cursor-default",
-		// Touch: a 44px tap area around it, unseen (index.css, `nu-tap`).
-		"nu-tap",
-		"transition-colors duration-fast ease-out",
+		// The control base: cursor, color transition, the touch hit area.
+		control.base,
 		"hover:border-border-strong",
 		"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg-canvas",
 		"disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none",

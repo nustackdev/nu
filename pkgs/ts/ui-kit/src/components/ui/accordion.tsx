@@ -27,6 +27,7 @@ import { ChevronDown } from "lucide-react";
 import { Accordion as AccordionPrimitive } from "radix-ui";
 import type * as React from "react";
 import { useId } from "react";
+import { control } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 import { CLIP_WHILE_MOVING, useClipWhileMoving } from "./collapsible";
 import { rowTriggerProps, TriggerRow, TriggerRowHeader } from "./trigger-row";
@@ -103,6 +104,8 @@ export function AccordionTrigger({
 						aria-labelledby={headerId}
 						className={cn(
 							"group flex items-center rounded-sm outline-hidden cursor-default",
+							// The chevron alone is the trigger: a 44px tap around it on touch.
+							control.hit,
 							"disabled:pointer-events-none disabled:opacity-50",
 							"[&_svg]:pointer-events-none",
 						)}

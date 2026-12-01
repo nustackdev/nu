@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import * as React from "react";
 
+import { control } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 import {
 	DropdownMenu,
@@ -285,8 +286,9 @@ function ColorPicker({
 							aria-label={c}
 							title={c}
 							className={cn(
-								"nu-tap flex size-7 items-center justify-center rounded-md cursor-default",
-								"transition-colors duration-fast ease-out hover:bg-bg-hover active:bg-bg-press",
+								control.base,
+								"flex size-7 items-center justify-center rounded-md",
+								"hover:bg-bg-hover active:bg-bg-press",
 								"aria-pressed:bg-bg-press",
 								"focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
 							)}
@@ -344,8 +346,9 @@ function SizePicker({
 							aria-pressed={Math.abs(s - value) < 1e-9}
 							aria-label={`Size ${s}`}
 							className={cn(
-								"nu-tap flex size-8 items-center justify-center rounded-md cursor-default text-text-primary",
-								"transition-colors duration-fast ease-out hover:bg-bg-hover active:bg-bg-press",
+								control.base,
+								"flex size-8 items-center justify-center rounded-md text-text-primary",
+								"hover:bg-bg-hover active:bg-bg-press",
 								"aria-pressed:bg-bg-press",
 								"focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
 							)}
@@ -387,7 +390,7 @@ function ToolButton({
 				aria-label={meta.label}
 				aria-pressed={active}
 				data-state={active ? "on" : "off"}
-				className={cn(toggleVariants({ size }), "nu-tap")}
+				className={toggleVariants({ size })}
 				onClick={() => onPick(tool)}
 			>
 				<Icon aria-hidden />
@@ -419,7 +422,7 @@ function ShapeMenu({
 						type="button"
 						aria-label="Shapes"
 						data-state={active ? "on" : "off"}
-						className={cn(toggleVariants({ size }), "nu-tap gap-0.5 px-1")}
+						className={cn(toggleVariants({ size }), "gap-0.5 px-1")}
 					>
 						<Icon aria-hidden />
 						<ChevronDown aria-hidden className="size-3! opacity-60" />

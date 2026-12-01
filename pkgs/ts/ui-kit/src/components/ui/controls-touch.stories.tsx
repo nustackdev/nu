@@ -1,18 +1,20 @@
 // The form controls on a phone. Touch changes no control's look or size;
-// what it adds is unseen: a 44px tap area around each small control
-// (index.css, `nu-tap`). `TapAreas` draws those areas so they can be checked
-// by eye, in touch mode only (a phone, a tablet, or the Touch toolbar); on
-// desktop the same story shows the plain controls. `Form` is a real form in
+// what it adds is unseen: every control accepts 44x44 under a finger, the
+// hit area the shared control recipe builds in (lib/recipes.ts, index.css).
+// `TapAreas` forces touch mode and outlines those areas so they can be
+// checked by eye: a checkbox grows to 44, an md button grows to 44 tall, an
+// lg button is already 44 and does not grow. `Form` is a real form in
 // a phone's width: fluid rows wrap, nothing is placed, so nothing stacks.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Bold, Italic, Underline } from "lucide-react";
+import { Bold, Italic, Plus, Underline } from "lucide-react";
 import { useState } from "react";
 import { Button } from "./button";
 import { Checkbox } from "./checkbox";
 import { CheckboxGroup } from "./checkbox-group";
 import { Field, Label } from "./field";
 import { FileInput } from "./file-input";
+import { IconButton } from "./icon-button";
 import { Input } from "./input";
 import { PasswordInput, SearchInput } from "./input-affix";
 import { InputGroup } from "./input-group";
@@ -20,8 +22,10 @@ import { NumberInput } from "./number-input";
 import { RadioGroup, RadioGroupItem } from "./radio-group";
 import { RangeSlider } from "./range-slider";
 import { SegmentedControl, SegmentedControlItem } from "./segmented-control";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 import { Slider } from "./slider";
 import { Switch } from "./switch";
+import { Tabs, TabsList, TabsTrigger } from "./tabs";
 import { TextArea } from "./text-area";
 import { Toggle } from "./toggle";
 
@@ -32,8 +36,8 @@ const GENRES = [
 	{ value: "noir", label: "Noir" },
 ];
 
-// Story only: outlines every tap area. The areas are `::after` boxes that
-// exist in touch mode only, so on desktop this draws nothing.
+// Story only: outlines every hit area. The areas are `::after` boxes that
+// exist in touch mode only; the story forces it.
 const SHOW_TAPS = `[data-nu-touch] [data-taps] .nu-tap::after {
 	outline: 1px dashed color-mix(in oklab, var(--accent) 70%, transparent);
 	background: color-mix(in oklab, var(--accent) 8%, transparent);
@@ -55,6 +59,39 @@ function TapAreasDemo() {
 	return (
 		<div data-taps className="flex max-w-xl flex-col gap-6 p-4">
 			<style>{SHOW_TAPS}</style>
+			<Row label="buttons: sm and md grow, lg is 44 already">
+				<IconButton size="sm" variant="secondary" aria-label="Add small">
+					<Plus />
+				</IconButton>
+				<IconButton variant="secondary" aria-label="Add">
+					<Plus />
+				</IconButton>
+				<IconButton size="lg" variant="secondary" aria-label="Add large">
+					<Plus />
+				</IconButton>
+				<Button size="sm">Small</Button>
+				<Button>Medium</Button>
+				<Button size="lg">Large</Button>
+			</Row>
+			<Row label="tabs, select trigger">
+				<Tabs defaultValue="all">
+					<TabsList>
+						<TabsTrigger value="all">All</TabsTrigger>
+						<TabsTrigger value="seen">Seen</TabsTrigger>
+					</TabsList>
+				</Tabs>
+				<div className="w-40">
+					<Select defaultValue="week">
+						<SelectTrigger size="sm" aria-label="Range">
+							<SelectValue />
+						</SelectTrigger>
+						<SelectContent>
+							<SelectItem value="day">Day</SelectItem>
+							<SelectItem value="week">Week</SelectItem>
+						</SelectContent>
+					</Select>
+				</div>
+			</Row>
 			<Row label="checkbox, radio, switch">
 				<Checkbox aria-label="Seen" defaultChecked />
 				<Checkbox aria-label="Owned" size="sm" />
@@ -110,6 +147,7 @@ function TapAreasDemo() {
 
 export const TapAreas: StoryObj = {
 	render: () => <TapAreasDemo />,
+	globals: { touch: "on" },
 };
 
 function FormDemo() {

@@ -3,7 +3,7 @@ import { Minus, Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import type * as React from "react";
 
-import { field } from "../../lib/recipes";
+import { control, field } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 
 // Matching Input sm/md/lg row heights per space-radius.md §Density Input.
@@ -184,8 +184,8 @@ export function NumberInput({
 				)}
 			/>
 			{steppers ? (
-				// Touch: each stepper takes a 44px tap area, unseen (index.css,
-				// `nu-tap`). The two sit closer than that, so Increment, the later
+				// Touch: each stepper takes a 44px tap area, unseen (the control
+				// base, lib/recipes.ts). The two sit closer than that, so Increment, the later
 				// one, takes the middle; the outer halves stay each one's own.
 				<div className="flex shrink-0 items-center gap-0.5">
 					<button
@@ -196,8 +196,7 @@ export function NumberInput({
 						aria-label="Decrement"
 						className={cn(
 							"inline-flex items-center justify-center rounded-sm text-text-secondary",
-							"nu-tap",
-							"transition-colors duration-fast ease-out",
+							control.base,
 							"hover:bg-bg-hover hover:text-text-primary active:bg-bg-press",
 							"disabled:pointer-events-none disabled:opacity-50",
 							stepperSizes[size ?? "md"],
@@ -213,8 +212,7 @@ export function NumberInput({
 						aria-label="Increment"
 						className={cn(
 							"inline-flex items-center justify-center rounded-sm text-text-secondary",
-							"nu-tap",
-							"transition-colors duration-fast ease-out",
+							control.base,
 							"hover:bg-bg-hover hover:text-text-primary active:bg-bg-press",
 							"disabled:pointer-events-none disabled:opacity-50",
 							stepperSizes[size ?? "md"],

@@ -1,5 +1,5 @@
-// The form controls in touch mode: every small control opts into the tap
-// area, FileInput asks for a tap and not a drop, and InlineEditRef's pencil
+// The form controls in touch mode: every control carries the hit area from
+// the shared control recipe, FileInput asks for a tap and not a drop, and InlineEditRef's pencil
 // shows without a hover. Outside touch mode each renders as before.
 
 import { act } from "react";
@@ -8,13 +8,18 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { TouchProvider } from "../../lib/touch";
 import { NodeView, tree } from "../../tree";
 import "../../nodes";
+import { Button } from "./button";
 import { Checkbox } from "./checkbox";
 import { FileInput } from "./file-input";
+import { IconButton } from "./icon-button";
+import { NavLink } from "./nav-link";
 import { NumberInput } from "./number-input";
 import { RadioGroup, RadioGroupItem } from "./radio-group";
 import { SegmentedControl, SegmentedControlItem } from "./segmented-control";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 import { Slider } from "./slider";
 import { Switch } from "./switch";
+import { Tabs, TabsList, TabsTrigger } from "./tabs";
 import { Toggle } from "./toggle";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -49,8 +54,8 @@ const tapped = (slot: string) =>
 		el.classList.contains("nu-tap"),
 	);
 
-describe("tap areas", () => {
-	it("every small control opts in", () => {
+describe("hit areas", () => {
+	it("every control carries one from the control recipe", () => {
 		draw(
 			<>
 				<Checkbox aria-label="c" />
@@ -63,6 +68,22 @@ describe("tap areas", () => {
 					<SegmentedControlItem value="a">A</SegmentedControlItem>
 				</SegmentedControl>
 				<Slider defaultValue={[10, 20]} />
+				<Button>B</Button>
+				<IconButton aria-label="i">I</IconButton>
+				<NavLink href="#a">N</NavLink>
+				<Tabs defaultValue="a">
+					<TabsList>
+						<TabsTrigger value="a">A</TabsTrigger>
+					</TabsList>
+				</Tabs>
+				<Select>
+					<SelectTrigger aria-label="pick">
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent>
+						<SelectItem value="a">A</SelectItem>
+					</SelectContent>
+				</Select>
 			</>,
 			true,
 		);
@@ -73,13 +94,18 @@ describe("tap areas", () => {
 			"radio-group-item",
 			"segmented-control-item",
 			"slider-thumb",
+			"button",
+			"icon-button",
+			"nav-link",
+			"tabs-trigger",
+			"select-trigger",
 		]) {
 			expect(host.querySelector(`[data-slot="${slot}"]`), slot).not.toBeNull();
 			expect(tapped(slot), slot).toBe(true);
 		}
 	});
 
-	it("number input steppers opt in", () => {
+	it("number input steppers carry one each", () => {
 		draw(<NumberInput aria-label="n" value={1} />, true);
 		const steppers = host.querySelectorAll(
 			'button[aria-label="Decrement"], button[aria-label="Increment"]',

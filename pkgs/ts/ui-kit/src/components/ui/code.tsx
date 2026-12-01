@@ -16,7 +16,7 @@
 // A long line scrolls sideways inside the block unless `wrap` is on, on any
 // width: code that reflows reads wrong. The copy button is never a hover
 // reveal, so it is there on touch as on desktop, with the 44px tap area every
-// control takes in touch mode (`nu-tap`, index.css).
+// control takes in touch mode (the control base, lib/recipes.ts).
 //
 // The block's box is the code box recipe (lib/recipes.ts), which the markdown
 // editor's fences sit in too, so a fence and a block on a page are one surface.
@@ -29,7 +29,7 @@ import { useCallback, useState } from "react";
 import { copyText } from "../../lib/clipboard";
 import { CodeMirrorView } from "../../lib/code/view";
 import type { SubmitOn } from "../../lib/keyboard";
-import { codeBox } from "../../lib/recipes";
+import { codeBox, control } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 
 export interface CodeProps
@@ -160,10 +160,10 @@ function CopyButton({ text, label = "Copy code" }: { text: string; label?: strin
 			onClick={copy}
 			aria-label={copied ? "Copied" : label}
 			className={cn(
-				"nu-tap absolute top-1.5 right-1.5 inline-flex size-6 items-center justify-center",
+				control.base,
+				"absolute top-1.5 right-1.5 inline-flex size-6 items-center justify-center",
 				"rounded-sm text-text-secondary bg-bg-elevated border border-border-subtle",
 				"hover:text-text-primary hover:bg-bg-hover active:bg-bg-press",
-				"transition-colors duration-fast ease-out",
 				"focus-visible:outline-none focus-ring",
 			)}
 		>

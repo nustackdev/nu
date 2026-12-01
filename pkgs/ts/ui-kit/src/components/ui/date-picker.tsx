@@ -5,6 +5,7 @@ import * as React from "react";
 import { DayPicker, type DateRange } from "react-day-picker";
 
 import { useTouch } from "../../lib/touch";
+import { control } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 import {
 	BottomSheet,
@@ -101,7 +102,7 @@ const dayPickerClassNames = {
 } as const;
 
 // The calendar in a sheet: the same paint, days a thumb's tap (`size-tap`),
-// the arrows a step up with their tap areas grown (`nu-tap`), one month column.
+// the arrows a step up with their tap areas grown (the control hit area), one month column.
 const touchDayPickerClassNames = {
 	...dayPickerClassNames,
 	// Relative, so the arrows sit on the caption and not on the sheet's edge.
@@ -109,8 +110,8 @@ const touchDayPickerClassNames = {
 	months: "flex flex-col gap-4",
 	month_caption: "flex justify-center relative items-center h-tap",
 	nav: "flex h-tap items-center gap-1 absolute inset-x-0 top-1 justify-between px-1",
-	button_previous: cn(dayPickerClassNames.button_previous.replace("size-7", "size-8"), "nu-tap"),
-	button_next: cn(dayPickerClassNames.button_next.replace("size-7", "size-8"), "nu-tap"),
+	button_previous: cn(dayPickerClassNames.button_previous.replace("size-7", "size-8"), control.hit),
+	button_next: cn(dayPickerClassNames.button_next.replace("size-7", "size-8"), control.hit),
 	weekday: "text-text-muted w-tap font-normal text-xs uppercase tracking-wider",
 	day: "size-tap text-center text-sm p-0 relative focus-within:relative focus-within:z-20",
 	day_button: dayPickerClassNames.day_button.replace("size-8", "size-tap"),

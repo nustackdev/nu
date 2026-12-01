@@ -26,7 +26,7 @@ import { Pencil } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { FieldError, Label } from "../../components/ui/field";
 import { InlineEdit } from "../../components/ui/inline-edit";
-import { field } from "../../lib/recipes";
+import { control, field } from "../../lib/recipes";
 import { useTouch } from "../../lib/touch";
 import { cn } from "../../lib/utils";
 import {
@@ -167,7 +167,8 @@ function InlineEditView({ path }: NodeProps) {
 					}}
 					className={cn(
 						atRest,
-						"group nu-tap cursor-text text-text-primary",
+						"group cursor-text text-text-primary",
+						control.hit,
 						"transition-colors duration-fast ease-out hover:bg-bg-hover",
 						"focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
 						"disabled:cursor-not-allowed disabled:opacity-50",

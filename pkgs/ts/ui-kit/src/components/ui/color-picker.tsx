@@ -22,12 +22,13 @@
 // picker fills the sheet's width. The area and the hue slider opt out of the
 // sheet's drag to dismiss (`data-vaul-no-drag`), or a drag down the area
 // would pull the sheet away. The swatches, the sheet's own content, grow to
-// a thumb's size with their tap areas (`nu-tap`).
+// a thumb's size with their tap areas (the control hit area, lib/recipes.ts).
 
 import * as React from "react";
 
 import { readChartTokens } from "../../lib/chart/theme";
 import { useTouch } from "../../lib/touch";
+import { control } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 import { Input } from "./input";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
@@ -396,7 +397,8 @@ function ColorPicker({
 									}}
 									className={cn(
 										"rounded-sm border border-border-default cursor-default",
-										touch ? "nu-tap size-8" : "size-5",
+										control.hit,
+										touch ? "size-8" : "size-5",
 										"transition-transform duration-fast ease-out hover:scale-110",
 										"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg-elevated",
 										"aria-pressed:ring-2 aria-pressed:ring-accent aria-pressed:ring-offset-1 aria-pressed:ring-offset-bg-elevated",

@@ -526,13 +526,21 @@ body {
 	touch-action: manipulation;
 }
 
-/* The tap area. A control keeps its desktop look, so a layout built on
- * desktop never moves, and its tap area grows to 44px around it, unseen.
- * Opt in with `nu-tap` on the control. In the base layer, so a utility on
- * the control (`absolute`, `fixed`) wins over the `relative` here; a
- * control positioned that way is already a containing block. Where two
- * areas overlap, the later control takes the tap. */
+/* The hit area. Every interactive kit control accepts 44x44 under a finger:
+ * it keeps its desktop look, so a layout built on desktop never moves, and
+ * its hit area grows to the touch target around it, unseen. Built into the
+ * control recipe (`control` in lib/recipes.ts), which puts `nu-tap` on the
+ * control or on the part that takes the tap; no component asks for it by
+ * hand. `--touch-target` is read here and nowhere else: it is not a size,
+ * nothing draws with it, and the size scale never reads it (lg is 44 by
+ * choice, not by link). In the base layer, so a utility on the control
+ * (`absolute`, `fixed`) wins over the `relative` here; a control positioned
+ * that way is already a containing block. Where two areas overlap, the
+ * later control takes the tap. */
 @layer base {
+	[data-nu-touch] {
+		--touch-target: 44px;
+	}
 	[data-nu-touch] .nu-tap {
 		position: relative;
 	}
@@ -541,8 +549,8 @@ body {
 		position: absolute;
 		top: 50%;
 		left: 50%;
-		width: max(100%, var(--spacing-tap, 44px));
-		height: max(100%, var(--spacing-tap, 44px));
+		width: max(100%, var(--touch-target));
+		height: max(100%, var(--touch-target));
 		transform: translate(-50%, -50%);
 	}
 }

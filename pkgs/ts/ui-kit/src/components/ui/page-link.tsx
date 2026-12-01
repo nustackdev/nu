@@ -24,17 +24,17 @@ import { cva, type VariantProps } from "class-variance-authority";
 import type { LucideIcon } from "lucide-react";
 import type * as React from "react";
 
+import { control } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 import { frameVariants, Icon } from "./icon";
 
 const pageLinkVariants = cva(
 	[
 		"group/page-link min-w-0 text-text-primary no-underline",
-		"cursor-default focus-ring",
-		// Touch: a 44px tap area around a short row or a mention, unseen
-		// (index.css, `nu-tap`).
-		"nu-tap",
-		"transition-colors duration-fast ease-out",
+		"focus-ring",
+		// The control base: a 44px tap area around a short row or a mention,
+		// unseen, in touch mode.
+		control.base,
 	].join(" "),
 	{
 		variants: {

@@ -2,7 +2,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import * as React from "react";
 
-import { controlSize } from "../../lib/recipes";
+import { control, controlSize } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 
 // Single choice drawn as a joined row of buttons (`Day | Week | Month`).
@@ -39,10 +39,8 @@ const segmentedItemVariants = cva(
 	[
 		"inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm",
 		"font-medium text-text-secondary",
-		"cursor-default",
-		// Touch: a 44px tap area around it, unseen (index.css, `nu-tap`).
-		"nu-tap",
-		"transition-colors duration-fast ease-out",
+		// The control base: cursor, color transition, the touch hit area.
+		control.base,
 		"hover:text-text-primary",
 		"focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg-canvas",
 		"disabled:pointer-events-none disabled:opacity-50",

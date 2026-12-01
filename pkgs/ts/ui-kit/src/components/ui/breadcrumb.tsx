@@ -26,6 +26,7 @@ import { ChevronRight, MoreHorizontal } from "lucide-react";
 import type * as React from "react";
 import { useLayoutEffect, useRef } from "react";
 
+import { control } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 
 /** Items in a trail of four crumbs: crumbs and separators taking turns. */
@@ -134,8 +135,8 @@ export function BreadcrumbLink({
 		<Comp
 			data-slot="breadcrumb-link"
 			className={cn(
-				"text-text-secondary transition-colors duration-fast ease-out",
-				"cursor-default nu-tap",
+				"text-text-secondary",
+				control.base,
 				"hover:text-accent-text",
 				"focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg-canvas rounded-sm",
 				className,

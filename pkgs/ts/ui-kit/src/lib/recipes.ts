@@ -227,6 +227,29 @@ export { codeBox, heading, list, type TableDensity, TONES, type Tone, table, tab
 /* ================================ control ================================ */
 
 /**
+ * What every interactive kit control is built from. `base` is the shared
+ * start of a control's recipe: the plain cursor, the color transition, and
+ * the touch hit area. A control that starts from it accepts 44x44 under a
+ * finger in touch mode without asking: the area grows around its look,
+ * unseen, so a layout built on desktop never moves (index.css, the hit-area
+ * rule). A new control gets it by starting from `base`, not by remembering
+ * a class.
+ *
+ * `hit` is the hit area alone, for a control whose cursor or transition is
+ * its own (a slider thumb, an inline edit), or whose hit area belongs on an
+ * inner part rather than the root. Same rule, same size. Where two areas
+ * overlap, the later control takes the tap.
+ *
+ * Rows stay out: a kit-owned surface on touch draws its rows at the lg step
+ * (44) for real, and a dense desktop list stacked edge to edge would hand
+ * each row's edge to its neighbour if every row grew.
+ */
+const control = {
+	hit: "nu-tap",
+	base: "cursor-default nu-tap transition-colors duration-fast ease-out",
+} as const;
+
+/**
  * The control size scale: xs 20, sm 24, md 32, lg 44, every step on the 4px
  * grid. One ladder for the whole control family (Button, IconButton, Toggle,
  * the field family, tabs, segmented control), so a toolbar or a form row
@@ -264,4 +287,4 @@ const field = {
 	padX: { sm: "px-2", md: "px-2.5", lg: "px-3" },
 } as const;
 
-export { controlSize, field };
+export { control, controlSize, field };

@@ -2,7 +2,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { X } from "lucide-react";
 import * as React from "react";
 
-import { field } from "../../lib/recipes";
+import { control, field } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 
 // Multi-value input rendered as chip tokens. No Radix equivalent
@@ -10,7 +10,7 @@ import { cn } from "../../lib/utils";
 // sits flush next to other form controls.
 //
 // In touch mode a chip's remove button keeps its look and takes a 44px tap
-// area (`nu-tap`, index.css); the field flows on as chips wrap, nothing else
+// area (the control hit area, lib/recipes.ts); the field flows on as chips wrap, nothing else
 // changes.
 
 const tagInputVariants = cva(
@@ -166,7 +166,8 @@ function TagInput({
 						aria-label={`Remove ${tag}`}
 						disabled={disabled}
 						className={cn(
-							"nu-tap inline-flex items-center justify-center rounded-sm text-text-secondary hover:text-text-primary",
+							control.hit,
+							"inline-flex items-center justify-center rounded-sm text-text-secondary hover:text-text-primary",
 							"focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
 							"disabled:pointer-events-none",
 						)}

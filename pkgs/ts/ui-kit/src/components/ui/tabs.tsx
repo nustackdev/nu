@@ -18,15 +18,16 @@
 // list is exactly the desktop one; once it scrolls, its focus rings sit
 // inside the triggers, since a scroller clips what sits outside it.
 //
-// Touch: every trigger takes a 44px tap (`nu-tap`, index.css), so the line
-// variant draws its underline on `::before`, leaving `::after` to the tap.
+// Touch: every trigger takes a 44px tap (the control base, lib/recipes.ts),
+// so the line variant draws its underline on `::before`, leaving `::after`
+// to the hit area.
 
 import { cva, type VariantProps } from "class-variance-authority";
 import { Tabs as TabsPrimitive } from "radix-ui";
 import type * as React from "react";
 import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState } from "react";
 
-import { controlSize } from "../../lib/recipes";
+import { control, controlSize } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 
 // TabsList variants own the container chrome. Trigger active-state visuals
@@ -61,14 +62,13 @@ const tabsTriggerVariants = cva(
 	[
 		"inline-flex items-center justify-center gap-2 whitespace-nowrap",
 		"font-medium text-text-secondary",
-		"cursor-default",
-		"transition-colors duration-fast ease-out",
+		// The control base: cursor, color transition, the touch hit area.
+		control.base,
 		"disabled:pointer-events-none disabled:opacity-50",
 		"focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg-canvas",
 		"data-[state=active]:text-text-primary",
 		"hover:text-text-primary",
 		"[&_svg]:pointer-events-none [&_svg]:shrink-0",
-		"nu-tap",
 		// In a list that scrolls the ring would be clipped, so it sits inside.
 		"group-data-[overflow]/tabs-list:focus-visible:ring-inset group-data-[overflow]/tabs-list:focus-visible:ring-offset-0",
 	].join(" "),

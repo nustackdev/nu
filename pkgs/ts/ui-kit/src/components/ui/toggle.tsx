@@ -1,7 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { Toggle as TogglePrimitive } from "radix-ui";
 import type * as React from "react";
-import { controlSize } from "../../lib/recipes";
+import { control, controlSize } from "../../lib/recipes";
 import { cn, ringVariants } from "../../lib/utils";
 
 // Two-state on/off button. Radix's Toggle exposes `data-state="on|off"` so
@@ -11,10 +11,8 @@ import { cn, ringVariants } from "../../lib/utils";
 const toggleVariants = cva(
 	[
 		"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium",
-		"cursor-default",
-		// Touch: a 44px tap area around it, unseen (index.css, `nu-tap`).
-		"nu-tap",
-		"transition-colors duration-fast ease-out",
+		// The control base: cursor, color transition, the touch hit area.
+		control.base,
 		"disabled:pointer-events-none disabled:opacity-50",
 		"focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
 		"[&_svg]:pointer-events-none [&_svg]:shrink-0",

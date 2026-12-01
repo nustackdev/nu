@@ -4,7 +4,7 @@ import { Select as SelectPrimitive } from "radix-ui";
 import * as React from "react";
 
 import { useTouch } from "../../lib/touch";
-import { field } from "../../lib/recipes";
+import { control, field } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 import {
 	BottomSheet,
@@ -33,6 +33,8 @@ const selectTriggerVariants = cva(
 	[
 		"flex w-full items-center justify-between gap-2 rounded-md whitespace-nowrap",
 		"cursor-default",
+		// Touch: the field's tap area grows to 44 tall, unseen (lib/recipes.ts).
+		control.hit,
 		"border transition-[border-color,box-shadow] duration-fast ease-out",
 		"placeholder:text-text-muted",
 		"focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg-canvas",
