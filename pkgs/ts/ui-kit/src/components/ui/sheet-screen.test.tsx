@@ -100,4 +100,27 @@ describe("Sheet variant screen", () => {
 		expect(content()?.dataset.state).toBe("closed");
 		unmount();
 	});
+
+	it("hands its node to a caller's ref and keeps its own", () => {
+		const host = document.createElement("div");
+		document.body.append(host);
+		const root = createRoot(host);
+		const caller = { current: null as HTMLDivElement | null };
+		act(() =>
+			root.render(
+				<Sheet variant="screen" mark="sidebar">
+					<SheetContent side="left" aria-label="Sidebar" ref={caller}>
+						<p>tree</p>
+					</SheetContent>
+				</Sheet>,
+			),
+		);
+		const content = host.querySelector<HTMLElement>("[data-slot=sheet-content]");
+		expect(caller.current).toBe(content);
+		// Its own ref still works: opening moves the focus in.
+		act(() => History.pushMark("sidebar"));
+		expect(document.activeElement).toBe(content);
+		act(() => root.unmount());
+		host.remove();
+	});
 });

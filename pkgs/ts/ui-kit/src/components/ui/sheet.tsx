@@ -50,7 +50,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { X } from "lucide-react";
 import { Dialog as SheetPrimitive } from "radix-ui";
 import type * as React from "react";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 import { type SwipeEdge, useSwipeDismiss } from "../../lib/gestures";
 import { useTouch } from "../../lib/touch";
@@ -301,10 +301,21 @@ function ScreenSheetContent({
 	onInteractOutside: _interact,
 	onFocusOutside: _focus,
 	asChild: _asChild,
+	ref: callerRef,
 	...props
 }: ScreenSheetContentProps) {
 	const { open, setOpen } = useContext(SheetContext);
 	const ref = useRef<HTMLDivElement | null>(null);
+	// The sheet keeps its own ref (swipe, focus) and hands the node on to a
+	// caller's, so a caller's ref never takes the place of the sheet's.
+	const setRef = useCallback(
+		(el: HTMLDivElement | null) => {
+			ref.current = el;
+			if (typeof callerRef === "function") callerRef(el);
+			else if (callerRef) callerRef.current = el;
+		},
+		[callerRef],
+	);
 	const across = side === "left" || side === "right";
 
 	useSwipeDismiss(ref, {
@@ -355,7 +366,7 @@ function ScreenSheetContent({
 
 	return (
 		<div
-			ref={ref}
+			ref={setRef}
 			role="dialog"
 			aria-modal="false"
 			data-slot="sheet-content"
