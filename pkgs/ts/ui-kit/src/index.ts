@@ -410,7 +410,7 @@ export {
 	sheetContentVariants,
 } from "./components/ui/sheet";
 export { Shortcut, type ShortcutProps } from "./components/ui/shortcut";
-export { Skeleton } from "./components/ui/skeleton";
+export { Skeleton, type SkeletonProps } from "./components/ui/skeleton";
 export { SketchBoard, type SketchBoardProps } from "./components/ui/sketch-board";
 export {
 	normalizeElements as normalizeSketchElements,
@@ -567,6 +567,7 @@ export { copyText } from "./lib/clipboard";
 export { loadLanguage } from "./lib/code/languages";
 export { kitHighlight, kitTheme } from "./lib/code/theme";
 export { formatBytes, formatCount, formatFullCount } from "./lib/count";
+export { SKELETON_DELAY_MS, useAfter, useSkeletonDelay } from "./lib/delay";
 export {
 	dragAxis,
 	type LongPressOptions,
