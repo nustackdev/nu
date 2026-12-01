@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { Toggle as TogglePrimitive } from "radix-ui";
 import type * as React from "react";
+import { controlSize } from "../../lib/recipes";
 import { cn, ringVariants } from "../../lib/utils";
 
 // Two-state on/off button. Radix's Toggle exposes `data-state="on|off"` so
@@ -28,9 +29,9 @@ const toggleVariants = cva(
 					"bg-transparent border border-border-default hover:border-border-strong",
 			},
 			size: {
-				sm: "h-6 min-w-6 px-1.5 text-sm [&_svg]:size-3.5",
-				md: "h-8 min-w-8 px-2 text-lg [&_svg]:size-4",
-				lg: "h-10 min-w-10 px-3 text-xl [&_svg]:size-4.5",
+				sm: `${controlSize.height.sm} min-w-6 px-1.5 text-sm [&_svg]:size-3.5`,
+				md: `${controlSize.height.md} min-w-8 px-2 text-lg [&_svg]:size-4`,
+				lg: `${controlSize.height.lg} min-w-11 px-3 text-xl [&_svg]:size-5`,
 			},
 			ring: ringVariants,
 		},

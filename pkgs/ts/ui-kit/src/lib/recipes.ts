@@ -224,13 +224,44 @@ const codeBox =
 
 export { codeBox, heading, list, type TableDensity, TONES, type Tone, table, tableHandle, tone };
 
+/* ================================ control ================================ */
+
 /**
- * A field's height per size: 24 / 32 / 40. Every one-line field reads it
- * (`Input`, `NumberInput`, `Select`, the search lines of the combobox and the
- * command palette), and `TagInput` its floor, as chips wrap it taller. One
- * scale, so a form's fields line up whatever they are.
+ * The control size scale: xs 20, sm 24, md 32, lg 44, every step on the 4px
+ * grid. One ladder for the whole control family (Button, IconButton, Toggle,
+ * the field family, tabs, segmented control), so a toolbar or a form row
+ * mixing them lines up. The jump from md to lg is bigger on purpose: lg is
+ * the roomy size, for touch chrome, a sheet's rows and actions, and the
+ * prominent desktop control, not a slightly bigger md.
+ *
+ * lg equals the touch target (44) by choice, not by link: the hit-area rule
+ * in index.css never reads this scale, so lg could move and the rule would
+ * not. A kit-owned surface sized for the thumb (a sheet's rows, a picker's
+ * cells, the command palette on touch) draws its rows at the lg step.
  */
-export const field = {
-	height: { sm: "h-6", md: "h-8", lg: "h-10" },
-	minHeight: { sm: "min-h-6", md: "min-h-8", lg: "min-h-10" },
+const controlSize = {
+	height: { xs: "h-5", sm: "h-6", md: "h-8", lg: "h-11" },
+	minHeight: { xs: "min-h-5", sm: "min-h-6", md: "min-h-8", lg: "min-h-11" },
+	width: { xs: "w-5", sm: "w-6", md: "w-8", lg: "w-11" },
+	square: { xs: "size-5", sm: "size-6", md: "size-8", lg: "size-11" },
 } as const;
+
+/**
+ * A one-line field per size: height 24 / 32 / 44, text 12 / 14 / 16, and its
+ * side padding. Every one-line field reads it (`Input`, `NumberInput`,
+ * `Select` and the triggers built on it, `TagInput` as its floor, as chips
+ * wrap it taller, the search lines of the combobox and the command palette),
+ * so a form's fields line up whatever they are.
+ */
+const field = {
+	height: { sm: controlSize.height.sm, md: controlSize.height.md, lg: controlSize.height.lg },
+	minHeight: {
+		sm: controlSize.minHeight.sm,
+		md: controlSize.minHeight.md,
+		lg: controlSize.minHeight.lg,
+	},
+	text: { sm: "text-sm", md: "text-lg", lg: "text-xl" },
+	padX: { sm: "px-2", md: "px-2.5", lg: "px-3" },
+} as const;
+
+export { controlSize, field };

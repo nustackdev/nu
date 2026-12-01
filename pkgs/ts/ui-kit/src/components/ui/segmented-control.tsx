@@ -2,6 +2,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import * as React from "react";
 
+import { controlSize } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 
 // Single choice drawn as a joined row of buttons (`Day | Week | Month`).
@@ -23,9 +24,9 @@ const segmentedControlVariants = cva(
 	{
 		variants: {
 			size: {
-				sm: "h-6",
-				md: "h-8",
-				lg: "h-10",
+				sm: controlSize.height.sm,
+				md: controlSize.height.md,
+				lg: controlSize.height.lg,
 			},
 		},
 		defaultVariants: {

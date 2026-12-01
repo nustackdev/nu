@@ -48,9 +48,9 @@ const selectTriggerVariants = cva(
 				filled: "bg-bg-hover text-text-primary border-transparent hover:bg-bg-press",
 			},
 			size: {
-				sm: `${field.height.sm} px-2 text-sm [&>svg]:size-3.5`,
-				md: `${field.height.md} px-2.5 text-lg [&>svg]:size-4`,
-				lg: `${field.height.lg} px-3 text-lg [&>svg]:size-4`,
+				sm: `${field.height.sm} ${field.padX.sm} ${field.text.sm} [&>svg]:size-3.5`,
+				md: `${field.height.md} ${field.padX.md} ${field.text.md} [&>svg]:size-4`,
+				lg: `${field.height.lg} ${field.padX.lg} ${field.text.lg} [&>svg]:size-4`,
 			},
 			invalid: {
 				true: "border-status-danger focus-visible:ring-status-danger",

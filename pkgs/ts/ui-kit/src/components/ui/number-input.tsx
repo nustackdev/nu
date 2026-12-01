@@ -21,9 +21,9 @@ const numberInputVariants = cva(
 	{
 		variants: {
 			size: {
-				sm: `${field.height.sm} px-2 text-sm`,
-				md: `${field.height.md} px-2.5 text-base`,
-				lg: `${field.height.lg} px-3 text-lg`,
+				sm: `${field.height.sm} ${field.padX.sm} ${field.text.sm}`,
+				md: `${field.height.md} ${field.padX.md} text-base`,
+				lg: `${field.height.lg} ${field.padX.lg} ${field.text.lg}`,
 			},
 			variant: {
 				default: "",

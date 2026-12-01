@@ -1,12 +1,13 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { Slot as SlotPrimitive } from "radix-ui";
 import type * as React from "react";
+import { controlSize } from "../../lib/recipes";
 import { useTouch } from "../../lib/touch";
 import { cn, ringVariants } from "../../lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 
 // Square icon-only button. Shares Button's variant map but drops text sizing
-// and locks side = height. See design/primitives.md §IconButton.
+// and locks side = height: 20 / 24 / 32 / 44, glyph 12 / 14 / 16 / 20. See design/primitives.md §IconButton.
 // aria-label is required by the type (§a11y.md §4) so screen readers get a
 // name even when the icon is the only child.
 //
@@ -49,10 +50,10 @@ const iconButtonVariants = cva(
 				link: "bg-transparent text-accent-text border border-transparent hover:opacity-80",
 			},
 			size: {
-				xs: "size-5 rounded-sm [&_svg]:size-3",
-				sm: "size-6 [&_svg]:size-3.5",
-				md: "size-8 [&_svg]:size-4",
-				lg: "size-10 [&_svg]:size-4.5",
+				xs: `${controlSize.square.xs} rounded-sm [&_svg]:size-3`,
+				sm: `${controlSize.square.sm} [&_svg]:size-3.5`,
+				md: `${controlSize.square.md} [&_svg]:size-4`,
+				lg: `${controlSize.square.lg} [&_svg]:size-5`,
 			},
 			ring: ringVariants,
 		},

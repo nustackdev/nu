@@ -3,7 +3,7 @@
 // Design refs:
 //   primitives.md    §NavLink (variants, sizes, states, asChild for router link)
 //   palette.md       bg-press (active bg), text tiers
-//   space-radius.md  §Density Button (24/32/40 row map)
+//   space-radius.md  §Density Button (24/32/44 row map, lib/recipes.ts)
 //   motion.md        §3 NavLink row (bg + color, duration-fast ease-out)
 //   a11y.md          §4 aria-current="page" on active
 
@@ -11,6 +11,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { Slot as SlotPrimitive } from "radix-ui";
 import type * as React from "react";
 
+import { controlSize } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 
 const navLinkVariants = cva(
@@ -38,9 +39,9 @@ const navLinkVariants = cva(
 				].join(" "),
 			},
 			size: {
-				sm: "h-6 px-2 text-sm [&_svg]:size-3.5",
-				md: "h-8 px-3 text-lg [&_svg]:size-4",
-				lg: "h-10 px-4 text-xl [&_svg]:size-4.5",
+				sm: `${controlSize.height.sm} px-2 text-sm [&_svg]:size-3.5`,
+				md: `${controlSize.height.md} px-3 text-lg [&_svg]:size-4`,
+				lg: `${controlSize.height.lg} px-5 text-xl [&_svg]:size-5`,
 			},
 		},
 		defaultVariants: {

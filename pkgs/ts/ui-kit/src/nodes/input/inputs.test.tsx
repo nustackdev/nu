@@ -100,7 +100,7 @@ describe("ButtonRef", () => {
 	it("takes the outline and link looks and a size", () => {
 		mount("ButtonRef", { label: "More", variant: "outline", size: "lg" });
 		expect(slot("button")?.className).toContain("border-border-default");
-		expect(slot("button")?.className).toContain("h-10");
+		expect(slot("button")?.className).toContain("h-11");
 		dispatch(OPS.write, { variant: "link" });
 		expect(slot("button")?.className).toContain("hover:underline");
 	});

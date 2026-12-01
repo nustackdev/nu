@@ -10,6 +10,10 @@
 
 Below is the changelog for **nu** - the full commit stream. Newest first.
 
+## Unreleased
+
+- Large controls grow to 44px, the touch size, with 16px text
+
 ## 0.9.2 - 2026-11-28
 
 - Release ui-kit 0.5.0, nudle 0.2.0

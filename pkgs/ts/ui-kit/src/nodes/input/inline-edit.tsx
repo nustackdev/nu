@@ -26,6 +26,7 @@ import { Pencil } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { FieldError, Label } from "../../components/ui/field";
 import { InlineEdit } from "../../components/ui/inline-edit";
+import { field } from "../../lib/recipes";
 import { useTouch } from "../../lib/touch";
 import { cn } from "../../lib/utils";
 import {
@@ -50,9 +51,9 @@ import { clearDraft, readDraft, setDraft } from "./draft";
 // The text at rest and the editor share one height and one text size per
 // control size, so opening the editor does not move the line.
 const BOX: Record<InputSize, string> = {
-	sm: "h-6 text-sm",
-	md: "h-8 text-lg",
-	lg: "h-10 text-lg",
+	sm: `${field.height.sm} ${field.text.sm}`,
+	md: `${field.height.md} ${field.text.md}`,
+	lg: `${field.height.lg} ${field.text.lg}`,
 };
 
 function InlineEditView({ path }: NodeProps) {

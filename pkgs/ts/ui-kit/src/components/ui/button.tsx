@@ -1,14 +1,17 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { Slot as SlotPrimitive } from "radix-ui";
 import type * as React from "react";
+import { controlSize } from "../../lib/recipes";
 import { cn, ringVariants } from "../../lib/utils";
 import { Spinner } from "./spinner";
 
 // Base + variants per design/primitives.md §Button.
 // Motion tokens: transition-colors duration-fast ease-out (motion.md §3).
 // Focus ring: 2px ring-ring, 2px offset from bg-canvas or inset (`ring`, a11y.md §1).
-// Sizes: 24 / 32 / 40 row heights (space-radius.md §4 Button), plus a 20px
-// `xs` for controls tucked inside a dense row (a tree's fold chevron).
+// Sizes: 24 / 32 / 44 row heights off the kit's one control scale
+// (lib/recipes.ts, space-radius.md §4 Button), plus a 20px `xs` for controls
+// tucked inside a dense row (a tree's fold chevron). lg is the touch size:
+// 44 tall, 16px text, 20px glyph.
 const buttonVariants = cva(
 	[
 		"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium",
@@ -41,10 +44,10 @@ const buttonVariants = cva(
 				link: "bg-transparent text-accent-text border border-transparent underline-offset-4 hover:underline p-0 h-auto",
 			},
 			size: {
-				xs: "h-5 px-1.5 text-xs gap-1 [&_svg]:size-3.5",
-				sm: "h-6 px-2 py-1 text-sm [&_svg]:size-3.5",
-				md: "h-8 px-3 py-1.5 text-lg [&_svg]:size-4",
-				lg: "h-10 px-4 py-2 text-xl [&_svg]:size-4.5",
+				xs: `${controlSize.height.xs} px-1.5 text-xs gap-1 [&_svg]:size-3.5`,
+				sm: `${controlSize.height.sm} px-2 py-1 text-sm [&_svg]:size-3.5`,
+				md: `${controlSize.height.md} px-3 py-1.5 text-lg [&_svg]:size-4`,
+				lg: `${controlSize.height.lg} px-5 py-2 text-xl [&_svg]:size-5`,
 			},
 			ring: ringVariants,
 		},

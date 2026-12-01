@@ -26,6 +26,7 @@ import { Tabs as TabsPrimitive } from "radix-ui";
 import type * as React from "react";
 import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState } from "react";
 
+import { controlSize } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 
 // TabsList variants own the container chrome. Trigger active-state visuals
@@ -74,9 +75,9 @@ const tabsTriggerVariants = cva(
 	{
 		variants: {
 			size: {
-				sm: "h-6 px-2 text-sm [&_svg]:size-3.5",
-				md: "h-8 px-3 text-base [&_svg]:size-4",
-				lg: "h-10 px-4 text-lg [&_svg]:size-4",
+				sm: `${controlSize.height.sm} px-2 text-sm [&_svg]:size-3.5`,
+				md: `${controlSize.height.md} px-3 text-base [&_svg]:size-4`,
+				lg: `${controlSize.height.lg} px-4 text-lg [&_svg]:size-4`,
 			},
 		},
 		defaultVariants: {

@@ -35,7 +35,7 @@ __all__ = [
 #: Where a link opens: this tab, or a new one.
 Target = Literal["_self", "_blank"]
 
-#: A control's height step (Button, Link drawn as a button): 20, 24, 32, 40 px.
+#: A control's height step (Button, Link drawn as a button): 20, 24, 32, 44 px.
 ControlSize = Literal["xs", "sm", "md", "lg"]
 
 #: Text ink. ``secondary`` and ``muted`` step back, the rest call a line out.

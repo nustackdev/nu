@@ -29,9 +29,9 @@ const tagInputVariants = cva(
 				filled: "bg-bg-hover text-text-primary border-transparent hover:bg-bg-press",
 			},
 			size: {
-				sm: `${field.minHeight.sm} px-1.5 py-0.5 text-sm`,
-				md: `${field.minHeight.md} px-2 py-1 text-lg`,
-				lg: `${field.minHeight.lg} px-2.5 py-1.5 text-lg`,
+				sm: `${field.minHeight.sm} px-1.5 py-0.5 ${field.text.sm}`,
+				md: `${field.minHeight.md} px-2 py-1 ${field.text.md}`,
+				lg: `${field.minHeight.lg} px-2.5 py-1.5 ${field.text.lg}`,
 			},
 			invalid: {
 				true: "border-status-danger focus-within:ring-status-danger",

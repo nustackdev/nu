@@ -3,8 +3,8 @@ import type * as React from "react";
 import { field } from "../../lib/recipes";
 import { cn, ringVariants } from "../../lib/utils";
 
-// Text field. Sizes 24 / 32 / 40 match Button row heights so form rows sit
-// flush (space-radius.md §4 Input). Pad-x = 10 at md, closer to the border
+// Text field. Sizes 24 / 32 / 44 match Button row heights so form rows sit
+// flush (space-radius.md §4 Input, the field map in lib/recipes.ts). Pad-x = 10 at md, closer to the border
 // than shadcn's 12, to earn the Fleet-flavored feel called out in the doc.
 //
 // `invalid` variant flips border + focus ring to the danger hue and is kept
@@ -30,9 +30,9 @@ const inputVariants = cva(
 					"border-status-danger focus-visible:ring-status-danger focus-visible:border-status-danger",
 			},
 			size: {
-				sm: `${field.height.sm} px-2 py-1 text-sm`,
-				md: `${field.height.md} px-2.5 py-1.5 text-lg`,
-				lg: `${field.height.lg} px-3 py-2 text-lg`,
+				sm: `${field.height.sm} ${field.padX.sm} py-1 ${field.text.sm}`,
+				md: `${field.height.md} ${field.padX.md} py-1.5 ${field.text.md}`,
+				lg: `${field.height.lg} ${field.padX.lg} py-2 ${field.text.lg}`,
 			},
 			ring: ringVariants,
 		},

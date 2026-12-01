@@ -2,6 +2,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { Check, File as FileIcon, TriangleAlert, Upload, X } from "lucide-react";
 import * as React from "react";
 import { formatBytes } from "../../lib/count";
+import { field } from "../../lib/recipes";
 import { useTouch } from "../../lib/touch";
 import { cn, ringVariants } from "../../lib/utils";
 import { Button } from "./button";
@@ -88,9 +89,9 @@ const fileFrameVariants = cva(
 	{
 		variants: {
 			size: {
-				sm: "min-h-6 gap-1.5 py-px pl-2 pr-0.5 text-sm",
-				md: "min-h-8 gap-2 py-0.5 pl-2.5 pr-1 text-lg",
-				lg: "min-h-10 gap-2 py-0.5 pl-3 pr-1 text-lg",
+				sm: `${field.minHeight.sm} gap-1.5 py-px pl-2 pr-0.5 ${field.text.sm}`,
+				md: `${field.minHeight.md} gap-2 py-0.5 pl-2.5 pr-1 ${field.text.md}`,
+				lg: `${field.minHeight.lg} gap-2 py-0.5 pl-3 pr-1 ${field.text.lg}`,
 			},
 			tone: {
 				rest: "border-border-default",

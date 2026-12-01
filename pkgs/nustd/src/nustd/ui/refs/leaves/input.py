@@ -171,7 +171,7 @@ class _Placeholder:
 class ButtonRef(Emits, LeafRef):
     """Click trigger; subscribe via `.on_click()`.
 
-    `size` runs 20, 24, 32 and 40 px tall, the icon-only square too. `link`
+    `size` runs 20, 24, 32 and 44 px tall, the icon-only square too. `link`
     is the text-link look on a button. With `href` the button is a real
     anchor wearing the button look, so cmd-click opens a tab and a host that
     routes its own links routes this one; a click still reaches `.on_click()`.
