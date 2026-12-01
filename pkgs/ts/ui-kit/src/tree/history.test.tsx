@@ -16,8 +16,11 @@ import {
 	mergeQuery,
 	parseQuery,
 	serializeQuery,
+	useCanGoBack,
+	useMark,
 	useRoute,
 } from ".";
+import { restartTrail } from "./history";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -97,6 +100,92 @@ describe("History", () => {
 		await traversal(() => window.history.forward());
 		expect(moves.at(-1)).toMatchObject({ kind: "pop", source: "browser", origin: undefined });
 		expect(History.current().path).toBe("/one");
+	});
+});
+
+describe("back trail, marks and backThen", () => {
+	beforeEach(() => restartTrail());
+
+	it("offers back only over entries this page pushed", async () => {
+		expect(History.canGoBack()).toBe(false);
+		History.push("/x");
+		expect(History.canGoBack()).toBe(true);
+		History.replace("/y");
+		expect(History.canGoBack()).toBe(true);
+		await traversal(() => History.back());
+		expect(History.canGoBack()).toBe(false);
+		await traversal(() => History.forward());
+		expect(History.canGoBack()).toBe(true);
+	});
+
+	it("pushes a mark over the entry, replaces it with another value, drops it with a back", async () => {
+		History.replace("/m", { keep: 1 });
+		const depth = window.history.length;
+		expect(History.pushMark("editing", "p1")).toBe(true);
+		expect(window.history.length).toBe(depth + 1);
+		expect(History.current().url).toBe("/m");
+		expect(History.mark("editing")).toBe("p1");
+		expect(History.pushMark("editing", "p1")).toBe(false);
+		expect(History.pushMark("editing", "p2")).toBe(true);
+		expect(window.history.length).toBe(depth + 1);
+		expect(History.mark("editing")).toBe("p2");
+		await traversal(() => History.dropMark("editing"));
+		expect(History.mark("editing")).toBeUndefined();
+		expect(History.current().state).toEqual({ keep: 1 });
+	});
+
+	it("drops a mark it never pushed in place, and settles stale marks", () => {
+		window.history.replaceState({ nuMarks: { a: true, b: 1 }, keep: 1 }, "", "/stale");
+		restartTrail();
+		History.settleMarks();
+		expect(History.current().state).toEqual({ keep: 1 });
+		window.history.replaceState({ nuMarks: { a: true } }, "", "/stale");
+		restartTrail();
+		let ran = false;
+		History.dropMark("a", () => {
+			ran = true;
+		});
+		expect(ran).toBe(true);
+		expect(History.current().state).toBeNull();
+	});
+
+	it("goes back first and only then navigates", async () => {
+		History.pushMark("sidebar");
+		const landed = new Promise<void>((resolve) => {
+			History.backThen(() => {
+				expect(History.mark("sidebar")).toBeUndefined();
+				History.push("/b");
+				resolve();
+			});
+		});
+		await landed;
+		expect(History.current().path).toBe("/b");
+		expect(History.mark("sidebar")).toBeUndefined();
+		let now = false;
+		restartTrail();
+		History.backThen(() => {
+			now = true;
+		});
+		expect(now).toBe(true);
+	});
+
+	it("re-renders the hooks as the trail and the mark change", async () => {
+		const seen: [boolean, unknown][] = [];
+		function Probe() {
+			seen.push([useCanGoBack(), useMark("sidebar")]);
+			return null;
+		}
+		const host = document.createElement("div");
+		const root = createRoot(host);
+		act(() => root.render(<Probe />));
+		expect(seen.at(-1)).toEqual([false, undefined]);
+		act(() => {
+			History.pushMark("sidebar");
+		});
+		expect(seen.at(-1)).toEqual([true, true]);
+		await act(() => traversal(() => History.back()));
+		expect(seen.at(-1)).toEqual([false, undefined]);
+		act(() => root.unmount());
 	});
 });
 

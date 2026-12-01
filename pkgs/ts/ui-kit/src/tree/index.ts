@@ -10,7 +10,9 @@
 //   NodeView.tsx: type lookup and recursion
 //   flow.tsx    : the flow a container hands its children, and `useFill`
 //   history.ts  : History, the one writer of browser history and the one
-//                 source of where the page is (useEntry, usePathname)
+//                 source of where the page is (useEntry, usePathname), the
+//                 back trail (useCanGoBack) and marks (useMark)
+//   history-model.ts : the trail and mark decisions, pure
 //   query.ts    : the query string encoding, shared with the Python side
 //   router.ts   : matchRoute / useRoute, branch matching on the entry
 //   anchors.tsx : AnchorCatcher, plain in-app <a> clicks into History moves
@@ -31,9 +33,12 @@ export {
 	matchesPath,
 	TRAVERSE_WINDOW_MS,
 	trimSlash,
+	useCanGoBack,
 	useEntry,
+	useMark,
 	usePathname,
 } from "./history";
+export { markOf } from "./history-model";
 export {
 	nodeAt,
 	pathKey,

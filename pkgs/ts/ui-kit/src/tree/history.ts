@@ -26,11 +26,36 @@
 // not a history move at all: push assigns the location, replace replaces
 // it, and the page leaves.
 //
+// On top of the moves, three things any app with screens needs (their
+// decisions in ./history-model.ts):
+//   - the back trail: which entries this page itself stood on, so
+//     `canGoBack` / `useCanGoBack` say whether a back stays inside the app.
+//     A deep link or a reload starts it empty.
+//   - marks: a state carried by the entry instead of a flag ("the sidebar is
+//     open"). `pushMark` pushes the entry the page is on again with the mark,
+//     so the system back, Android's back and the iOS edge swipe all leave it
+//     and forward comes back to it. `useMark` reads it, `dropMark` leaves it,
+//     `settleMarks` drops the stale ones a reload lands on.
+//   - `backThen`: back one entry, then navigate, so leaving a marked entry
+//     through a link reads [A, B] in the stack, never [A, A+mark, B] where
+//     back from B would bring the mark again.
+//
 // Hosts cannot swap this. A host with its own router listens (see
 // ./router), it does not take over the writing.
 
 import { useSyncExternalStore } from "react";
 import { resolveHref, sameOrigin } from "../lib/anchor";
+import {
+	markOf,
+	marksOf,
+	sameState,
+	startTrail,
+	stepTrail,
+	type Trail,
+	trailHasBack,
+	withMark,
+	withoutMarks,
+} from "./history-model";
 import { parseQuery, type Query } from "./query";
 
 /** Where the page is: the URL, its parts, and the state that rides with it. */
@@ -108,6 +133,11 @@ function announce(move: Move): void {
 
 let last: Entry | null = null;
 
+// The entries this page has stood on, started when History first listens
+// (./history-model.ts). Every push goes through History, which listens
+// first, so nothing the page pushed is missed.
+let trail: Trail | null = null;
+
 function onPopState(): void {
 	const now = Date.now();
 	while (pending.length && now - pending[0].at > TRAVERSE_WINDOW_MS) pending.shift();
@@ -115,6 +145,7 @@ function onPopState(): void {
 	const previous = last ?? readEntry();
 	const entry = readEntry();
 	last = entry;
+	trail = stepTrail(trail ?? startTrail(previous), "pop", entry);
 	announce({
 		kind: "pop",
 		source: own ? "program" : "browser",
@@ -130,28 +161,8 @@ function listen(): void {
 	if (listening || typeof window === "undefined") return;
 	listening = true;
 	last = readEntry();
+	trail = startTrail(last);
 	window.addEventListener("popstate", onPopState);
-}
-
-/** Structural equality for structured-clone-safe values, by identity for the rest. */
-function sameState(a: unknown, b: unknown): boolean {
-	if (Object.is(a, b)) return true;
-	if (a == null || b == null) return (a ?? null) === (b ?? null);
-	if (typeof a !== "object" || typeof b !== "object") return false;
-	if (Array.isArray(a)) {
-		if (!Array.isArray(b) || a.length !== b.length) return false;
-		return a.every((v, i) => sameState(v, b[i]));
-	}
-	if (Array.isArray(b)) return false;
-	const pa = Object.getPrototypeOf(a);
-	if ((pa !== Object.prototype && pa !== null) || Object.getPrototypeOf(b) !== pa) return false;
-	const ka = Object.keys(a);
-	const kb = Object.keys(b);
-	if (ka.length !== kb.length) return false;
-	const ob = b as Record<string, unknown>;
-	return ka.every(
-		(k) => Object.hasOwn(ob, k) && sameState((a as Record<string, unknown>)[k], ob[k]),
-	);
 }
 
 function write(kind: "push" | "replace", url: string, state: unknown, opts?: MoveOptions): boolean {
@@ -171,6 +182,7 @@ function write(kind: "push" | "replace", url: string, state: unknown, opts?: Mov
 	else window.history.replaceState(nextState, "", next);
 	const entry = readEntry();
 	last = entry;
+	trail = stepTrail(trail ?? startTrail(previous), kind, entry);
 	announce({ kind, source: "program", origin: opts?.origin, entry, previous });
 	return true;
 }
@@ -212,6 +224,86 @@ export const History = {
 	current(): Entry {
 		return readEntry();
 	},
+	/**
+	 * Whether a back lands on an entry of this page: one it pushed or stood
+	 * on since it loaded. False on a fresh load or a deep link.
+	 */
+	canGoBack(): boolean {
+		listen();
+		return readBack();
+	},
+	/**
+	 * Back one entry, then `then` (a navigation) once the back has landed.
+	 * Nothing of the app under the page: `then` at once, no back. A back
+	 * whose pop never comes still runs `then` once TRAVERSE_WINDOW_MS lapses.
+	 */
+	backThen(then: () => void, opts?: MoveOptions): void {
+		if (!History.canGoBack()) {
+			then();
+			return;
+		}
+		let done = false;
+		const run = () => {
+			if (done) return;
+			done = true;
+			unlisten();
+			clearTimeout(timer);
+			then();
+		};
+		const unlisten = History.subscribe((move) => {
+			if (move.kind === "pop") run();
+		});
+		const timer = setTimeout(run, TRAVERSE_WINDOW_MS);
+		History.back(opts);
+	},
+	/** The value the current entry carries under the mark `key`; undefined for none. */
+	mark(key: string): unknown {
+		return markOf(readEntry().state, key);
+	},
+	/**
+	 * Mark the page `key` (with `value`, true by default): the entry it is on
+	 * pushed again with the mark. Marked with that value already: nothing.
+	 * Marked with another value: replaced in place, no second entry. Returns
+	 * whether the page moved.
+	 */
+	pushMark(key: string, value: unknown = true, opts?: MoveOptions): boolean {
+		const now = readEntry();
+		const was = markOf(now.state, key);
+		if (was !== undefined && sameState(was, value)) return false;
+		const state = withMark(now.state, key, value);
+		if (was !== undefined) return History.replace(now.url, state, opts);
+		return History.push(now.url, state, opts);
+	},
+	/**
+	 * Leave the mark `key`: one entry back, to the entry it was pushed over.
+	 * Nothing of the app under the page (a mark it never pushed): the mark
+	 * dropped in place instead. `then` runs once the page has left it, at
+	 * once when it is not marked.
+	 */
+	dropMark(key: string, then?: () => void, opts?: MoveOptions): void {
+		const now = readEntry();
+		if (markOf(now.state, key) === undefined) {
+			then?.();
+			return;
+		}
+		if (History.canGoBack()) {
+			if (then) History.backThen(then, opts);
+			else History.back(opts);
+			return;
+		}
+		History.replace(now.url, withMark(now.state, key, null), opts);
+		then?.();
+	},
+	/**
+	 * Drop every mark on the current entry, in place. For the page's first
+	 * render: a reload or a deep link that lands on a marked entry has nothing
+	 * of this page under it, so the mark is stale.
+	 */
+	settleMarks(opts?: MoveOptions): void {
+		const now = readEntry();
+		if (Object.keys(marksOf(now.state)).length === 0) return;
+		History.replace(now.url, withoutMarks(now.state), opts);
+	},
 	/** Hear every move, synchronously. Returns the unsubscribe. */
 	subscribe(fn: (move: Move) => void): () => void {
 		listen();
@@ -231,6 +323,36 @@ function subscribeStore(onChange: () => void): () => void {
 /** The current entry, re-rendering on every move. */
 export function useEntry(): Entry {
 	return useSyncExternalStore(subscribeStore, readEntry, () => SERVER_ENTRY);
+}
+
+function readBack(): boolean {
+	return trail ? trailHasBack(trail) : false;
+}
+
+/**
+ * Whether a back stays inside the app (`History.canGoBack`), re-rendering as
+ * that changes.
+ */
+export function useCanGoBack(): boolean {
+	return useSyncExternalStore(subscribeStore, readBack, () => false);
+}
+
+/**
+ * The value the current entry carries under the mark `key` (`History.pushMark`),
+ * undefined for none, re-rendering only as it changes.
+ */
+export function useMark(key: string): unknown {
+	return useSyncExternalStore(
+		subscribeStore,
+		() => markOf(readEntry().state, key),
+		() => undefined,
+	);
+}
+
+/** Start the back trail over where the page stands. For tests. */
+export function restartTrail(): void {
+	listen();
+	trail = startTrail(readEntry());
 }
 
 function readPath(): string {
