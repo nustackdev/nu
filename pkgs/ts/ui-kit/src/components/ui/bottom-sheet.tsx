@@ -37,7 +37,7 @@ import { Drawer as Vaul } from "vaul";
 
 import { useOnScreenKeyboard } from "../../lib/on-screen-keyboard";
 import { usePortalContainer } from "../../lib/portal";
-import { controlSize } from "../../lib/recipes";
+import { controlSize, field } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 
 // Whether the sheet around is open. True outside one, so a content never
@@ -222,13 +222,14 @@ function BottomSheetDescription({
 // (44), the sheet being a kit-owned surface sized for the thumb for real.
 const bottomSheetItemVariants = cva(
 	[
-		"flex w-full items-center gap-3 px-1 text-left text-base",
+		"flex w-full items-center gap-3 px-1 text-left",
+		field.text.lg,
 		controlSize.minHeight.lg,
 		"border-b border-border-subtle last:border-b-0",
 		"cursor-default outline-hidden",
 		"active:bg-bg-press focus-visible:bg-bg-hover",
 		"disabled:pointer-events-none disabled:opacity-50",
-		"[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-text-muted",
+		"[&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-text-muted",
 	].join(" "),
 	{
 		variants: {

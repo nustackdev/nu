@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Touch rows and the palette input take full large size: 16px text, bigger glyphs
 - Skeletons can wait before showing, so a quick load never flashes one
 - Bottom sheets keep their content while sliding closed, and get a group separator
 - Long-press and swipe to dismiss as kit gestures, the context menu among them

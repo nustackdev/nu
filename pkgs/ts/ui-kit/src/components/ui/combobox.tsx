@@ -201,9 +201,9 @@ function ComboboxInput({
 			<CommandPrimitive.Input
 				data-slot="combobox-input"
 				className={cn(
-					"flex w-full bg-transparent text-base outline-hidden",
+					"flex w-full bg-transparent outline-hidden",
 					// Touch: a step up, the sheet being the kit's own surface.
-					touch ? field.height.lg : field.height.md,
+					touch ? [field.height.lg, field.text.lg] : [field.height.md, "text-base"],
 					"text-text-primary placeholder:text-text-muted",
 					"disabled:cursor-not-allowed disabled:opacity-50",
 					className,
@@ -277,12 +277,14 @@ const comboboxItemClass = [
 
 /**
  * Added to `comboboxItemClass` in touch mode: the row of a sheet, the lg row
- * (44), ruled
+ * (44, 16px text, 20px glyph), ruled
  * like `BottomSheetItem`. No resting highlight (cmdk marks the first match),
  * only the press: the pick is the check, not a tint.
  */
 const comboboxTouchItemClass = [
 	controlSize.minHeight.lg,
+	field.text.lg,
+	"[&>svg]:size-5",
 	"rounded-none px-1 border-b border-border-subtle last:border-b-0",
 	"data-[selected=true]:bg-transparent data-[highlighted=true]:bg-transparent aria-selected:bg-transparent",
 	"active:bg-bg-press",

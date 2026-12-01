@@ -2,7 +2,7 @@
 // Design refs:
 //   primitives.md    §CommandPalette (parts, motion, mod+k contract)
 //   palette.md       backgrounds, bg-hover (highlight)
-//   space-radius.md  input row 40, item row 32
+//   space-radius.md  input row 44, item row 32
 //   motion.md        §3 CommandPalette (`duration-base` fade+scale on dialog)
 //   a11y.md          §3 CommandPalette (Esc close, arrows navigate)
 //
@@ -140,8 +140,9 @@ function CommandInput({
 		<div
 			data-slot="command-palette-input-wrapper"
 			className={cn(
-				"flex shrink-0 items-center gap-2 border-b border-border-subtle px-3",
+				"flex shrink-0 items-center gap-2 border-b border-border-subtle",
 				field.height.lg,
+				field.padX.lg,
 			)}
 		>
 			<Search className="size-4 shrink-0 text-text-secondary" />
@@ -150,7 +151,7 @@ function CommandInput({
 				className={cn(
 					"flex w-full rounded-md bg-transparent text-text-primary outline-hidden",
 					field.height.lg,
-					touch ? "text-base" : "text-sm",
+					field.text.lg,
 					"placeholder:text-text-muted",
 					"disabled:cursor-not-allowed disabled:opacity-50",
 					className,
@@ -249,7 +250,7 @@ function CommandItem({
 			data-variant={variant}
 			className={cn(
 				commandItemClasses,
-				touch && [controlSize.minHeight.lg, "text-base"],
+				touch && [controlSize.minHeight.lg, field.text.lg, "[&_svg]:size-5"],
 				variant === "danger" && [
 					"text-status-danger",
 					"data-[selected=true]:bg-status-danger-wash data-[selected=true]:text-status-danger",
