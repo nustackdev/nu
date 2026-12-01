@@ -54,10 +54,12 @@ export const Dots: StoryObj = { render: () => <PagerDemo dots /> };
 // A mode owns the screen: no swipe, no keys.
 export const Locked: StoryObj = { render: () => <PagerDemo locked /> };
 
-// On a phone: the AppBar says where you are ("Inbox · 2/5"), the pager under
-// it as the screen's scroller. Edit locks it on its page.
+// On a phone: the AppBar says where you are ("Inbox · 2/5"), following the
+// finger as a swipe moves (`onIndexPreview`), the pager under it as the
+// screen's scroller. Edit locks it on its page.
 function PhoneDemo() {
 	const [index, setIndex] = useState(1);
+	const [shown, setShown] = useState(1);
 	const [editing, setEditing] = useState(false);
 	return (
 		<AppFrame className="h-full">
@@ -70,11 +72,17 @@ function PhoneDemo() {
 			) : (
 				<AppBar
 					title="Weekly review"
-					subtitle={`${PANES[index]} · ${index + 1}/${PANES.length}`}
+					subtitle={`${PANES[shown]} · ${shown + 1}/${PANES.length}`}
 					actions={<AppBarAction label="Edit" onClick={() => setEditing(true)} />}
 				/>
 			)}
-			<Pager index={index} onIndexChange={setIndex} label="Weekly review" locked={editing}>
+			<Pager
+				index={index}
+				onIndexChange={setIndex}
+				onIndexPreview={setShown}
+				label="Weekly review"
+				locked={editing}
+			>
 				{PANES.map((p) => (
 					<Page key={p} name={p} />
 				))}

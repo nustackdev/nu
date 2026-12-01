@@ -12,7 +12,9 @@
 //
 // Controlled: `index` is the page on screen and `onIndexChange` hears where a
 // swipe settles (on `scrollend`, or once the scroll has been still a moment
-// where that event is missing). A new `index` slides its page on screen, at
+// where that event is missing). `onIndexPreview` hears the page the scroll
+// stands nearest while it still moves, each time that changes, for a live
+// "2/5" that follows the finger. A new `index` slides its page on screen, at
 // once the first time. A turned phone or a resized pane keeps the page it
 // was on (only a new width moves pages; the browser bars coming and going
 // change the height).
@@ -69,6 +71,8 @@ export interface PagerProps
 	index: number;
 	/** Where a swipe or a key settled. */
 	onIndexChange: (index: number) => void;
+	/** The page the scroll stands nearest while it moves, each time that changes. */
+	onIndexPreview?: (index: number) => void;
 	/** Hold on the page: no swipe, no keys. */
 	locked?: boolean;
 	/** The pager's accessible name. */
@@ -80,6 +84,7 @@ export interface PagerProps
 function Pager({
 	index,
 	onIndexChange,
+	onIndexPreview,
 	locked = false,
 	label,
 	indicator,
@@ -97,8 +102,8 @@ function Pager({
 	const [live, setLive] = useState(want);
 	// The page the scroll last came to rest on.
 	const [settled, setSettled] = useState(want);
-	const latest = useRef({ want, count, onIndexChange });
-	latest.current = { want, count, onIndexChange };
+	const latest = useRef({ want, count, onIndexChange, onIndexPreview });
+	latest.current = { want, count, onIndexChange, onIndexPreview };
 	const settledRef = useRef(settled);
 	settledRef.current = settled;
 	const drawn = useRef(false);
@@ -123,16 +128,24 @@ function Pager({
 		const el = scroller.current;
 		if (!el) return;
 		let timer = 0;
+		// The page last previewed, so a preview is heard once a page.
+		let previewed = -1;
 		const at = () => pageAt(el.scrollLeft, el.clientWidth, latest.current.count);
+		const preview = (page: number) => {
+			setLive(page);
+			if (page === previewed) return;
+			previewed = page;
+			latest.current.onIndexPreview?.(page);
+		};
 		const settle = () => {
 			window.clearTimeout(timer);
 			const page = at();
-			setLive(page);
+			preview(page);
 			setSettled(page);
 			if (page !== latest.current.want) latest.current.onIndexChange(page);
 		};
 		const onScroll = () => {
-			setLive(at());
+			preview(at());
 			window.clearTimeout(timer);
 			timer = window.setTimeout(settle, SETTLE_MS);
 		};

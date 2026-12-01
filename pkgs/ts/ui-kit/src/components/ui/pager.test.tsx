@@ -72,6 +72,31 @@ describe("Pager", () => {
 		unmount();
 	});
 
+	it("previews the page a scroll stands nearest as it moves, once a page", () => {
+		const { host, render, unmount } = setup();
+		const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
+		Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+			configurable: true,
+			get: () => 100,
+		});
+		const seen: number[] = [];
+		render({ onIndexPreview: (i) => seen.push(i) });
+		const el = host.querySelector<HTMLElement>("[data-slot=pager-scroller]");
+		const scroll = (left: number) =>
+			act(() => {
+				if (!el) return;
+				el.scrollLeft = left;
+				el.dispatchEvent(new Event("scroll"));
+			});
+		scroll(40);
+		scroll(60);
+		scroll(90);
+		scroll(260);
+		expect(seen).toEqual([0, 1, 3]);
+		if (width) Object.defineProperty(HTMLElement.prototype, "clientWidth", width);
+		unmount();
+	});
+
 	it("draws dots only when asked", () => {
 		const { host, render, unmount } = setup();
 		render();
