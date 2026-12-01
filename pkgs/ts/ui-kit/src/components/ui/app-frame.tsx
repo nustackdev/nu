@@ -47,7 +47,7 @@ import type * as React from "react";
 
 import { cn } from "../../lib/utils";
 
-export interface AppFrameProps extends React.HTMLAttributes<HTMLDivElement> {
+export interface AppFrameProps extends React.ComponentProps<"div"> {
 	/** The places under the thumb: a BottomBar. */
 	bottomBar?: React.ReactNode;
 	/** What lays itself over the screen against the frame's edges: a screen sheet, the toaster. */

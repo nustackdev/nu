@@ -1,7 +1,7 @@
 // AppFrame's slots: the screen in its main, the overlay, then the bottom bar
 // as a direct child (the frame's `--frame-bottom` rule keys on that).
 
-import { act } from "react";
+import { act, createRef } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vitest";
 import { AppBar } from "./app-bar";
@@ -39,6 +39,15 @@ describe("AppFrame", () => {
 			"app-bar",
 			"app-frame-body",
 		]);
+		act(() => root.unmount());
+	});
+
+	it("hands its element to a ref, for an app's link catcher", () => {
+		const host = document.createElement("div");
+		const root = createRoot(host);
+		const ref = createRef<HTMLDivElement>();
+		act(() => root.render(<AppFrame ref={ref}>screen</AppFrame>));
+		expect(ref.current?.getAttribute("data-slot")).toBe("app-frame");
 		act(() => root.unmount());
 	});
 });
