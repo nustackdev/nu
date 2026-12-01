@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Long-press and swipe to dismiss as kit gestures, the context menu among them
 - Back that never leaves the app, and screen modes kept in browser history
 - Touch rows in sheets, pickers and the palette draw at the large size
 - Every kit control takes a 44px tap on touch, built in, not opted into

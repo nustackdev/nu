@@ -9,17 +9,17 @@
 // motion (anchor is the cursor, y-shift would drift away from it).
 //
 // In touch mode (../../lib/touch.ts) a long-press opens it, as a bottom sheet
-// (./menu-sheet.tsx, the same parts DropdownMenu uses). Long-press is about
-// half a second with the finger held still; moving it (a scroll) cancels. The
-// press also holds back the phone's own callout and text selection on the
-// region, since long-press there means this menu. Android's own long-press
-// `contextmenu` event opens it too.
+// (./menu-sheet.tsx, the same parts DropdownMenu uses). The press is the
+// kit's `useLongPress` (../../lib/gestures.ts): half a second held still, a
+// scroll cancels, the phone's own callout held back, Android's own
+// long-press `contextmenu` event opens it too.
 
 import { ContextMenu as ContextMenuPrimitive, Slot as SlotPrimitive } from "radix-ui";
 import { Check, ChevronRight, Circle } from "lucide-react";
-import * as React from "react";
+import type * as React from "react";
 
-import { LONG_PRESS_MS, LONG_PRESS_SLOP, useTouch } from "../../lib/touch";
+import { useLongPress } from "../../lib/gestures";
+import { useTouch } from "../../lib/touch";
 import { cn } from "../../lib/utils";
 import {
 	menuItemClasses,
@@ -79,9 +79,9 @@ function ContextMenuTrigger({
 	);
 }
 
-// The region in touch mode: a held finger opens the sheet. The tap that ends
-// a long-press is swallowed, so a link or button under the finger does not
-// also fire when the finger lifts.
+// The region in touch mode: a held finger opens the sheet (../../lib/gestures.ts).
+// The caller's own pointer handlers run first; one that prevents the event
+// keeps the press from starting.
 function LongPressTrigger({
 	asChild,
 	disabled,
@@ -96,74 +96,34 @@ function LongPressTrigger({
 	...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.Trigger>) {
 	const { setOpen } = useMenuSheet();
-	const timer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-	const start = React.useRef<{ x: number; y: number } | null>(null);
-	const fired = React.useRef(false);
-
-	const cancel = React.useCallback(() => {
-		clearTimeout(timer.current);
-		timer.current = undefined;
-		start.current = null;
-	}, []);
-	React.useEffect(() => cancel, [cancel]);
-
-	const open = () => {
-		cancel();
-		fired.current = true;
-		setOpen(true);
-	};
-
+	const press = useLongPress(() => setOpen(true), { disabled });
 	const Comp = asChild ? SlotPrimitive.Slot : "span";
 	return (
 		<Comp
 			data-slot="context-menu-trigger"
 			data-disabled={disabled || undefined}
-			style={
-				disabled
-					? style
-					: { WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none", ...style }
-			}
-			onPointerDown={(e: React.PointerEvent<HTMLSpanElement>) => {
-				onPointerDown?.(e);
-				fired.current = false;
-				if (disabled || e.defaultPrevented || e.button !== 0) return;
-				cancel();
-				start.current = { x: e.clientX, y: e.clientY };
-				timer.current = setTimeout(open, LONG_PRESS_MS);
-			}}
-			onPointerMove={(e: React.PointerEvent<HTMLSpanElement>) => {
-				onPointerMove?.(e);
-				const from = start.current;
-				if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) > LONG_PRESS_SLOP) cancel();
-			}}
-			onPointerUp={(e: React.PointerEvent<HTMLSpanElement>) => {
-				onPointerUp?.(e);
-				cancel();
-			}}
-			onPointerCancel={(e: React.PointerEvent<HTMLSpanElement>) => {
-				onPointerCancel?.(e);
-				cancel();
-			}}
-			onPointerLeave={(e: React.PointerEvent<HTMLSpanElement>) => {
-				onPointerLeave?.(e);
-				cancel();
-			}}
-			onClickCapture={(e: React.MouseEvent<HTMLSpanElement>) => {
-				onClickCapture?.(e);
-				if (!fired.current) return;
-				fired.current = false;
-				e.preventDefault();
-				e.stopPropagation();
-			}}
-			onContextMenu={(e: React.MouseEvent<HTMLSpanElement>) => {
-				onContextMenu?.(e);
-				if (disabled || e.defaultPrevented) return;
-				e.preventDefault();
-				open();
-			}}
+			style={{ ...press.style, ...style }}
+			onPointerDown={chain(onPointerDown, press.onPointerDown)}
+			onPointerMove={chain(onPointerMove, press.onPointerMove)}
+			onPointerUp={chain(onPointerUp, press.onPointerUp)}
+			onPointerCancel={chain(onPointerCancel, press.onPointerCancel)}
+			onPointerLeave={chain(onPointerLeave, press.onPointerLeave)}
+			onClickCapture={chain(onClickCapture, press.onClickCapture)}
+			onContextMenu={chain(onContextMenu, press.onContextMenu)}
 			{...props}
 		/>
 	);
+}
+
+// The caller's handler, then the press's.
+function chain<E>(
+	own: ((e: E) => void) | undefined,
+	press: ((e: E) => void) | undefined,
+): (e: E) => void {
+	return (e) => {
+		own?.(e);
+		press?.(e);
+	};
 }
 
 function ContextMenuGroup({

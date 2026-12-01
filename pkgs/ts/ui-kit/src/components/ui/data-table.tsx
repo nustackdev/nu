@@ -109,10 +109,11 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { pressMoved } from "../../lib/gestures";
 import { watchKeyboardUse } from "../../lib/modality";
 import { table } from "../../lib/recipes";
 import { ROVING_KEY, useRovingFocus } from "../../lib/roving";
-import { LONG_PRESS_MS, LONG_PRESS_SLOP, useTouch } from "../../lib/touch";
+import { LONG_PRESS_MS, useTouch } from "../../lib/touch";
 import { cn } from "../../lib/utils";
 import { Button } from "./button";
 import { Checkbox } from "./checkbox";
@@ -1561,7 +1562,7 @@ export function DataTable({
 			}, LONG_PRESS_MS);
 		};
 		const move = (e: PointerEvent) => {
-			if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > LONG_PRESS_SLOP) {
+			if (start && pressMoved(start, { x: e.clientX, y: e.clientY })) {
 				cancel();
 			}
 		};

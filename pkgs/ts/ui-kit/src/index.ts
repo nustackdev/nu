@@ -566,6 +566,20 @@ export { copyText } from "./lib/clipboard";
 export { loadLanguage } from "./lib/code/languages";
 export { kitHighlight, kitTheme } from "./lib/code/theme";
 export { formatBytes, formatCount, formatFullCount } from "./lib/count";
+export {
+	dragAxis,
+	type LongPressOptions,
+	type LongPressProps,
+	pressMoved,
+	SWIPE_FLICK,
+	SWIPE_SHARE,
+	type SwipeDismissOptions,
+	type SwipeEdge,
+	swipeDismisses,
+	swipeOffset,
+	useLongPress,
+	useSwipeDismiss,
+} from "./lib/gestures";
 export { ICON_NAMES, iconFor, isIconName } from "./lib/icons";
 export type { KeyBindings, KeyScope } from "./lib/keyboard";
 export { useKeyScope } from "./lib/keyboard";
@@ -623,7 +637,15 @@ export {
 export { SAVE_DELAY, useLeaveGuard } from "./lib/save";
 export { formatShortcut, isMac, keyLabel, keySpoken, type Platform } from "./lib/shortcut";
 export { STACK_WIDTH, useStacked } from "./lib/stack";
-export { TOUCH_ATTR, TOUCH_QUERY, TouchProvider, touchDevice, useTouch } from "./lib/touch";
+export {
+	LONG_PRESS_MS,
+	LONG_PRESS_SLOP,
+	TOUCH_ATTR,
+	TOUCH_QUERY,
+	TouchProvider,
+	touchDevice,
+	useTouch,
+} from "./lib/touch";
 export {
 	PIECE,
 	type PieceOptions,
