@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Bottom sheets keep their content while sliding closed, and get a group separator
 - Long-press and swipe to dismiss as kit gestures, the context menu among them
 - Back that never leaves the app, and screen modes kept in browser history
 - Touch rows in sheets, pickers and the palette draw at the large size

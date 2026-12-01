@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Copy, Pencil, RotateCw, Trash2 } from "lucide-react";
+import { useState } from "react";
 import {
 	BottomSheet,
 	BottomSheetContent,
 	BottomSheetFooter,
 	BottomSheetItem,
+	BottomSheetSeparator,
 	BottomSheetTrigger,
 } from "./bottom-sheet";
 import { Button } from "./button";
@@ -98,6 +100,44 @@ export const LongList: StoryObj = {
 			</BottomSheet>
 		</div>
 	),
+};
+
+// A pressed item drives the sheet: open while one is pressed, its name the
+// title. Picking an action clears it, and the sheet keeps the last item on
+// its way out instead of emptying mid-slide.
+function HeldDemo() {
+	const [pressed, setPressed] = useState<string | null>(null);
+	return (
+		<div className="flex gap-2 p-8">
+			{["deploy-api", "worker", "cron"].map((name) => (
+				<Button key={name} variant="secondary" onClick={() => setPressed(name)}>
+					{name}
+				</Button>
+			))}
+			<BottomSheet
+				open={pressed !== null}
+				onOpenChange={(open) => (open ? null : setPressed(null))}
+			>
+				<BottomSheetContent title={pressed}>
+					<p className="pb-3 text-sm text-text-secondary">Running since 09:12, 3 restarts today.</p>
+					<BottomSheetSeparator />
+					<BottomSheetItem onClick={() => setPressed(null)}>
+						<RotateCw />
+						Restart {pressed}
+					</BottomSheetItem>
+					<BottomSheetItem variant="danger" onClick={() => setPressed(null)}>
+						<Trash2 />
+						Delete {pressed}
+					</BottomSheetItem>
+				</BottomSheetContent>
+			</BottomSheet>
+		</div>
+	);
+}
+
+export const HeldWhileClosing: StoryObj = {
+	render: () => <HeldDemo />,
+	globals: { touch: "on" },
 };
 
 const meta: Meta = {

@@ -20,13 +20,19 @@
 // the viewport, the body scrolling inside past that. A grab handle on top, the
 // home indicator's safe area under the last row.
 //
+// While it slides closed the sheet keeps what it last showed open: its body,
+// title and label. A caller that closes it by clearing what it shows (a
+// pressed item gone null) would otherwise watch it empty on the way out. The
+// root knows whether it is open (`SheetOpen`), controlled or not; the content
+// holds its last open render while it is not.
+//
 // Popover, select, menus, pickers and dialogs render this in touch mode
 // (../../lib/touch.ts): the same component API, a different presentation.
 // See popover.tsx for the pattern.
 
 import { cva, type VariantProps } from "class-variance-authority";
 import { VisuallyHidden } from "radix-ui";
-import type * as React from "react";
+import * as React from "react";
 import { Drawer as Vaul } from "vaul";
 
 import { useOnScreenKeyboard } from "../../lib/on-screen-keyboard";
@@ -34,9 +40,44 @@ import { usePortalContainer } from "../../lib/portal";
 import { controlSize } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 
-function BottomSheet({ ...props }: React.ComponentProps<typeof Vaul.Root>) {
-	// The keyboard is the content's to follow (`BottomSheetContent`).
-	return <Vaul.Root repositionInputs={false} {...props} />;
+// Whether the sheet around is open. True outside one, so a content never
+// holds anything it was not asked to.
+const SheetOpen = React.createContext(true);
+
+function BottomSheet({
+	open,
+	defaultOpen,
+	onOpenChange,
+	...props
+}: React.ComponentProps<typeof Vaul.Root>) {
+	const [inner, setInner] = React.useState(defaultOpen ?? false);
+	const change = (next: boolean) => {
+		setInner(next);
+		onOpenChange?.(next);
+	};
+	return (
+		<SheetOpen.Provider value={open ?? inner}>
+			{/* The keyboard is the content's to follow (`BottomSheetContent`). */}
+			<Vaul.Root
+				repositionInputs={false}
+				open={open}
+				defaultOpen={defaultOpen}
+				onOpenChange={change}
+				{...props}
+			/>
+		</SheetOpen.Provider>
+	);
+}
+
+/**
+ * `value` while the sheet is open; once it is closing, the last value it had
+ * open, so the content does not change on its way out.
+ */
+function useHeldWhileClosing<T>(value: T): T {
+	const open = React.useContext(SheetOpen);
+	const held = React.useRef(value);
+	if (open) held.current = value;
+	return open ? value : held.current;
 }
 
 function BottomSheetTrigger({ ...props }: React.ComponentProps<typeof Vaul.Trigger>) {
@@ -66,13 +107,18 @@ export interface BottomSheetContentProps
 function BottomSheetContent({
 	className,
 	bodyClassName,
-	title,
-	label,
+	title: titleNow,
+	label: labelNow,
 	container,
-	children,
+	children: childrenNow,
 	style,
 	...props
 }: BottomSheetContentProps) {
+	const { title, label, children } = useHeldWhileClosing({
+		title: titleNow,
+		label: labelNow,
+		children: childrenNow,
+	});
 	// Up with the keyboard: lifted by what it covers, at most 90% of what is
 	// left above it, no safe area under it (the keyboard is there instead).
 	const keyboard = useOnScreenKeyboard();
@@ -199,6 +245,20 @@ const bottomSheetItemVariants = cva(
 	},
 );
 
+// A break between groups of a sheet's body. Rows already draw a hairline
+// between them, so the break is a stronger line laid over the last row's
+// hairline, then air before the next group. Inside the body's inset, like the
+// rows.
+function BottomSheetSeparator({ className, ...props }: React.HTMLAttributes<HTMLHRElement>) {
+	return (
+		<hr
+			data-slot="bottom-sheet-separator"
+			className={cn("relative -mt-px mb-2 border-t border-border-default", className)}
+			{...props}
+		/>
+	);
+}
+
 export interface BottomSheetItemProps
 	extends React.ButtonHTMLAttributes<HTMLButtonElement>,
 		VariantProps<typeof bottomSheetItemVariants> {}
@@ -229,7 +289,9 @@ export {
 	BottomSheetFooter,
 	BottomSheetHeader,
 	BottomSheetItem,
+	BottomSheetSeparator,
 	BottomSheetTitle,
 	BottomSheetTrigger,
 	bottomSheetItemVariants,
+	useHeldWhileClosing,
 };

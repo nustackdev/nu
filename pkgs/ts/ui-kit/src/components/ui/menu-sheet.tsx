@@ -25,6 +25,7 @@ import {
 	BottomSheet,
 	BottomSheetContent,
 	type BottomSheetContentProps,
+	BottomSheetSeparator,
 	bottomSheetItemVariants,
 } from "./bottom-sheet";
 
@@ -308,20 +309,12 @@ function MenuSheetLabel({ className, inset, asChild, ...props }: MenuSheetLabelP
 	);
 }
 
-// Rows already draw a hairline between them, so a group break is a stronger
-// line laid over the last row's hairline, then air before the next group.
+// A group break: the sheet's own (BottomSheetSeparator).
 function MenuSheetSeparator({
-	className,
 	asChild: _asChild,
 	...props
 }: React.HTMLAttributes<HTMLHRElement> & { asChild?: boolean }) {
-	return (
-		<hr
-			data-slot="menu-sheet-separator"
-			className={cn("relative -mt-px mb-2 border-t border-border-default", className)}
-			{...props}
-		/>
-	);
+	return <BottomSheetSeparator data-slot="menu-sheet-separator" {...props} />;
 }
 
 function MenuSheetGroup({

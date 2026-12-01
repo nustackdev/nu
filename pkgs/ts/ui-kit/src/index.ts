@@ -38,6 +38,7 @@ export {
 	BottomSheetHeader,
 	BottomSheetItem,
 	type BottomSheetItemProps,
+	BottomSheetSeparator,
 	BottomSheetTitle,
 	BottomSheetTrigger,
 	bottomSheetItemVariants,
