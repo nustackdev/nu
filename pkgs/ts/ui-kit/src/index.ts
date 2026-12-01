@@ -37,6 +37,12 @@ export { Autocomplete, type AutocompleteProps } from "./components/ui/autocomple
 export { Avatar, AvatarFallback, AvatarImage } from "./components/ui/avatar";
 export { Badge, badgeVariants } from "./components/ui/badge";
 export {
+	BottomBar,
+	BottomBarItem,
+	type BottomBarItemProps,
+	type BottomBarProps,
+} from "./components/ui/bottom-bar";
+export {
 	BottomSheet,
 	BottomSheetClose,
 	BottomSheetContent,
