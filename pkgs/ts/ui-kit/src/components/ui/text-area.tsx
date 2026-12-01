@@ -1,5 +1,6 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
+import { field } from "../../lib/recipes";
 import { cn, ringVariants } from "../../lib/utils";
 
 // Multi-line input. Mirrors Input's variant + size shape (space-radius.md
@@ -24,9 +25,9 @@ const textAreaVariants = cva(
 					"border-status-danger focus-visible:ring-status-danger focus-visible:border-status-danger",
 			},
 			size: {
-				sm: "min-h-14 px-2 py-2 text-sm",
-				md: "min-h-18 px-2.5 py-3 text-lg",
-				lg: "min-h-24 px-3 py-4 text-lg",
+				sm: `min-h-14 ${field.padX.sm} py-2 ${field.text.sm}`,
+				md: `min-h-18 ${field.padX.md} py-3 ${field.text.md}`,
+				lg: `min-h-24 ${field.padX.lg} py-4 ${field.text.lg}`,
 			},
 			ring: ringVariants,
 		},

@@ -120,7 +120,7 @@ export interface MicCaptureProps {
 const FRAME: Record<Size, string> = {
 	sm: "min-h-8 gap-1.5 p-1 text-sm",
 	md: "min-h-10 gap-2 p-1 text-base",
-	lg: "min-h-12 gap-2 p-1 text-lg",
+	lg: "min-h-13 gap-2 p-1 text-lg",
 };
 
 const BUTTON: Record<Size, "sm" | "md" | "lg"> = { sm: "sm", md: "md", lg: "lg" };
@@ -493,7 +493,7 @@ export function MicCapture({
 	} else if (take && readOnly) {
 		row = (
 			<div id={id} className="min-w-0 flex-1">
-				<Audio src={url} label="Recording" className={size === "lg" ? "h-10" : "h-8"} />
+				<Audio src={url} label="Recording" className={size === "lg" ? "h-11" : "h-8"} />
 			</div>
 		);
 	} else if (readOnly) {
@@ -507,7 +507,7 @@ export function MicCapture({
 		// plain buttons, as the camera's Retake and Delete sit under its frame.
 		row = (
 			<div className="min-w-0 flex-1" inert={disabled || undefined}>
-				<Audio src={url} label="Recording" className={size === "lg" ? "h-10" : "h-8"} />
+				<Audio src={url} label="Recording" className={size === "lg" ? "h-11" : "h-8"} />
 			</div>
 		);
 		actions = (

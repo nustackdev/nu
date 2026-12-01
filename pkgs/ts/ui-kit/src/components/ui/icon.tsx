@@ -46,14 +46,14 @@ export const ICON_SIZES = ["xs", "sm", "md", "lg", "xl"] as const;
 export const ICON_TONES = ["inherit", ...TONES] as const;
 
 // The framed square: the glyph plus 8px a side at md, so a framed md icon
-// is a 32px tile, one control row high.
+// is a 32px tile, one control row high; lg is the 44 row.
 const frameVariants = cva("inline-flex shrink-0 items-center justify-center rounded-md", {
 	variants: {
 		size: {
 			xs: "p-1",
 			sm: "p-1.5",
 			md: "p-2",
-			lg: "p-2.5",
+			lg: "p-3",
 			xl: "p-3",
 		},
 		tone: {

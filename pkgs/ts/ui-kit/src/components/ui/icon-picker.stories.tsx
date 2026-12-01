@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { IconButton } from "./icon-button";
 import { IconMark } from "./icon-mark";
 import { IconPicker, IconPickerContent, IconPickerField } from "./icon-picker";
 import { Popover, PopoverTrigger } from "./popover";
@@ -73,11 +74,10 @@ function OwnTrigger() {
 	const [open, setOpen] = useState(false);
 	return (
 		<Popover open={open} onOpenChange={setOpen}>
-			<PopoverTrigger
-				aria-label="Change icon"
-				className="flex size-10 items-center justify-center rounded-md text-text-muted hover:bg-bg-hover"
-			>
-				<IconMark icon={icon} fallback="lucide:file-text" size="lg" />
+			<PopoverTrigger asChild>
+				<IconButton variant="ghost" size="lg" aria-label="Change icon">
+					<IconMark icon={icon} fallback="lucide:file-text" size="md" />
+				</IconButton>
 			</PopoverTrigger>
 			<IconPickerContent
 				align="start"

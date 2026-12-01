@@ -52,7 +52,7 @@ const segmentedItemVariants = cva(
 			size: {
 				sm: "px-2 text-sm [&_svg]:size-3.5",
 				md: "px-3 text-base [&_svg]:size-4",
-				lg: "px-4 text-lg [&_svg]:size-4",
+				lg: "px-4 text-lg [&_svg]:size-5",
 			},
 		},
 		defaultVariants: {

@@ -28,7 +28,7 @@ type Size = "sm" | "md" | "lg";
 // Room the text keeps clear of an affix, per size: the affix's width plus
 // the Input's own pad.
 const PAD_START: Record<Size, string> = { sm: "pl-6", md: "pl-8", lg: "pl-9" };
-const PAD_END: Record<Size, string> = { sm: "pr-6", md: "pr-8", lg: "pr-9" };
+const PAD_END: Record<Size, string> = { sm: "pr-6", md: "pr-8", lg: "pr-10" };
 const SIDE_START: Record<Size, string> = { sm: "left-2", md: "left-2.5", lg: "left-3" };
 const GLYPH: Record<Size, string> = {
 	sm: "[&_svg]:size-3",
@@ -38,7 +38,7 @@ const GLYPH: Record<Size, string> = {
 const SIDE_END: Record<Size, string> = { sm: "right-0.5", md: "right-1", lg: "right-1.5" };
 
 /** The icon button size that sits inside an input of a given size. */
-const BUTTON: Record<Size, "xs" | "sm" | "md"> = { sm: "xs", md: "sm", lg: "sm" };
+const BUTTON: Record<Size, "xs" | "sm" | "md"> = { sm: "xs", md: "sm", lg: "md" };
 
 export interface InputAffixProps extends InputProps {
 	/** Drawn before the text, usually a glyph. Not interactive. */

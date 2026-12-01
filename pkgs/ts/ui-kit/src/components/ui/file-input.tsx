@@ -46,7 +46,7 @@ import { IconButton } from "./icon-button";
 // nothing is clicked, so the default prompt says tap. The zone is already
 // taller than a thumb; the frame's buttons carry their own tap areas.
 
-// Two control rows tall at each size (24, 32, 40), text as the Input's.
+// Two control rows tall at each size (24, 32, 44), text as the Input's.
 const fileInputVariants = cva(
 	[
 		"flex w-full flex-col items-center justify-center gap-0.5 rounded-md text-center",
@@ -63,7 +63,7 @@ const fileInputVariants = cva(
 			size: {
 				sm: "min-h-12 px-2 py-2 text-sm [&_svg]:size-3.5",
 				md: "min-h-16 px-3 py-3 text-lg [&_svg]:size-4",
-				lg: "min-h-20 px-4 py-4 text-lg [&_svg]:size-4.5",
+				lg: `min-h-22 px-4 py-4 ${field.text.lg} [&_svg]:size-5`,
 			},
 			tone: {
 				rest: "border-border-default bg-bg-surface text-text-secondary hover:border-border-strong hover:bg-bg-hover hover:text-text-primary",
