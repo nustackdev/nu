@@ -639,6 +639,7 @@ export {
 	useMedia,
 	useMediaKeys,
 } from "./lib/media/use-media";
+export { controlSize } from "./lib/recipes";
 export {
 	CLICK_SLOP,
 	type DragAxis,

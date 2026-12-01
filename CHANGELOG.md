@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Apps can size their own touch rows on the kit's control scale
 - Pager reports the page under the finger as a swipe moves, for live counters
 - Phone shell story showing the app chrome together, back working throughout
 - Pager for swiping through full-width pages, lazy, lockable, optional dots
