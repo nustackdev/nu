@@ -31,6 +31,7 @@ import { Drawer as Vaul } from "vaul";
 
 import { useOnScreenKeyboard } from "../../lib/on-screen-keyboard";
 import { usePortalContainer } from "../../lib/portal";
+import { controlSize } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 
 function BottomSheet({ ...props }: React.ComponentProps<typeof Vaul.Root>) {
@@ -171,11 +172,12 @@ function BottomSheetDescription({
 	);
 }
 
-// One row of a sheet's list: a menu item, an option, an action. 44px, the
-// sheet being a kit-owned surface sized for the thumb for real.
+// One row of a sheet's list: a menu item, an option, an action. The lg row
+// (44), the sheet being a kit-owned surface sized for the thumb for real.
 const bottomSheetItemVariants = cva(
 	[
-		"flex w-full min-h-tap items-center gap-3 px-1 text-left text-base",
+		"flex w-full items-center gap-3 px-1 text-left text-base",
+		controlSize.minHeight.lg,
 		"border-b border-border-subtle last:border-b-0",
 		"cursor-default outline-hidden",
 		"active:bg-bg-press focus-visible:bg-bg-hover",

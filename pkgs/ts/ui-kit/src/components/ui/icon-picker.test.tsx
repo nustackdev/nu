@@ -5,6 +5,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { controlSize } from "../../lib/recipes";
 import { TouchProvider } from "../../lib/touch";
 import { IconMark } from "./icon-mark";
 import { IconPicker, IconPickerField, type IconPickerProps } from "./icon-picker";
@@ -288,7 +289,7 @@ describe("IconPicker on touch", () => {
 			await new Promise((r) => setTimeout(r, 0));
 		});
 		const first = cell("file text");
-		expect(first?.className).toContain("h-tap");
+		expect(first?.className).toContain(controlSize.height.lg);
 		expect(first?.hasAttribute("title")).toBe(false);
 		expect(document.activeElement).not.toBe(search());
 		// Before the sheet is measured, seven columns a row.

@@ -41,6 +41,7 @@ import type * as React from "react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useTouch } from "../../lib/touch";
+import { controlSize } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 import { Button } from "./button";
 import { EmptyState } from "./empty-state";
@@ -306,7 +307,7 @@ function IconPicker({
 													"hover:bg-bg-hover hover:text-text-primary active:bg-bg-press",
 													"focus-visible:bg-bg-press focus-visible:text-text-primary focus-visible:outline-hidden",
 													"focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-													touch ? "h-tap w-full" : "size-8",
+													touch ? [controlSize.height.lg, "w-full"] : controlSize.square.md,
 													on && "bg-bg-press text-text-primary",
 												)}
 												onFocus={() => setActive(i)}

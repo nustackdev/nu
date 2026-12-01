@@ -24,7 +24,7 @@ import { Search } from "lucide-react";
 import * as React from "react";
 
 import { useTouch } from "../../lib/touch";
-import { field } from "../../lib/recipes";
+import { controlSize, field } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 import { Button } from "./button";
 import { Shortcut } from "./shortcut";
@@ -141,7 +141,7 @@ function CommandInput({
 			data-slot="command-palette-input-wrapper"
 			className={cn(
 				"flex shrink-0 items-center gap-2 border-b border-border-subtle px-3",
-				touch ? "h-tap" : field.height.lg,
+				field.height.lg,
 			)}
 		>
 			<Search className="size-4 shrink-0 text-text-secondary" />
@@ -149,7 +149,8 @@ function CommandInput({
 				data-slot="command-palette-input"
 				className={cn(
 					"flex w-full rounded-md bg-transparent text-text-primary outline-hidden",
-					touch ? "h-tap text-base" : [field.height.lg, "text-sm"],
+					field.height.lg,
+					touch ? "text-base" : "text-sm",
 					"placeholder:text-text-muted",
 					"disabled:cursor-not-allowed disabled:opacity-50",
 					className,
@@ -248,7 +249,7 @@ function CommandItem({
 			data-variant={variant}
 			className={cn(
 				commandItemClasses,
-				touch && "min-h-tap text-base",
+				touch && [controlSize.minHeight.lg, "text-base"],
 				variant === "danger" && [
 					"text-status-danger",
 					"data-[selected=true]:bg-status-danger-wash data-[selected=true]:text-status-danger",

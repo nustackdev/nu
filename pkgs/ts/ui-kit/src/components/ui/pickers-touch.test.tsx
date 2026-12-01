@@ -8,6 +8,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { controlSize } from "../../lib/recipes";
 import { TouchProvider } from "../../lib/touch";
 import { Autocomplete } from "./autocomplete";
 import {
@@ -119,7 +120,7 @@ describe("Combobox", () => {
 		expect(s?.querySelector('[data-slot="combobox-input-wrap"]')?.className).toContain("sticky");
 		const rows = s?.querySelectorAll('[data-slot="combobox-item"]');
 		expect(rows?.length).toBe(2);
-		expect(rows?.[0].className).toContain("min-h-tap");
+		expect(rows?.[0].className).toContain(controlSize.minHeight.lg);
 		// The keyboard stays down until the search is tapped.
 		expect(document.activeElement?.getAttribute("data-slot")).not.toBe("combobox-input");
 	});
@@ -170,7 +171,7 @@ describe("DatePicker", () => {
 		expect(s?.querySelector('[data-slot="date-picker-content"]')).not.toBeNull();
 		expect(
 			s?.querySelector("button[name], td button, [role=gridcell] button")?.className,
-		).toContain("size-tap");
+		).toContain(controlSize.square.lg);
 	});
 
 	it("shows one month and a Done button for a range", () => {

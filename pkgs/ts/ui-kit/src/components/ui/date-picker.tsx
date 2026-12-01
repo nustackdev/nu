@@ -5,7 +5,7 @@ import * as React from "react";
 import { DayPicker, type DateRange } from "react-day-picker";
 
 import { useTouch } from "../../lib/touch";
-import { control } from "../../lib/recipes";
+import { control, controlSize } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 import {
 	BottomSheet,
@@ -101,20 +101,21 @@ const dayPickerClassNames = {
 	hidden: "invisible",
 } as const;
 
-// The calendar in a sheet: the same paint, days a thumb's tap (`size-tap`),
-// the arrows a step up with their tap areas grown (the control hit area), one month column.
+// The calendar in a sheet: the same paint, days and the caption row at the
+// lg step (44, the size scale's touch size), the arrows a step up with their
+// tap areas grown (the control hit area), one month column.
 const touchDayPickerClassNames = {
 	...dayPickerClassNames,
 	// Relative, so the arrows sit on the caption and not on the sheet's edge.
 	root: "relative py-1",
 	months: "flex flex-col gap-4",
-	month_caption: "flex justify-center relative items-center h-tap",
-	nav: "flex h-tap items-center gap-1 absolute inset-x-0 top-1 justify-between px-1",
+	month_caption: `flex justify-center relative items-center ${controlSize.height.lg}`,
+	nav: `flex ${controlSize.height.lg} items-center gap-1 absolute inset-x-0 top-1 justify-between px-1`,
 	button_previous: cn(dayPickerClassNames.button_previous.replace("size-7", "size-8"), control.hit),
 	button_next: cn(dayPickerClassNames.button_next.replace("size-7", "size-8"), control.hit),
-	weekday: "text-text-muted w-tap font-normal text-xs uppercase tracking-wider",
-	day: "size-tap text-center text-sm p-0 relative focus-within:relative focus-within:z-20",
-	day_button: dayPickerClassNames.day_button.replace("size-8", "size-tap"),
+	weekday: `text-text-muted ${controlSize.width.lg} font-normal text-xs uppercase tracking-wider`,
+	day: `${controlSize.square.lg} text-center text-sm p-0 relative focus-within:relative focus-within:z-20`,
+	day_button: dayPickerClassNames.day_button.replace("size-8", controlSize.square.lg),
 } as const;
 
 const dayPickerComponents = {

@@ -3,7 +3,7 @@ import { Check, ChevronsUpDown, Search } from "lucide-react";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import * as React from "react";
 
-import { field } from "../../lib/recipes";
+import { controlSize, field } from "../../lib/recipes";
 import { useTouch } from "../../lib/touch";
 import { cn } from "../../lib/utils";
 import { BottomSheet, BottomSheetContent, BottomSheetTrigger } from "./bottom-sheet";
@@ -276,12 +276,14 @@ const comboboxItemClass = [
 ].join(" ");
 
 /**
- * Added to `comboboxItemClass` in touch mode: the row of a sheet, 44px, ruled
+ * Added to `comboboxItemClass` in touch mode: the row of a sheet, the lg row
+ * (44), ruled
  * like `BottomSheetItem`. No resting highlight (cmdk marks the first match),
  * only the press: the pick is the check, not a tint.
  */
 const comboboxTouchItemClass = [
-	"min-h-tap rounded-none px-1 border-b border-border-subtle last:border-b-0",
+	controlSize.minHeight.lg,
+	"rounded-none px-1 border-b border-border-subtle last:border-b-0",
 	"data-[selected=true]:bg-transparent data-[highlighted=true]:bg-transparent aria-selected:bg-transparent",
 	"active:bg-bg-press",
 ].join(" ");
