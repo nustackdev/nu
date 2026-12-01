@@ -555,6 +555,14 @@ body {
 	}
 }
 
+/* ============================== app chrome ================================
+ * The phone's two bars, AppBar on top and BottomBar under the thumb, share
+ * one height, written here once.
+ * ==========================================================================*/
+:root {
+	--bar-height: 3.5rem;
+}
+
 /* Bottom sheets: vaul's own motion (500ms, its own curve) onto ours. Slow
  * step, ease out to enter, ease in to leave, ease in out for the settle after
  * a drag. Two attributes, so it beats the one vaul injects at runtime. */

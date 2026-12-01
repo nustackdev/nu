@@ -24,6 +24,14 @@ export {
 	AlertTitle,
 	alertVariants,
 } from "./components/ui/alert";
+export {
+	AppBar,
+	AppBarAction,
+	type AppBarActionProps,
+	AppBarBack,
+	type AppBarBackProps,
+	type AppBarProps,
+} from "./components/ui/app-bar";
 export { Audio, type AudioProps } from "./components/ui/audio";
 export { Autocomplete, type AutocompleteProps } from "./components/ui/autocomplete";
 export { Avatar, AvatarFallback, AvatarImage } from "./components/ui/avatar";

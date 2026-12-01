@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- App bar for phone screens: title, back that stays in the app, actions
 - Remaining large controls catch up to 44px: file drop, mic, text area, tabs, icons
 - Touch rows and the palette input take full large size: 16px text, bigger glyphs
 - Skeletons can wait before showing, so a quick load never flashes one
