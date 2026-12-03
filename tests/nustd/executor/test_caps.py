@@ -104,3 +104,94 @@ def test_a_static_ref_gates_at_build():
             BareRef(), nu.Add(1, 1), nu.Literal({"kind": "x", "level": "worker", "id": "w"})
         )
     executor.Interrupt(BareRef(), nu.Literal({}))  # has it: builds
+
+
+# --- one shape across the four (wave 2 coherence) ---------------------------------------
+
+KINDS = sorted(TABLE)
+OPS = (
+    "launch",
+    "workers",
+    "teleport",
+    "dispatch",
+    "revoke",
+    "interrupt",
+    "cancel",
+    "stop",
+    "kill",
+    "status",
+    "wait",
+    "interrupted",
+    "until_interrupted",
+)
+# The cap each verb needs; status and wait need none.
+GATE = {
+    "launch": "workers",
+    "workers": "workers",
+    "teleport": "workers",
+    "status": None,
+    "wait": None,
+}
+HANDLE = {"kind": "x", "level": "task", "id": "x:0:t0", "owner": "0"}
+SHARED = (
+    "Executor",
+    "StatusRecord",
+    "Unsupported",
+    "UnknownHandle",
+    "ExecutorClosed",
+    "ops",
+    "presets",
+)
+
+
+def _public(obj: object) -> set[str]:
+    return {name for name in dir(obj) if not name.startswith("_")}
+
+
+def test_every_facade_exposes_the_same_names():
+    names = {kind: _public(importlib.import_module(f"nustd.{kind}").Executor) for kind in KINDS}
+    assert all(found == names["mp"] for found in names.values()), names
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_every_module_has_every_op_with_the_same_signature(kind):
+    import inspect
+
+    module = importlib.import_module(f"nustd.{kind}")
+    reference = importlib.import_module("nustd.mp")
+    for op in OPS:
+        assert op in module.__all__, f"nustd.{kind} does not export {op}"
+        mine = inspect.signature(getattr(module, op))
+        theirs = inspect.signature(getattr(reference, op))
+        assert list(mine.parameters) == list(theirs.parameters), (kind, op)
+    for name in SHARED:
+        assert name in module.__all__, f"nustd.{kind} does not export {name}"
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_every_missing_verb_raises_unsupported_from_the_module_op_and_the_facade(kind):
+    module = importlib.import_module(f"nustd.{kind}")
+    caps = module.Executor.capabilities
+    calls = {
+        "launch": lambda m: m.launch(),
+        "workers": lambda m: m.workers(),
+        "teleport": lambda m: m.teleport(nu.Delay(0), HANDLE),
+        "revoke": lambda m: m.revoke(HANDLE),
+        "interrupt": lambda m: m.interrupt(HANDLE),
+        "cancel": lambda m: m.cancel(HANDLE),
+        "stop": lambda m: m.stop(HANDLE),
+        "kill": lambda m: m.kill(HANDLE),
+    }
+    for verb, call in calls.items():
+        cap = GATE.get(verb, verb)
+        if cap in caps:
+            call(module)
+            call(module.Executor())
+            continue
+        with pytest.raises(Unsupported):
+            call(module)
+        with pytest.raises(Unsupported):
+            call(module.Executor())
+    if "workers" not in caps:
+        with pytest.raises(Unsupported):
+            module.Executor().dispatch(nu.Delay(0), HANDLE)

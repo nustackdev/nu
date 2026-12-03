@@ -36,6 +36,7 @@ must be picklable, and a stream body cannot come back; reduce it first.
 from __future__ import annotations
 
 from ..executor.errors import Cancelled, ExecutorClosed, UnknownHandle, Unsupported, WorkerGone
+from ..executor.status import Status as StatusRecord
 from . import ops, presets
 from .fabric import ActorPool
 from .facade import Executor
@@ -87,6 +88,7 @@ __all__ = [
     "RayClusterRef",
     "Revoke",
     "Status",
+    "StatusRecord",
     "Stop",
     "Teleport",
     "UnknownHandle",

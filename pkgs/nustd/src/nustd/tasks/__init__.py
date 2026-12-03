@@ -13,7 +13,9 @@ the host. Put such bodies on ``nustd.mp`` or ``nustd.cluster``.
 - ``Executor`` - the facade: ``tasks.Executor("io").dispatch(body)``.
 - the ops, over the untagged group: ``dispatch()``, ``revoke()``,
   ``interrupt()``, ``cancel()``, ``stop()``, ``status()``, ``wait()``, and
-  in a body ``interrupted()`` / ``until_interrupted()``.
+  in a body ``interrupted()`` / ``until_interrupted()``. ``launch()``,
+  ``workers()``, ``teleport()`` and ``kill()`` exist too and raise
+  ``Unsupported``, as on every executor module.
 - the atoms: ``Dispatch``, ``Revoke``, ``Interrupt``, ``Cancel``, ``Stop``,
   ``Status``, ``Wait``.
 - ``TaskGroupRef(tag=)`` - the fabric ref.
@@ -47,11 +49,15 @@ from .ops import (
     dispatch,
     interrupt,
     interrupted,
+    kill,
+    launch,
     revoke,
     status,
     stop,
+    teleport,
     until_interrupted,
     wait,
+    workers,
 )
 from .presets import group
 from .refs import TaskGroupRef
@@ -77,11 +83,15 @@ __all__ = [
     "group",
     "interrupt",
     "interrupted",
+    "kill",
+    "launch",
     "ops",
     "presets",
     "revoke",
     "status",
     "stop",
+    "teleport",
     "until_interrupted",
     "wait",
+    "workers",
 ]

@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Every executor module now offers the same verbs, exports and handle errors
 - Cluster executor mirrors process pools on Ray actors; cancelling remote work now stops it
 - Thread pool executor runs bodies on daemon threads, with revoke and cooperative interrupt
 - Lazy import check for executors no longer assumes the unbuilt placeholder modules

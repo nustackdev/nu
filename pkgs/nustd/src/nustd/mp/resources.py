@@ -493,7 +493,7 @@ class _WorkerHandle:
             status = self._book.end(task)
         elif kind == "err":
             status = self._book.end(task, error=frame[2])
-        else:  # cancelled, or interrupted (a SIGINT): a cancel if one was asked
+        else:  # cancelled, or ended by SIGINT: a cancel if one was asked
             record = self._book.find(task)
             asked = record is not None and record.asked is not None
             error = None if asked else Cancelled(f"job {token} ended cancelled, nobody asked")

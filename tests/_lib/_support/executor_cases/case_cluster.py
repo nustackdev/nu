@@ -79,7 +79,10 @@ def ray_mode() -> str:
 
 def runtime_env() -> dict[str, object]:
     paths = [p for p in sys.path if p and Path(p).is_dir()]
-    env: dict[str, object] = {"env_vars": {"PYTHONPATH": os.pathsep.join(paths)}}
+    # No bytecode: under tier B the actors run as the daemons' user and would
+    # leave caches in the worktree that its owner cannot remove.
+    env_vars = {"PYTHONPATH": os.pathsep.join(paths), "PYTHONDONTWRITEBYTECODE": "1"}
+    env: dict[str, object] = {"env_vars": env_vars}
     if ray_mode() == "cluster":
         # The interpreter by the path it was started with: a venv's python is
         # a link, and only that path finds the venv's site-packages.

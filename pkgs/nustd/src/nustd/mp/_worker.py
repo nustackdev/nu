@@ -25,7 +25,7 @@ Every frame goes through ``nu.lang.wire`` (cloudpickle), and so does the
         ('err', token, exc)     an 'exec' or a dispatched body raised
         ('done', token)         a dispatched body finished cleanly
         ('cancelled', token)    a request's task ended cancelled
-        ('interrupted', token)  a request ended by an interrupt (SIGINT)
+        ('interrupted', token)  a request ended by SIGINT (the parent reads it as a cancel)
 
 Every frame past ``ready`` carries its token, so the parent can keep several
 requests in flight on one worker and match replies to waiters. The ``ack``
@@ -66,7 +66,7 @@ Containment, in the order the child does it, before any user code runs:
 - a title, ``nu:{name}-{id}``, where the OS lets us set one.
 - signal handlers. SIGINT ends every job: ``KeyboardInterrupt`` into the
   body running on the main thread right now, which is how a sync body that
-  never yields gets interrupted, and a cooperative cancel for the rest. The
+  never yields gets cancelled, and a cooperative cancel for the rest. The
   worker goes on serving. SIGTERM, once: into a running body it raises
   ``SystemExit``, so the body's ``finally`` blocks run; anywhere else it
   cancels the serving task, so the loop winds down in order. Both end in
@@ -572,8 +572,8 @@ async def _run_one(
     """Compile and evaluate one request, then report its outcome upstream.
 
     The task is in ``bodies`` exactly while the body runs, which is where a
-    SIGINT may raise ``KeyboardInterrupt``; that ends the job as interrupted
-    and the worker goes on. ``SystemExit`` (SIGTERM) is let through: the
+    SIGINT may raise ``KeyboardInterrupt``; that ends the job (a cancel, to
+    the parent) and the worker goes on. ``SystemExit`` (SIGTERM) is let through: the
     worker is going down and the loop's shutdown runs the teardown.
     """
     from nu.lang.helpers import compile as compile_term

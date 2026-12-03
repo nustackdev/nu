@@ -302,7 +302,7 @@ class ThreadPool(ExecutorFabric):
 
     def revoke(self, task: object) -> bool:
         """Take a queued task back so it never starts (exit ``revoked``). False once started or ended."""
-        tid = self._own(task)
+        tid = self._own(task, "revoke")
         with self._cond:
             for item in self._queue:
                 if item.handle["id"] == tid:
@@ -319,7 +319,7 @@ class ThreadPool(ExecutorFabric):
 
     def interrupt(self, target: object) -> None:
         """Set the task's interrupt flag; the body decides. No effect once ended."""
-        self._own(target)
+        self._own(target, "interrupt")
         self._book.ask(target, "interrupted")  # type: ignore[arg-type]
 
     async def ainterrupt(self, target: object) -> None:
@@ -330,23 +330,30 @@ class ThreadPool(ExecutorFabric):
         """The task's record, alive or ended. A handle another pool issued is answered by ``probe``."""
         if is_handle(target) and not self.owns(target):  # type: ignore[arg-type]
             return self.probe(target)  # type: ignore[arg-type]
-        return self._book.status(self._own(target))
+        return self._book.status(self._own(target, "status"))
 
     def wait(self, target: object, timeout: float | None = None) -> Status:
-        """Block until the task ends, at most ``timeout``; its status then."""
-        return self._book.wait(self._own(target), timeout)
+        """Block until the task ends, at most ``timeout``; its status then. A foreign handle reads ``probe``."""
+        if is_handle(target) and not self.owns(target):  # type: ignore[arg-type]
+            return self.probe(target)  # type: ignore[arg-type]
+        return self._book.wait(self._own(target, "wait"), timeout)
 
     async def await_exit(self, target: object, timeout: float | None = None) -> Status:
-        """Wait on the loop until the task ends, at most ``timeout``; its status then."""
-        return await self._book.await_(self._own(target), timeout)
+        """Wait on the loop until the task ends, at most ``timeout``; its status then. A foreign handle reads ``probe``."""
+        if is_handle(target) and not self.owns(target):  # type: ignore[arg-type]
+            return self.probe(target)  # type: ignore[arg-type]
+        return await self._book.await_(self._own(target, "wait"), timeout)
 
-    def _own(self, target: object) -> str:
+    def _own(self, target: object, verb: str) -> str:
         """The id of a task handle this pool issued.
 
         Raises:
+            Unsupported: a worker handle (a thread pool has no workers).
             UnknownHandle: not a task handle this pool issued.
         """
-        if not is_handle(target) or target.get("level") != "task":  # type: ignore[union-attr]
+        if is_handle(target) and target.get("level") != "task":  # type: ignore[union-attr]
+            raise Unsupported(self.kind, verb, "a thread pool has no workers, only task handles")
+        if not is_handle(target):
             raise UnknownHandle(f"not a threads task handle: {target!r}")
         if not self.owns(target):  # type: ignore[arg-type]
             raise UnknownHandle(f"{target['id']} was issued by another thread pool")  # type: ignore[index]
@@ -358,7 +365,7 @@ class ThreadPool(ExecutorFabric):
     def probe(cls, handle: Mapping[str, object]) -> Status:
         """What can be said about a threads task from outside its pool.
 
-        Only that it is ``ended`` with exit ``lost`` when its owner process
+        Only that it is ``ended`` with exit ``lost``, cause ``crashed``, when its owner process
         on this host is gone. While the owner lives (or on another host) its
         state is only in that pool's books.
 
@@ -373,6 +380,7 @@ class ThreadPool(ExecutorFabric):
                 level=str(handle.get("level", "task")),
                 state="ended",
                 exit="lost",
+                cause="crashed",
             )
         msg = f"{handle.get('id')} is owned by another live thread pool; only it knows the state"
         raise UnknownHandle(msg)
