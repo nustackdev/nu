@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Lazy import check for executors no longer assumes the unbuilt placeholder modules
 - In-process asyncio task groups join the executor protocol, with pending limits and cooperative stop
 - Conformance suite also covers executors that refuse async-only bodies, like thread pools
 - One executor protocol for every runner, with process pools as its first implementation

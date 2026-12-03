@@ -78,10 +78,6 @@ def test_import_nustd_stays_lazy():
     code = "import sys, nustd; print(sorted(m for m in ('nustd.executor', 'nustd.mp', 'nustd.tasks', 'nustd.threads') if m in sys.modules))"
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)  # noqa: S603
     assert done.stdout.strip() == "[]"
-    import nustd
-
-    assert nustd.tasks.__all__ == [] and nustd.threads.__all__ == []
-    assert not hasattr(nustd.tasks, "Executor")
 
 
 # --- handles -----------------------------------------------------------------------
