@@ -1,23 +1,27 @@
 """``_pool_worker_main``: entry point running inside every pool worker process.
 
-The child owns a Nu ``Context`` (built from the ``init`` bracket it was handed
-at spawn) and a duplex ``Pipe`` back to the parent. It does **not** serialize
-one request at a time: every request becomes its own
-asyncio task, so a resident body dispatched with ``Dispatch`` keeps running
-while the loop goes back to reading the pipe.
+The child is one carrier: it owns a Nu ``Context`` (its ``ctx`` bracket,
+handed over at spawn and entered once) and a duplex ``Pipe`` back to the
+parent. A carrier runs one run at a time, and the parent keeps it that way:
+it sends the next run only once the current one's last frame is in, and
+queues the rest on its side. Each run still becomes an asyncio task here, so
+the loop keeps reading the pipe (a cancel, an interrupt, a stop) while the
+body runs.
 
 Every frame goes through ``nu.lang.wire`` (cloudpickle), and so does the
-``init`` bracket handed over at spawn. Frames::
+``ctx`` bracket handed over at spawn. A body travels as its own wire bytes
+inside the frame, loaded in the run's task, so a body that does not load
+fails that run alone. Frames::
 
     parent -> child
-        ('exec', token, tree)      run it, reply with the value
-        ('dispatch', token, tree)  ack, then run it detached
+        ('exec', token, body)      run it, reply with the value (a teleport)
+        ('dispatch', token, body)  ack, then run it detached
         ('cancel', token)                 cancel that request's task
         ('interrupt', token | None)       set that job's RunSignal, or every job's
         ('stop', deadline)                cancel every job, tear down, exit 0
 
     child -> parent
-        ('group', pgid)         leads its own group now; sent before init runs
+        ('group', pgid)         leads its own group now; sent before its ctx is entered
         ('ready', pid, pgid, started_at)  context built, accepting requests
         ('failed', exc)         context build blew up
         ('ack', token)          a dispatched body was accepted
@@ -27,8 +31,8 @@ Every frame goes through ``nu.lang.wire`` (cloudpickle), and so does the
         ('cancelled', token)    a request's task ended cancelled
         ('interrupted', token)  a request ended by SIGINT (the parent reads it as a cancel)
 
-Every frame past ``ready`` carries its token, so the parent can keep several
-requests in flight on one worker and match replies to waiters. The ``ack``
+Every frame past ``ready`` carries its run's token, so the parent matches a
+reply, or a late frame from a run it already answered for, to its run. The ``ack``
 always goes out *before* anything the job sends: the job's task is created
 and put on the books first, so an interrupt arriving as the parent reads the
 ack finds it, but the send lock is taken for the ack before the task's first
@@ -48,7 +52,7 @@ is raised into it. SIGINT is the forced path (``Cancel`` on a worker).
 
 ``stop`` is the polite rung of the parent's ladder. The frame loop ends,
 every job is cancelled and given until ``deadline`` (wall clock) to unwind,
-then the init bracket is torn down and the process exits 0. Interpreter
+then the ctx bracket is torn down and the process exits 0. Interpreter
 shutdown after that is bounded too: past the deadline the process leaves
 with ``os._exit(0)``, so a thread a body left running cannot hold it up.
 Whatever overruns is the parent's next rungs: SIGINT, SIGTERM, SIGKILL.
@@ -70,15 +74,15 @@ Containment, in the order the child does it, before any user code runs:
   worker goes on serving. SIGTERM, once: into a running body it raises
   ``SystemExit``, so the body's ``finally`` blocks run; anywhere else it
   cancels the serving task, so the loop winds down in order. Both end in
-  the init bracket's teardown and exit code 143. A second SIGTERM is
+  the ctx bracket's teardown and exit code 143. A second SIGTERM is
   ignored, so it cannot cut the teardown the first one started; the rung
   after SIGTERM is SIGKILL anyway.
 - a parent watch: a daemon thread blocked on the spawn sentinel. When the
   parent is gone, EOF, it sends SIGTERM to the worker's group, waits a
   moment, then SIGKILL. No ``PR_SET_PDEATHSIG``: it would fire on the
   spawning *thread* exiting, and a SIGKILL there orphans the grandchildren.
-- the group is reported to the parent (``group``) before the init bracket
-  runs, so a crash during init still leaves a group the parent can sweep.
+- the group is reported to the parent (``group``) before the ctx bracket
+  runs, so a crash while it is entered still leaves a group the parent can sweep.
 
 The pipe is read on a daemon thread of its own that feeds the loop through
 ``call_soon_threadsafe``, so the worker's exit never waits on a blocked
@@ -580,7 +584,7 @@ async def _run_one(
 
     task = asyncio.current_task()
     try:
-        program = compile_term(tree)
+        program = compile_term(wire.loads(tree) if isinstance(tree, bytes) else tree)
         _serving.bodies.add(task)  # type: ignore[arg-type]
         marked = _IN_BODY.set(True)
         try:

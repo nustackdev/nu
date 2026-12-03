@@ -18,7 +18,7 @@ import time
 from types import SimpleNamespace
 
 import pytest
-from _support.pool_workers import RESIDENT, Block, IgnoreTerm, Stubborn
+from _support.pool_workers import RESIDENT, IgnoreTerm, Stubborn
 
 import nu
 from nustd.pool.pools.mp import CarrierGone, PoolClosed, ProcessPool, resources
@@ -262,20 +262,29 @@ async def test_alaunch_cancelled_as_it_lands_leaves_no_process(spy, pool, monkey
     assert not _pid_alive(spy.pids[0])
 
 
+@contextlib.contextmanager
+def _frozen(pid: int):
+    """SIGSTOP the carrier for the block: frames reach its pipe, nothing answers."""
+    os.kill(pid, signal.SIGSTOP)
+    try:
+        yield
+    finally:
+        os.kill(pid, signal.SIGCONT)
+
+
 async def test_cancelled_adispatch_cancels_the_body_it_cannot_hand_back(spy, pool):
     w = await pool.alaunch()
     handle = pool._workers[w["wid"]]
-    # Hold the worker's loop so the ack cannot come before the cancel does.
-    await pool.adispatch(Block(0.5), w)
+    with _frozen(w["pid"]):
+        call = asyncio.create_task(pool.adispatch(RESIDENT, w))
+        await asyncio.sleep(0.1)  # the frame is out, the ack cannot come
+        call.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await call
 
-    call = asyncio.create_task(pool.adispatch(RESIDENT, w))
-    await asyncio.sleep(0.1)  # the frame is out, the ack is stuck behind Block
-    call.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await call
-
-    # Once free the worker acks, then reads the cancel: the body never settles in.
-    assert await _until(lambda: pool.status(w).run is None, timeout=5.0)
+    # Thawed, the carrier acks, then reads the cancel right behind the frame:
+    # the body never settles in.
+    assert await _until(lambda: handle.current is None, timeout=5.0)
     assert handle._pending == {}
     assert await pool.ateleport(nu.Add(1, 2), w) == 3
 
@@ -283,21 +292,17 @@ async def test_cancelled_adispatch_cancels_the_body_it_cannot_hand_back(spy, poo
     assert not _pid_alive(spy.pids[0])
 
 
-async def test_adispatch_cancelled_before_its_frame_is_out_cancels_the_body(spy, pool):
+async def test_cancelled_ateleport_cancels_its_run_and_the_carrier_serves_on(spy, pool):
     w = await pool.alaunch()
     handle = pool._workers[w["wid"]]
-    handle._send_lock.acquire()  # the sender thread blocks here
-    try:
-        call = asyncio.create_task(pool.adispatch(RESIDENT, w))
+    with _frozen(w["pid"]):
+        call = asyncio.create_task(pool.ateleport(RESIDENT, w))
         await asyncio.sleep(0.1)
         call.cancel()
         with pytest.raises(asyncio.CancelledError):
             await call
-    finally:
-        handle._send_lock.release()
 
-    # The frame goes out now, its cancel right behind it.
-    assert await _until(lambda: handle._pending == {} and pool.status(w).run is None, timeout=5.0)
+    assert await _until(lambda: handle._pending == {} and handle.current is None, timeout=5.0)
     assert await pool.ateleport(nu.Add(2, 2), w) == 4
     pool.cleanup()
     assert not _pid_alive(spy.pids[0])
@@ -306,13 +311,11 @@ async def test_adispatch_cancelled_before_its_frame_is_out_cancels_the_body(spy,
 def test_dispatch_ack_timeout_pops_pending_and_cancels_the_body(spy, pool):
     w = pool.launch()
     handle = pool._workers[w["wid"]]
-    pool.dispatch(Block(0.8), w)
     pool.ack_timeout = 0.2
 
-    with pytest.raises(TimeoutError):
+    with _frozen(w["pid"]), pytest.raises(TimeoutError):
         pool.dispatch(RESIDENT, w)
-    assert handle._pending == {}
-    assert _wait(lambda: pool.status(w).run is None, timeout=5.0)
+    assert _wait(lambda: handle._pending == {} and handle.current is None, timeout=5.0)
     assert pool.teleport(nu.Add(1, 1), w) == 2
     pool.cleanup()
     assert not _pid_alive(spy.pids[0])
@@ -321,13 +324,11 @@ def test_dispatch_ack_timeout_pops_pending_and_cancels_the_body(spy, pool):
 async def test_adispatch_ack_timeout_pops_pending_and_cancels_the_body(spy, pool):
     w = await pool.alaunch()
     handle = pool._workers[w["wid"]]
-    await pool.adispatch(Block(0.8), w)
     pool.ack_timeout = 0.2
 
-    with pytest.raises(TimeoutError):
+    with _frozen(w["pid"]), pytest.raises(TimeoutError):
         await pool.adispatch(RESIDENT, w)
-    assert handle._pending == {}
-    assert await _until(lambda: pool.status(w).run is None, timeout=5.0)
+    assert await _until(lambda: handle._pending == {} and handle.current is None, timeout=5.0)
     assert await pool.ateleport(nu.Add(1, 1), w) == 2
     pool.cleanup()
     assert not _pid_alive(spy.pids[0])
@@ -341,20 +342,18 @@ async def test_a_cancel_landing_as_the_ack_resolves_still_cancels(spy, pool):
     """
     w = await pool.alaunch()
     handle = pool._workers[w["wid"]]
-    await pool.adispatch(Block(0.5), w)  # the real ack for the next one is held back
+    with _frozen(w["pid"]):  # the real ack is held back
+        call = asyncio.create_task(pool.adispatch(RESIDENT, w))
+        assert await _until(lambda: bool(handle._pending))
+        token = next(iter(handle._pending))
 
-    call = asyncio.create_task(pool.adispatch(RESIDENT, w))
-    assert await _until(lambda: bool(handle._pending))
-    token, reply = next(iter(handle._pending.items()))
-    assert await _until(lambda: reply.sent)
+        # The reader resolves the ack, and the cancel lands on the very next step.
+        handle._handle(("ack", token))
+        asyncio.get_running_loop().call_soon(call.cancel)
+        with pytest.raises(asyncio.CancelledError):
+            await call
 
-    # The reader resolves the ack, and the cancel lands on the very next step.
-    handle._handle(("ack", token))
-    asyncio.get_running_loop().call_soon(call.cancel)
-    with pytest.raises(asyncio.CancelledError):
-        await call
-
-    assert await _until(lambda: pool.status(w).run is None, timeout=5.0)
+    assert await _until(lambda: handle.current is None, timeout=5.0)
     assert handle._pending == {}
     assert await pool.ateleport(nu.Add(2, 3), w) == 5
     pool.cleanup()

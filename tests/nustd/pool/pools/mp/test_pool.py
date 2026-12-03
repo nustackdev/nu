@@ -4,13 +4,20 @@ from __future__ import annotations
 
 import asyncio
 import os
+import threading
 import time
 
 import pytest
 from _support.pool_workers import RESIDENT, Marker, worker_handle
 
 import nu
-from nustd.pool.pools.mp import CarrierGone, CarrierStatus, ProcessPool, UnknownHandle
+from nustd.pool.pools.mp import (
+    CarrierGone,
+    CarrierStatus,
+    ProcessPool,
+    UnknownHandle,
+    Unsupported,
+)
 
 
 pytestmark = pytest.mark.slow
@@ -115,10 +122,19 @@ def test_dispatch_returns_promptly(pool):
     assert _running(pool, w) is True
 
 
-def test_teleport_still_answers_while_a_resident_body_runs(pool):
+def test_a_teleport_to_a_busy_carrier_waits_for_the_run_on_it(pool):
     w = pool.launch()
-    pool.dispatch(RESIDENT, w)
-    assert pool.teleport(nu.Add(2, 2), w) == 4
+    resident = pool.dispatch(RESIDENT, w)
+    answers: list = []
+    waiter = threading.Thread(target=lambda: answers.append(pool.teleport(nu.Add(2, 2), w)))
+    waiter.start()
+    assert _poll(lambda: len(pool.status(w).queued) == 1)
+    assert pool.status(w).run["run"] == resident["run"]
+    assert answers == []
+    pool.cancel(resident)
+    waiter.join(10)
+    assert answers == [4]
+    assert pool.status(resident).exit == "cancelled"
 
 
 def test_teleport_reraises_the_child_error(pool):
@@ -339,8 +355,11 @@ def test_cancel_is_a_no_op_once_finished(pool):
     token = pool.dispatch(nu.Add(1, 1), w)
     assert _poll(lambda: _running(pool, w) is False)
     pool.cancel(token)
-    pool.cancel({**token, "run": f"{token['run']}-never-issued"})
-    pool.cancel(worker_handle(pool, 9999))
+    assert pool.status(token).exit == "ok"
+    with pytest.raises(UnknownHandle):
+        pool.cancel({**token, "run": f"{token['run']}-never-issued"})
+    with pytest.raises(Unsupported):
+        pool.cancel(worker_handle(pool, 9999))
     assert pool.teleport(nu.Add(1, 2), w) == 3
 
 

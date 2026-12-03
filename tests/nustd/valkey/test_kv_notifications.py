@@ -3,7 +3,9 @@
 A private Valkey server, two ``mp`` workers, each holding its own
 ``sqlite_navigator_redis`` stack on the same SQLite file and pointed at the
 server by ``url_for(data_dir)``. A write in worker A has to wake a resident
-reaction in worker B.
+reaction in worker B. A carrier runs one run at a time, so B holds a tasks
+pool in its ctx: the reaction is dispatched into it and the reads are short
+runs on B beside it.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ from _support.valkey_shapes import B_BODY, B_INIT, READ_LAST, READ_WAKES, a_burs
 
 import nu
 import nustd
+from nustd.pool.pools import tasks
 from nustd.pool.pools.mp import Pool, ProcessPool
 from nustd.valkey import ValkeyServer, socket_path_for, url_for
 
@@ -69,8 +72,8 @@ def test_a_write_in_one_worker_wakes_a_reaction_in_another(ctx, data_dir):
     )
     # The worker ids are the runs' values, carried to the next run as literals.
     a = nu.Literal(nu.run(POOL.launch(stack), ctx)[0])
-    b = nu.Literal(nu.run(POOL.launch(stack), ctx)[0])
-    nu.run(POOL.teleport(B_INIT, b) >> POOL.dispatch(B_BODY, b), ctx)
+    b = nu.Literal(nu.run(POOL.launch(nu.With(stack, tasks.pool(name="b"))), ctx)[0])
+    nu.run(POOL.teleport(B_INIT, b) >> POOL.teleport(tasks.dispatch(B_BODY), b), ctx)
 
     def read(term):
         return nu.run(POOL.teleport(term, b), ctx)[0]

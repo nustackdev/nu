@@ -340,23 +340,17 @@ def test_exited_records_are_bounded(pool, monkeypatch):
 # --- interrupt ----------------------------------------------------------------
 
 
-async def test_interrupt_ends_every_job_with_interrupted_and_the_worker_serves_on(pool):
+async def test_sigint_ends_the_run_cancelled_and_the_carrier_serves_on(pool):
     w = await pool.alaunch()
-    # The resident jobs first, then the spin: a frame still in the pipe when
-    # the SIGINT lands is not running yet, so the spin must be the last in.
-    resident = asyncio.create_task(pool.ateleport(RESIDENT, w))
-    await pool.adispatch(RESIDENT, w)
-    await asyncio.sleep(0.2)
     stuck = asyncio.create_task(pool.ateleport(Spin(30), w))
     await asyncio.sleep(0.3)
-    assert len(jobs(pool, w)) == 3
+    assert len(jobs(pool, w)) == 1
 
     start = time.monotonic()
-    await pool.acancel(w)  # SIGINT to the carrier: fabric level, not a protocol verb
-    for task in (stuck, resident):
-        with pytest.raises(Cancelled) as interrupted:
-            await asyncio.wait_for(task, 2.0)
-        assert interrupted.value.handle["wid"] == w["wid"]
+    pool._workers[w["wid"]].sigint()  # SIGINT to the carrier's group, below the protocol
+    with pytest.raises(Cancelled) as interrupted:
+        await asyncio.wait_for(stuck, 2.0)
+    assert interrupted.value.handle["wid"] == w["wid"]
     assert time.monotonic() - start < 1.0
     assert await _until(lambda: pool.status(w).run is None)
     assert pool.status(w).state == "running"
@@ -369,7 +363,7 @@ async def test_interrupt_ends_every_job_with_interrupted_and_the_worker_serves_o
     )
     t.start()
     await asyncio.sleep(0.3)
-    pool.cancel(w)
+    pool._workers[w["wid"]].sigint()
     t.join(timeout=2.0)
     assert isinstance(outcome[0], Cancelled)
     assert await pool.ateleport(nu.Add(2, 2), w) == 4
@@ -391,7 +385,7 @@ async def test_interrupt_reaches_a_sync_body_in_a_sub_task(pool):
     call = asyncio.create_task(pool.ateleport(PARALLEL_SPIN, w))
     await asyncio.sleep(0.5)
     start = time.monotonic()
-    pool.cancel(w)
+    pool._workers[w["wid"]].sigint()
     with pytest.raises(Cancelled):
         await asyncio.wait_for(call, 3.0)
     assert time.monotonic() - start < 1.0
@@ -417,11 +411,14 @@ def test_stop_reaches_a_sync_body_in_a_sub_task_at_the_sigint_rung(tmp_path):
         pool.cleanup()
 
 
-def test_interrupt_on_a_gone_or_unknown_worker_is_a_no_op(pool):
+def test_run_verbs_on_a_run_whose_carrier_is_gone_are_no_ops(pool):
     w = pool.launch()
+    t = pool.dispatch(RESIDENT, w)
     pool.kill(w)
-    pool.cancel(w)
-    pool.cancel(worker_handle(pool, 999))
+    pool.cancel(t)
+    pool.interrupt(t)
+    assert pool.revoke(t) is False
+    assert pool.status(t).exit == "killed"
 
 
 # --- status -----------------------------------------------------------------
@@ -445,7 +442,9 @@ async def test_status_through_a_whole_life():
         status = pool.status(w)
         assert (status.state, status.run) == ("running", job)
         await pool.acancel(job)
-        assert await _until(lambda: pool.status(w).state == "running")
+        assert (await pool.await_exit(job, 5)).exit == "cancelled"
+        assert await _until(lambda: pool.status(w).run is None)
+        assert pool.status(w).state == "running"
 
         # Stopping: a stop under way on a worker that does not answer the frame.
         await pool.adispatch(Stubborn(60), w)

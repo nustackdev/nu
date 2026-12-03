@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Process carriers run one Nu at a time; extra runs wait their turn in queues
 - Cluster pools run one body per actor, queue the rest, and cap actors at once
 - Thread pools hold carriers: each its own thread and ctx, runs queued one at a time
 - Task pools hold carriers with their own context and queue, one run at a time

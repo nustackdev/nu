@@ -12,7 +12,7 @@ import time
 
 import pytest
 from _support.pool_bodies import Spin, cooperative, ok_body
-from _support.pool_workers import RESIDENT, Die
+from _support.pool_workers import RESIDENT, AGuarded, Die
 
 import nu
 import nustd.pool as protocol
@@ -119,7 +119,7 @@ def test_a_run_handle_carries_its_carrier(pool):
     w = pool.launch()
     t = pool.dispatch(RESIDENT, w)
     assert set(t) - set(w) == {"run"}
-    assert not pool._owns(t)
+    assert not pool._job_of(t).owns
     assert carrier_of(t) == w
     assert pool.status(w).run == t
     assert isinstance(pool.status(t), RunStatus)
@@ -146,7 +146,7 @@ def test_a_handle_from_another_pool_is_unknown_to_its_verbs():
 
 def test_dispatch_with_no_worker_owns_one_and_its_end_stops_it(pool):
     t = pool.dispatch(ok_body())
-    assert pool._owns(t)
+    assert pool._job_of(t).owns
     assert pool.wait(t, 10).exit == "ok"
     w = carrier_of(t)
     assert _until(lambda: pool.status(w).state == "ended")
@@ -161,34 +161,46 @@ def test_cancel_on_a_task_that_owns_its_worker_reaches_sync_code(pool):
     assert pool.wait(t, 10).exit == "cancelled"
 
 
-def test_kill_of_one_task_ends_its_siblings_killed_and_names_it(pool):
+def test_kill_of_a_run_kills_its_carrier_and_revokes_the_runs_queued_on_it(pool):
     w = pool.launch()
     a, b = pool.dispatch(RESIDENT, w), pool.dispatch(RESIDENT, w)
+    assert pool.status(b).state == "pending"
     pool.kill(a)
     assert pool.wait(a, 5).exit == "killed"
-    sibling = pool.wait(b, 5)
-    assert sibling.exit == "killed"
-    assert a["run"] in str(sibling.error)
+    queued = pool.wait(b, 5)
+    assert queued.exit == "revoked"
+    assert queued.started_at is None
     assert pool.status(w).cause == "killed"
 
 
-def test_interrupt_on_a_worker_flags_every_task(pool):
+def test_run_verbs_refuse_a_carrier_handle(pool):
     w = pool.launch()
-    a, b = pool.dispatch(cooperative(), w), pool.dispatch(cooperative(), w)
-    time.sleep(0.2)
-    pool.interrupt(w)
-    assert pool.wait(a, 5).exit == "interrupted"
-    assert pool.wait(b, 5).exit == "interrupted"
-    assert pool.status(w).state == "running"  # the worker serves on
+    for verb in (pool.revoke, pool.interrupt, pool.cancel):
+        with pytest.raises(protocol.Unsupported):
+            verb(w)
+    with pytest.raises(protocol.Unsupported):
+        pool.dispatch(ok_body(), pool.dispatch(ok_body(), w))
 
 
-def test_cancel_on_a_worker_is_sigint_and_it_serves_on(pool):
+def test_a_carrier_the_pool_placed_takes_no_other_runs(pool):
+    t = pool.dispatch(cooperative())
+    with pytest.raises(protocol.PoolError):
+        pool.dispatch(ok_body(), carrier_of(t))
+    assert pool.carriers() == []  # placed carriers are the pool's, never listed
+    pool.interrupt(t)
+    assert pool.wait(t, 5).exit == "interrupted"
+
+
+def test_cancel_of_a_run_on_a_held_carrier_spares_the_carrier(pool, tmp_path):
     w = pool.launch()
-    t = pool.dispatch(Spin(60), w)
+    fin = tmp_path / "finally"
+    t = pool.dispatch(AGuarded(str(fin), 60), w)
     time.sleep(0.3)
-    pool.cancel(w)
+    pool.cancel(t)
     assert pool.wait(t, 5).exit == "cancelled"
+    assert fin.read_text() == "finally ran"
     assert pool.teleport(nu.Add(1, 1), w) == 2
+    assert pool.status(w).state == "running"
 
 
 def test_stop_on_a_worker_ends_its_tasks_stopped(pool):
@@ -198,14 +210,21 @@ def test_stop_on_a_worker_ends_its_tasks_stopped(pool):
     assert pool.status(t).exit == "stopped"
 
 
-def test_a_crash_leaves_its_tasks_lost_and_worker_gone_carries_the_cause(pool):
+def test_a_crash_ends_its_run_lost_and_carrier_gone_carries_the_cause(pool):
     w = pool.launch()
-    t = pool.dispatch(RESIDENT, w)
     with pytest.raises(mp.CarrierGone) as gone:
         pool.teleport(Die(3), w)
     assert (gone.value.cause, gone.value.exitcode) == ("crashed", 3)
     assert gone.value.handle["carrier"] == w["carrier"]
+    assert pool.status(w).cause == "crashed"
+
+
+def test_a_crash_ends_the_run_lost_and_revokes_its_queue(pool):
+    w = pool.launch()
+    t, queued = pool.dispatch(RESIDENT, w), pool.dispatch(ok_body(), w)
+    os.kill(w["pid"], signal.SIGKILL)  # nobody here asked
     assert pool.wait(t, 5).exit == "lost"
+    assert pool.wait(queued, 5).exit == "revoked"
     assert pool.status(w).cause == "crashed"
 
 

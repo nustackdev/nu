@@ -462,13 +462,13 @@ RESIDENT = nu.ForeverDo(nu.Delay(0.005))
 
 
 def jobs(pool: object, target: object) -> tuple[str, ...]:
-    """The jobs (runs and teleports) running on an mp carrier now, by id: how busy it is."""
+    """The runs (dispatched or teleported) on an mp carrier now, current then queued, by id."""
     handle, _ = pool._find(pool._wid_of(target))  # type: ignore[attr-defined]
     if handle is None:
         return ()
     with handle._state:
-        tokens = sorted(handle._running)
-    return tuple(handle.task_id(t) for t in tokens)
+        runs = ([handle.current] if handle.current is not None else []) + list(handle.queue)
+    return tuple(str(job.run["run"]) for job in runs)
 
 
 def worker_handle(pool: object, wid: int) -> dict[str, object]:

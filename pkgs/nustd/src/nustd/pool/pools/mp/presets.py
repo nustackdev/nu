@@ -7,6 +7,7 @@ pool that is not the only one in scope, and ``body`` for the tree itself::
     prog = mp.pool(
         name="cells",
         ctx=nu.let(Ticks, None),
+        limit=4,
         spares=2,
         grace=5.0,
         body=nu.let(lambda c: mp.stop(c), c=mp.launch()),
@@ -39,6 +40,7 @@ def pool(
     *,
     ctx: Bracket | None = None,
     name: str = "nu",
+    limit: int | None = None,
     grace: float = 5.0,
     spares: int = 0,
     ready_timeout: float = 30.0,
@@ -55,6 +57,9 @@ def pool(
             ``Launch`` can override it per carrier.
         name: the pool's name; ``ps`` shows each carrier as
             ``nu:{name}-{id}``.
+        limit: the most carriers the pool places for its own runs at once
+            (``carrier=None``); runs past it wait ``pending`` in the pool
+            queue. None for no bound. Held carriers do not count.
         grace: the budget for ending a carrier, and for the close: the
             ``stop`` frame, then SIGINT at 60%, SIGTERM at 80%, SIGKILL at
             95%, done by ``grace``.
@@ -87,6 +92,7 @@ def pool(
         # A term handed to the pool as data, not evaluated in this tree.
         "ctx": Literal(ctx),
         "name": name,
+        "limit": limit,
         "grace": grace,
         "spares": spares,
         "ready_timeout": ready_timeout,

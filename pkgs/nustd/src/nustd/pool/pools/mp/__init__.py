@@ -7,7 +7,7 @@ capability (kind ``"mp"``): carrier handles (a process) and run handles (one
 Nu body on one), every verb taking a handle.
 
 - ``pool(...)`` - the preset that stands a pool up: every knob keyword-only
-  (``name``, ``ctx``, ``grace``, ``spares``, ``ready_timeout``,
+  (``name``, ``ctx``, ``limit``, ``grace``, ``spares``, ``ready_timeout``,
   ``ack_timeout``), plus ``tags`` and ``body``.
 - ``ProcessPool`` - the fabric. Owns ``{id -> process}``, keeps ``spares``
   warm, and on close stops every carrier at once under one budget, ``grace``.
@@ -24,10 +24,17 @@ Nu body on one), every verb taking a handle.
   ``CarrierGone`` (always with a ``cause``), ``PoolClosed``,
   ``Cancelled``, ``UnknownHandle``, ``Unsupported``.
 
+A carrier runs one run at a time. A run sent to a held carrier (from
+``launch``) while it is busy waits ``pending`` on it, in order; a run with no
+carrier gets one of its own from the pool, stopped when it ends, and past
+``limit`` of those it waits ``pending`` in the pool queue. Concurrency inside
+one process is nesting: hold a carrier whose ``ctx`` opens another pool
+(``tasks.pool``) and send it short runs that dispatch into that pool.
+
 The verbs, in the protocol's words: ``interrupt`` sets a run's
 ``RunSignal`` (cooperative, nothing raised); ``cancel`` raises into the
-body (an asyncio cancel in the carrier, or SIGINT to the group for a run
-with a carrier of its own); ``stop`` is graceful (the ladder on a carrier:
+body (SIGINT to the group of a carrier the pool placed for the run, an
+asyncio cancel in a held carrier, which leaves its ctx alone); ``stop`` is graceful (the ladder on a carrier:
 ``stop`` frame, SIGINT 60%, SIGTERM 80%, SIGKILL 95%); ``kill`` is SIGKILL
 to the group.
 
@@ -41,10 +48,11 @@ slot or any query::
 
     prog = mp.pool(
         name="cells",
-        spares=2,
+        ctx=nu.let(Ticks, None),
+        limit=4,
         body=nu.let(lambda c: nu.Sequential(
-            mp.dispatch(ticker, c),
-            nu.Print(nu.STDOUT, mp.teleport(Ticks.n, c)),
+            mp.teleport(tick, c),
+            nu.Print(nu.STDOUT, mp.teleport(Ticks.n, c)),  # the same Ticks frame
             mp.stop(c),
         ), c=mp.launch()),
     )

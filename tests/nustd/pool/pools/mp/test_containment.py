@@ -256,10 +256,9 @@ def test_sigint_on_a_quiet_worker_is_harmless(pool):
     assert pool.teleport(nu.Add(5, 5), w) == 10
 
 
-def test_sigint_with_a_busy_body_ends_the_other_jobs_too(pool):
-    """One interrupt, one blast radius: the busy body and the resident one both end."""
+def test_sigint_on_a_busy_body_ends_that_run_and_the_queue_goes_on(pool):
+    """One interrupt, one run: the busy body ends, the run queued behind it starts after."""
     w = pool.launch()
-    pool.dispatch(RESIDENT, w)
     outcome: list[object] = []
 
     def call() -> None:
@@ -270,11 +269,14 @@ def test_sigint_with_a_busy_body_ends_the_other_jobs_too(pool):
 
     t = threading.Thread(target=call, daemon=True)
     t.start()
+    assert _wait(lambda: pool.status(w).run is not None, timeout=2.0)
+    queued = pool.dispatch(nu.Add(1, 1), w)
+    assert pool.status(queued).state == "pending"
     time.sleep(0.3)
     os.killpg(pool.status(w).handle.get("pgid"), signal.SIGINT)
     t.join(timeout=5)
     assert isinstance(outcome[0], Cancelled)
-    assert _wait(lambda: pool.status(w).run is None, timeout=2.0)
+    assert pool.wait(queued, 5).exit == "ok"
     assert pool.teleport(nu.Add(1, 1), w) == 2
 
 
