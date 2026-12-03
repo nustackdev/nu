@@ -18,11 +18,11 @@ from nu.lang.helpers import arun
 from nu.lang.sentinels import UNSET
 from nustd.acp.fabric import AcpFabric
 from nustd.blob.fabric import BlobFabric
-from nustd.cluster.refs import RayServiceRef
-from nustd.cluster.resources import RayService
 from nustd.logging import Log
-from nustd.mp import PoolRef
-from nustd.mp.resources import WorkerPool
+from nustd.pool.pools.cluster.fabric import ActorPool
+from nustd.pool.pools.cluster.refs import ActorPoolRef
+from nustd.pool.pools.mp import ProcessPoolRef
+from nustd.pool.pools.mp.fabric import ProcessPool
 from nustd.proxy import InvisiblesProxy
 
 
@@ -107,23 +107,23 @@ def _bound(fabric: type, value: object, tag: object) -> nu.Context:
 
 
 def test_a_pool_ref_tag_can_be_read_from_the_tree() -> None:
-    ctx = _bound(WorkerPool, "gpu-pool", "gpu")
-    assert nu.tree.children(PoolRef())[1].value is UNSET
-    assert nu.run(nu.let(Opts, PoolRef(Opts.tag), tag="gpu"), ctx)[0] == "gpu-pool"
-    assert nu.run(PoolRef("gpu"), ctx)[0] == "gpu-pool"
+    ctx = _bound(ProcessPool, "gpu-pool", "gpu")
+    assert nu.tree.children(ProcessPoolRef())[1].value is UNSET
+    assert nu.run(nu.let(Opts, ProcessPoolRef(Opts.tag), tag="gpu"), ctx)[0] == "gpu-pool"
+    assert nu.run(ProcessPoolRef("gpu"), ctx)[0] == "gpu-pool"
 
 
 async def test_a_pool_ref_tag_can_be_read_from_the_tree_async() -> None:
-    ctx = _bound(WorkerPool, "gpu-pool", "gpu")
-    assert (await arun(nu.let(Opts, PoolRef(Opts.tag), tag="gpu"), ctx))[0] == "gpu-pool"
+    ctx = _bound(ProcessPool, "gpu-pool", "gpu")
+    assert (await arun(nu.let(Opts, ProcessPoolRef(Opts.tag), tag="gpu"), ctx))[0] == "gpu-pool"
 
 
-def test_a_ray_service_ref_tag_can_be_read_from_the_tree() -> None:
-    ctx = _bound(RayService, "ledger", "ledger-main")
-    assert nu.tree.children(RayServiceRef())[1].value is UNSET
-    tree = nu.let(Opts, RayServiceRef(Opts.tag), tag="ledger-main")
+def test_an_actor_pool_ref_tag_can_be_read_from_the_tree() -> None:
+    ctx = _bound(ActorPool, "ledger", "ledger-main")
+    assert nu.tree.children(ActorPoolRef())[1].value is UNSET
+    tree = nu.let(Opts, ActorPoolRef(Opts.tag), tag="ledger-main")
     assert nu.run(tree, ctx)[0] == "ledger"
-    assert nu.run(RayServiceRef("ledger-main"), ctx)[0] == "ledger"
+    assert nu.run(ActorPoolRef("ledger-main"), ctx)[0] == "ledger"
 
 
 def test_a_store_ref_name_can_be_read_from_the_tree() -> None:

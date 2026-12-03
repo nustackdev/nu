@@ -1,8 +1,8 @@
-"""Teleport args: values the sender evaluates and ships to a worker with the body.
+"""Teleport args: values the sender evaluates and ships to a carrier with the body.
 
-Every Teleport (``nustd.mp`` ``Teleport`` / ``Dispatch``, ``nustd.cluster``
-``Teleport``) takes its body the same way, as a lambda with its values by
-parameter name, the rule ``let`` follows::
+Every pool's ``Teleport`` and ``Dispatch`` (``nustd.pool``) takes its body
+the same way, as a lambda with its values by parameter name, the rule
+``let`` follows::
 
     Teleport(pool, lambda root, n: body(root, n), root=some_term, n=other_term)
 

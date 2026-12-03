@@ -484,8 +484,8 @@ class ProvideList(Bracket):
 
     Example:
         nu.ProvideList(
-            RayService,
-            specs=[{"port": 8000}, {"port": 8001}],
+            ActorPool,
+            specs=[{"name": "cpu"}, {"name": "gpu", "num_gpus": 1}],
             body=feed,
             extra_tags=("ledger",),
         )
@@ -599,8 +599,8 @@ class ProvideDict(Bracket):
 
     Example:
         nu.ProvideDict(
-            RayService,
-            specs={"ledger": {"port": 8000}, "index": {"port": 8001}},
+            ActorPool,
+            specs={"cpu": {"name": "cpu"}, "gpu": {"name": "gpu", "num_gpus": 1}},
             body=feed,
         )
     """
@@ -735,9 +735,9 @@ class With(Bracket):
     Example:
         nu.With(
             nu.Provide(RayCluster, kwargs={...}),
-            nu.Provide(RayService, kwargs={...}, tag="A"),
-            nu.Provide(RayService, kwargs={...}, tag="B"),
-            nu.ProvideDict(RayService, specs={...}),
+            nu.Provide(ActorPool, kwargs={...}, tag="A"),
+            nu.Provide(ActorPool, kwargs={...}, tag="B"),
+            nu.ProvideDict(ActorPool, specs={...}),
             body=feed,
         )
     """

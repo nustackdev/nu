@@ -66,7 +66,7 @@ ui = [
     "msgpack>=1.1.2",
     "nudle>=0.1.17",
 ]
-# `nustd.cluster` runs on ray. (Was the `ray` extra on nucore <= 0.1.18.)
+# `nustd.pool.pools.cluster` runs on ray. (Was the `ray` extra on nucore <= 0.1.18.)
 cluster = [
     "ray>=2.50; sys_platform != 'darwin' or platform_machine == 'arm64'",
     "ray>=2.0,<2.50; sys_platform == 'darwin' and platform_machine != 'arm64'",
