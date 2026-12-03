@@ -1,8 +1,9 @@
 """``TaskPoolRef``: the pool ref that resolves the ``TaskPool`` bound on ctx.
 
 ``TaskPoolRef()`` reads the untagged pool, ``TaskPoolRef("io")`` the one a
-``pool(..., tags=("io",))`` bound. The tag is a config child, so it can be
-computed. Slot 0 of every ``nustd.pool.pools.tasks`` interaction.
+``pool(..., tags=("io",))`` bound, else the untagged one (the Context's
+rule). The tag is a config child, so it can be computed. The facade puts it
+in slot 0 of every atom it builds.
 """
 
 from __future__ import annotations

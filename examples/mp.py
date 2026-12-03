@@ -1,13 +1,13 @@
 """nustd mp pool: processes on this machine as one fabric.
 
 ``mp`` is the fabric of the fleet: one ``pool(...)`` owns N carrier
-processes, and the interactions address carriers and runs by handle. Every
+processes, and its verbs address carriers and runs by handle. Every
 handle is a child, never payload, so it can come from a Ref, a mem slot or
 any query.
 
 The toolkit, every verb on the facade (``mp.Pool``) and as a module op:
 
-    launch / carriers             hold a carrier, list the live ones
+    launch / carriers             hold a carrier, list the held ones
     teleport / dispatch           start a run: request/reply, or a run handle
     revoke / interrupt / cancel   act on a run
     stop / kill                   end a run or a carrier, politely or now

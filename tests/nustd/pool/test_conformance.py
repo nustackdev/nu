@@ -286,6 +286,13 @@ async def test_args_ship_and_no_caller_context_crosses(case, tmp_path):
     assert ctx.read_text() == "False"
 
 
+async def test_a_tagged_ref_with_no_pool_at_its_tag_reads_the_untagged_one(case):
+    """The Context picks the binding (exact tags, then fewer, then untagged); the pool selects nothing."""
+    seen, keep = keeper()
+    await arun(case, keep(case.module.Pool("gpu").teleport(nu.Add(1, 1))))
+    assert seen == [2]
+
+
 async def test_teleport_yields_the_value_with_or_without_a_held_carrier(case):
     p = P(case)
     seen, keep = keeper()

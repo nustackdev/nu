@@ -1,9 +1,8 @@
 """``ProcessPool``: the fabric that owns N carrier processes.
 
 ``ProcessPool`` is the fabric of the *fleet*. One
-``Provide`` at the top of a tree owns ``{id -> process}``, and because the
-fabric spans many processes it legitimately carries interactions over them:
-launch one, run a tree on one, interrupt, stop or kill one, read its status.
+``Provide`` at the top of a tree owns ``{id -> process}`` and answers the
+pool's verbs over them: launch one, run a tree on one, interrupt, stop or kill one, read its status.
 
 A carrier runs one run at a time. The pool keeps two queues, both in this
 process: each held carrier's own (runs sent to it while it is busy), and the
@@ -1059,8 +1058,8 @@ class ProcessPool(PoolFabric):
 
         Provide(ProcessPool, kwargs={"ctx": Literal(With(...)), "name": "nu", "limit": 4}, body=body)
 
-    and from there the interactions in this fabric address carriers and runs
-    by handle: ``Launch`` takes a warm spare or spawns one, holds it and
+    and from there the ``nustd.pool`` atoms over ``ProcessPoolRef`` (built
+    by the ``mp`` facade and ops) address carriers and runs by handle: ``Launch`` takes a warm spare or spawns one, holds it and
     yields its carrier handle, ``Dispatch`` starts a run and yields its run
     handle, ``Teleport`` does request/reply, ``Revoke`` / ``Interrupt`` /
     ``Cancel`` / ``Stop`` / ``Kill`` end runs or carriers, ``Status`` and

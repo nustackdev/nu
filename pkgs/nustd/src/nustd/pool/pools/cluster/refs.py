@@ -3,10 +3,10 @@
 - ``RayClusterRef`` reads the bound ``RayCluster`` on the Context. Singleton;
   no tag.
 - ``ActorPoolRef(tag)`` reads the ``ActorPool`` bound at ``tag``, the
-  ``PoolRef`` every cluster interaction holds in slot 0.
+  ``PoolRef`` the cluster facade puts in slot 0 of every atom it builds.
   ``ActorPoolRef()`` reads the untagged pool, ``ActorPoolRef("gpu")`` the
-  one a ``cluster.pool(..., tags=("gpu",))`` bound. The tag is a config
-  child, so it can be computed.
+  one a ``cluster.pool(..., tags=("gpu",))`` bound, else the untagged one
+  (the Context's rule). The tag is a config child, so it can be computed.
 """
 
 from __future__ import annotations
@@ -62,7 +62,7 @@ class ActorPoolRef(PoolRef):
 
     Example:
         ActorPoolRef()        # the untagged pool
-        ActorPoolRef("gpu")   # the pool bound under "gpu"
+        ActorPoolRef("gpu")   # the pool bound under "gpu", else the untagged one
     """
 
     fabric = ActorPool

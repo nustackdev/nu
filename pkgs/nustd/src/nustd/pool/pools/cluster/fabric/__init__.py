@@ -1,7 +1,7 @@
 """``ActorPool``: the cluster pool, Ray actors as carriers.
 
 The mirror of ``nustd.pool.pools.mp.ProcessPool`` on Ray. One ``Provide`` (the
-``pool`` preset) owns the actors it provisions; the pool interactions address
+``pool`` preset) owns the actors it provisions; the pool's verbs address
 them, and the runs on them, by handle.
 
 A carrier is one actor and runs one Nu at a time. Concurrency is the pool's:
@@ -234,9 +234,9 @@ class ActorPool(PoolFabric):
 
     Provided once around the tree that uses it, usually through the
     ``cluster.pool(...)`` preset, inside a Ray connection (``RayCluster``,
-    or a ``ray.init`` already made). The interactions in
-    ``nustd.pool.pools.cluster`` then address carriers (actors) and runs by
-    handle: ``Launch`` holds a carrier and yields its handle, ``Dispatch``
+    or a ``ray.init`` already made). The ``nustd.pool`` atoms over
+    ``ActorPoolRef`` (built by the ``cluster`` facade and ops) then address
+    carriers (actors) and runs by handle: ``Launch`` holds a carrier and yields its handle, ``Dispatch``
     ships a body to a held carrier (or to one of the pool's own,
     ``carrier=None``) and yields a run handle, ``Teleport`` does
     request/reply, ``Revoke`` / ``Interrupt`` / ``Cancel`` / ``Stop`` /

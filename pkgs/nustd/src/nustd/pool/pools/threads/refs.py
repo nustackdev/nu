@@ -1,8 +1,9 @@
 """``ThreadPoolRef``: the pool ref that resolves the ``ThreadPool`` bound on ctx.
 
 ``ThreadPoolRef()`` reads the untagged pool, ``ThreadPoolRef("io")`` the one a
-``pool(..., tags=("io",))`` bound. The tag is a config child, so it can be
-computed. Slot 0 of every ``nustd.pool.pools.threads`` interaction.
+``pool(..., tags=("io",))`` bound, else the untagged one (the Context's
+rule). The tag is a config child, so it can be computed. The facade puts it
+in slot 0 of every atom it builds.
 """
 
 from __future__ import annotations

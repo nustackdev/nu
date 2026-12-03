@@ -5,9 +5,11 @@ Each pool module's ref is a one-line subclass naming its fabric::
     class MyPoolRef(PoolRef):
         fabric = MyPool
 
-``MyPoolRef()`` reads the untagged pool, ``MyPoolRef("gpu")`` the
-one bound under that tag. The tag is a config child after the fabric type,
-so it can be computed.
+``MyPoolRef()`` reads the untagged pool, ``MyPoolRef("gpu")`` the one
+bound under that tag. The Context picks the binding, by its own rule: exact
+tags, then fewer, then untagged. So a tagged ref with no pool at its tag
+reads the untagged one, and a tagless ref never reads a tagged one. The tag
+is a config child after the fabric type, so it can be computed.
 
 The base itself, ``PoolRef()``, names no pool and refuses to build: a pool
 is always named by its module's ref (or its ops and facade, which hold

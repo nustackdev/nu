@@ -13,14 +13,17 @@ each of them unchanged:
 A carrier runs one Nu at a time. Each pool then holds a carrier
 (``launch``), keeps it busy with one run and sends it a second: the second
 waits ``pending`` on that carrier until the first ends, and the carrier's
-status shows both. Stopping the carrier ends it with cause ``stopped``;
-a pool without ``stop`` (threads) keeps it until the pool closes.
+status shows both. Stopping the carrier ends it with cause ``stopped`` in
+every pool (on threads cooperatively: what does not end within the grace is
+abandoned, recorded ``lost``).
 
 Every pool has the same structure, pool -> carrier -> run, and differs only
 in what it can do, declared as capabilities: mp and cluster have every verb
 up to ``kill``; tasks run on this loop and stop at ``cancel`` / ``stop``;
-threads only ``revoke`` and ``interrupt``. A verb a pool lacks fails with
-``Unsupported`` when the term is built, before anything runs.
+threads have ``revoke``, ``interrupt`` and a cooperative ``stop``. A verb a
+pool lacks fails with ``Unsupported`` when the term is built, before
+anything runs. Handles are typed (``RunHandle``, ``CarrierHandle``) and the
+same in every pool.
 
 Pools nest through a carrier's ctx: an mp carrier that holds a task pool
 gives the short runs sent to it a pool of their own, so the last part
@@ -95,10 +98,7 @@ def held(name: str, p: object) -> nu.Nu:
                         "after the first ended",
                         p.wait(first, 10).exit,
                     ),
-                    # A pool without ``stop`` (threads) keeps its carrier until the pool closes.
-                    nu.Print(nu.STDOUT, f"{name:8} carrier    :", p.stop(c).cause)
-                    if "stop" in p.capabilities
-                    else nu.Print(nu.STDOUT, f"{name:8} carrier    : held until the pool closes"),
+                    nu.Print(nu.STDOUT, f"{name:8} carrier    :", p.stop(c).cause),
                 ),
                 second=p.dispatch(SHORT, c),
             ),
@@ -142,7 +142,7 @@ def show_capabilities() -> None:
     for name, p in [("mp", MP), ("cluster", CLUSTER), ("threads", THREADS), ("tasks", TASKS)]:
         print(f"{name:8} caps       : {sorted(p.capabilities)}")
     try:
-        THREADS.kill({"kind": "threads", "run": "x"})
+        THREADS.kill(pool.RunHandle(kind="threads", carrier="threads:x:c0", run="threads:x:r0"))
     except pool.Unsupported as e:
         print(f"threads  kill       : Unsupported, {e}")
     print()

@@ -1,7 +1,8 @@
 """``ProcessPoolRef``: the fabric ref that resolves the ``ProcessPool`` bound on ctx.
 
 A ``PoolRef`` naming ``ProcessPool``: ``ProcessPoolRef()`` reads the untagged
-pool, ``ProcessPoolRef("gpu")`` the one a ``pool(..., tags=("gpu",))`` bound,
+pool, ``ProcessPoolRef("gpu")`` the one a ``pool(..., tags=("gpu",))`` bound
+(else the untagged one, the Context's rule),
 so two pools can live in one scope. The tag is a config child after the
 fabric type, so it can be computed (``ProcessPoolRef(Cfg.pool_tag)``).
 
@@ -28,8 +29,9 @@ class ProcessPoolRef(PoolRef):
 
     Notes:
         - Reading it is a lookup and nothing else.
-        - A tagless ref never reads a tagged pool, and a tagged one never
-          falls back to the untagged pool.
+        - The Context picks the binding: exact tags, then fewer, then
+          untagged. A tagged ref with no pool at its tag reads the untagged
+          one; a tagless ref never reads a tagged one.
         - The lookup runs against whichever Context is in force where the ref
           sits, so a ``ProcessPoolRef`` inside a run reads its carrier
           process's own Context, not the parent's.
