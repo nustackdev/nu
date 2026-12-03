@@ -1,14 +1,87 @@
-"""nustd.tasks - the managed asyncio task executor (kind ``"tasks"``). Stub: built in wave 1.
+"""nustd.tasks - the managed asyncio task executor, in this process (kind ``"tasks"``).
 
-A task group in this process: ``dispatch`` runs a body as an asyncio task
-and hands back a task handle; ``revoke``, ``interrupt``, ``cancel`` and
-``stop`` reach it; no ``kill`` (no isolation). Implements the
-``nustd.executor`` protocol; its fabric is ``nustd.tasks.fabric.TaskGroup``
-(the path ``nustd.executor.kinds`` names), its facade ``tasks.Executor``,
-its preset ``tasks.group(...)``.
+A task group on the loop it is provided on: ``dispatch`` runs a body as one
+asyncio task and hands back a task handle at once. It implements the
+``nustd.executor`` protocol with caps ``revoke``, ``interrupt``, ``cancel``
+and ``stop``. No ``kill`` and no workers: tasks share the host's process and
+loop, so a body that blocks the loop stalls every task, and a crash takes
+the host. Put such bodies on ``nustd.mp`` or ``nustd.cluster``.
+
+- ``group(...)`` - the preset: ``name``, ``limit``, ``grace``, ``init``,
+  ``strict``, plus ``tags`` and ``body``.
+- ``TaskGroup`` - the fabric.
+- ``Executor`` - the facade: ``tasks.Executor("io").dispatch(body)``.
+- the ops, over the untagged group: ``dispatch()``, ``revoke()``,
+  ``interrupt()``, ``cancel()``, ``stop()``, ``status()``, ``wait()``, and
+  in a body ``interrupted()`` / ``until_interrupted()``.
+- the atoms: ``Dispatch``, ``Revoke``, ``Interrupt``, ``Cancel``, ``Stop``,
+  ``Status``, ``Wait``.
+- ``TaskGroupRef(tag=)`` - the fabric ref.
+
+What a task sees: the provide-site Context plus ``init``, its shipped args
+and its own ``TaskSignal``; never the dispatcher's Context. Under an mp
+worker, ``mp.pool(init=tasks.group(limit=8))`` gives every body sent to that
+worker the group, and ``teleport(tasks.group(body=...), w)`` a group that
+lives as long as that body::
+
+    prog = tasks.group(
+        name="cells",
+        limit=8,
+        body=nu.let(
+            lambda h: nu.Sequential(nu.Delay(1), tasks.stop(h)),
+            h=tasks.dispatch(child),
+        ),
+    )
 """
 
 from __future__ import annotations
 
+from ..executor.errors import ExecutorClosed, UnknownHandle, Unsupported
+from ..executor.status import Status as StatusRecord
+from . import ops, presets
+from .fabric import TaskGroup
+from .facade import Executor
+from .interactions import Cancel, Dispatch, Interrupt, Revoke, Status, Stop, Wait
+from .ops import (
+    cancel,
+    dispatch,
+    interrupt,
+    interrupted,
+    revoke,
+    status,
+    stop,
+    until_interrupted,
+    wait,
+)
+from .presets import group
+from .refs import TaskGroupRef
 
-__all__: list[str] = []
+
+__all__ = [
+    "Cancel",
+    "Dispatch",
+    "Executor",
+    "ExecutorClosed",
+    "Interrupt",
+    "Revoke",
+    "Status",
+    "StatusRecord",
+    "Stop",
+    "TaskGroup",
+    "TaskGroupRef",
+    "UnknownHandle",
+    "Unsupported",
+    "Wait",
+    "cancel",
+    "dispatch",
+    "group",
+    "interrupt",
+    "interrupted",
+    "ops",
+    "presets",
+    "revoke",
+    "status",
+    "stop",
+    "until_interrupted",
+    "wait",
+]

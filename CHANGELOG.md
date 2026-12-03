@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- In-process asyncio task groups join the executor protocol, with pending limits and cooperative stop
 - Conformance suite also covers executors that refuse async-only bodies, like thread pools
 - One executor protocol for every runner, with process pools as its first implementation
 - Floating windows over the main surface: tabbed stack, corner snap, kept alive, phone mini player
