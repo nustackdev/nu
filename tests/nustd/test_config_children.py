@@ -22,7 +22,7 @@ from nustd.logging import Log
 from nustd.pool.pools.cluster.fabric import ActorPool
 from nustd.pool.pools.cluster.refs import ActorPoolRef
 from nustd.pool.pools.mp import ProcessPoolRef
-from nustd.pool.pools.mp.resources import ProcessPool
+from nustd.pool.pools.mp.fabric import ProcessPool
 from nustd.proxy import InvisiblesProxy
 
 

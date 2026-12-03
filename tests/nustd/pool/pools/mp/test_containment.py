@@ -43,7 +43,7 @@ from nustd.pool.pools.mp import (
     CarrierStatus,
     ProcessPool,
     UnknownHandle,
-    resources,
+    fabric,
 )
 
 
@@ -440,8 +440,8 @@ def test_signals_go_to_the_pid_alone_until_the_group_is_known(pool, monkeypatch)
     w = pool.launch()
     handle = pool._carriers[w["num"]]
     calls: list[tuple[str, int]] = []
-    monkeypatch.setattr(resources.os, "kill", lambda pid, sig: calls.append(("kill", pid)))
-    monkeypatch.setattr(resources.os, "killpg", lambda pgid, sig: calls.append(("killpg", pgid)))
+    monkeypatch.setattr(fabric.os, "kill", lambda pid, sig: calls.append(("kill", pid)))
+    monkeypatch.setattr(fabric.os, "killpg", lambda pgid, sig: calls.append(("killpg", pgid)))
 
     handle._signal(0)
     assert calls == [("killpg", handle.pid)]  # ready came: the group

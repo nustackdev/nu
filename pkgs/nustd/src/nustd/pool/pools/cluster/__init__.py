@@ -34,11 +34,12 @@ must be picklable, and a stream body cannot come back; reduce it first.
 
 from __future__ import annotations
 
-from nustd.pool.errors import Cancelled, CarrierGone, PoolClosed, UnknownHandle, Unsupported
-from nustd.pool.records import CarrierStatus, RunStatus
+from nustd.pool.fabric.errors import Cancelled, CarrierGone, PoolClosed, UnknownHandle, Unsupported
+from nustd.pool.fabric.records import CarrierStatus, RunStatus
 
 from . import ops, presets
 from .fabric import ActorPool
+from .fabric.resources import RayCluster
 from .facade import Pool
 from .interactions import (
     Cancel,
@@ -70,7 +71,6 @@ from .ops import (
 )
 from .presets import pool
 from .refs import ActorPoolRef, RayClusterRef
-from .resources import RayCluster
 
 
 __all__ = [

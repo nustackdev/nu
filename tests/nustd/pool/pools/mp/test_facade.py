@@ -19,7 +19,7 @@ import nustd.pool as protocol
 from nustd.pool import Cancelled, PoolClosed, UnknownHandle, carrier_of
 from nustd.pool.pools import mp
 from nustd.pool.pools.mp import CarrierStatus, ProcessPool, ProcessPoolRef, RunStatus
-from nustd.pool.pools.mp.resources import _proc_start
+from nustd.pool.pools.mp.fabric import _proc_start
 
 
 pytestmark = [pytest.mark.slow, pytest.mark.timeout(120)]

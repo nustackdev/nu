@@ -51,7 +51,7 @@ from nustd.pool.pools.mp import (
     Status,
     Stop,
     UnknownHandle,
-    resources,
+    fabric,
 )
 from nustd.pool.pools.mp import (
     pool as pool_preset,
@@ -328,7 +328,7 @@ def test_carriers_drops_a_carrier_that_died_by_itself(pool):
 
 
 def test_exited_records_are_bounded(pool, monkeypatch):
-    monkeypatch.setattr(resources, "_KEPT_EXITED", 2)
+    monkeypatch.setattr(fabric, "_KEPT_EXITED", 2)
     ids = [pool.launch() for _ in range(3)]
     for w in ids:
         pool.kill(w)

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from nustd.pool.refs import PoolRef
 
-from .resources import ProcessPool
+from .fabric import ProcessPool
 
 
 __all__ = ["ProcessPoolRef"]

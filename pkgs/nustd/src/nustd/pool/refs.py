@@ -22,8 +22,7 @@ from typing import TYPE_CHECKING
 from nu.context import FabricRef
 from nu.lang.null import Null
 from nu.lang.sentinels import UNSET
-
-from .fabric import PoolFabric
+from nustd.pool.fabric import PoolFabric
 
 
 if TYPE_CHECKING:

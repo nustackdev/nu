@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING
 from nu.context import Provide
 from nu.lang import Literal
 
-from .resources import ProcessPool
+from .fabric import ProcessPool
 
 
 if TYPE_CHECKING:

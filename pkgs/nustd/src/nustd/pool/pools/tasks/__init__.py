@@ -22,8 +22,8 @@ Async only (``nu.arun``).
 
 from __future__ import annotations
 
-from nustd.pool.errors import Cancelled, CarrierGone, PoolClosed, UnknownHandle, Unsupported
-from nustd.pool.records import CarrierStatus, RunStatus
+from nustd.pool.fabric.errors import Cancelled, CarrierGone, PoolClosed, UnknownHandle, Unsupported
+from nustd.pool.fabric.records import CarrierStatus, RunStatus
 
 from . import ops, presets
 from .fabric import TaskPool

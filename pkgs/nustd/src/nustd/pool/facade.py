@@ -19,9 +19,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, ClassVar
 
 from nu.lang.sentinels import UNSET
+from nustd.pool.fabric import PoolFabric, require
 
 from . import ops
-from .fabric import PoolFabric, require
 from .refs import PoolRef
 
 

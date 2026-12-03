@@ -15,7 +15,7 @@ from nu.context import FabricRef
 from nustd.pool.refs import PoolRef
 
 from .fabric import ActorPool
-from .resources import RayCluster
+from .fabric.resources import RayCluster
 
 
 __all__ = ["ActorPoolRef", "RayClusterRef"]

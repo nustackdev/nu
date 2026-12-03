@@ -21,7 +21,7 @@ import pytest
 from _support.pool_carriers import RESIDENT, IgnoreTerm, Stubborn
 
 import nu
-from nustd.pool.pools.mp import CarrierGone, PoolClosed, ProcessPool, resources
+from nustd.pool.pools.mp import CarrierGone, PoolClosed, ProcessPool, fabric
 
 
 pytestmark = pytest.mark.slow
@@ -84,7 +84,7 @@ def spy(monkeypatch):
     """
     state = SimpleNamespace(pids=[], handles=[], began=threading.Event(), hold=[])
 
-    class Spying(resources._Carrier):
+    class Spying(fabric._Carrier):
         def __init__(self, *args, **kwargs) -> None:
             super().__init__(*args, **kwargs)
             state.pids.append(self.proc.pid)
@@ -93,7 +93,7 @@ def spy(monkeypatch):
             if state.hold:
                 state.hold[0].wait(10)
 
-    monkeypatch.setattr(resources, "_Carrier", Spying)
+    monkeypatch.setattr(fabric, "_Carrier", Spying)
     return state
 
 
@@ -238,14 +238,14 @@ async def test_cancelled_alaunch_leaves_no_process(spy, pool):
 async def test_alaunch_cancelled_as_it_lands_leaves_no_process(spy, pool, monkeypatch):
     """Cancelled after the thread landed the id but before the awaiter took it."""
     landed = threading.Event()
-    land = resources._Landing.land
+    land = fabric._Landing.land
 
     def landing(self, num):
         ok = land(self, num)
         landed.set()
         return ok
 
-    monkeypatch.setattr(resources._Landing, "land", landing)
+    monkeypatch.setattr(fabric._Landing, "land", landing)
     task = asyncio.create_task(pool.alaunch())
     assert await _until(landed.is_set)
 
@@ -444,7 +444,7 @@ def test_cleanup_interrupted_mid_ladder_kills_everything_and_records_every_exit(
     def blowing_up(handles, start, grace):
         raise _Interrupt
 
-    monkeypatch.setattr(resources, "_climb", blowing_up)
+    monkeypatch.setattr(fabric, "_climb", blowing_up)
     with pytest.raises(_Interrupt):
         pool.cleanup()
     assert _wait(lambda: all(_dead(pid) for pid in pids), timeout=2.0)

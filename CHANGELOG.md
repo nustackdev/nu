@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Pool code splits its Nu surface from the Python implementation underneath, in every pool
 - All four pools share one shape and the pool vocabulary, down to logs and examples
 - Process carriers run one Nu at a time; extra runs wait their turn in queues
 - Cluster pools run one body per actor, queue the rest, and cap actors at once

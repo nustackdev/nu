@@ -17,7 +17,7 @@ import nu
 import nustd.pool as protocol
 from nustd.pool import UnknownHandle, Unsupported
 from nustd.pool.pools import mp
-from nustd.pool.pools.mp.resources import _proc_start
+from nustd.pool.pools.mp.fabric import _proc_start
 
 
 CLUSTER = {"kind": "cluster", "carrier": "cluster:x:c0"}

@@ -74,12 +74,12 @@ from nu.lang import (
 from nu.lang.binding import Binding
 from nu.lang.null import is_null
 from nustd._shipped import shipped
+from nustd.pool.fabric import PoolFabric, has, require
+from nustd.pool.fabric.errors import UnknownHandle, Unsupported
+from nustd.pool.fabric.handle import is_carrier, is_handle, is_run
+from nustd.pool.fabric.signal import signal_of
 
-from .errors import UnknownHandle, Unsupported
-from .fabric import PoolFabric, has, require
-from .handle import is_carrier, is_handle, is_run
 from .refs import PoolRef
-from .signal import signal_of
 
 
 if TYPE_CHECKING:

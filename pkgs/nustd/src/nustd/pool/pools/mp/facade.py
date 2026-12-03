@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from nustd import pool
 
+from .fabric import ProcessPool
 from .refs import ProcessPoolRef
-from .resources import ProcessPool
 
 
 __all__ = ["Pool"]

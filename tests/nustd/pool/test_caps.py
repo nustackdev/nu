@@ -74,16 +74,16 @@ def test_the_protocol_names_no_pool():
     source = "".join(
         inspect.getsource(importlib.import_module(f"nustd.pool.{m}"))
         for m in (
-            "book",
-            "errors",
-            "fabric",
             "facade",
-            "handle",
             "interactions",
             "ops",
-            "records",
             "refs",
-            "signal",
+            "fabric",
+            "fabric.book",
+            "fabric.errors",
+            "fabric.handle",
+            "fabric.records",
+            "fabric.signal",
         )
     )
     assert "import nustd.pool.pools" not in source

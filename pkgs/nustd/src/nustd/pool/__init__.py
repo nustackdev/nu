@@ -56,7 +56,10 @@ anything runs):
   runs ``revoked``.
 - in a body: ``interrupted()``, ``until_interrupted()``.
 
-What lives here:
+Layout: the Nu surface on top (``refs``, ``interactions``, ``ops``,
+``facade``), the Python implementation under ``fabric/`` (``PoolFabric`` and
+the caps, ``handle``, ``book``, ``records``, ``signal``, ``errors``). Each
+pool has the same split. What lives here:
 
 - ``PoolFabric``: the base fabric, every verb present and raising
   ``Unsupported`` unless the class declares the capability; ``CAPS``,
@@ -96,12 +99,17 @@ Guarantees every pool keeps:
 
 from __future__ import annotations
 
-from . import ops
-from .book import QUEUES, RunBook, RunRecord
-from .errors import Cancelled, CarrierGone, PoolClosed, PoolError, UnknownHandle, Unsupported
-from .fabric import CAPS, REQUIRED, VERB_CAP, PoolFabric, has, require
-from .facade import Pool
-from .handle import (
+from nustd.pool.fabric import CAPS, REQUIRED, VERB_CAP, PoolFabric, has, require
+from nustd.pool.fabric.book import QUEUES, RunBook, RunRecord
+from nustd.pool.fabric.errors import (
+    Cancelled,
+    CarrierGone,
+    PoolClosed,
+    PoolError,
+    UnknownHandle,
+    Unsupported,
+)
+from nustd.pool.fabric.handle import (
     RUN_KEYS,
     Handle,
     Ids,
@@ -113,6 +121,23 @@ from .handle import (
     kind_of,
     new_ids,
 )
+from nustd.pool.fabric.records import (
+    CAUSES,
+    EXITS,
+    LET_GO,
+    LOST_CAUSES,
+    STATES,
+    VERB_EXITS,
+    CarrierStatus,
+    RunStatus,
+    exit_of,
+    let_go,
+    stronger,
+)
+from nustd.pool.fabric.signal import RunSignal, bind_signal, signal_of
+
+from . import ops
+from .facade import Pool
 from .interactions import (
     Cancel,
     Carriers,
@@ -129,21 +154,7 @@ from .interactions import (
     Wait,
 )
 from .ops import interrupted, until_interrupted
-from .records import (
-    CAUSES,
-    EXITS,
-    LET_GO,
-    LOST_CAUSES,
-    STATES,
-    VERB_EXITS,
-    CarrierStatus,
-    RunStatus,
-    exit_of,
-    let_go,
-    stronger,
-)
 from .refs import PoolRef
-from .signal import RunSignal, bind_signal, signal_of
 
 
 __all__ = [
