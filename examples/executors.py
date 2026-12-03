@@ -32,10 +32,6 @@ import sys
 import nu
 import nustd
 from nustd import cluster, mp, tasks, threads
-from nustd.cluster.fabric import ActorPool
-from nustd.mp.resources import WorkerPool
-from nustd.tasks.fabric import TaskGroup
-from nustd.threads.fabric import ThreadPool
 
 
 MP = mp.Executor()
@@ -86,13 +82,8 @@ def nested() -> nu.Nu:
 
 
 def show_capabilities() -> None:
-    for name, fabric in [
-        ("mp", WorkerPool),
-        ("cluster", ActorPool),
-        ("tasks", TaskGroup),
-        ("threads", ThreadPool),
-    ]:
-        print(f"{name:8} caps       : {sorted(fabric.capabilities)}")
+    for name, ex in [("mp", MP), ("cluster", CLUSTER), ("tasks", TASKS), ("threads", THREADS)]:
+        print(f"{name:8} caps       : {sorted(ex.fabric.capabilities)}")
     try:
         THREADS.kill({"kind": "threads"})
     except nustd.executor.Unsupported as e:

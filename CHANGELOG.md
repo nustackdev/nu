@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Executors example reads capabilities off each facade, importing only the packages
 - Example tour runs one body on every executor, including nested inside a worker
 - Process pool example drives workers through the executor facade and its handles
 - Process pools drop their transition names and shims; callers use handles and protocol names
