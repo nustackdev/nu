@@ -18,11 +18,11 @@ from nu.lang.helpers import arun
 from nu.lang.sentinels import UNSET
 from nustd.acp.fabric import AcpFabric
 from nustd.blob.fabric import BlobFabric
-from nustd.cluster.fabric import ActorPool
-from nustd.cluster.refs import ActorPoolRef
 from nustd.logging import Log
-from nustd.mp import PoolRef
-from nustd.mp.resources import WorkerPool
+from nustd.pool.pools.cluster.fabric import ActorPool
+from nustd.pool.pools.cluster.refs import ActorPoolRef
+from nustd.pool.pools.mp import ProcessPoolRef
+from nustd.pool.pools.mp.resources import ProcessPool
 from nustd.proxy import InvisiblesProxy
 
 
@@ -107,15 +107,15 @@ def _bound(fabric: type, value: object, tag: object) -> nu.Context:
 
 
 def test_a_pool_ref_tag_can_be_read_from_the_tree() -> None:
-    ctx = _bound(WorkerPool, "gpu-pool", "gpu")
-    assert nu.tree.children(PoolRef())[1].value is UNSET
-    assert nu.run(nu.let(Opts, PoolRef(Opts.tag), tag="gpu"), ctx)[0] == "gpu-pool"
-    assert nu.run(PoolRef("gpu"), ctx)[0] == "gpu-pool"
+    ctx = _bound(ProcessPool, "gpu-pool", "gpu")
+    assert nu.tree.children(ProcessPoolRef())[1].value is UNSET
+    assert nu.run(nu.let(Opts, ProcessPoolRef(Opts.tag), tag="gpu"), ctx)[0] == "gpu-pool"
+    assert nu.run(ProcessPoolRef("gpu"), ctx)[0] == "gpu-pool"
 
 
 async def test_a_pool_ref_tag_can_be_read_from_the_tree_async() -> None:
-    ctx = _bound(WorkerPool, "gpu-pool", "gpu")
-    assert (await arun(nu.let(Opts, PoolRef(Opts.tag), tag="gpu"), ctx))[0] == "gpu-pool"
+    ctx = _bound(ProcessPool, "gpu-pool", "gpu")
+    assert (await arun(nu.let(Opts, ProcessPoolRef(Opts.tag), tag="gpu"), ctx))[0] == "gpu-pool"
 
 
 def test_an_actor_pool_ref_tag_can_be_read_from_the_tree() -> None:

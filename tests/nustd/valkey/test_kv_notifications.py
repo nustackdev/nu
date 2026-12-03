@@ -18,13 +18,13 @@ from _support.valkey_shapes import B_BODY, B_INIT, READ_LAST, READ_WAKES, a_burs
 
 import nu
 import nustd
-from nustd.mp import Executor, WorkerPool
+from nustd.pool.pools.mp import Pool, ProcessPool
 from nustd.valkey import ValkeyServer, socket_path_for, url_for
 
 
 pytestmark = pytest.mark.slow
 
-POOL = Executor()
+POOL = Pool()
 
 
 def _await_true(fn, timeout: float = 10.0) -> bool:
@@ -52,10 +52,10 @@ def data_dir():
 def ctx(data_dir):
     srv = ValkeyServer(data_dir=data_dir)
     srv.setup(None)
-    pool = WorkerPool(name="nu-test-vk")
+    pool = ProcessPool(name="nu-test-vk")
     pool.setup(None)
     try:
-        yield nu.Context().bind(ValkeyServer, srv).bind(WorkerPool, pool)
+        yield nu.Context().bind(ValkeyServer, srv).bind(ProcessPool, pool)
     finally:
         pool.cleanup()
         srv.cleanup()

@@ -1,15 +1,20 @@
-"""nustd.mp: the pool of worker processes as one fabric.
+"""nustd mp pool: processes on this machine as one fabric.
 
-nustd.mp is the fabric of the fleet: one pool(...) owns N workers, and the
-interactions address them by handle. Every handle is a child, never payload,
-so it can come from a Ref, a mem slot or any query.
+``mp`` is the fabric of the fleet: one ``pool(...)`` owns N carrier
+processes, and the interactions address carriers and runs by handle. Every
+handle is a child, never payload, so it can come from a Ref, a mem slot or
+any query.
 
-The toolkit, every verb on the facade (nustd.mp.Executor) and as a module op:
+The toolkit, every verb on the facade (``mp.Pool``) and as a module op:
 
-    launch / workers              hand out a worker, list the live ones
-    teleport / dispatch / cancel  run work: request/reply, or resident + task handle
-    interrupt / stop / kill       stop work, stop the worker politely, end it now
-    status / wait                 the worker's record, alive or gone
+    launch / carriers             hold a carrier, list the live ones
+    teleport / dispatch           start a run: request/reply, or a run handle
+    revoke / interrupt / cancel   act on a run
+    stop / kill                   end a run or a carrier, politely or now
+    status / wait                 the record of a run or a carrier, alive or gone
+
+A carrier runs one Nu at a time, and its ``ctx`` (here a ``Ticks`` frame) is
+what every run on it shares, so state outlives a run.
 
 The one thing that IS payload is a Dispatch body, because a Flow does not
 compose in an Interaction's slots. That means the body is not part of the
@@ -20,63 +25,58 @@ Run me: python examples/mp.py
 """
 
 import nu
-import nustd
+from nustd.pool import interrupted
+from nustd.pool.pools import mp
 
 
-POOL = nustd.mp.Executor()
+POOL = mp.Pool()
 
 
 class Ticks(nu.Shape):
-    """What the resident work counts, in a dict every worker comes up holding."""
+    """What the runs count, in a frame every carrier comes up holding."""
 
     n = nu.IntRef.slot()
 
 
-# Resident work: a tree that never terminates, so it must be dispatched
-# rather than teleported -- nobody is ever going to wait for its value.
-# Top-level so it survives the pickle into a spawned child.
-TICKER = Ticks.n.set(0) >> nu.ForeverDo(nu.DelayedDo(0.05, Ticks.n.set(Ticks.n + 1)))
-
-
-def status_line(label: str, worker: object) -> nu.Nu:
-    """Print one worker's status record under ``label``."""
-    return nu.Print(nu.STDOUT, label, POOL.status(worker))
-
-
-# =========================================================================
-# Stand a pool up, take a worker, dispatch resident work to it, read it
-# while it runs, stop it politely. One tree, one run, reporting itself.
-# =========================================================================
+# Top-level so they survive the pickle into a spawned child.
+RESET = Ticks.n.set(0)
+TICK = Ticks.n.set(Ticks.n + 1)
+# A run that ticks until it is interrupted.
+TICKER = nu.WhileDo(nu.Not(interrupted()), nu.DelayedDo(0.05, TICK))
 
 
 def demo() -> None:
-    tree = nustd.mp.pool(
-        name="cells",  # ps shows each worker as nu:cells-{wid}
-        # Every worker comes up holding one Ticks frame, so the resident body
-        # and the teleports that read it see the same one.
-        init=nu.let(Ticks, None),
-        spares=1,  # one warm worker kept on a shelf for launches; it fills in the background
-        grace=5.0,  # the whole budget for stopping a worker, and for the close
-        # Launch yields the worker's handle; let holds it for the rest.
+    tree = mp.pool(
+        name="cells",  # ps shows each carrier as nu:cells-{wid}
+        # Every carrier comes up holding its own Ticks frame, so every run
+        # on one carrier sees the same one.
+        ctx=nu.let(Ticks, None),
+        spares=1,  # one warm carrier kept on a shelf for launches
+        grace=5.0,  # the whole budget for stopping a carrier, and for the close
+        # Launch yields the carrier's handle; let holds it for the rest.
         body=nu.let(
-            lambda worker: nu.Sequential(
-                nu.Print(nu.STDOUT, "worker handle    :", worker),
-                # Dispatch returns as soon as the child has the tree and yields
-                # the task handle, which Cancel would take. It never waits for the body.
-                nu.Print(nu.STDOUT, "task handle      :", POOL.dispatch(TICKER, worker)),
-                # Meanwhile a teleport reads the same worker, and is answered while
-                # the resident body is still running in it.
-                nu.DelayedDo(
-                    0.3, nu.Print(nu.STDOUT, "ticks after 0.3s :", POOL.teleport(Ticks.n, worker))
+            lambda c: nu.Sequential(
+                nu.Print(nu.STDOUT, "carrier handle   :", c),
+                POOL.teleport(RESET, c),
+                # Dispatch yields the run handle once the carrier has the tree.
+                nu.let(
+                    lambda h: nu.Sequential(
+                        nu.Print(nu.STDOUT, "run handle       :", h["run"]),
+                        nu.Delay(0.3),
+                        POOL.interrupt(h),
+                        nu.Print(nu.STDOUT, "run exit         :", POOL.wait(h, 5).exit),
+                    ),
+                    h=POOL.dispatch(TICKER, c),
                 ),
-                status_line("while it runs    :", worker),
-                # Stop: the stop frame cancels the resident body, the init
-                # teardown runs, the worker exits 0. SIGINT, SIGTERM and
-                # SIGKILL would follow within grace if it did not.
-                nu.Print(nu.STDOUT, "after stop       :", POOL.stop(worker)),
-                nu.Print(nu.STDOUT, "live workers     :", nu.Collect(POOL.workers())),
+                # The next run on the same carrier reads what the last one left.
+                nu.Print(nu.STDOUT, "ticks kept       :", POOL.teleport(Ticks.n, c)),
+                nu.Print(nu.STDOUT, "carrier status   :", POOL.status(c).state),
+                # Stop: the ctx teardown runs, the carrier exits 0. SIGINT,
+                # SIGTERM and SIGKILL would follow within grace if it did not.
+                nu.Print(nu.STDOUT, "after stop       :", POOL.stop(c).cause),
+                nu.Print(nu.STDOUT, "live carriers    :", nu.Collect(POOL.carriers())),
             ),
-            worker=POOL.launch(),
+            c=POOL.launch(),
         ),
     )
     nu.run(tree)

@@ -29,8 +29,7 @@ A fabric binds Refs to a real system. Bind one and every Ref inside the bracket 
 | `nustd.blob` | Write-once bytes under an id, stored and streamed by range. On LMDB, plain files or any S3-compatible store | `blob`, `blob_s3` |
 | `nustd.fs` | A real directory mounted for the span of a tree. Every path stays inside the mount. Atomic writes, file locks across processes | - |
 | [`nustd.ui`](https://nustack.dev/docs/nustd/reference/ui) | Widgets as Refs: text, buttons, tables. Rendered in the browser and live-updated as your state changes | `ui` |
-| [`nustd.mp`](https://nustack.dev/docs/nustd/reference/mp) | A pool of local worker processes. Launch workers and run nu trees on them | `mp` |
-| [`nustd.cluster`](https://nustack.dev/docs/nustd/reference/cluster) | Teleport a nu tree to any worker in your Ray cluster. It runs there and returns the result | `cluster` |
+| [`nustd.pool`](https://nustack.dev/docs/nustd/reference/pool) | Run nu trees on pools of processes, Ray actors, threads or asyncio tasks, one protocol for all | `cluster` (Ray only) |
 | [`nustd.proxy`](https://nustack.dev/docs/nustd/reference/proxy) | Puts other fabrics on the network. Bind one in a process, use it from another over TCP or a unix socket | `proxy` |
 | [`nustd.llm`](https://nustack.dev/docs/nustd/reference/llm) | OpenAI-compatible chat and streaming, one wire for OpenAI, Ollama, vLLM, OpenRouter, Groq, xAI and Cerebras | `llm` |
 | `nustd.acp` | Drives coding agents (Claude Code, Codex, Gemini, OpenCode) over the Agent Client Protocol. Agents and sessions are Refs | `acp` |

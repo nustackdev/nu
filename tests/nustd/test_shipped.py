@@ -8,7 +8,7 @@ import sys
 import nu
 from nu.lang import wire
 from nustd._shipped import Shipped, shipped
-from nustd.mp import Teleport
+from nustd.pool.pools.mp import Teleport
 
 
 def _built() -> Teleport:

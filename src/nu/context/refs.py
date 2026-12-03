@@ -56,7 +56,7 @@ class FabricRef(Ref):
           bound under ``Provide(..., tag="a")`` is not reachable here. A
           subclass that wants tags carries them as children after the
           address and forwards their values to ``ctx.get`` (see
-          ``nustd.executor.refs.ExecutorRef``).
+          ``nustd.pool.refs.PoolRef``).
         - A binding holding NULL and no binding at all read the same, so use
           ``.exists()`` when the difference matters.
         - The address is an ordinary Nu expression, so it can be computed

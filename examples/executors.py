@@ -1,24 +1,25 @@
-"""nustd executors: one protocol, four places to run a body.
+"""nustd pools: one protocol, four places to run a Nu body.
 
-Every executor module (``nustd.mp``, ``nustd.cluster``, ``nustd.tasks``,
-``nustd.threads``) implements ``nustd.executor`` and exports an ``Executor``
+Every pool module (``mp``, ``cluster``, ``threads``, ``tasks`` in
+``nustd.pool.pools``) implements ``nustd.pool`` and exports a ``Pool``
 facade with the same verbs. The tour below is written once and run against
 each of them unchanged:
 
-    dispatch   hand the body over, get a task handle back
-    status     read the task's Status while it runs
+    dispatch   hand the body over, get a run handle back
+    status     read the run's status while it runs
     interrupt  ask it to end (a cooperative flag the body reads)
-    wait       until it ended; the Status says how (exit ``interrupted``)
+    wait       until it ended; the status says how (exit ``interrupted``)
 
-Where they differ is what they can do, declared as capabilities: mp and
-cluster have workers (a process, an actor) and every verb up to ``kill``;
-tasks run on this loop and stop at ``cancel`` / ``stop``; threads only
-``revoke`` and ``interrupt``. A verb an executor lacks fails with
+Every pool has the same structure, pool -> carrier -> run, and differs only
+in what it can do, declared as capabilities: mp and cluster have every verb
+up to ``kill``; tasks run on this loop and stop at ``cancel`` / ``stop``;
+threads only ``revoke`` and ``interrupt``. A verb a pool lacks fails with
 ``Unsupported`` when the term is built, before anything runs.
 
-Executors nest: an mp worker that comes up holding a task group gives every
-body sent to it that group, so the last part teleports a body to an mp
-worker which dispatches to tasks inside that process.
+Pools nest through a carrier's ctx: an mp carrier that holds a task pool
+gives the short runs sent to it a pool of their own, so the last part
+dispatches into tasks inside an mp process and controls that run by sending
+more short runs to the same carrier.
 
 Run me:
 
@@ -30,63 +31,72 @@ import asyncio
 import sys
 
 import nu
-import nustd
-from nustd import cluster, mp, tasks, threads
+from nustd import pool
+from nustd.pool.pools import cluster, mp, tasks, threads
 
 
-MP = mp.Executor()
-TASKS = tasks.Executor()
-THREADS = threads.Executor()
-CLUSTER = cluster.Executor()
+MP = mp.Pool()
+TASKS = tasks.Pool()
+THREADS = threads.Pool()
+CLUSTER = cluster.Pool()
 
 
-# The body every executor runs: tick until interrupted. Top-level, so it
-# survives the pickle into an mp worker or a Ray actor. A sync-compilable
+# The body every pool runs: tick until interrupted. Top-level, so it
+# survives the pickle into an mp process or a Ray actor. A sync-compilable
 # body, so threads take it too (they refuse async-only ones).
-BODY = nu.WhileDo(nu.Not(nustd.executor.interrupted()), nu.Delay(0.02))
+BODY = nu.WhileDo(nu.Not(pool.interrupted()), nu.Delay(0.02))
 
 
-def tour(name: str, ex: object) -> nu.Nu:
-    """The same four verbs against any executor."""
+def tour(name: str, p: object) -> nu.Nu:
+    """The same four verbs against any pool."""
     return nu.let(
         lambda h: nu.Sequential(
-            nu.Print(nu.STDOUT, f"{name:8} dispatched :", h["id"]),
+            nu.Print(nu.STDOUT, f"{name:8} dispatched :", h["run"], "on", h["carrier"]),
             nu.Delay(0.2),
-            nu.Print(nu.STDOUT, f"{name:8} state      :", ex.status(h).state),
-            ex.interrupt(h),
-            nu.Print(nu.STDOUT, f"{name:8} exit       :", ex.wait(h, 10).exit),
+            nu.Print(nu.STDOUT, f"{name:8} state      :", p.status(h).state),
+            p.interrupt(h),
+            nu.Print(nu.STDOUT, f"{name:8} exit       :", p.wait(h, 10).exit),
         ),
-        h=ex.dispatch(BODY),
+        h=p.dispatch(BODY),
     )
 
 
 def nested() -> nu.Nu:
-    """A body teleported to an mp worker, dispatching to the task group in that worker."""
-    # Runs in the worker process; its prints share this terminal.
-    inside = nu.let(
-        lambda h: nu.Sequential(
-            nu.Print(nu.STDOUT, "nested   dispatched :", h["id"], "in pid", h["owner_pid"]),
-            nu.Delay(0.2),
-            TASKS.interrupt(h),
-            nu.Print(nu.STDOUT, "nested   exit       :", TASKS.wait(h, 10).exit),
-        ),
-        h=TASKS.dispatch(BODY),
-    )
+    """An mp carrier holding a task pool: short runs dispatch into it and control that run.
+
+    The inner run's handle is a value here; each short run ships it as an arg.
+    """
     return nu.let(
-        lambda w: nu.Sequential(
-            MP.teleport(inside, w),
-            MP.stop(w),
+        lambda c: nu.let(
+            lambda h: nu.Sequential(
+                nu.Print(nu.STDOUT, "nested   dispatched :", h["run"], "in pid", h["owner_pid"]),
+                nu.Delay(0.2),
+                nu.Print(
+                    nu.STDOUT,
+                    "nested   state      :",
+                    nu.Object(MP.teleport(lambda r: TASKS.status(r), c, r=h)).state,
+                ),
+                MP.teleport(lambda r: TASKS.interrupt(r), c, r=h),
+                nu.Print(
+                    nu.STDOUT,
+                    "nested   exit       :",
+                    nu.Object(MP.teleport(lambda r: TASKS.wait(r, 10), c, r=h)).exit,
+                ),
+                MP.stop(c),
+            ),
+            # A short run on the carrier: it dispatches into the carrier's task pool.
+            h=nu.Dict(MP.teleport(TASKS.dispatch(BODY), c)),
         ),
-        w=MP.launch(init=tasks.group(name="inner")),
+        c=MP.launch(ctx=tasks.pool(name="inner")),
     )
 
 
 def show_capabilities() -> None:
-    for name, ex in [("mp", MP), ("cluster", CLUSTER), ("tasks", TASKS), ("threads", THREADS)]:
-        print(f"{name:8} caps       : {sorted(ex.fabric.capabilities)}")
+    for name, p in [("mp", MP), ("cluster", CLUSTER), ("threads", THREADS), ("tasks", TASKS)]:
+        print(f"{name:8} caps       : {sorted(p.capabilities)}")
     try:
-        THREADS.kill({"kind": "threads"})
-    except nustd.executor.Unsupported as e:
+        THREADS.kill({"kind": "threads", "run": "x"})
+    except pool.Unsupported as e:
         print(f"threads  kill       : Unsupported, {e}")
     print()
 
@@ -102,10 +112,10 @@ def demo(with_cluster: bool) -> None:
                 body=cluster.pool(name="tour", body=tour("cluster", CLUSTER)),
             )
         )
-    # Brackets nest: each executor is open for the whole tree inside it.
+    # Brackets nest: each pool is open for the whole tree inside it.
     tree = mp.pool(
         name="tour",
-        body=tasks.group(
+        body=tasks.pool(
             name="tour",
             body=threads.pool(name="tour", body=nu.Sequential(*steps)),
         ),

@@ -1,4 +1,4 @@
-"""A host process running a ``WorkerPool``, for the tests that kill or signal the host.
+"""A host process running a ``ProcessPool``, for the tests that kill or signal the host.
 
 Run as ``python -m _support.pool_host <mode>`` with ``tests/_lib`` on
 ``PYTHONPATH``. Every line it prints is one JSON object, so the test can read
@@ -15,7 +15,7 @@ Modes:
   workers were left alone (the spin still running, the idle one answering),
   cleans up in order and exits 0.
 - ``exit``: two workers, one holding its loop in a sync sleep, and no cleanup
-  at all: the host just returns. Workers are not daemon processes, so without
+  at all: the host just returns. Carriers are not daemon processes, so without
   the pool's own atexit hook the interpreter would join them forever.
 """
 
@@ -28,7 +28,7 @@ import time
 
 import nu
 from _support.pool_workers import Block, Sleeper, Spin
-from nustd.mp import WorkerPool
+from nustd.pool.pools.mp import ProcessPool
 
 
 def _say(**fields: object) -> None:
@@ -37,13 +37,13 @@ def _say(**fields: object) -> None:
 
 
 def _kill_mode() -> None:
-    pool = WorkerPool(name="host")
+    pool = ProcessPool(name="host")
     pool.setup(None)
     idle = pool.launch()
     blocked = pool.launch()
     parent = pool.launch()
     pool.dispatch(Block(600), blocked)
-    sleeper = pool.teleport(parent, Sleeper(600))
+    sleeper = pool.teleport(Sleeper(600), parent)
     _say(
         host=os.getpid(),
         workers=[
@@ -56,7 +56,7 @@ def _kill_mode() -> None:
 
 
 def _sigint_mode() -> None:
-    pool = WorkerPool(name="host")
+    pool = ProcessPool(name="host")
     pool.setup(None)
     spinning = pool.launch()
     idle = pool.launch()
@@ -73,16 +73,16 @@ def _sigint_mode() -> None:
         _say(
             interrupted=True,
             spin_running=bool(pool.status(spinning).jobs),
-            idle_answers=pool.teleport(idle, nu.Add(1, 2)),
+            idle_answers=pool.teleport(nu.Add(1, 2), idle),
         )
         pool.cleanup()
-        _say(cleaned=True, workers=pool.workers())
+        _say(cleaned=True, workers=pool.carriers())
         return
     _say(interrupted=False)
 
 
 def _exit_mode() -> None:
-    pool = WorkerPool(name="host")
+    pool = ProcessPool(name="host")
     pool.setup(None)
     idle = pool.launch()
     blocked = pool.launch()

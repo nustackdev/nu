@@ -1,4 +1,4 @@
-"""Helpers for the ``nustd.mp`` tests that have to survive a ``spawn``.
+"""Helpers for the mp pool tests that have to survive a ``spawn``.
 
 Under the default ``spawn`` start method a worker's ``init`` bracket is pickled
 into the child, and a class is pickled *by reference*. Anything a test wants a
@@ -53,6 +53,8 @@ __all__ = [
     "Spin",
     "Stubborn",
     "Touch",
+    "jobs",
+    "worker_handle",
 ]
 
 
@@ -459,11 +461,21 @@ class HoldAfterHangup(ScalarQuery):
 RESIDENT = nu.ForeverDo(nu.Delay(0.005))
 
 
-def worker_handle(pool: object, wid: int) -> dict[str, object]:
-    """The handle ``pool`` issues for worker ``wid``, whether it ever launched one or not.
+def jobs(pool: object, target: object) -> tuple[str, ...]:
+    """The jobs (runs and teleports) running on an mp carrier now, by id: how busy it is."""
+    handle, _ = pool._find(pool._wid_of(target))  # type: ignore[attr-defined]
+    if handle is None:
+        return ()
+    with handle._state:
+        tokens = sorted(handle._running)
+    return tuple(handle.task_id(t) for t in tokens)
 
-    For tests that reach a worker by its id (one that failed before its handle
-    came back) or need a handle the pool never issued.
+
+def worker_handle(pool: object, wid: int) -> dict[str, object]:
+    """The carrier handle ``pool`` issues for carrier ``wid``, whether it ever launched one or not.
+
+    For tests that reach a carrier by its id (one that failed before its
+    handle came back) or need a handle the pool never issued.
     """
     ids = pool.ids  # type: ignore[attr-defined]
-    return {**ids.base("mp", "worker"), "id": f"mp:{ids.owner}:w{wid}", "wid": wid}
+    return ids.carrier("mp", wid, wid=wid)
