@@ -90,11 +90,6 @@ class WorkerGone(ExecutorError):  # noqa: N818 - a state, not an error kind
         self.cause = cause
         self.exitcode = exitcode
 
-    @property
-    def wid(self) -> object:
-        """The worker's id within its pool, from the handle (compat with mp's ``wid``)."""
-        return None if self.handle is None else self.handle.get("wid")
-
     def __reduce__(self) -> tuple:
         return (_rebuild, (type(self), self.args, self.__dict__))
 
@@ -122,11 +117,6 @@ class Cancelled(ExecutorError):  # noqa: N818 - a state, not an error kind
         super().__init__(message)
         self.handle = dict(handle) if handle is not None else None
         self.job = job
-
-    @property
-    def wid(self) -> object:
-        """The worker's id within its pool, from the handle (compat with mp's ``wid``)."""
-        return None if self.handle is None else self.handle.get("wid")
 
     def __reduce__(self) -> tuple:
         return (_rebuild, (type(self), self.args, self.__dict__))

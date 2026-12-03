@@ -380,8 +380,6 @@ class ActorPool(ExecutorFabric):
         return is_handle(target) and not self.owns(target)  # type: ignore[arg-type]
 
     def _wid_of(self, target: object) -> int:
-        if isinstance(target, int) and not isinstance(target, bool):
-            return target
         if is_handle(target):
             if kind_of(target) != self.kind:  # type: ignore[arg-type]
                 msg = f"a {target['kind']} handle given to a cluster pool"  # type: ignore[index]
@@ -407,7 +405,7 @@ class ActorPool(ExecutorFabric):
         w, record = self._find(wid)
         if w is None:
             if record is None:
-                raise UnknownHandle(target["id"] if is_handle(target) else wid)  # type: ignore[index]
+                raise UnknownHandle(target["id"])  # type: ignore[index]
             raise WorkerGone(
                 f"cluster worker {record.id} is gone ({record.cause})",
                 handle=record.handle,
@@ -743,7 +741,7 @@ class ActorPool(ExecutorFabric):
         w, record = self._find(wid)
         if w is None:
             if record is None:
-                raise UnknownHandle(target["id"] if is_handle(target) else wid)  # type: ignore[index]
+                raise UnknownHandle(target["id"])  # type: ignore[index]
             return record
         return await self._astop_worker(w, budget)
 
@@ -829,7 +827,7 @@ class ActorPool(ExecutorFabric):
             return w.status()
         if record is not None:
             return record
-        raise UnknownHandle(target["id"] if is_handle(target) else wid)  # type: ignore[index]
+        raise UnknownHandle(target["id"])  # type: ignore[index]
 
     async def await_exit(self, target: object, timeout: float | None = None) -> Status:
         """Wait until a task or worker has ended, at most ``timeout``; its status then."""
@@ -839,7 +837,7 @@ class ActorPool(ExecutorFabric):
         w, record = self._find(wid)
         if w is None:
             if record is None:
-                raise UnknownHandle(target["id"] if is_handle(target) else wid)  # type: ignore[index]
+                raise UnknownHandle(target["id"])  # type: ignore[index]
             return record
         await asyncio.wait({w.ended}, timeout=timeout)
         return self.status(target)

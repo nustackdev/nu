@@ -20,15 +20,10 @@ handles (one dispatched body), every verb taking a handle.
 - the atoms: ``Launch`` / ``Workers``; ``Teleport`` / ``Dispatch``;
   ``Revoke`` / ``Interrupt`` / ``Cancel`` / ``Stop`` / ``Kill``;
   ``Status`` / ``Wait``.
-- ``PoolRef(tag=)`` - the fabric ref, with the fluent form of every op.
-- ``Status`` records (``WorkerStatus`` for a worker), and the errors:
+- ``PoolRef(tag=)`` - the fabric ref.
+- ``StatusRecord`` (the protocol's ``Status``), and the errors:
   ``WorkerGone`` (always with a ``cause``), ``ExecutorClosed``,
   ``Cancelled``, ``UnknownHandle``, ``Unsupported``.
-
-Compatibility, for one release: ``PoolClosed`` = ``ExecutorClosed``,
-``Interrupted`` = ``Cancelled``, ``UnknownWorker`` = ``UnknownHandle``,
-``WorkerStatus`` keeps ``wid`` / ``pid`` / ``pgid`` / ``name`` as properties,
-and int worker ids are accepted as targets.
 
 The verbs, in the protocol's words: ``interrupt`` sets a task's
 ``TaskSignal`` (cooperative, nothing raised); ``cancel`` raises into the
@@ -103,14 +98,7 @@ from .ops import (
 )
 from .presets import pool
 from .refs import PoolRef
-from .resources import (
-    Interrupted,
-    PoolClosed,
-    UnknownWorker,
-    WorkerGone,
-    WorkerPool,
-    WorkerStatus,
-)
+from .resources import WorkerGone, WorkerPool
 
 
 __all__ = [
@@ -120,10 +108,8 @@ __all__ = [
     "Executor",
     "ExecutorClosed",
     "Interrupt",
-    "Interrupted",
     "Kill",
     "Launch",
-    "PoolClosed",
     "PoolRef",
     "Revoke",
     "Status",
@@ -131,12 +117,10 @@ __all__ = [
     "Stop",
     "Teleport",
     "UnknownHandle",
-    "UnknownWorker",
     "Unsupported",
     "Wait",
     "WorkerGone",
     "WorkerPool",
-    "WorkerStatus",
     "Workers",
     "cancel",
     "dispatch",

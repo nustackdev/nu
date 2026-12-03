@@ -8,19 +8,19 @@ import signal
 import time
 
 import pytest
-from _support.pool_workers import HoldAfterHangup, Marker
+from _support.pool_workers import HoldAfterHangup, Marker, worker_handle
 
 import nu
+from nustd import mp
 from nustd.mp import (
     Kill,
     Launch,
-    PoolRef,
     Status,
-    UnknownWorker,
+    StatusRecord,
+    UnknownHandle,
     Wait,
     WorkerGone,
     WorkerPool,
-    WorkerStatus,
 )
 from nustd.mp import (
     pool as pool_preset,
@@ -84,17 +84,17 @@ async def test_wait_on_a_killed_worker_returns_its_record_at_once(ctx, pool):
     wid = pool.launch()
     pool.kill(wid)
     value, _ = await asyncio.wait_for(nu.arun(Wait(target=nu.Literal(wid)), ctx), 1.0)
-    assert isinstance(value, WorkerStatus)
+    assert isinstance(value, StatusRecord)
     assert (value.state, value.exitcode, value.cause) == ("ended", -9, "killed")
     # The sync path answers the same, without blocking.
-    assert nu.run(PoolRef().wait(nu.Literal(wid)), ctx)[0] == value
+    assert nu.run(mp.Executor().wait(nu.Literal(wid)), ctx)[0] == value
 
 
 async def test_wait_on_an_unknown_id_raises(ctx, pool):
-    with pytest.raises(UnknownWorker):
-        await nu.arun(Wait(target=nu.Literal(999)), ctx)
-    with pytest.raises(UnknownWorker):
-        pool.wait(999)
+    with pytest.raises(UnknownHandle):
+        await nu.arun(Wait(target=nu.Literal(worker_handle(pool, 999))), ctx)
+    with pytest.raises(UnknownHandle):
+        pool.wait(worker_handle(pool, 999))
 
 
 async def test_wait_completes_when_another_branch_kills_the_worker(ctx, pool):
@@ -173,7 +173,7 @@ async def test_wait_with_a_timeout_returns_when_the_pipe_closed_but_the_process_
 
 async def _lingers(pool: WorkerPool) -> None:
     wid = pool.launch()
-    pid = pool.status(wid).pid
+    pid = pool.status(wid).handle["pid"]
     start = time.monotonic()
     with pytest.raises(WorkerGone) as gone:
         await asyncio.wait_for(pool.ateleport(wid, HoldAfterHangup(600)), 5.0)
@@ -222,7 +222,10 @@ def test_spares_fill_launch_takes_one_and_the_shelf_refills():
         # An init of its own is never a spare.
         cold = pool.launch(nu.Provide(Marker, kwargs={}))
         assert cold not in shelf and cold not in pool._shelf
-        pids = [pool.status(w).pid for w in [*pool.workers(), *pool._shelf]]
+        pids = [
+            pool.status(w).handle["pid"]
+            for w in [*pool.workers(), *(worker_handle(pool, s) for s in pool._shelf)]
+        ]
     finally:
         pool.cleanup()
     assert pool._shelf == []
@@ -235,20 +238,20 @@ async def test_a_spare_that_died_on_the_shelf_is_never_handed_out():
     await pool.asetup(None)  # type: ignore[arg-type]
     try:
         assert await _until(lambda: len(pool._shelf) == 1)
-        dead = pool._shelf[0]
-        os.kill(pool.status(dead).pid, signal.SIGKILL)
+        dead = worker_handle(pool, pool._shelf[0])
+        os.kill(pool.status(dead).handle["pid"], signal.SIGKILL)
         assert (await pool.await_exit(dead, timeout=5.0)).exitcode == -signal.SIGKILL
-        assert await _until(lambda: dead not in pool._shelf)
+        assert await _until(lambda: dead["wid"] not in pool._shelf)
         taken = await pool.alaunch()
-        assert taken != dead
+        assert taken["wid"] != dead["wid"]
         assert pool.status(taken).state == "running"
-        assert dead not in pool.workers()
+        assert dead["wid"] not in [w["wid"] for w in pool.workers()]
     finally:
         await pool.acleanup()
 
 
 async def test_spares_in_a_tree_through_the_preset_leave_nothing_behind():
-    ref = PoolRef()
+    ref = mp.Executor()
     tree = pool_preset(
         name="nu-test-spares-tree",
         spares=1,
@@ -256,11 +259,11 @@ async def test_spares_in_a_tree_through_the_preset_leave_nothing_behind():
     )
     status, _ = await nu.arun(tree)
     assert status.state == "running"
-    assert not _pid_alive(status.pid)
+    assert not _pid_alive(status.handle["pid"])
 
 
 def test_spares_in_a_sync_tree():
-    ref = PoolRef()
+    ref = mp.Executor()
     tree = pool_preset(
         name="nu-test-spares-sync",
         spares=1,
@@ -268,7 +271,7 @@ def test_spares_in_a_sync_tree():
     )
     status, _ = nu.run(tree)
     assert status.state == "running"
-    assert not _pid_alive(status.pid)
+    assert not _pid_alive(status.handle["pid"])
 
 
 async def test_closing_mid_refill_leaves_no_worker():

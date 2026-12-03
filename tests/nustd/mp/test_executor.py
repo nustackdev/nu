@@ -1,4 +1,4 @@
-"""``nustd.mp`` on the executor protocol: handles, owned workers, probe and reap, the compat names."""
+"""``nustd.mp`` on the executor protocol: handles, owned workers, probe and reap, the protocol names."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from _support.pool_workers import RESIDENT, Die
 import nu
 from nustd import executor, mp
 from nustd.executor import Cancelled, ExecutorClosed, UnknownHandle, worker_of
-from nustd.mp import PoolRef, WorkerPool, WorkerStatus
+from nustd.mp import PoolRef, StatusRecord, WorkerPool
 from nustd.mp.resources import _proc_start
 
 
@@ -54,22 +54,24 @@ def _alive(pid: int) -> bool:
 # --- the surface -----------------------------------------------------------------
 
 
-def test_the_facade_the_ops_the_fluent_form_and_the_atoms_build_one_term():
-    ref = PoolRef()
+def test_the_facade_the_ops_and_the_atoms_build_one_term():
     launch = mp.Launch(PoolRef())
-    for built in (mp.launch(), mp.Executor().launch(), ref.launch()):
+    for built in (mp.launch(), mp.Executor().launch(), mp.Executor(PoolRef()).launch()):
         assert nu.tree.equal(built, mp.launch())
         assert nu.tree.equal(nu.tree.children(built)[0], launch)
-    assert nu.tree.equal(mp.Executor("gpu").kill(7), mp.Kill(PoolRef("gpu"), 7))
+    w = nu.Literal({"kind": "mp", "level": "worker", "id": "mp:x:w7"})
+    assert nu.tree.equal(mp.Executor("gpu").kill(w), mp.Kill(PoolRef("gpu"), w))
     assert nu.tree.equal(executor.ops.dispatch(PoolRef(), RESIDENT), mp.dispatch(RESIDENT))
     assert type(nu.tree.children(mp.dispatch(RESIDENT))[0]) is mp.Dispatch
 
 
-def test_the_compat_names():
-    assert mp.PoolClosed is ExecutorClosed
-    assert mp.Interrupted is Cancelled
-    assert mp.UnknownWorker is UnknownHandle
-    assert issubclass(mp.WorkerStatus, executor.StatusRecord)
+def test_mp_speaks_the_protocol_names():
+    assert mp.ExecutorClosed is ExecutorClosed
+    assert mp.Cancelled is Cancelled
+    assert mp.UnknownHandle is UnknownHandle
+    assert mp.StatusRecord is executor.StatusRecord
+    for gone in ("PoolClosed", "Interrupted", "UnknownWorker", "WorkerStatus"):
+        assert not hasattr(mp, gone)
     assert mp.Executor.capabilities == WorkerPool.capabilities
     assert WorkerPool.kind == "mp"
 
@@ -91,10 +93,13 @@ def test_a_worker_handle_identifies_the_process(pool):
     assert w["pgid"] == w["pid"]
     assert w["proc_start"] == _proc_start(w["pid"])
     status = pool.status(w)
-    assert isinstance(status, WorkerStatus)
-    assert (status.wid, status.pid, status.pgid) == (w["wid"], w["pid"], w["pid"])
+    assert isinstance(status, StatusRecord)
+    assert (status.handle["wid"], status.handle["pid"], status.handle.get("pgid")) == (
+        w["wid"],
+        w["pid"],
+        w["pid"],
+    )
     assert pool.workers() == [w]
-    assert pool.status(w["wid"]) == status  # an int is still a target
 
 
 def test_a_task_handle_carries_its_worker(pool):

@@ -18,13 +18,13 @@ from _support.valkey_shapes import B_BODY, B_INIT, READ_LAST, READ_WAKES, a_burs
 
 import nu
 import nustd
-from nustd.mp import PoolRef, WorkerPool
+from nustd.mp import Executor, WorkerPool
 from nustd.valkey import ValkeyServer, socket_path_for, url_for
 
 
 pytestmark = pytest.mark.slow
 
-POOL = PoolRef()
+POOL = Executor()
 
 
 def _await_true(fn, timeout: float = 10.0) -> bool:

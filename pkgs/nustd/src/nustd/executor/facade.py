@@ -60,8 +60,7 @@ class Facade:
         cls.capabilities = cls.fabric.capabilities
 
     def __init__(self, tag: object = UNSET) -> None:
-        # A ref of this facade's own class is taken as is (the ref's fluent
-        # methods hand themselves over); anything else is a tag.
+        # A ref of this facade's own class is taken as is; anything else is a tag.
         self._ref = tag if isinstance(tag, self.ref) else self.ref(tag)
 
     def __repr__(self) -> str:

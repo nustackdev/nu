@@ -457,3 +457,13 @@ class HoldAfterHangup(ScalarQuery):
 # state across calls, so a test watches it through the pool (running, cancel,
 # kill), never by reading back what it wrote.
 RESIDENT = nu.ForeverDo(nu.Delay(0.005))
+
+
+def worker_handle(pool: object, wid: int) -> dict[str, object]:
+    """The handle ``pool`` issues for worker ``wid``, whether it ever launched one or not.
+
+    For tests that reach a worker by its id (one that failed before its handle
+    came back) or need a handle the pool never issued.
+    """
+    ids = pool.ids  # type: ignore[attr-defined]
+    return {**ids.base("mp", "worker"), "id": f"mp:{ids.owner}:w{wid}", "wid": wid}

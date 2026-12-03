@@ -18,16 +18,17 @@ import pytest
 from _support.pool_workers import RESIDENT
 
 import nu
+from nustd import mp
 from nustd.mp import (
     Dispatch,
     Kill,
     Launch,
     PoolRef,
     Status,
+    StatusRecord,
     Teleport,
     WorkerPool,
     Workers,
-    WorkerStatus,
 )
 from nustd.mp import (
     pool as pool_preset,
@@ -136,7 +137,7 @@ def test_worker_id_flows_from_a_computed_query(ctx, pool):
     """And through a query over that ref, which a payload target could never do."""
     tree = nu.mem.let(
         Local,
-        Teleport(None, nu.Add(1, 2), nu.Add(nu.GetItem(W, "wid"), 0)),
+        Teleport(None, nu.Add(1, 2), nu.GetItem(nu.Dict.of(w=W), "w")),
         w=Launch(),
     )
     value, _ = nu.run(tree, ctx)
@@ -152,7 +153,7 @@ def test_worker_id_flows_from_a_ref_into_dispatch_and_kill(ctx, pool):
     nu.run(tree, ctx)
 
     wid = pool.workers()[0]
-    pid = pool.status(wid).pid
+    pid = pool.status(wid).handle["pid"]
     assert pool.status(wid).state == "running"
 
     nu.run(nu.mem.let(Local, Kill(target=W), w=nu.Literal(wid)), ctx)
@@ -175,37 +176,37 @@ def test_pool_can_be_addressed_by_an_explicit_ref():
     assert value == 4
 
 
-# --- the fluent interface ---------------------------------------------------
+# --- the facade ------------------------------------------------------------
 
 
-def test_the_fluent_form_runs_the_same_as_the_constructors():
-    pool = PoolRef()
+def test_the_facade_runs_the_same_as_the_constructors():
+    ex = mp.Executor()
     tree = nu.Provide(
         WorkerPool,
-        kwargs={"name": "nu-test-fluent"},
-        body=nu.mem.let(Local, pool.teleport(nu.Add(20, 22), W), w=pool.launch()),
+        kwargs={"name": "nu-test-facade"},
+        body=nu.mem.let(Local, ex.teleport(nu.Add(20, 22), W), w=ex.launch()),
     )
     value, _ = nu.run(tree)
     assert value == 42
 
 
-def test_the_fluent_form_drives_a_whole_lifecycle(ctx, pool):
-    ref = PoolRef()
+def test_the_facade_drives_a_whole_lifecycle(ctx, pool):
+    ex = mp.Executor()
     nu.run(
         nu.mem.let(
             Local,
-            ref.dispatch(RESIDENT, W),
-            w=ref.launch(),
+            ex.dispatch(RESIDENT, W),
+            w=ex.launch(),
         ),
         ctx,
     )
     wid = pool.workers()[0]
-    status = nu.run(ref.status(nu.Literal(wid)), ctx)[0]
+    status = nu.run(ex.status(nu.Literal(wid)), ctx)[0]
     assert (status.state, len(status.jobs)) == ("running", 1)
-    assert nu.run(nu.Collect(ref.workers()), ctx)[0] == [wid]
+    assert nu.run(nu.Collect(ex.workers()), ctx)[0] == [wid]
 
-    nu.run(ref.kill(nu.Literal(wid)), ctx)
-    status = nu.run(ref.status(nu.Literal(wid)), ctx)[0]
+    nu.run(ex.kill(nu.Literal(wid)), ctx)
+    status = nu.run(ex.status(nu.Literal(wid)), ctx)[0]
     assert (status.state, status.cause, status.exitcode) == ("ended", "killed", -9)
     assert pool.workers() == []
 
@@ -292,7 +293,7 @@ def test_config_is_positional_so_a_parameter_can_take_its_name(ctx):
     body = lambda pool, body, worker: nu.Add(pool, nu.Add(body, worker))  # noqa: E731
     tree = nu.mem.let(
         Local,
-        PoolRef().teleport(body, W, pool=1, body=2, worker=3),
+        mp.Executor().teleport(body, W, pool=1, body=2, worker=3),
         w=Launch(),
     )
     assert nu.run(tree, ctx)[0] == 6
@@ -305,7 +306,7 @@ def test_config_is_positional_so_a_parameter_can_take_its_name(ctx):
         (lambda: Teleport(None, lambda a: a, 0, a=1, b=2), "name no parameter"),
         (lambda: Teleport(None, nu.Add(1, 2), 0, a=1), "a tree body takes no values"),
         (lambda: Dispatch(None, lambda a: a, 0, b=1), "Dispatch"),
-        (lambda: PoolRef().teleport(lambda *a: a, 0), "fixed list"),
+        (lambda: mp.Executor().teleport(lambda *a: a, 0), "fixed list"),
     ],
 )
 def test_teleport_args_are_checked_at_build(build, match):
@@ -318,10 +319,10 @@ def test_teleport_args_are_checked_at_build(build, match):
 
 def test_status_as_a_tree_query(ctx, pool):
     status, _ = nu.run(nu.mem.let(Local, Status(target=W), w=Launch()), ctx)
-    assert isinstance(status, WorkerStatus)
+    assert isinstance(status, StatusRecord)
     assert (status.state, status.jobs, status.exitcode, status.cause) == ("running", (), None, None)
-    assert status.pid == status.pgid
-    assert status.name == f"nu:{pool.name}-{status.wid}"
+    assert status.handle["pid"] == status.handle.get("pgid")
+    assert status.handle["title"] == f"nu:{pool.name}-{status.handle['wid']}"
 
 
 async def test_status_as_a_tree_query_async(ctx, pool):
@@ -338,11 +339,11 @@ def test_status_reads_a_killed_id(ctx, pool):
 
 
 def test_the_preset_stands_the_pool_up_and_stops_it():
-    ref = PoolRef()
+    ex = mp.Executor()
     tree = pool_preset(
         name="nu-test-preset",
         grace=2.0,
-        body=nu.mem.let(Local, ref.teleport(nu.Add(1, 1), W), w=ref.launch()),
+        body=nu.mem.let(Local, ex.teleport(nu.Add(1, 1), W), w=ex.launch()),
     )
     assert nu.run(tree)[0] == 2
 

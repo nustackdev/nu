@@ -7,10 +7,10 @@ import os
 import time
 
 import pytest
-from _support.pool_workers import RESIDENT, Marker
+from _support.pool_workers import RESIDENT, Marker, worker_handle
 
 import nu
-from nustd.mp import UnknownWorker, WorkerGone, WorkerPool, WorkerStatus
+from nustd.mp import StatusRecord, UnknownHandle, WorkerGone, WorkerPool
 
 
 pytestmark = pytest.mark.slow
@@ -20,7 +20,7 @@ pytestmark = pytest.mark.slow
 
 
 def _pid_of(pool: WorkerPool, wid: int) -> int:
-    return pool.status(wid).pid
+    return pool.status(wid).handle["pid"]
 
 
 def _alive(pool: WorkerPool, wid: int) -> bool:
@@ -151,7 +151,7 @@ def test_kill_is_idempotent(pool):
     pool.kill(w)
     pool.kill(w)
     pool.kill(w)
-    pool.kill(9999)
+    pool.kill(worker_handle(pool, 9999))
     assert pool.workers() == []
 
 
@@ -161,8 +161,8 @@ def test_calls_on_a_killed_id_raise_rather_than_hang(pool):
     with pytest.raises(WorkerGone) as gone:
         pool.teleport(w, nu.Add(1, 1))
     assert (gone.value.cause, gone.value.exitcode) == ("killed", -9)
-    with pytest.raises(UnknownWorker):
-        pool.teleport(9999, nu.Add(1, 1))
+    with pytest.raises(UnknownHandle):
+        pool.teleport(worker_handle(pool, 9999), nu.Add(1, 1))
 
 
 def test_teleport_in_flight_fails_when_the_worker_is_killed(pool):
@@ -328,7 +328,7 @@ def test_cancel_ends_a_dispatched_body(pool):
     token = pool.dispatch(RESIDENT, w)
     assert _running(pool, w) is True
 
-    pool.cancel(w, token)
+    pool.cancel(token)
     # The child says cancelled, which closes the token like done.
     assert _poll(lambda: _running(pool, w) is False)
     assert pool.teleport(w, nu.Add(1, 2)) == 3
@@ -338,9 +338,9 @@ def test_cancel_is_a_no_op_once_finished(pool):
     w = pool.launch()
     token = pool.dispatch(nu.Add(1, 1), w)
     assert _poll(lambda: _running(pool, w) is False)
-    pool.cancel(w, token)
-    pool.cancel(w, 12345)
-    pool.cancel(9999, token)
+    pool.cancel(token)
+    pool.cancel({**token, "id": f"{w['id']}.j12345", "job": 12345})
+    pool.cancel(worker_handle(pool, 9999))
     assert pool.teleport(w, nu.Add(1, 2)) == 3
 
 
@@ -358,6 +358,6 @@ async def test_worker_death_raises_on_a_pending_ateleport():
             await asyncio.wait_for(call, timeout=10)
         assert (gone.value.cause, gone.value.exitcode) == ("crashed", -9)
         status = await pool.await_exit(w)
-        assert isinstance(status, WorkerStatus)
+        assert isinstance(status, StatusRecord)
         assert (status.state, status.exitcode) == ("ended", -9)
         assert w not in pool.workers()

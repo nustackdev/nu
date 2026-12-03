@@ -46,7 +46,10 @@ def _kill_mode() -> None:
     sleeper = pool.teleport(parent, Sleeper(600))
     _say(
         host=os.getpid(),
-        workers=[[w, pool.status(w).pid, pool.status(w).pgid] for w in (idle, blocked, parent)],
+        workers=[
+            [w, pool.status(w).handle["pid"], pool.status(w).handle.get("pgid")]
+            for w in (idle, blocked, parent)
+        ],
         sleeper=sleeper,
     )
     time.sleep(600)
@@ -58,7 +61,11 @@ def _sigint_mode() -> None:
     spinning = pool.launch()
     idle = pool.launch()
     pool.dispatch(Spin(600), spinning)
-    _say(ready=True, host=os.getpid(), pids=[pool.status(spinning).pid, pool.status(idle).pid])
+    _say(
+        ready=True,
+        host=os.getpid(),
+        pids=[pool.status(spinning).handle["pid"], pool.status(idle).handle["pid"]],
+    )
     try:
         time.sleep(600)
     except KeyboardInterrupt:
@@ -80,7 +87,9 @@ def _exit_mode() -> None:
     idle = pool.launch()
     blocked = pool.launch()
     pool.dispatch(Block(600), blocked)
-    _say(host=os.getpid(), pids=[pool.status(idle).pid, pool.status(blocked).pid])
+    _say(
+        host=os.getpid(), pids=[pool.status(idle).handle["pid"], pool.status(blocked).handle["pid"]]
+    )
     # No cleanup: the pool is simply dropped on the floor at interpreter exit.
 
 

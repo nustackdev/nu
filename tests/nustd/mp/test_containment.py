@@ -33,15 +33,16 @@ from _support.pool_workers import (
     SlowTouch,
     Spin,
     Touch,
+    worker_handle,
 )
 
 import nu
 from nustd.mp import (
-    Interrupted,
-    UnknownWorker,
+    Cancelled,
+    StatusRecord,
+    UnknownHandle,
     WorkerGone,
     WorkerPool,
-    WorkerStatus,
     resources,
 )
 
@@ -202,7 +203,7 @@ def test_host_exit_without_cleanup_neither_hangs_nor_leaks():
 
 def test_sigint_interrupts_a_sync_busy_body_and_the_worker_serves_on(pool):
     w = pool.launch()
-    pgid = pool.status(w).pgid
+    pgid = pool.status(w).handle.get("pgid")
     outcome: list[object] = []
 
     def call() -> None:
@@ -219,8 +220,8 @@ def test_sigint_interrupts_a_sync_busy_body_and_the_worker_serves_on(pool):
     t.join(timeout=5)
     assert not t.is_alive()
     assert time.monotonic() - start < 1.0
-    assert isinstance(outcome[0], Interrupted)
-    assert outcome[0].wid == w["wid"]
+    assert isinstance(outcome[0], Cancelled)
+    assert outcome[0].handle["wid"] == w["wid"]
     # The worker is still there and serves the next request.
     assert pool.status(w).state != "ended"
     assert pool.teleport(w, nu.Add(1, 2)) == 3
@@ -231,7 +232,7 @@ def test_sigint_ends_a_dispatched_sync_body(pool):
     pool.dispatch(Spin(30), w)
     assert bool(pool.status(w).jobs)
     time.sleep(0.2)
-    os.killpg(pool.status(w).pgid, signal.SIGINT)
+    os.killpg(pool.status(w).handle.get("pgid"), signal.SIGINT)
     assert _wait(lambda: not bool(pool.status(w).jobs), timeout=2.0)
     assert pool.teleport(w, nu.Add(2, 2)) == 4
 
@@ -241,7 +242,7 @@ def test_sigint_cancels_an_idle_workers_async_body_cooperatively(pool):
     w = pool.launch()
     pool.dispatch(RESIDENT, w)
     assert bool(pool.status(w).jobs)
-    os.killpg(pool.status(w).pgid, signal.SIGINT)
+    os.killpg(pool.status(w).handle.get("pgid"), signal.SIGINT)
     assert _wait(lambda: not bool(pool.status(w).jobs), timeout=2.0)
     assert pool.status(w).state != "ended"
     assert pool.teleport(w, nu.Add(3, 4)) == 7
@@ -249,7 +250,7 @@ def test_sigint_cancels_an_idle_workers_async_body_cooperatively(pool):
 
 def test_sigint_on_a_quiet_worker_is_harmless(pool):
     w = pool.launch()
-    os.killpg(pool.status(w).pgid, signal.SIGINT)
+    os.killpg(pool.status(w).handle.get("pgid"), signal.SIGINT)
     time.sleep(0.1)
     assert pool.status(w).state != "ended"
     assert pool.teleport(w, nu.Add(5, 5)) == 10
@@ -270,9 +271,9 @@ def test_sigint_with_a_busy_body_ends_the_other_jobs_too(pool):
     t = threading.Thread(target=call, daemon=True)
     t.start()
     time.sleep(0.3)
-    os.killpg(pool.status(w).pgid, signal.SIGINT)
+    os.killpg(pool.status(w).handle.get("pgid"), signal.SIGINT)
     t.join(timeout=5)
-    assert isinstance(outcome[0], Interrupted)
+    assert isinstance(outcome[0], Cancelled)
     assert _wait(lambda: not bool(pool.status(w).jobs), timeout=2.0)
     assert pool.teleport(w, nu.Add(1, 1)) == 2
 
@@ -289,7 +290,7 @@ def test_sigterm_runs_init_teardown_and_the_bodys_finally(tmp_path):
         w = pool.launch()
         pool.dispatch(Guarded(str(fin), 30), w)  # sync sleep: holds the loop
         time.sleep(0.2)
-        os.kill(pool.status(w).pid, signal.SIGTERM)
+        os.kill(pool.status(w).handle["pid"], signal.SIGTERM)
         assert pool.wait(w, timeout=5.0).exitcode == TERMED
         assert fin.read_text() == "finally ran"
         assert torn.read_text() == "torn down"
@@ -320,8 +321,8 @@ def test_cause_tells_the_pools_own_kill_from_an_outside_signal():
     try:
         own, sigkilled, sigtermed = pool.launch(), pool.launch(), pool.launch()
         pool.kill(own)
-        os.kill(pool.status(sigkilled).pid, signal.SIGKILL)
-        os.kill(pool.status(sigtermed).pid, signal.SIGTERM)
+        os.kill(pool.status(sigkilled).handle["pid"], signal.SIGKILL)
+        os.kill(pool.status(sigtermed).handle["pid"], signal.SIGTERM)
         for w in (sigkilled, sigtermed):
             assert pool.wait(w, timeout=5.0).state == "ended"
         assert (pool.status(own).exitcode, pool.status(own).cause) == (-signal.SIGKILL, "killed")
@@ -349,7 +350,7 @@ def test_sigterm_outside_a_body_winds_the_worker_down_in_order(tmp_path):
         resident = pool.launch(nu.Provide(Touch, kwargs={"path": str(marks[1])}))
         pool.dispatch(RESIDENT, resident)
         for w in (idle, resident):
-            os.kill(pool.status(w).pid, signal.SIGTERM)
+            os.kill(pool.status(w).handle["pid"], signal.SIGTERM)
             assert pool.wait(w, timeout=5.0).exitcode == TERMED
         for mark in marks:
             assert mark.read_text() == "torn down"
@@ -367,7 +368,7 @@ def test_a_second_sigterm_does_not_cut_the_teardown(tmp_path):
     pool.setup(None)
     try:
         w = pool.launch()
-        pid = pool.status(w).pid
+        pid = pool.status(w).handle["pid"]
         for _ in range(3):
             os.kill(pid, signal.SIGTERM)
             time.sleep(0.1)
@@ -416,7 +417,7 @@ def test_kill_takes_a_bodys_subprocess_with_it(pool):
     w = pool.launch()
     sleeper = pool.teleport(w, Sleeper(600))
     assert _pid_alive(sleeper)
-    assert os.getpgid(sleeper) == pool.status(w).pgid
+    assert os.getpgid(sleeper) == pool.status(w).handle.get("pgid")
     pool.kill(w)
     assert _wait(lambda: _dead(sleeper), timeout=2.0)
 
@@ -426,7 +427,7 @@ def test_cleanup_takes_every_groups_subprocesses_with_it():
     pool.setup(None)
     ids = [pool.launch() for _ in range(2)]
     sleepers = [pool.teleport(w, Sleeper(600)) for w in ids]
-    pgids = [pool.status(w).pgid for w in ids]
+    pgids = [pool.status(w).handle.get("pgid") for w in ids]
     pool.cleanup()
     assert _wait(lambda: all(_dead(pid) for pid in sleepers), timeout=2.0)
     assert _wait(lambda: not any(_group_alive(pgid) for pgid in pgids), timeout=2.0)
@@ -464,7 +465,8 @@ def test_a_crash_during_init_still_sweeps_the_group(tmp_path):
         sleeper = int(pidfile.read_text())
         assert _wait(lambda: _dead(sleeper), timeout=2.0)
         assert pool.workers() == []
-        assert (pool.status(0).exitcode, pool.status(0).cause) == (3, "init_failed")
+        first = worker_handle(pool, 0)
+        assert (pool.status(first).exitcode, pool.status(first).cause) == (3, "init_failed")
     finally:
         pool.cleanup()
 
@@ -488,8 +490,10 @@ def test_a_body_can_use_multiprocessing(pool):
     w = pool.launch()
     assert pool._workers[w["wid"]].proc.daemon is False
     pid, pgid = pool.teleport(w, NestedSpawn())
-    assert pid != pool.status(w).pid
-    assert pgid == pool.status(w).pgid  # in the worker's group, where every killpg reaches it
+    assert pid != pool.status(w).handle["pid"]
+    assert pgid == pool.status(w).handle.get(
+        "pgid"
+    )  # in the worker's group, where every killpg reaches it
     assert _wait(lambda: _dead(pid), timeout=2.0)
 
 
@@ -500,28 +504,32 @@ def test_pid_pgid_and_name_are_readable_alive_and_after_exit(pool):
     before = time.time()
     w = pool.launch()
     status = pool.status(w)
-    assert isinstance(status, WorkerStatus)
-    assert status.wid == w["wid"]
-    assert status.pid == pool._workers[w["wid"]].proc.pid
-    assert status.pgid == status.pid == os.getpgid(status.pid)
-    assert status.pgid != os.getpgrp()
-    assert status.name == f"nu:{pool.name}-{w['wid']}"
+    assert isinstance(status, StatusRecord)
+    assert status.handle["wid"] == w["wid"]
+    assert status.handle["pid"] == pool._workers[w["wid"]].proc.pid
+    assert status.handle.get("pgid") == status.handle["pid"] == os.getpgid(status.handle["pid"])
+    assert status.handle.get("pgid") != os.getpgrp()
+    assert status.handle["title"] == f"nu:{pool.name}-{w['wid']}"
     assert before <= status.started_at <= time.time()
     assert (status.state, status.exitcode, status.cause) == ("running", None, None)
 
     pool.kill(w)
     assert w not in pool.workers()
     after = pool.status(w)
-    assert after.pid == status.pid and after.pgid == status.pgid and after.name == status.name
+    assert (
+        after.handle["pid"] == status.handle["pid"]
+        and after.handle.get("pgid") == status.handle.get("pgid")
+        and after.handle["title"] == status.handle["title"]
+    )
     assert after.started_at == status.started_at
     assert (after.state, after.exitcode, after.cause) == ("ended", -signal.SIGKILL, "killed")
-    with pytest.raises(UnknownWorker):
-        pool.status(999)
+    with pytest.raises(UnknownHandle):
+        pool.status(worker_handle(pool, 999))
 
 
 def test_name_is_visible_in_ps(pool):
     w = pool.launch()
-    pid, name = pool.status(w).pid, pool.status(w).name
+    pid, name = pool.status(w).handle["pid"], pool.status(w).handle["title"]
     if sys.platform.startswith("linux"):
         assert Path(f"/proc/{pid}/comm").read_text().strip() == name[:15]
     try:

@@ -8,6 +8,7 @@ from _support.pool_workers import Marker
 import nu
 from nu.lang.attributes import Cardinality, Sort
 from nu.lang.sentinels import UNSET
+from nustd import mp
 from nustd.mp import (
     Cancel,
     Dispatch,
@@ -76,8 +77,8 @@ TREES = {
         tags=("a",),
         body=nu.mem.let(
             Scratch,
-            PoolRef("a").stop(Scratch.w),
-            w=PoolRef("a").launch(),
+            mp.Executor("a").stop(Scratch.w),
+            w=mp.Executor("a").launch(),
         ),
     ),
     "workers": _provided(Scratch.ws.set(nu.Collect(Workers()))),
@@ -88,26 +89,26 @@ TREES = {
             w=Launch(PoolRef()),
         ),
     ),
-    "fluent": _provided(
+    "facade": _provided(
         nu.mem.let(
             Scratch,
             nu.Sequential(
-                PoolRef().dispatch(RESIDENT, Scratch.w),
-                PoolRef().teleport(Scratch.n.set(1), Scratch.w),
-                PoolRef().cancel(Scratch.j),
-                PoolRef().revoke(Scratch.j),
-                PoolRef().interrupt(Scratch.w),
-                PoolRef().stop(Scratch.w, 1.0),
-                PoolRef().kill(Scratch.w),
+                mp.Executor().dispatch(RESIDENT, Scratch.w),
+                mp.Executor().teleport(Scratch.n.set(1), Scratch.w),
+                mp.Executor().cancel(Scratch.j),
+                mp.Executor().revoke(Scratch.j),
+                mp.Executor().interrupt(Scratch.w),
+                mp.Executor().stop(Scratch.w, 1.0),
+                mp.Executor().kill(Scratch.w),
             ),
-            w=PoolRef().launch(),
+            w=mp.Executor().launch(),
         ),
     ),
-    "fluent_reads": _provided(
+    "facade_reads": _provided(
         nu.Sequential(
-            Scratch.s.set(PoolRef().status(Scratch.w)),
-            Scratch.c.set(PoolRef().wait(Scratch.w, 0.1)),
-            Scratch.ws.set(nu.Collect(PoolRef().workers())),
+            Scratch.s.set(mp.Executor().status(Scratch.w)),
+            Scratch.c.set(mp.Executor().wait(Scratch.w, 0.1)),
+            Scratch.ws.set(nu.Collect(mp.Executor().workers())),
         ),
     ),
     "dispatch_forever_body": _provided(
@@ -216,7 +217,7 @@ def test_a_flow_body_is_accepted_and_the_tree_still_validates(body):
     nu.validate(nu.compile(_provided(node)))
 
 
-# --- the fluent interface ---------------------------------------------------
+# --- the facade -----------------------------------------------------------
 
 
 def _same_shape(a: nu.Nu, b: nu.Nu) -> bool:
@@ -235,44 +236,45 @@ def _bare(n: nu.Nu) -> nu.Nu:
     return n
 
 
-FLUENT = [
-    (lambda p: p.launch(), lambda p: Launch(p)),
-    (lambda p: p.dispatch(RESIDENT, 7), lambda p: Dispatch(p, RESIDENT, 7)),
-    (lambda p: p.dispatch(_echo, 7, n=1), lambda p: Dispatch(p, _echo, 7, n=1)),
-    (lambda p: p.teleport(RESIDENT, 7), lambda p: Teleport(p, RESIDENT, 7)),
-    (lambda p: p.teleport(_echo, 7, n=1), lambda p: Teleport(p, _echo, 7, n=1)),
-    (lambda p: p.cancel(7), lambda p: Cancel(p, 7)),
-    (lambda p: p.revoke(7), lambda p: Revoke(p, 7)),
-    (lambda p: p.interrupt(7), lambda p: Interrupt(p, 7)),
-    (lambda p: p.stop(7), lambda p: Stop(p, 7)),
-    (lambda p: p.stop(7, 2.0), lambda p: Stop(p, 7, 2.0)),
-    (lambda p: p.kill(7), lambda p: Kill(p, 7)),
-    (lambda p: p.status(7), lambda p: Status(p, 7)),
-    (lambda p: p.wait(7), lambda p: Wait(p, 7)),
-    (lambda p: p.wait(7, 0.5), lambda p: Wait(p, 7, 0.5)),
-    (lambda p: p.workers(), lambda p: nu.Iterator(Workers(p))),
+FACADE = [
+    (lambda p: mp.Executor(p).launch(), lambda p: Launch(p)),
+    (lambda p: mp.Executor(p).dispatch(RESIDENT, 7), lambda p: Dispatch(p, RESIDENT, 7)),
+    (lambda p: mp.Executor(p).dispatch(_echo, 7, n=1), lambda p: Dispatch(p, _echo, 7, n=1)),
+    (lambda p: mp.Executor(p).teleport(RESIDENT, 7), lambda p: Teleport(p, RESIDENT, 7)),
+    (lambda p: mp.Executor(p).teleport(_echo, 7, n=1), lambda p: Teleport(p, _echo, 7, n=1)),
+    (lambda p: mp.Executor(p).cancel(7), lambda p: Cancel(p, 7)),
+    (lambda p: mp.Executor(p).revoke(7), lambda p: Revoke(p, 7)),
+    (lambda p: mp.Executor(p).interrupt(7), lambda p: Interrupt(p, 7)),
+    (lambda p: mp.Executor(p).stop(7), lambda p: Stop(p, 7)),
+    (lambda p: mp.Executor(p).stop(7, 2.0), lambda p: Stop(p, 7, 2.0)),
+    (lambda p: mp.Executor(p).kill(7), lambda p: Kill(p, 7)),
+    (lambda p: mp.Executor(p).status(7), lambda p: Status(p, 7)),
+    (lambda p: mp.Executor(p).wait(7), lambda p: Wait(p, 7)),
+    (lambda p: mp.Executor(p).wait(7, 0.5), lambda p: Wait(p, 7, 0.5)),
+    (lambda p: mp.Executor(p).workers(), lambda p: nu.Iterator(Workers(p))),
 ]
 
 
-@pytest.mark.parametrize(("fluent", "direct"), FLUENT)
-def test_the_fluent_form_builds_the_same_term(fluent, direct):
-    assert _same_shape(_bare(fluent(PoolRef())), direct(PoolRef()))
-    assert _same_shape(_bare(fluent(PoolRef("a"))), direct(PoolRef("a")))
+@pytest.mark.parametrize(("facade", "direct"), FACADE)
+def test_the_facade_builds_the_same_term(facade, direct):
+    assert _same_shape(_bare(facade(PoolRef())), direct(PoolRef()))
+    assert _same_shape(_bare(facade(PoolRef("a"))), direct(PoolRef("a")))
 
 
-def test_the_fluent_form_puts_the_receiver_in_the_pool_slot():
+def test_the_facade_puts_its_ref_in_the_pool_slot():
     ref = PoolRef()
-    assert nu.tree.children(ref.kill(7))[0] is ref
-    assert nu.tree.children(_bare(ref.launch()))[0] is ref
-    assert nu.tree.children(nu.tree.children(ref.workers())[0])[0] is ref
-    assert nu.tree.children(_bare(ref.stop(7)))[0] is ref
-    assert nu.tree.children(_bare(ref.status(7)))[0] is ref
+    ex = mp.Executor(ref)
+    assert nu.tree.children(ex.kill(7))[0] is ref
+    assert nu.tree.children(_bare(ex.launch()))[0] is ref
+    assert nu.tree.children(nu.tree.children(ex.workers())[0])[0] is ref
+    assert nu.tree.children(_bare(ex.stop(7)))[0] is ref
+    assert nu.tree.children(_bare(ex.status(7)))[0] is ref
     # Teleport's pool slot is children[1]; the body is children[0] by Span rule.
-    assert nu.tree.children(ref.teleport(RESIDENT, 7))[1] is ref
+    assert nu.tree.children(ex.teleport(RESIDENT, 7))[1] is ref
 
 
-def test_the_fluent_dispatch_still_keeps_its_body_as_data():
-    assert _body(_bare(PoolRef().dispatch(RESIDENT, 7))) is RESIDENT
+def test_the_facade_dispatch_still_keeps_its_body_as_data():
+    assert _body(_bare(mp.Executor().dispatch(RESIDENT, 7))) is RESIDENT
 
 
 # --- children vs fields -----------------------------------------------------

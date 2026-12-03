@@ -21,7 +21,7 @@ import pytest
 from _support.pool_workers import RESIDENT, Block, IgnoreTerm, Stubborn
 
 import nu
-from nustd.mp import PoolClosed, WorkerGone, WorkerPool, resources
+from nustd.mp import ExecutorClosed, WorkerGone, WorkerPool, resources
 
 
 pytestmark = pytest.mark.slow
@@ -116,7 +116,7 @@ def test_launch_on_a_closed_pool_is_refused(spy):
     pool.cleanup()
 
     start = time.monotonic()
-    with pytest.raises(PoolClosed):
+    with pytest.raises(ExecutorClosed):
         pool.launch()
     # Refused before anything is spawned: no process, no handle, at once.
     assert time.monotonic() - start < 0.1
@@ -160,7 +160,7 @@ def test_a_launch_landing_after_close_kills_its_own_worker(spy):
     release.set()
     t.join(timeout=10)
     assert not t.is_alive()
-    assert isinstance(outcome[0], PoolClosed)
+    assert isinstance(outcome[0], ExecutorClosed)
     assert not _pid_alive(spy.pids[0])
     assert _quiet(pool)
 
