@@ -3,6 +3,7 @@ import {
 	FileText,
 	Hash,
 	House,
+	ListTodo,
 	Maximize2,
 	MessageSquare,
 	NotebookPen,
@@ -18,12 +19,7 @@ import { AppBar } from "./app-bar";
 import { AppFrame, AppFrameBody } from "./app-frame";
 import { BottomBar, BottomBarItem } from "./bottom-bar";
 import { Button } from "./button";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "./dropdown-menu";
+import { DropdownMenuItem } from "./dropdown-menu";
 import {
 	Float,
 	FloatActions,
@@ -36,21 +32,18 @@ import {
 	FloatStack,
 	useFloatStack,
 } from "./float";
-import { FLOAT_TOUCH_BAR, type FloatCorner, type FloatStackState } from "./float-stack-model";
+import { FLOAT_TOUCH_BAR, type FloatStackState } from "./float-stack-model";
 import { TextArea } from "./text-area";
 import { TooltipProvider } from "./tooltip";
 
-// Floating windows over an app's main surface (./float.tsx): one window,
-// a tab per float. Click a tab to bring its float forward (the tabs stay
-// put), minimize to shade the window to its tab bar, a tab click restores.
-// Drag the grip at the header's start, or its empty space, to another
-// corner: an outline shows where it lands (click the grip, or use the more
-// menu, to pick one instead). The more menu is always there: the app's
-// items, then the corners. Pull an inner edge or the inner corner to
-// resize (or focus one and use the arrows, double click it for the default
-// size). Type in Notes,
-// scroll Logs, then switch: nothing is lost. Open a fourth and the leftmost
-// tab not in front is evicted, named under the buttons.
+// Floating windows over an app's main surface (./float.tsx), gathered by one
+// bar in the bottom right corner. Click an item to open or shut its window.
+// The bar's ⋯ switches the layout: To bottom (windows stand on their items,
+// several side by side), To side (one panel on the right, over the body,
+// which pads itself to scroll what is under it into view), Free (windows
+// anywhere: drag a header, pull the right or bottom edge, click one to bring
+// it up). The ✕ at the bar's end closes everything. Type in Notes, scroll
+// Logs, then shut, switch mode and reopen: nothing is lost.
 
 type Doc = { id: string; title: string; icon: ReactNode; body: () => ReactNode };
 
@@ -64,7 +57,7 @@ const LOG_LINES = Array.from(
 
 function Notes() {
 	const [text, setText] = useState(
-		"Things to look at after the demo:\n- the tab bar\n- the shade\n- the grip",
+		"Things to look at after the demo:\n- the bar in each mode\n- the side panel's padding\n- free windows",
 	);
 	return (
 		<div className="flex h-full flex-col gap-2 p-3">
@@ -110,12 +103,8 @@ function Chat() {
 	);
 }
 
-function Draft() {
-	return (
-		<div className="flex flex-col gap-2 p-3 text-base text-text-secondary">
-			<p>A fourth float. Opening it past the cap of three closed the leftmost tab.</p>
-		</div>
-	);
+function Plain({ text }: { text: string }) {
+	return <div className="p-3 text-base text-text-secondary">{text}</div>;
 }
 
 const DOCS: Doc[] = [
@@ -127,34 +116,48 @@ const DOCS: Doc[] = [
 		icon: <MessageSquare />,
 		body: () => <Chat />,
 	},
-	{ id: "draft", title: "Draft", icon: <FileText />, body: () => <Draft /> },
+	{
+		id: "plan",
+		title: "Release plan",
+		icon: <ListTodo />,
+		body: () => <Plain text="Cut the branch, run the suite on red, tag." />,
+	},
 ];
 
-// The extra floats ManyTabs opens, past the default cap.
+// The extra floats ManyFloats opens.
 const MORE: Doc[] = [
-	{ id: "term", title: "Terminal", icon: <Terminal />, body: () => <Draft /> },
+	{
+		id: "term",
+		title: "Terminal",
+		icon: <Terminal />,
+		body: () => <Plain text="$ npm run check" />,
+	},
 	{ id: "channel", title: "Release channel", icon: <Hash />, body: () => <Chat /> },
+	{
+		id: "draft",
+		title: "Draft",
+		icon: <FileText />,
+		body: () => <Plain text="A draft, kept as typed." />,
+	},
 ];
 
-// The app's items in the header's more menu; the stack adds the corners
-// after them (and none on touch).
-function Floats({ docs = DOCS, appItems = true }: { docs?: Doc[]; appItems?: boolean }) {
+// Each window's actions: its more menu (the app's items), then the close.
+// The minimize is the phone's alone; on a desktop it draws nothing.
+function Floats({ docs, locked = {} }: { docs: Doc[]; locked?: Record<string, string> }) {
 	return docs.map((d) => (
-		<Float key={d.id} id={d.id} title={d.title} icon={d.icon}>
+		<Float key={d.id} id={d.id} title={d.title} icon={d.icon} locked={locked[d.id]}>
 			<FloatHeader>
 				<FloatActions>
-					{appItems && (
-						<FloatMenu>
-							<DropdownMenuItem>
-								<PanelRight />
-								Open to the side
-							</DropdownMenuItem>
-							<DropdownMenuItem>
-								<Maximize2 />
-								Open full
-							</DropdownMenuItem>
-						</FloatMenu>
-					)}
+					<FloatMenu>
+						<DropdownMenuItem>
+							<PanelRight />
+							Open to the side
+						</DropdownMenuItem>
+						<DropdownMenuItem>
+							<Maximize2 />
+							Open full
+						</DropdownMenuItem>
+					</FloatMenu>
 					<FloatMinimize />
 					<FloatClose />
 				</FloatActions>
@@ -166,33 +169,56 @@ function Floats({ docs = DOCS, appItems = true }: { docs?: Doc[]; appItems?: boo
 
 function describeChange(change: FloatChange): string {
 	switch (change.kind) {
-		case "move":
-			return `moved to ${change.corner}`;
+		case "mode":
+			return `mode ${change.mode}`;
 		case "resize":
 			return change.size
-				? `resized to ${change.size.width} x ${change.size.height}`
-				: "default size";
+				? `resized ${change.id} to ${change.size.width} x ${change.size.height}`
+				: `default size for ${change.id}`;
+		case "move":
+			return change.point
+				? `moved ${change.id} to ${change.point.x}, ${change.point.y}`
+				: `cascade for ${change.id}`;
+		case "sideWidth":
+			return change.width === null ? "default panel width" : `panel ${change.width} wide`;
+		case "closeAll":
+			return `closed ${change.ids.join(", ") || "nothing"}`;
 		case "minimize":
 			return "minimized";
-		case "restore":
-			return `restored ${change.id}`;
 		default:
 			return `${change.kind} ${change.id}`;
 	}
 }
 
-function Surface() {
+// The main surface: a row of panes wider than the screen, as a desk would
+// be. It scrolls sideways, and pads its end by the side panel's inset, so
+// what the panel covers scrolls into view.
+function Surface({ inset }: { inset: number }) {
 	return (
-		<div className="grid h-full grid-cols-3 content-start gap-3 overflow-auto p-6 max-sm:grid-cols-1">
-			{Array.from({ length: 9 }, (_, i) => (
-				<div
-					// biome-ignore lint/suspicious/noArrayIndexKey: a fixed backdrop
-					key={i}
-					className="h-40 rounded-md border border-border-default bg-bg-surface p-3 text-sm text-text-muted"
-				>
-					Main surface card {i + 1}
-				</div>
-			))}
+		<div data-story-surface className="h-full overflow-auto">
+			<div
+				className="flex h-full w-max gap-3 p-6 transition-[padding] duration-(--duration-base) ease-out"
+				style={{ paddingRight: 24 + inset }}
+			>
+				{Array.from({ length: 6 }, (_, i) => (
+					<div
+						// biome-ignore lint/suspicious/noArrayIndexKey: a fixed backdrop
+						key={i}
+						className="flex w-80 shrink-0 flex-col gap-2 rounded-md border border-border-default bg-bg-surface p-4"
+					>
+						<span className="text-base font-medium text-text-primary">Pane {i + 1}</span>
+						{Array.from({ length: 14 }, (_, j) => (
+							<span
+								// biome-ignore lint/suspicious/noArrayIndexKey: a fixed backdrop
+								key={j}
+								className="text-sm text-text-muted"
+							>
+								Row {j + 1} of pane {i + 1}, under whatever floats over it.
+							</span>
+						))}
+					</div>
+				))}
+			</div>
 		</div>
 	);
 }
@@ -200,18 +226,25 @@ function Surface() {
 function FloatDemo({
 	initial,
 	docs = DOCS,
-	max,
-	appItems,
+	max = 6,
+	locked,
+	barMenu = false,
+	modes = true,
+	offset,
 	className = "flex h-screen flex-col",
 }: {
 	initial: Partial<FloatStackState>;
 	docs?: Doc[];
 	max?: number;
-	appItems?: boolean;
+	locked?: Record<string, string>;
+	barMenu?: boolean;
+	modes?: boolean;
+	offset?: number | { x?: number; y?: number };
 	className?: string;
 }) {
 	const [state, setState, floats] = useFloatStack({ initial, max });
 	const [said, setSaid] = useState("");
+	const [inset, setInset] = useState(0);
 	return (
 		<TooltipProvider>
 			<div className={className}>
@@ -233,39 +266,36 @@ function FloatDemo({
 							{d.title.split(" ")[0]}
 						</Button>
 					))}
-					{/* Opening from a menu item: focus lands in the float, not back on the trigger. */}
-					<DropdownMenu>
-						<DropdownMenuTrigger asChild>
-							<Button size="sm" variant="ghost" data-open-menu>
-								Open from menu
-							</Button>
-						</DropdownMenuTrigger>
-						<DropdownMenuContent align="start">
-							{docs.map((d) => (
-								<DropdownMenuItem key={d.id} onSelect={() => floats.open(d.id)}>
-									{d.icon}
-									{d.title}
-								</DropdownMenuItem>
-							))}
-						</DropdownMenuContent>
-					</DropdownMenu>
 					<span className="font-mono text-xs text-text-muted">
-						{state.corner} · tabs {state.order.join(" ") || "none"} · front {state.front ?? "-"}
-						{state.minimized ? " · minimized" : ""}
+						{state.mode} · stack {state.order.join(" ") || "none"} · open{" "}
+						{(state.mode === "side" ? (state.side ? [state.side] : []) : state.open).join(" ") ||
+							"none"}
+						{inset ? ` · inset ${inset}` : ""}
 						{said ? ` · ${said}` : ""}
 					</span>
 				</div>
 				{/* The stack lays itself over this box: the main surface, under the toolbar. */}
 				<div className="relative min-h-0 flex-1">
-					<Surface />
+					<Surface inset={inset} />
 					<FloatStack
 						state={state}
 						onStateChange={(next, change) => {
 							setState(next);
 							setSaid(describeChange(change));
 						}}
+						onSideInsetChange={setInset}
+						modes={modes}
+						offset={offset}
+						menu={
+							barMenu ? (
+								<DropdownMenuItem>
+									<Settings />
+									Window settings
+								</DropdownMenuItem>
+							) : undefined
+						}
 					>
-						<Floats docs={docs} appItems={appItems} />
+						<Floats docs={docs} locked={locked} />
 					</FloatStack>
 				</div>
 			</div>
@@ -273,73 +303,148 @@ function FloatDemo({
 	);
 }
 
-const STACK = ["notes", "logs", "chat"];
+const STACK = ["notes", "logs", "chat", "plan"];
 
-export const Single: StoryObj = {
-	render: () => <FloatDemo initial={{ order: ["notes"] }} />,
+// One window open, standing on its item; the item is its header.
+export const Bottom: StoryObj = {
+	render: () => <FloatDemo initial={{ order: STACK, open: ["chat"] }} barMenu />,
 };
 
-export const Stack: StoryObj = {
-	render: () => <FloatDemo initial={{ order: STACK }} />,
-};
-
-export const Minimized: StoryObj = {
-	render: () => <FloatDemo initial={{ order: STACK, minimized: true }} />,
-};
-
-const corner = (c: FloatCorner): StoryObj => ({
-	render: () => <FloatDemo initial={{ order: STACK, corner: c }} />,
-});
-
-export const TopLeft = corner("top-left");
-export const TopRight = corner("top-right");
-export const BottomLeft = corner("bottom-left");
-export const BottomRight = corner("bottom-right");
-
-export const LongContent: StoryObj = {
-	render: () => <FloatDemo initial={{ order: ["notes", "logs"] }} />,
-};
-
-// A cap of six on a narrow frame: the tabs narrow to their floor, then the
-// bar scrolls sideways, keeping the front tab in view.
-export const ManyTabs: StoryObj = {
+// Several open side by side, each on its own item. Pull a window's left or
+// top edge to resize it; its item follows.
+export const BottomSeveral: StoryObj = {
 	render: () => (
 		<FloatDemo
 			initial={{
-				order: [...DOCS, ...MORE].map((d) => d.id),
-				front: "logs",
-				size: { width: 300, height: 480 },
+				order: STACK,
+				open: ["notes", "chat"],
+				sizes: { notes: { width: 320, height: 360 } },
 			}}
-			docs={[...DOCS, ...MORE]}
-			max={6}
 		/>
 	),
 };
 
-// No items of the app's: the more menu is still there, the corners alone.
-// On touch it would not show.
-export const NoAppItems: StoryObj = {
-	render: () => <FloatDemo initial={{ order: STACK }} appItems={false} />,
+// One panel over the right of the body. The body pads its end by the
+// panel's width: scroll the panes sideways to bring Pane 6 out from under
+// it. Pull the panel's left edge to change its width.
+export const Side: StoryObj = {
+	render: () => <FloatDemo initial={{ mode: "side", order: STACK, side: "logs" }} />,
+};
+
+// Windows anywhere: drag one by its header, resize from the right or bottom
+// edge or the corner, click one to bring it up.
+export const Free: StoryObj = {
+	render: () => (
+		<FloatDemo
+			initial={{
+				mode: "free",
+				order: STACK,
+				open: ["logs", "notes", "chat"],
+				positions: {
+					logs: { x: 80, y: 40 },
+					notes: { x: 360, y: 120 },
+					chat: { x: 640, y: 60 },
+				},
+				sizes: {
+					logs: { width: 380, height: 420 },
+					notes: { width: 340, height: 300 },
+					chat: { width: 360, height: 380 },
+				},
+			}}
+		/>
+	),
+};
+
+// The plan is open in the main surface (say): its item is dimmed, opens
+// nothing, and its tooltip says why.
+export const Locked: StoryObj = {
+	render: () => (
+		<FloatDemo
+			initial={{ order: STACK, open: ["notes"] }}
+			locked={{ plan: "Open in the main surface" }}
+		/>
+	),
+};
+
+export const LockedSide: StoryObj = {
+	render: () => (
+		<FloatDemo
+			initial={{ mode: "side", order: STACK, side: "notes" }}
+			locked={{ plan: "Open in the main surface" }}
+		/>
+	),
+};
+
+// The ✕ at the bar's end closes every float; the bar goes with them. Open
+// them again from the toolbar.
+export const CloseAll: StoryObj = {
+	render: () => <FloatDemo initial={{ order: STACK, open: ["notes", "logs"] }} />,
+};
+
+// Seven floats, a cap of eight: the bar grows, upright in free.
+export const ManyFloats: StoryObj = {
+	render: () => (
+		<FloatDemo
+			initial={{ mode: "free", order: [...DOCS, ...MORE].map((d) => d.id), open: ["term"] }}
+			docs={[...DOCS, ...MORE]}
+			max={8}
+		/>
+	),
+};
+
+/** The bar's menu without the modes: only the app's items, or no menu chip at all without them. */
+export const NoModes: StoryObj = {
+	render: () => <FloatDemo initial={{ order: STACK, open: ["chat"] }} modes={false} barMenu />,
+};
+
+export const NoModesNoMenu: StoryObj = {
+	render: () => <FloatDemo initial={{ order: STACK, open: ["chat"] }} modes={false} />,
+};
+
+/** The bar placed further in: 32 off the right, 16 off the bottom. The side window follows. */
+export const Offset: StoryObj = {
+	render: () => (
+		<FloatDemo initial={{ mode: "side", order: STACK, side: "chat" }} offset={{ x: 32, y: 16 }} />
+	),
+};
+
+export const Empty: StoryObj = {
+	render: () => <FloatDemo initial={{}} />,
 };
 
 export const Dark: StoryObj = {
-	render: () => <FloatDemo initial={{ order: STACK }} />,
+	render: () => <FloatDemo initial={{ order: STACK, open: ["notes", "chat"] }} barMenu />,
 	globals: { theme: "dark" },
 };
 
-export const Light: StoryObj = {
-	render: () => <FloatDemo initial={{ order: STACK }} />,
-	globals: { theme: "light" },
+export const DarkSide: StoryObj = {
+	render: () => <FloatDemo initial={{ mode: "side", order: STACK, side: "chat" }} />,
+	globals: { theme: "dark" },
 };
 
-// On a phone: the front float is a sheet, the tab bar under its handle.
-// Tabs behind are icons; tap one to switch. Swipe the handle or the header
-// down (or tap the chevron) for the mini player; swipe up, tap the handle or
-// any tab to bring it back.
+export const DarkFree: StoryObj = {
+	render: () => (
+		<FloatDemo
+			initial={{
+				mode: "free",
+				order: STACK,
+				open: ["logs", "chat"],
+				positions: { logs: { x: 80, y: 40 }, chat: { x: 420, y: 100 } },
+			}}
+			locked={{ plan: "Open in the main surface" }}
+		/>
+	),
+	globals: { theme: "dark" },
+};
+
+// On a phone there are no modes and no bar: the front float is a sheet, the
+// tab bar under its handle. Tabs behind are icons; tap one to switch. Swipe
+// the handle or the header down (or tap the chevron) for the mini player;
+// swipe up, tap the handle or any tab to bring it back.
 export const Touch: StoryObj = {
 	render: () => (
 		<Phone>
-			<FloatDemo initial={{ order: STACK }} className="flex h-full flex-col" />
+			<FloatDemo initial={{ order: STACK.slice(0, 3) }} className="flex h-full flex-col" />
 		</Phone>
 	),
 	globals: { touch: "on" },
@@ -350,7 +455,10 @@ export const Touch: StoryObj = {
 export const TouchMinimized: StoryObj = {
 	render: () => (
 		<Phone>
-			<FloatDemo initial={{ order: STACK, minimized: true }} className="flex h-full flex-col" />
+			<FloatDemo
+				initial={{ order: STACK.slice(0, 3), minimized: true }}
+				className="flex h-full flex-col"
+			/>
 		</Phone>
 	),
 	globals: { touch: "on" },
@@ -372,8 +480,7 @@ export const TouchLongContent: StoryObj = {
 
 // The phone app's way: the stack in the AppFrame's overlay slot. The sheet
 // and the mini player stand on the BottomBar, never under it, and the screen
-// pads its bottom by the bar's height while minimized. Notes holds a text
-// area for the keyboard.
+// pads its bottom by the bar's height while minimized.
 function FrameFloatDemo({ initial }: { initial: Partial<FloatStackState> }) {
 	const [state, setState, floats] = useFloatStack({ initial });
 	const [at, setAt] = useState("home");
@@ -384,7 +491,7 @@ function FrameFloatDemo({ initial }: { initial: Partial<FloatStackState> }) {
 				className="h-full"
 				overlay={
 					<FloatStack state={state} onStateChange={setState}>
-						<Floats />
+						<Floats docs={DOCS} />
 					</FloatStack>
 				}
 				bottomBar={
@@ -437,7 +544,7 @@ function FrameFloatDemo({ initial }: { initial: Partial<FloatStackState> }) {
 export const TouchInFrame: StoryObj = {
 	render: () => (
 		<Phone>
-			<FrameFloatDemo initial={{ order: STACK }} />
+			<FrameFloatDemo initial={{ order: STACK.slice(0, 3) }} />
 		</Phone>
 	),
 	globals: { touch: "on" },
@@ -446,7 +553,7 @@ export const TouchInFrame: StoryObj = {
 export const TouchInFrameMinimized: StoryObj = {
 	render: () => (
 		<Phone>
-			<FrameFloatDemo initial={{ order: STACK, minimized: true }} />
+			<FrameFloatDemo initial={{ order: STACK.slice(0, 3), minimized: true }} />
 		</Phone>
 	),
 	globals: { touch: "on" },
