@@ -83,16 +83,16 @@ def _sync_until(fn, timeout: float = 10.0) -> bool:
 async def test_wait_on_a_killed_worker_returns_its_record_at_once(ctx, pool):
     wid = pool.launch()
     pool.kill(wid)
-    value, _ = await asyncio.wait_for(nu.arun(Wait(worker=nu.Literal(wid)), ctx), 1.0)
+    value, _ = await asyncio.wait_for(nu.arun(Wait(target=nu.Literal(wid)), ctx), 1.0)
     assert isinstance(value, WorkerStatus)
-    assert (value.state, value.exitcode, value.cause) == ("exited", -9, "killed")
+    assert (value.state, value.exitcode, value.cause) == ("ended", -9, "killed")
     # The sync path answers the same, without blocking.
     assert nu.run(PoolRef().wait(nu.Literal(wid)), ctx)[0] == value
 
 
 async def test_wait_on_an_unknown_id_raises(ctx, pool):
     with pytest.raises(UnknownWorker):
-        await nu.arun(Wait(worker=nu.Literal(999)), ctx)
+        await nu.arun(Wait(target=nu.Literal(999)), ctx)
     with pytest.raises(UnknownWorker):
         pool.wait(999)
 
@@ -108,8 +108,8 @@ async def test_wait_completes_when_another_branch_kills_the_worker(ctx, pool):
         statuses.append(status)
 
     tree = nu.Gather(
-        keep(Wait(worker=nu.Literal(wid))),
-        nu.DelayedDo(0.2, Kill(worker=nu.Literal(wid))),
+        keep(Wait(target=nu.Literal(wid))),
+        nu.DelayedDo(0.2, Kill(target=nu.Literal(wid))),
     )
     start = time.monotonic()
     await asyncio.wait_for(nu.arun(tree, ctx), 5.0)
@@ -119,10 +119,12 @@ async def test_wait_completes_when_another_branch_kills_the_worker(ctx, pool):
 
 async def test_wait_sees_a_worker_that_exits_on_its_own(ctx, pool):
     """No pool verb at all: the child leaves on a raw stop frame and Wait reads its code."""
-    tree = nu.mem.let(Local, Wait(worker=Local.w), w=Launch())
+    tree = nu.mem.let(Local, Wait(target=Local.w), w=Launch())
     task = asyncio.ensure_future(nu.arun(tree, ctx))
-    assert await _until(lambda: pool.workers() and pool.status(pool.workers()[0]).state == "idle")
-    handle = pool._workers[pool.workers()[0]]
+    assert await _until(
+        lambda: pool.workers() and pool.status(pool.workers()[0]).state == "running"
+    )
+    handle = pool._workers[pool.workers()[0]["wid"]]
     await asyncio.sleep(0.05)
     assert not task.done()
     handle.conn.send(("stop",))
@@ -132,14 +134,14 @@ async def test_wait_sees_a_worker_that_exits_on_its_own(ctx, pool):
 
 async def test_a_cancelled_wait_leaves_no_waiter_behind(ctx, pool):
     wid = pool.launch()
-    task = asyncio.ensure_future(nu.arun(Wait(worker=nu.Literal(wid)), ctx))
-    handle = pool._workers[wid]
+    task = asyncio.ensure_future(nu.arun(Wait(target=nu.Literal(wid)), ctx))
+    handle = pool._workers[wid["wid"]]
     assert await _until(lambda: bool(handle._exit_waiters))
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task
     assert handle._exit_waiters == []
-    assert pool.status(wid).state == "idle"
+    assert pool.status(wid).state == "running"
 
 
 async def test_wait_with_a_timeout_returns_the_status_as_it_stands(ctx, pool):
@@ -147,33 +149,47 @@ async def test_wait_with_a_timeout_returns_the_status_as_it_stands(ctx, pool):
     start = time.monotonic()
     status = pool.wait(wid, timeout=0.2)
     assert 0.2 <= time.monotonic() - start < 0.6
-    assert status.state == "idle"
+    assert status.state == "running"
 
     start = time.monotonic()
-    value, _ = await nu.arun(Wait(worker=nu.Literal(wid), timeout=0.2), ctx)
+    value, _ = await nu.arun(Wait(target=nu.Literal(wid), timeout=0.2), ctx)
     assert 0.2 <= time.monotonic() - start < 0.6
-    assert value.state == "idle"
+    assert value.state == "running"
 
 
-async def test_wait_with_a_timeout_returns_when_the_pipe_closed_but_the_process_lingers(pool):
-    """The worker hangs up its pipe and holds on: requests fail, Wait is still bounded."""
+async def test_wait_with_a_timeout_returns_when_the_pipe_closed_but_the_process_lingers():
+    """The worker hangs up its pipe and holds on: requests fail by ``grace``, Wait is still bounded.
+
+    The pool waits up to ``grace`` for the exit before failing a request, so
+    the error carries a cause; a worker that hung up and stays is ``crashed``.
+    """
+    pool = WorkerPool(name="nu-test-wait-linger", grace=1.0)
+    pool.setup(None)  # type: ignore[arg-type]
+    try:
+        await _lingers(pool)
+    finally:
+        await pool.acleanup()
+
+
+async def _lingers(pool: WorkerPool) -> None:
     wid = pool.launch()
     pid = pool.status(wid).pid
     start = time.monotonic()
-    with pytest.raises(WorkerGone):
+    with pytest.raises(WorkerGone) as gone:
         await asyncio.wait_for(pool.ateleport(wid, HoldAfterHangup(600)), 5.0)
-    assert time.monotonic() - start < 2.0
+    assert time.monotonic() - start < 3.0
+    assert gone.value.cause == "crashed"
     assert _pid_alive(pid)
 
     start = time.monotonic()
     status = await pool.await_exit(wid, timeout=0.3)
     assert 0.3 <= time.monotonic() - start < 0.8
-    assert status.state != "exited"
-    assert pool.wait(wid, timeout=0.1).state != "exited"
+    assert status.state != "ended"
+    assert pool.wait(wid, timeout=0.1).state != "ended"
 
     await pool.akill(wid)
     status = pool.status(wid)
-    assert (status.state, status.exitcode, status.cause) == ("exited", -9, "killed")
+    assert (status.state, status.exitcode, status.cause) == ("ended", -9, "killed")
 
 
 # --- spares -----------------------------------------------------------------
@@ -193,7 +209,7 @@ def test_spares_fill_launch_takes_one_and_the_shelf_refills():
         start = time.monotonic()
         taken = pool.launch()
         assert time.monotonic() - start < 0.1  # a list pop, not a spawn
-        assert taken == shelf[0]
+        assert taken["wid"] == shelf[0]
         assert pool.workers() == [taken]
         assert pool.teleport(taken, nu.Add(1, 1)) == 2
 
@@ -225,7 +241,7 @@ async def test_a_spare_that_died_on_the_shelf_is_never_handed_out():
         assert await _until(lambda: dead not in pool._shelf)
         taken = await pool.alaunch()
         assert taken != dead
-        assert pool.status(taken).state == "idle"
+        assert pool.status(taken).state == "running"
         assert dead not in pool.workers()
     finally:
         await pool.acleanup()
@@ -236,10 +252,10 @@ async def test_spares_in_a_tree_through_the_preset_leave_nothing_behind():
     tree = pool_preset(
         name="nu-test-spares-tree",
         spares=1,
-        body=nu.mem.let(Local, Status(worker=Local.w), w=ref.launch()),
+        body=nu.mem.let(Local, Status(target=Local.w), w=ref.launch()),
     )
     status, _ = await nu.arun(tree)
-    assert status.state == "idle"
+    assert status.state == "running"
     assert not _pid_alive(status.pid)
 
 
@@ -248,10 +264,10 @@ def test_spares_in_a_sync_tree():
     tree = pool_preset(
         name="nu-test-spares-sync",
         spares=1,
-        body=nu.mem.let(Local, Status(worker=Local.w), w=ref.launch()),
+        body=nu.mem.let(Local, Status(target=Local.w), w=ref.launch()),
     )
     status, _ = nu.run(tree)
-    assert status.state == "idle"
+    assert status.state == "running"
     assert not _pid_alive(status.pid)
 
 

@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- One executor protocol for every runner, with process pools as its first implementation
 - Floating windows over the main surface: tabbed stack, corner snap, kept alive, phone mini player
 - Floating window stacks get a tested model: stable tabs, front, cap, corner, size
 - Sideways scrolling rows share one helper that keeps the active item in view

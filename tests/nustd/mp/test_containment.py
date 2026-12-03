@@ -220,15 +220,15 @@ def test_sigint_interrupts_a_sync_busy_body_and_the_worker_serves_on(pool):
     assert not t.is_alive()
     assert time.monotonic() - start < 1.0
     assert isinstance(outcome[0], Interrupted)
-    assert outcome[0].wid == w
+    assert outcome[0].wid == w["wid"]
     # The worker is still there and serves the next request.
-    assert pool.status(w).state != "exited"
+    assert pool.status(w).state != "ended"
     assert pool.teleport(w, nu.Add(1, 2)) == 3
 
 
 def test_sigint_ends_a_dispatched_sync_body(pool):
     w = pool.launch()
-    pool.dispatch(w, Spin(30))
+    pool.dispatch(Spin(30), w)
     assert bool(pool.status(w).jobs)
     time.sleep(0.2)
     os.killpg(pool.status(w).pgid, signal.SIGINT)
@@ -239,11 +239,11 @@ def test_sigint_ends_a_dispatched_sync_body(pool):
 def test_sigint_cancels_an_idle_workers_async_body_cooperatively(pool):
     """No sync body on the main thread: the jobs are cancelled instead, and the worker stays."""
     w = pool.launch()
-    pool.dispatch(w, RESIDENT)
+    pool.dispatch(RESIDENT, w)
     assert bool(pool.status(w).jobs)
     os.killpg(pool.status(w).pgid, signal.SIGINT)
     assert _wait(lambda: not bool(pool.status(w).jobs), timeout=2.0)
-    assert pool.status(w).state != "exited"
+    assert pool.status(w).state != "ended"
     assert pool.teleport(w, nu.Add(3, 4)) == 7
 
 
@@ -251,14 +251,14 @@ def test_sigint_on_a_quiet_worker_is_harmless(pool):
     w = pool.launch()
     os.killpg(pool.status(w).pgid, signal.SIGINT)
     time.sleep(0.1)
-    assert pool.status(w).state != "exited"
+    assert pool.status(w).state != "ended"
     assert pool.teleport(w, nu.Add(5, 5)) == 10
 
 
 def test_sigint_with_a_busy_body_ends_the_other_jobs_too(pool):
     """One interrupt, one blast radius: the busy body and the resident one both end."""
     w = pool.launch()
-    pool.dispatch(w, RESIDENT)
+    pool.dispatch(RESIDENT, w)
     outcome: list[object] = []
 
     def call() -> None:
@@ -287,7 +287,7 @@ def test_sigterm_runs_init_teardown_and_the_bodys_finally(tmp_path):
     pool.setup(None)
     try:
         w = pool.launch()
-        pool.dispatch(w, Guarded(str(fin), 30))  # sync sleep: holds the loop
+        pool.dispatch(Guarded(str(fin), 30), w)  # sync sleep: holds the loop
         time.sleep(0.2)
         os.kill(pool.status(w).pid, signal.SIGTERM)
         assert pool.wait(w, timeout=5.0).exitcode == TERMED
@@ -323,7 +323,7 @@ def test_cause_tells_the_pools_own_kill_from_an_outside_signal():
         os.kill(pool.status(sigkilled).pid, signal.SIGKILL)
         os.kill(pool.status(sigtermed).pid, signal.SIGTERM)
         for w in (sigkilled, sigtermed):
-            assert pool.wait(w, timeout=5.0).state == "exited"
+            assert pool.wait(w, timeout=5.0).state == "ended"
         assert (pool.status(own).exitcode, pool.status(own).cause) == (-signal.SIGKILL, "killed")
         assert (pool.status(sigkilled).exitcode, pool.status(sigkilled).cause) == (
             -signal.SIGKILL,
@@ -341,13 +341,13 @@ def test_cause_tells_the_pools_own_kill_from_an_outside_signal():
 
 def test_sigterm_outside_a_body_winds_the_worker_down_in_order(tmp_path):
     """No body on the main thread (idle in select, or a resident async body): still a clean 143."""
-    marks = [tmp_path / "idle", tmp_path / "resident"]
+    marks = [tmp_path / "running", tmp_path / "resident"]
     pool = WorkerPool(name="nu-test-termidle")
     pool.setup(None)
     try:
         idle = pool.launch(nu.Provide(Touch, kwargs={"path": str(marks[0])}))
         resident = pool.launch(nu.Provide(Touch, kwargs={"path": str(marks[1])}))
-        pool.dispatch(resident, RESIDENT)
+        pool.dispatch(RESIDENT, resident)
         for w in (idle, resident):
             os.kill(pool.status(w).pid, signal.SIGTERM)
             assert pool.wait(w, timeout=5.0).exitcode == TERMED
@@ -435,7 +435,7 @@ def test_cleanup_takes_every_groups_subprocesses_with_it():
 def test_signals_go_to_the_pid_alone_until_the_group_is_known(pool, monkeypatch):
     """Before ``ready`` there is no group to trust, and the host's own group is never it."""
     w = pool.launch()
-    handle = pool._workers[w]
+    handle = pool._workers[w["wid"]]
     calls: list[tuple[str, int]] = []
     monkeypatch.setattr(resources.os, "kill", lambda pid, sig: calls.append(("kill", pid)))
     monkeypatch.setattr(resources.os, "killpg", lambda pgid, sig: calls.append(("killpg", pgid)))
@@ -486,7 +486,7 @@ def test_a_shell_child_does_not_hold_the_workers_pipe_open(pool, tmp_path):
 def test_a_body_can_use_multiprocessing(pool):
     """Workers are not daemon processes, so a body may spawn children of its own."""
     w = pool.launch()
-    assert pool._workers[w].proc.daemon is False
+    assert pool._workers[w["wid"]].proc.daemon is False
     pid, pgid = pool.teleport(w, NestedSpawn())
     assert pid != pool.status(w).pid
     assert pgid == pool.status(w).pgid  # in the worker's group, where every killpg reaches it
@@ -501,20 +501,20 @@ def test_pid_pgid_and_name_are_readable_alive_and_after_exit(pool):
     w = pool.launch()
     status = pool.status(w)
     assert isinstance(status, WorkerStatus)
-    assert status.wid == w
-    assert status.pid == pool._workers[w].proc.pid
+    assert status.wid == w["wid"]
+    assert status.pid == pool._workers[w["wid"]].proc.pid
     assert status.pgid == status.pid == os.getpgid(status.pid)
     assert status.pgid != os.getpgrp()
-    assert status.name == f"nu:{pool.name}-{w}"
+    assert status.name == f"nu:{pool.name}-{w['wid']}"
     assert before <= status.started_at <= time.time()
-    assert (status.state, status.exitcode, status.cause) == ("idle", None, None)
+    assert (status.state, status.exitcode, status.cause) == ("running", None, None)
 
     pool.kill(w)
     assert w not in pool.workers()
     after = pool.status(w)
     assert after.pid == status.pid and after.pgid == status.pgid and after.name == status.name
     assert after.started_at == status.started_at
-    assert (after.state, after.exitcode, after.cause) == ("exited", -signal.SIGKILL, "killed")
+    assert (after.state, after.exitcode, after.cause) == ("ended", -signal.SIGKILL, "killed")
     with pytest.raises(UnknownWorker):
         pool.status(999)
 

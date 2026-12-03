@@ -24,7 +24,7 @@ def _pid_of(pool: WorkerPool, wid: int) -> int:
 
 
 def _alive(pool: WorkerPool, wid: int) -> bool:
-    return pool.status(wid).state != "exited"
+    return pool.status(wid).state != "ended"
 
 
 def _running(pool: WorkerPool, wid: int) -> bool:
@@ -76,8 +76,8 @@ def test_ids_are_monotonic_and_never_reused(pool):
     pool.kill(first)
     second = pool.launch()
     third = pool.launch()
-    assert second > first
-    assert third > second
+    assert second["wid"] > first["wid"]
+    assert third["wid"] > second["wid"]
     assert first not in pool.workers()
     assert _alive(pool, first) is False
     assert pool.status(first).cause == "killed"
@@ -107,7 +107,7 @@ def test_dispatch_returns_promptly(pool):
     w = pool.launch()
 
     start = time.monotonic()
-    pool.dispatch(w, RESIDENT)
+    pool.dispatch(RESIDENT, w)
     elapsed = time.monotonic() - start
 
     # The body never terminates; if Dispatch awaited it this would hang.
@@ -117,7 +117,7 @@ def test_dispatch_returns_promptly(pool):
 
 def test_teleport_still_answers_while_a_resident_body_runs(pool):
     w = pool.launch()
-    pool.dispatch(w, RESIDENT)
+    pool.dispatch(RESIDENT, w)
     assert pool.teleport(w, nu.Add(2, 2)) == 4
 
 
@@ -133,7 +133,7 @@ def test_teleport_reraises_the_child_error(pool):
 def test_kill_terminates_a_worker_running_a_resident_body_and_is_prompt(pool):
     w = pool.launch()
     pid = _pid_of(pool, w)
-    pool.dispatch(w, RESIDENT)
+    pool.dispatch(RESIDENT, w)
 
     start = time.monotonic()
     pool.kill(w)
@@ -195,7 +195,7 @@ def test_cleanup_reaps_every_worker():
     p.setup(None)
     ids = [p.launch() for _ in range(3)]
     pids = [_pid_of(p, w) for w in ids]
-    p.dispatch(ids[0], RESIDENT)
+    p.dispatch(RESIDENT, ids[0])
 
     start = time.monotonic()
     p.cleanup()
@@ -224,7 +224,7 @@ async def test_acleanup_reaps_under_cancellation():
             pool = inner.get(WorkerPool)
             w = await pool.alaunch()
             pids.append(_pid_of(pool, w))
-            await pool.adispatch(w, RESIDENT)
+            await pool.adispatch(RESIDENT, w)
             entered.set()
             await asyncio.sleep(60)
 
@@ -259,7 +259,7 @@ async def test_async_lifecycle_round_trip():
 def test_running_is_false_before_and_after_a_dispatch(pool):
     w = pool.launch()
     assert _running(pool, w) is False
-    pool.dispatch(w, nu.DelayedDo(0.3, nu.Noop()))
+    pool.dispatch(nu.DelayedDo(0.3, nu.Noop()), w)
     assert _running(pool, w) is True
     deadline = time.monotonic() + 10
     while _running(pool, w) and time.monotonic() < deadline:
@@ -303,7 +303,7 @@ async def test_cancelling_ateleport_cancels_the_remote_body():
 
         # The worker still serves, and nothing is left on the books.
         assert await pool.ateleport(w, nu.Add(2, 2)) == 4
-        assert pool._workers[w]._pending == {}
+        assert pool._workers[w["wid"]]._pending == {}
 
 
 async def test_cancelling_one_exec_leaves_its_siblings_alone():
@@ -325,7 +325,7 @@ async def test_cancelling_one_exec_leaves_its_siblings_alone():
 
 def test_cancel_ends_a_dispatched_body(pool):
     w = pool.launch()
-    token = pool.dispatch(w, RESIDENT)
+    token = pool.dispatch(RESIDENT, w)
     assert _running(pool, w) is True
 
     pool.cancel(w, token)
@@ -336,7 +336,7 @@ def test_cancel_ends_a_dispatched_body(pool):
 
 def test_cancel_is_a_no_op_once_finished(pool):
     w = pool.launch()
-    token = pool.dispatch(w, nu.Add(1, 1))
+    token = pool.dispatch(nu.Add(1, 1), w)
     assert _poll(lambda: _running(pool, w) is False)
     pool.cancel(w, token)
     pool.cancel(w, 12345)
@@ -359,5 +359,5 @@ async def test_worker_death_raises_on_a_pending_ateleport():
         assert (gone.value.cause, gone.value.exitcode) == ("crashed", -9)
         status = await pool.await_exit(w)
         assert isinstance(status, WorkerStatus)
-        assert (status.state, status.exitcode) == ("exited", -9)
+        assert (status.state, status.exitcode) == ("ended", -9)
         assert w not in pool.workers()

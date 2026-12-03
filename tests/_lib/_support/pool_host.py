@@ -42,7 +42,7 @@ def _kill_mode() -> None:
     idle = pool.launch()
     blocked = pool.launch()
     parent = pool.launch()
-    pool.dispatch(blocked, Block(600))
+    pool.dispatch(Block(600), blocked)
     sleeper = pool.teleport(parent, Sleeper(600))
     _say(
         host=os.getpid(),
@@ -57,7 +57,7 @@ def _sigint_mode() -> None:
     pool.setup(None)
     spinning = pool.launch()
     idle = pool.launch()
-    pool.dispatch(spinning, Spin(600))
+    pool.dispatch(Spin(600), spinning)
     _say(ready=True, host=os.getpid(), pids=[pool.status(spinning).pid, pool.status(idle).pid])
     try:
         time.sleep(600)
@@ -79,7 +79,7 @@ def _exit_mode() -> None:
     pool.setup(None)
     idle = pool.launch()
     blocked = pool.launch()
-    pool.dispatch(blocked, Block(600))
+    pool.dispatch(Block(600), blocked)
     _say(host=os.getpid(), pids=[pool.status(idle).pid, pool.status(blocked).pid])
     # No cleanup: the pool is simply dropped on the floor at interpreter exit.
 

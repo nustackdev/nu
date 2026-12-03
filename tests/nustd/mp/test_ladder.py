@@ -40,7 +40,6 @@ import nu
 from nustd.mp import (
     Cancel,
     Dispatch,
-    Interrupt,
     Interrupted,
     Launch,
     PoolRef,
@@ -131,10 +130,10 @@ def _mixed(pool: WorkerPool) -> dict[str, int]:
         "deaf_to_int": pool.launch(),
         "wedged": pool.launch(nu.Provide(IgnoreTerm, kwargs={})),
     }
-    pool.dispatch(workers["cooperative"], RESIDENT)
-    pool.dispatch(workers["sync_stuck"], Spin(60))
-    pool.dispatch(workers["deaf_to_int"], Stubborn(60))
-    pool.dispatch(workers["wedged"], Stubborn(60))
+    pool.dispatch(RESIDENT, workers["cooperative"])
+    pool.dispatch(Spin(60), workers["sync_stuck"])
+    pool.dispatch(Stubborn(60), workers["deaf_to_int"])
+    pool.dispatch(Stubborn(60), workers["wedged"])
     time.sleep(0.2)  # every busy loop is holding its worker's loop by now
     return workers
 
@@ -165,7 +164,7 @@ def _assert_rungs(pool, workers, ended, start, grace):
     for kind, wid in workers.items():
         code, cause, earliest, latest = RUNGS[kind]
         status = pool.status(wid)
-        assert (kind, status.state, status.exitcode, status.cause) == (kind, "exited", code, cause)
+        assert (kind, status.state, status.exitcode, status.cause) == (kind, "ended", code, cause)
         took = ended[kind] - start
         assert earliest * grace - 0.05 <= took < latest * grace + EPSILON, (kind, took)
         assert _dead(status.pid)
@@ -223,11 +222,11 @@ def test_stop_on_a_cooperative_worker_runs_finally_and_teardown(tmp_path):
     pool.setup(None)  # type: ignore[arg-type]
     try:
         w = pool.launch()
-        pool.dispatch(w, AGuarded(str(fin), 60))
+        pool.dispatch(AGuarded(str(fin), 60), w)
         start = time.monotonic()
         status = pool.stop(w)
         assert time.monotonic() - start < 1.0
-        assert (status.state, status.exitcode, status.cause) == ("exited", 0, "stopped")
+        assert (status.state, status.exitcode, status.cause) == ("ended", 0, "stopped")
         assert fin.read_text() == "finally ran"
         assert torn.read_text() == "torn down"
         assert w not in pool.workers()
@@ -237,37 +236,37 @@ def test_stop_on_a_cooperative_worker_runs_finally_and_teardown(tmp_path):
 
 def test_stop_on_a_wedged_worker_ends_by_sigkill_within_grace(pool):
     w = pool.launch(nu.Provide(IgnoreTerm, kwargs={}))
-    pool.dispatch(w, Stubborn(60))
+    pool.dispatch(Stubborn(60), w)
     time.sleep(0.1)
     start = time.monotonic()
     status = pool.stop(w, grace=1.0)
     took = time.monotonic() - start
     assert 0.9 <= took < 1.0 + EPSILON
-    assert (status.state, status.exitcode, status.cause) == ("exited", KILLED, "killed")
+    assert (status.state, status.exitcode, status.cause) == ("ended", KILLED, "killed")
     assert _dead(status.pid)
 
 
 async def test_astop_on_a_wedged_worker_ends_by_sigkill_within_grace(pool):
     w = await pool.alaunch(nu.Provide(IgnoreTerm, kwargs={}))
-    await pool.adispatch(w, Stubborn(60))
+    await pool.adispatch(Stubborn(60), w)
     await asyncio.sleep(0.1)
     ctx = nu.Context().bind(WorkerPool, pool)
     start = time.monotonic()
-    status, _ = await nu.arun(Stop(worker=nu.Literal(w), grace=1.0), ctx)
+    status, _ = await nu.arun(Stop(target=nu.Literal(w), grace=1.0), ctx)
     assert 0.9 <= time.monotonic() - start < 1.0 + EPSILON
     assert (status.exitcode, status.cause) == (KILLED, "killed")
 
 
 async def test_a_cancelled_astop_kills_the_worker(pool):
     w = await pool.alaunch(nu.Provide(IgnoreTerm, kwargs={}))
-    await pool.adispatch(w, Stubborn(60))
+    await pool.adispatch(Stubborn(60), w)
     task = asyncio.create_task(pool.astop(w, grace=10.0))
     await asyncio.sleep(0.2)
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task
     status = await pool.await_exit(w, timeout=2.0)
-    assert (status.state, status.exitcode, status.cause) == ("exited", KILLED, "killed")
+    assert (status.state, status.exitcode, status.cause) == ("ended", KILLED, "killed")
 
 
 def test_stop_on_a_gone_worker_answers_its_record(pool):
@@ -284,7 +283,7 @@ def test_stop_on_a_gone_worker_answers_its_record(pool):
 def test_the_exit_watch_uses_the_platform_mechanism(pool):
     """A pidfd on Linux (the syscall when ``os`` lacks it), a kqueue on mac. Never the sentinel."""
     w = pool.launch()
-    kind = pool._workers[w]._watch.kind
+    kind = pool._workers[w["wid"]]._watch.kind
     if sys.platform.startswith("linux"):
         assert kind == "pidfd"
     elif sys.platform == "darwin":
@@ -305,10 +304,10 @@ async def test_a_crash_is_seen_by_pid_while_a_forked_child_holds_the_pipe(pool):
     with pytest.raises(WorkerGone) as gone:
         await asyncio.wait_for(pool.ateleport(w, Die(3)), 5.0)
     assert time.monotonic() - start < 1.0
-    assert (gone.value.cause, gone.value.exitcode, gone.value.wid) == ("crashed", 3, w)
+    assert (gone.value.cause, gone.value.exitcode, gone.value.wid) == ("crashed", 3, w["wid"])
     assert w not in pool.workers()
     status = pool.wait(w, timeout=1.0)
-    assert (status.state, status.exitcode, status.cause) == ("exited", 3, "crashed")
+    assert (status.state, status.exitcode, status.cause) == ("ended", 3, "crashed")
     assert _wait(lambda: _dead(child), timeout=2.0)  # swept with the group
 
 
@@ -329,7 +328,7 @@ def test_exited_records_are_bounded(pool, monkeypatch):
         pool.kill(w)
     with pytest.raises(UnknownWorker):
         pool.status(ids[0])
-    assert [pool.status(w).state for w in ids[1:]] == ["exited", "exited"]
+    assert [pool.status(w).state for w in ids[1:]] == ["ended", "ended"]
 
 
 # --- interrupt ----------------------------------------------------------------
@@ -341,21 +340,21 @@ async def test_interrupt_ends_every_job_with_interrupted_and_the_worker_serves_o
     # The resident jobs first, then the spin: a frame still in the pipe when
     # the SIGINT lands is not running yet, so the spin must be the last in.
     resident = asyncio.create_task(pool.ateleport(w, RESIDENT))
-    await pool.adispatch(w, RESIDENT)
+    await pool.adispatch(RESIDENT, w)
     await asyncio.sleep(0.2)
     stuck = asyncio.create_task(pool.ateleport(w, Spin(30)))
     await asyncio.sleep(0.3)
     assert len(pool.status(w).jobs) == 3
 
     start = time.monotonic()
-    await nu.arun(Interrupt(worker=nu.Literal(w)), ctx)
+    await nu.arun(Cancel(target=nu.Literal(w)), ctx)
     for task in (stuck, resident):
         with pytest.raises(Interrupted) as interrupted:
             await asyncio.wait_for(task, 2.0)
-        assert interrupted.value.wid == w
+        assert interrupted.value.wid == w["wid"]
     assert time.monotonic() - start < 1.0
     assert await _until(lambda: pool.status(w).jobs == ())
-    assert pool.status(w).state == "idle"
+    assert pool.status(w).state == "running"
     assert await pool.ateleport(w, nu.Add(1, 2)) == 3
 
     # And again, from the sync path.
@@ -365,7 +364,7 @@ async def test_interrupt_ends_every_job_with_interrupted_and_the_worker_serves_o
     )
     t.start()
     await asyncio.sleep(0.3)
-    pool.interrupt(w)
+    pool.cancel(w)
     t.join(timeout=2.0)
     assert isinstance(outcome[0], Interrupted)
     assert await pool.ateleport(w, nu.Add(2, 2)) == 4
@@ -387,7 +386,7 @@ async def test_interrupt_reaches_a_sync_body_in_a_sub_task(pool):
     call = asyncio.create_task(pool.ateleport(w, PARALLEL_SPIN))
     await asyncio.sleep(0.5)
     start = time.monotonic()
-    pool.interrupt(w)
+    pool.cancel(w)
     with pytest.raises(Interrupted):
         await asyncio.wait_for(call, 3.0)
     assert time.monotonic() - start < 1.0
@@ -401,7 +400,7 @@ def test_stop_reaches_a_sync_body_in_a_sub_task_at_the_sigint_rung(tmp_path):
     pool.setup(None)  # type: ignore[arg-type]
     try:
         w = pool.launch()
-        pool.dispatch(w, PARALLEL_SPIN)
+        pool.dispatch(PARALLEL_SPIN, w)
         time.sleep(0.3)
         start = time.monotonic()
         status = pool.stop(w, grace=2.0)
@@ -416,8 +415,8 @@ def test_stop_reaches_a_sync_body_in_a_sub_task_at_the_sigint_rung(tmp_path):
 def test_interrupt_on_a_gone_or_unknown_worker_is_a_no_op(pool):
     w = pool.launch()
     pool.kill(w)
-    pool.interrupt(w)
-    pool.interrupt(999)
+    pool.cancel(w)
+    pool.cancel(999)
 
 
 # --- status -----------------------------------------------------------------
@@ -429,34 +428,34 @@ async def test_status_through_a_whole_life():
     try:
         launching = asyncio.create_task(pool.alaunch(nu.Provide(SlowInit, kwargs={"seconds": 0.6})))
         assert await _until(lambda: 0 in pool._workers)
-        assert pool.status(0).state == "starting"
+        assert pool.status(0).state == "pending"
         assert pool.status(0).started_at is None
         w = await launching
-        assert w == 0
-        assert pool.status(w).state == "idle"
+        assert w["wid"] == 0
+        assert pool.status(w).state == "running"
         assert pool.status(w).pgid == pool.status(w).pid
 
-        job = await pool.adispatch(w, RESIDENT)
+        job = await pool.adispatch(RESIDENT, w)
         status = pool.status(w)
-        assert (status.state, status.jobs) == ("busy", (job,))
+        assert (status.state, status.jobs) == ("running", (job["id"],))
         await pool.acancel(w, job)
-        assert await _until(lambda: pool.status(w).state == "idle")
+        assert await _until(lambda: pool.status(w).state == "running")
 
         # Stopping: a stop under way on a worker that does not answer the frame.
-        await pool.adispatch(w, Stubborn(60))
+        await pool.adispatch(Stubborn(60), w)
         stopping = asyncio.create_task(pool.astop(w))
         assert await _until(lambda: pool.status(w).state == "stopping")
         status = await stopping
         # Deaf to the frame and to SIGINT: the SIGTERM rung ends it, the pool's own signal.
-        assert (status.state, status.exitcode, status.cause) == ("exited", TERMED, "killed")
+        assert (status.state, status.exitcode, status.cause) == ("ended", TERMED, "killed")
 
         crashing = await pool.alaunch()
         with pytest.raises(WorkerGone):
             await pool.ateleport(crashing, Die(5))
         status = pool.status(crashing)
-        assert (status.state, status.exitcode, status.cause) == ("exited", 5, "crashed")
+        assert (status.state, status.exitcode, status.cause) == ("ended", 5, "crashed")
         assert status.jobs == ()
-        assert status.pid and status.name == f"nu:nu-test-status-{crashing}"
+        assert status.pid and status.name == f"nu:nu-test-status-{crashing['wid']}"
     finally:
         await pool.acleanup()
 
@@ -474,17 +473,17 @@ async def test_dispatch_yields_a_job_id_that_cancel_takes(tmp_path):
 
     body = nu.let(
         lambda job: nu.Sequential(
-            keep(Status(worker=W)),
-            Cancel(worker=W, job=job),
+            keep(Status(target=W)),
+            Cancel(target=job),
             nu.Delay(0.3),
-            keep(Status(worker=W)),
+            keep(Status(target=W)),
         ),
         job=Dispatch(None, AGuarded(str(fin), 60), W),
     )
     tree = pool_preset(name="nu-test-cancel", body=nu.mem.let(Local, body, w=Launch()))
     await nu.arun(tree)
     busy, after = statuses
-    assert busy.state == "busy" and len(busy.jobs) == 1
+    assert busy.state == "running" and len(busy.jobs) == 1
     assert after.jobs == ()
     assert fin.read_text() == "finally ran"
 
@@ -492,13 +491,13 @@ async def test_dispatch_yields_a_job_id_that_cancel_takes(tmp_path):
 def test_a_dispatched_bodys_error_is_logged_and_kept_on_status(pool, caplog):
     w = pool.launch()
     with caplog.at_level(logging.ERROR, logger="nustd.mp"):
-        job = pool.dispatch(w, nu.Div(1, 0))
+        job = pool.dispatch(nu.Div(1, 0), w)
         assert _wait(lambda: pool.status(w).errors != ())
     ((failed, exc),) = pool.status(w).errors
-    assert failed == job
+    assert failed == job["id"]
     assert isinstance(exc, ZeroDivisionError)
-    assert any(f"dispatched job {job} raised" in r.getMessage() for r in caplog.records)
-    assert pool.status(w).state == "idle"  # the worker is fine
+    assert any(f"dispatched job {job['job']} raised" in r.getMessage() for r in caplog.records)
+    assert pool.status(w).state == "running"  # the worker is fine
 
 
 # --- tagged refs --------------------------------------------------------------
@@ -528,11 +527,11 @@ def test_two_tagged_pools_in_one_scope():
     nu.run(tree)
     in_a, in_b, stopped_b, still_a = statuses
     assert (in_a.name, in_b.name) == ("nu:pa-0", "nu:pb-0")
-    assert stopped_b.state == "exited"
-    assert still_a.state == "idle"  # stopping b's worker 0 left a's worker 0 alone
+    assert stopped_b.state == "ended"
+    assert still_a.state == "running"  # stopping b's worker 0 left a's worker 0 alone
 
 
 def test_a_tagged_pool_is_not_the_untagged_one():
     tree = pool_preset(name="pa", tags=("a",), body=Launch())
-    with pytest.raises(RuntimeError, match="no WorkerPool is bound"):
+    with pytest.raises(RuntimeError, match="no executor is bound"):
         nu.run(tree)

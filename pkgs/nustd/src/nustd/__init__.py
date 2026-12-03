@@ -12,7 +12,7 @@ One import, then dot-access::
 Two kinds of thing live here, side by side.
 
 **Fabrics** (``kv``, ``blob``, ``fs``, ``queue``, ``ui``, ``ws_server``, ``service``,
-``llm``, ``acp``, ``http``, ``proxy``, ``mp``, ``cluster``,
+``llm``, ``acp``, ``http``, ``proxy``, ``mp``, ``cluster``, ``tasks``, ``threads``,
 ``valkey``, ``webbrowser``) back a Shape with somewhere real to live: a store, a blob store, a
 browser, a process pool, a model, a private notification server. Each
 is heavy and pulls a large tree behind it (storage backends, the UI runtime,
@@ -74,6 +74,7 @@ if TYPE_CHECKING:
         acp,
         blob,
         cluster,
+        executor,
         fs,
         http,
         kv,
@@ -82,6 +83,8 @@ if TYPE_CHECKING:
         proxy,
         queue,
         service,
+        tasks,
+        threads,
         ui,
         valkey,
         webbrowser,
@@ -96,6 +99,8 @@ _LAZY = {
     "acp": "acp",
     "blob": "blob",
     "cluster": "cluster",
+    # The executor protocol; mp, cluster, tasks and threads implement it.
+    "executor": None,
     "fs": None,
     "http": "http",
     "kv": "kv",
@@ -104,6 +109,8 @@ _LAZY = {
     "proxy": "proxy",
     "queue": "queue",
     "service": None,
+    "tasks": None,
+    "threads": None,
     "ui": "ui",
     # Imports without its backend: a worker only building the URL needs no
     # binary. Starting a server without the extra raises and names it.

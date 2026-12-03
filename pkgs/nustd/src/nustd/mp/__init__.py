@@ -1,84 +1,104 @@
-"""nustd.mp - the pool of worker processes, as one fabric.
+"""nustd.mp - the pool of worker processes, as one fabric: the reference executor.
 
-**The pool itself is the fabric.** One
-``Provide`` at the top of a tree owns N worker processes, and because the
-fabric spans many processes it legitimately owns interactions over them -
-launch a worker, run a tree on worker id X, interrupt, stop or kill it, read
-its status. Those are statements about the fabric's contents, not
-imperative escapes.
+**The pool itself is the fabric.** One ``Provide`` at the top of a tree owns
+N worker processes, and because the fabric spans many processes it owns the
+interactions over them. It implements the ``nustd.executor`` protocol with
+every capability (kind ``"mp"``): worker handles (a process) and task
+handles (one dispatched body), every verb taking a handle.
 
 - ``pool(...)`` - the preset that stands a pool up: every knob keyword-only
   (``name``, ``init``, ``grace``, ``spares``, ``ready_timeout``,
   ``ack_timeout``), plus ``tags`` and ``body``.
-- ``WorkerPool`` - the resource. Owns ``{id -> process}``, keeps ``spares``
-  warm, and on close stops every worker at once under one budget,
-  ``grace``. No size, no scheduling, no acquire/release: that is policy and
-  belongs to callers. Its sync and async Python methods are public too.
-- ``PoolRef(tag=)`` - the fabric ref. Reading it is a lookup and nothing
-  else. It also carries the fluent form of every interaction below.
-- the worker toolkit, policy-free, each verb sync and async:
-  ``Launch`` / ``Workers``; ``Teleport`` / ``Dispatch`` / ``Cancel``;
-  ``Interrupt`` / ``Stop`` / ``Kill``; ``Status`` / ``Wait``.
-- ``WorkerStatus`` - what ``Status``, ``Stop`` and ``Wait`` yield: state,
-  pid, pgid, name, started_at, jobs, and once gone exitcode and cause.
-- errors named after the state: ``WorkerGone`` (with ``cause`` and
-  ``exitcode``), ``PoolClosed``, ``Interrupted``, ``UnknownWorker``.
+- ``WorkerPool`` - the fabric. Owns ``{id -> process}``, keeps ``spares``
+  warm, and on close stops every worker at once under one budget, ``grace``.
+  No size, no scheduling: that is policy and belongs to callers.
+- ``Executor`` - the facade: ``mp.Executor("gpu").dispatch(body)``.
+- the ops, over the untagged pool: ``launch()``, ``workers()``,
+  ``teleport()``, ``dispatch()``, ``revoke()``, ``interrupt()``,
+  ``cancel()``, ``stop()``, ``kill()``, ``status()``, ``wait()``, and in a
+  body ``interrupted()`` / ``until_interrupted()``.
+- the atoms: ``Launch`` / ``Workers``; ``Teleport`` / ``Dispatch``;
+  ``Revoke`` / ``Interrupt`` / ``Cancel`` / ``Stop`` / ``Kill``;
+  ``Status`` / ``Wait``.
+- ``PoolRef(tag=)`` - the fabric ref, with the fluent form of every op.
+- ``Status`` records (``WorkerStatus`` for a worker), and the errors:
+  ``WorkerGone`` (always with a ``cause``), ``ExecutorClosed``,
+  ``Cancelled``, ``UnknownHandle``, ``Unsupported``.
+
+Compatibility, for one release: ``PoolClosed`` = ``ExecutorClosed``,
+``Interrupted`` = ``Cancelled``, ``UnknownWorker`` = ``UnknownHandle``,
+``WorkerStatus`` keeps ``wid`` / ``pid`` / ``pgid`` / ``name`` as properties,
+and int worker ids are accepted as targets.
+
+The verbs, in the protocol's words: ``interrupt`` sets a task's
+``TaskSignal`` (cooperative, nothing raised); ``cancel`` raises into the
+body (an asyncio cancel in the worker, or SIGINT to the group for a worker
+or a task that owns its worker); ``stop`` is graceful (the ladder on a
+worker: ``stop`` frame, SIGINT 60%, SIGTERM 80%, SIGKILL 95%); ``kill`` is
+SIGKILL to the group.
 
 The guarantees: nothing outlives the pool or the host (workers lead their own
 process group and watch the parent), Ctrl+C in a terminal reaches only the
 host, the event loop never blocks, every pending request gets an answer, and
-every worker has a pid and a status, readable after it is gone.
+every worker and task has a status, readable after it is gone.
 
-Everything is Nu. Every worker id, job id and the ``init`` override is a
-**child**, never a field, so a target can come from a ``Ref``, a mem slot or
-any query. Here ``nu.let`` holds the launched worker's id for the body::
+Every caller value is a child, so a target can come from a ``Ref``, a mem
+slot or any query::
 
-    POOL = PoolRef()
-    prog = pool(
+    prog = mp.pool(
         name="cells",
-        init=nu.let(Ticks, None),
         spares=2,
         body=nu.let(lambda w: nu.Sequential(
-            POOL.dispatch(ticker, w),
-            nu.Print(nu.STDOUT, POOL.teleport(Ticks.n, w)),
-            nu.Print(nu.STDOUT, POOL.status(w)),
-            POOL.stop(w),
-        ), w=POOL.launch()),
+            mp.dispatch(ticker, w),
+            nu.Print(nu.STDOUT, mp.teleport(Ticks.n, w)),
+            mp.stop(w),
+        ), w=mp.launch()),
     )
 
-The one exception is a ``Dispatch`` body, which is quoted as a ``Literal``
-child because a Flow does not compose in an Interaction's slots. The
-consequence is worth knowing before you rely on it: a quoted body is data,
-not part of the live tree, so no walker, rewrite, analysis or render reaches it, and
-the caller has to apply whatever passes it needs (``nustd.kv.auto_flow_atomic``
-among them) to the body itself before building the ``Dispatch``.
+``Dispatch`` vs ``Teleport``: ``Dispatch`` returns as soon as the worker
+acknowledges receipt and yields a task handle, so it is the verb for
+resident, never-terminating trees. ``Teleport`` is request/reply, for work
+that finishes. A ``Dispatch`` body is quoted as a ``Literal``: no pass over
+the enclosing tree reaches it, so apply what it needs to the body itself.
 
-``Dispatch`` vs ``Teleport`` is the crux. ``Dispatch`` returns as soon as the
-child acknowledges receipt and yields a job id, so it is the verb for
-resident, never-terminating trees - a ``ReactEvery`` body using it never
-blocks. ``Teleport`` is request/reply, for work that finishes.
-
-Worker ids are monotonic ints and are never reused, so a stale id is
-detectably gone rather than silently a different worker. Only the
-``"spawn"`` start method is supported - the child gets a clean interpreter.
-The ``init`` bracket and every body go through cloudpickle (``nu.lang.wire``),
-so closures and classes defined inside a function travel too.
+Only the ``"spawn"`` start method is supported. ``init`` and every body go
+through cloudpickle (``nu.lang.wire``), so closures and classes defined
+inside a function travel too.
 """
 
 from __future__ import annotations
 
-from . import presets
+from ..executor.errors import Cancelled, ExecutorClosed, UnknownHandle, Unsupported
+from ..executor.status import Status as StatusRecord
+from . import ops, presets
+from .facade import Executor
 from .interactions import (
     Cancel,
     Dispatch,
     Interrupt,
     Kill,
     Launch,
+    Revoke,
     Status,
     Stop,
     Teleport,
     Wait,
     Workers,
+)
+from .ops import (
+    cancel,
+    dispatch,
+    interrupt,
+    interrupted,
+    kill,
+    launch,
+    revoke,
+    status,
+    stop,
+    teleport,
+    until_interrupted,
+    wait,
+    workers,
 )
 from .presets import pool
 from .refs import PoolRef
@@ -94,22 +114,43 @@ from .resources import (
 
 __all__ = [
     "Cancel",
+    "Cancelled",
     "Dispatch",
+    "Executor",
+    "ExecutorClosed",
     "Interrupt",
     "Interrupted",
     "Kill",
     "Launch",
     "PoolClosed",
     "PoolRef",
+    "Revoke",
     "Status",
+    "StatusRecord",
     "Stop",
     "Teleport",
+    "UnknownHandle",
     "UnknownWorker",
+    "Unsupported",
     "Wait",
     "WorkerGone",
     "WorkerPool",
     "WorkerStatus",
     "Workers",
+    "cancel",
+    "dispatch",
+    "interrupt",
+    "interrupted",
+    "kill",
+    "launch",
+    "ops",
     "pool",
     "presets",
+    "revoke",
+    "status",
+    "stop",
+    "teleport",
+    "until_interrupted",
+    "wait",
+    "workers",
 ]

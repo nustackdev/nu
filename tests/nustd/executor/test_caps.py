@@ -1,0 +1,106 @@
+"""The capability table (spec 2.4) matches every executor class that exists, and the gates hold."""
+
+from __future__ import annotations
+
+import importlib
+
+import pytest
+
+import nu
+from nustd import executor
+from nustd.executor import CAPS, ExecutorFabric, Unsupported, has, kinds, require
+
+
+TABLE = {
+    "mp": {"revoke", "interrupt", "cancel", "stop", "kill", "workers", "reap", "isolate", "sync"},
+    "cluster": {"revoke", "interrupt", "cancel", "stop", "kill", "workers", "reap", "isolate"},
+    "tasks": {"revoke", "interrupt", "cancel", "stop"},
+    "threads": {"revoke", "interrupt", "sync"},
+}
+
+
+def _fabric(kind: str) -> type[ExecutorFabric]:
+    try:
+        return kinds.fabric_of(kind)
+    except (ImportError, AttributeError) as exc:
+        pytest.skip(f"{kind} is not built on this branch yet ({exc})")
+
+
+@pytest.mark.parametrize("kind", sorted(TABLE))
+def test_the_table_matches_the_class(kind):
+    fabric = _fabric(kind)
+    assert fabric.kind == kind
+    assert set(fabric.capabilities) == TABLE[kind]
+
+
+@pytest.mark.parametrize("kind", sorted(TABLE))
+def test_every_kind_has_a_facade_with_the_same_caps(kind):
+    fabric = _fabric(kind)
+    module = importlib.import_module(f"nustd.{kind}")
+    assert module.Executor.fabric is fabric
+    assert module.Executor.capabilities == fabric.capabilities
+    assert module.Executor.kind == kind
+
+
+def test_the_registry_lists_all_four():
+    assert set(kinds.KINDS) == set(TABLE)
+
+
+def test_a_class_with_an_unknown_cap_is_refused():
+    with pytest.raises(TypeError, match="unknown caps"):
+
+        class _Bad(ExecutorFabric):
+            capabilities = frozenset({"teleportation"})
+
+
+class _Bare(ExecutorFabric):
+    kind = "bare"
+    capabilities = frozenset({"interrupt"})
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda f: f.launch(),
+        lambda f: f.dispatch(None),
+        lambda f: f.cancel({}),
+        lambda f: f.kill({}),
+        lambda f: f.status({}),
+        lambda f: f.workers(),
+        lambda f: _Bare.probe({}),
+        lambda f: _Bare.reap({}),
+    ],
+)
+def test_every_verb_on_the_base_raises_unsupported(call):
+    with pytest.raises(Unsupported):
+        call(_Bare())
+
+
+async def test_every_async_verb_on_the_base_raises_unsupported():
+    bare = _Bare()
+    for name in ("alaunch", "adispatch", "arevoke", "ainterrupt", "acancel", "akill", "astop"):
+        with pytest.raises(Unsupported):
+            await getattr(bare, name)({})
+
+
+def test_has_and_require():
+    assert has(_Bare, "dispatch") and has(_Bare, "status") and has(_Bare, "wait")
+    assert has(_Bare, "interrupt") and not has(_Bare, "cancel") and not has(_Bare, "launch")
+    with pytest.raises(Unsupported, match="'kill'"):
+        require(_Bare, "kill")
+    assert CAPS >= set().union(*TABLE.values())
+
+
+def test_a_static_ref_gates_at_build():
+    class BareRef(executor.ExecutorRef):
+        fabric = _Bare
+
+    with pytest.raises(Unsupported):
+        executor.Cancel(BareRef(), nu.Literal({}))
+    with pytest.raises(Unsupported):
+        executor.Launch(BareRef())
+    with pytest.raises(Unsupported):
+        executor.Dispatch(
+            BareRef(), nu.Add(1, 1), nu.Literal({"kind": "x", "level": "worker", "id": "w"})
+        )
+    executor.Interrupt(BareRef(), nu.Literal({}))  # has it: builds

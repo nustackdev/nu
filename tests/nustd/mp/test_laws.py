@@ -15,6 +15,7 @@ from nustd.mp import (
     Kill,
     Launch,
     PoolRef,
+    Revoke,
     Status,
     Stop,
     Teleport,
@@ -54,18 +55,21 @@ TREES = {
     "dispatch_command_body": _provided(
         Dispatch(None, Scratch.n.set(1), Scratch.w),
     ),
-    "cancel": _provided(Cancel(worker=Scratch.w, job=Scratch.j)),
-    "interrupt": _provided(Interrupt(worker=Scratch.w)),
-    "stop": _provided(Scratch.s.set(Stop(worker=Scratch.w))),
-    "stop_with_grace": _provided(Stop(worker=Scratch.w, grace=0.5)),
+    "cancel": _provided(Cancel(target=Scratch.j)),
+    "cancel_worker": _provided(Cancel(target=Scratch.w)),
+    "revoke": _provided(Scratch.c.set(Revoke(task=Scratch.j))),
+    "dispatch_owned_worker": _provided(Scratch.j.set(Dispatch(None, RESIDENT))),
+    "interrupt": _provided(Interrupt(target=Scratch.w)),
+    "stop": _provided(Scratch.s.set(Stop(target=Scratch.w))),
+    "stop_with_grace": _provided(Stop(target=Scratch.w, grace=0.5)),
     "teleport_scalar": _provided(Teleport(None, nu.Add(1, 2), Scratch.w)),
     "teleport_command": _provided(
         Teleport(None, Scratch.n.set(1), Scratch.w),
     ),
-    "kill": _provided(Kill(worker=Scratch.w)),
-    "status": _provided(Scratch.s.set(Status(worker=Scratch.w))),
-    "wait": _provided(Scratch.c.set(Wait(worker=Scratch.w))),
-    "wait_with_timeout": _provided(Scratch.c.set(Wait(worker=Scratch.w, timeout=0.5))),
+    "kill": _provided(Kill(target=Scratch.w)),
+    "status": _provided(Scratch.s.set(Status(target=Scratch.w))),
+    "wait": _provided(Scratch.c.set(Wait(target=Scratch.w))),
+    "wait_with_timeout": _provided(Scratch.c.set(Wait(target=Scratch.w, timeout=0.5))),
     "preset": pool(name="laws", spares=1, body=Scratch.w.set(Launch())),
     "tagged": pool(
         name="laws",
@@ -90,7 +94,8 @@ TREES = {
             nu.Sequential(
                 PoolRef().dispatch(RESIDENT, Scratch.w),
                 PoolRef().teleport(Scratch.n.set(1), Scratch.w),
-                PoolRef().cancel(Scratch.w, 0),
+                PoolRef().cancel(Scratch.j),
+                PoolRef().revoke(Scratch.j),
                 PoolRef().interrupt(Scratch.w),
                 PoolRef().stop(Scratch.w, 1.0),
                 PoolRef().kill(Scratch.w),
@@ -114,9 +119,9 @@ TREES = {
             nu.Sequential(
                 Teleport(None, Scratch.n.set(0), Scratch.w),
                 Dispatch(None, RESIDENT, Scratch.w),
-                Interrupt(worker=Scratch.w),
-                Stop(worker=Scratch.w),
-                Kill(worker=Scratch.w),
+                Interrupt(target=Scratch.w),
+                Stop(target=Scratch.w),
+                Kill(target=Scratch.w),
             ),
             w=Launch(),
         ),
@@ -150,7 +155,7 @@ def test_dispatching_a_non_nu_body_is_refused():
     "tree",
     [
         lambda: Kill(nu.Literal(object()), 0),
-        lambda: Cancel(nu.Literal(object()), 0, 1),
+        lambda: Cancel(nu.Literal(object()), 0),
         lambda: Interrupt(nu.Literal(object()), 0),
     ],
 )
@@ -178,12 +183,13 @@ def test_dispatch_is_a_scalar_action_yielding_the_job_id():
     ("node", "sort", "mutates"),
     [
         (Launch(), Sort.SCALAR_ACTION, frozenset({0})),
-        (Cancel(worker=7, job=1), Sort.SCALAR_COMMAND, frozenset({0})),
-        (Interrupt(worker=7), Sort.SCALAR_COMMAND, frozenset({0})),
-        (Stop(worker=7), Sort.SCALAR_ACTION, frozenset({0})),
-        (Kill(worker=7), Sort.SCALAR_COMMAND, frozenset({0})),
-        (Status(worker=7), Sort.SCALAR_QUERY, None),
-        (Wait(worker=7), Sort.SCALAR_QUERY, None),
+        (Cancel(target=7), Sort.SCALAR_COMMAND, frozenset({0})),
+        (Revoke(task=7), Sort.SCALAR_ACTION, frozenset({0})),
+        (Interrupt(target=7), Sort.SCALAR_COMMAND, frozenset({0})),
+        (Stop(target=7), Sort.SCALAR_ACTION, frozenset({0})),
+        (Kill(target=7), Sort.SCALAR_COMMAND, frozenset({0})),
+        (Status(target=7), Sort.SCALAR_QUERY, None),
+        (Wait(target=7), Sort.SCALAR_QUERY, None),
         (Workers(), Sort.STREAM_QUERY, None),
     ],
 )
@@ -222,13 +228,21 @@ def _echo(n: nu.Nu) -> nu.Nu:
     return n
 
 
+def _bare(n: nu.Nu) -> nu.Nu:
+    """The atom under the Form an op wraps it in (``nu.Dict``, ``nu.Object``, ``nu.Bool``)."""
+    while isinstance(n, (nu.Dict, nu.Object, nu.Bool)):
+        n = nu.tree.children(n)[0]
+    return n
+
+
 FLUENT = [
     (lambda p: p.launch(), lambda p: Launch(p)),
     (lambda p: p.dispatch(RESIDENT, 7), lambda p: Dispatch(p, RESIDENT, 7)),
     (lambda p: p.dispatch(_echo, 7, n=1), lambda p: Dispatch(p, _echo, 7, n=1)),
     (lambda p: p.teleport(RESIDENT, 7), lambda p: Teleport(p, RESIDENT, 7)),
     (lambda p: p.teleport(_echo, 7, n=1), lambda p: Teleport(p, _echo, 7, n=1)),
-    (lambda p: p.cancel(7, 3), lambda p: Cancel(p, 7, 3)),
+    (lambda p: p.cancel(7), lambda p: Cancel(p, 7)),
+    (lambda p: p.revoke(7), lambda p: Revoke(p, 7)),
     (lambda p: p.interrupt(7), lambda p: Interrupt(p, 7)),
     (lambda p: p.stop(7), lambda p: Stop(p, 7)),
     (lambda p: p.stop(7, 2.0), lambda p: Stop(p, 7, 2.0)),
@@ -242,23 +256,23 @@ FLUENT = [
 
 @pytest.mark.parametrize(("fluent", "direct"), FLUENT)
 def test_the_fluent_form_builds_the_same_term(fluent, direct):
-    assert _same_shape(fluent(PoolRef()), direct(PoolRef()))
-    assert _same_shape(fluent(PoolRef("a")), direct(PoolRef("a")))
+    assert _same_shape(_bare(fluent(PoolRef())), direct(PoolRef()))
+    assert _same_shape(_bare(fluent(PoolRef("a"))), direct(PoolRef("a")))
 
 
 def test_the_fluent_form_puts_the_receiver_in_the_pool_slot():
     ref = PoolRef()
     assert nu.tree.children(ref.kill(7))[0] is ref
-    assert nu.tree.children(ref.launch())[0] is ref
+    assert nu.tree.children(_bare(ref.launch()))[0] is ref
     assert nu.tree.children(nu.tree.children(ref.workers())[0])[0] is ref
-    assert nu.tree.children(ref.stop(7))[0] is ref
-    assert nu.tree.children(ref.status(7))[0] is ref
+    assert nu.tree.children(_bare(ref.stop(7)))[0] is ref
+    assert nu.tree.children(_bare(ref.status(7)))[0] is ref
     # Teleport's pool slot is children[1]; the body is children[0] by Span rule.
     assert nu.tree.children(ref.teleport(RESIDENT, 7))[1] is ref
 
 
 def test_the_fluent_dispatch_still_keeps_its_body_as_data():
-    assert _body(PoolRef().dispatch(RESIDENT, 7)) is RESIDENT
+    assert _body(_bare(PoolRef().dispatch(RESIDENT, 7))) is RESIDENT
 
 
 # --- children vs fields -----------------------------------------------------
@@ -272,12 +286,13 @@ def test_the_atoms_carry_no_caller_value_in_a_field():
         Dispatch(None, _echo, 7, n=7),
         Teleport(None, nu.Add(1, 2), 7),
         Teleport(None, _echo, 7, n=7),
-        Cancel(worker=7, job=7),
-        Interrupt(worker=7),
-        Stop(worker=7, grace=7),
-        Kill(worker=7),
-        Status(worker=7),
-        Wait(worker=7, timeout=7),
+        Cancel(target=7),
+        Revoke(task=7),
+        Interrupt(target=7),
+        Stop(target=7, grace=7),
+        Kill(target=7),
+        Status(target=7),
+        Wait(target=7, timeout=7),
         Workers(),
     ]
     for atom in atoms:

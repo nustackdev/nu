@@ -1,79 +1,51 @@
 """``PoolRef``: the fabric ref that resolves the ``WorkerPool`` bound on ctx.
 
-A ``FabricRef`` with an optional tag, the shape ``nustd.cluster``'s
-``RayServiceRef`` has: ``PoolRef()`` reads the untagged pool, ``PoolRef("gpu")``
-the one a ``pool(..., tags=("gpu",))`` bound, so two pools can live in one
-scope. The tag is a config child after the fabric type, so it can be computed
-(``PoolRef(Cfg.pool_tag)``).
+An ``ExecutorRef`` naming ``WorkerPool``: ``PoolRef()`` reads the untagged
+pool, ``PoolRef("gpu")`` the one a ``pool(..., tags=("gpu",))`` bound, so two
+pools can live in one scope. The tag is a config child after the fabric
+type, so it can be computed (``PoolRef(Cfg.pool_tag)``).
 
-It also carries this fabric's fluent surface. ``PoolRef().launch()`` and
-``Launch(PoolRef())`` build the same term; the methods exist so a pool ref
-reads like the thing you address rather than an argument you thread, exactly
-the way the shape surfaces hang ``set()`` off an item ref.
+It also carries the fluent form of every op, delegating to ``mp.Executor``
+over this ref: ``PoolRef().launch()`` and ``mp.Executor().launch()`` build
+the same term. Kept while nuspace uses them; new code uses the facade or
+the module ops.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.context import FabricRef
-from nu.lang.null import Null
-from nu.lang.sentinels import UNSET
-
+from ..executor.refs import ExecutorRef
 from .resources import WorkerPool
 
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
-    from nu.forms import Iterator
+    import nu
     from nu.lang import Bracket, Nu
-    from nu.lang.runtime import Runtime
 
-    from .interactions import (
-        Cancel,
-        Dispatch,
-        Interrupt,
-        Kill,
-        Launch,
-        Status,
-        Stop,
-        Teleport,
-        Wait,
-    )
+    from .facade import Executor
 
 
 __all__ = ["PoolRef"]
 
 
-class PoolRef(FabricRef):
+class PoolRef(ExecutorRef):
     """The ``WorkerPool`` bound on the Context, at ``tag`` when one is given.
 
     Args:
         tag: the tag the pool was bound under (``pool(..., tags=(tag,))`` or
-            ``Provide(WorkerPool, ..., tag=tag)``), or a term yielding it,
-            evaluated each time the ref is read. Omit it for the untagged
-            pool.
+            ``Provide(WorkerPool, ..., tag=tag)``), or a term yielding it.
+            Omit it for the untagged pool.
 
     Notes:
-        - Reading it is a lookup and nothing else. No process is spawned and
-          no worker is contacted; every interaction in this fabric takes this
-          ref as a child and does the work itself.
+        - Reading it is a lookup and nothing else.
         - A tagless ref never reads a tagged pool, and a tagged one never
-          falls back to the untagged pool: Context resolution goes from more
-          tags to fewer, and only the binding's own tag reaches it.
-        - ``None`` is a usable tag, distinct from omitting the tag.
+          falls back to the untagged pool.
         - It is slot 0 of every mutating interaction, which is what satisfies
-          the ``ref_slots`` law for the VOID ones (``Cancel``, ``Interrupt``,
-          ``Kill``): a VOID mutator has to land its write through a Ref to be
-          observable at all.
+          the ``ref_slots`` law for the VOID ones.
         - The lookup runs against whichever Context is in force where the ref
           sits, so a ``PoolRef`` inside a dispatched body reads the worker
           process's own Context, not the parent's.
-        - The methods below are a convenience over the constructors, not a
-          second way of building anything: each one returns the same term the
-          matching ``Launch(...)`` / ``Stop(...)`` call would, with this ref
-          (and so its tag) in the pool slot.
 
     Yields:
         The bound ``WorkerPool``. NULL when nothing is bound at that tag.
@@ -85,105 +57,51 @@ class PoolRef(FabricRef):
 
     fabric = WorkerPool
 
-    def __init__(self, tag: object = UNSET) -> None:
-        # Children: [fabric, tag]. The tag is always present, Literal(UNSET)
-        # when omitted, so the tagless read is a value like any other.
-        super().__init__(None, tag)
+    def _facade(self) -> Executor:
+        from .facade import Executor
 
-    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        fabric, tag = children[0], children[1]
+        return Executor(self)
 
-        def thunk(rt: Runtime) -> object:
-            f = fabric(rt)
-            raw = tag(rt)
-            tags = () if raw is UNSET else (raw,)
-            if rt.ctx.has(f, *tags):
-                return rt.ctx.get(f, *tags)
-            return Null(f.__qualname__)
+    def launch(self, init: Bracket | Nu | None = None) -> nu.Dict:
+        """Hand out a worker; yields its handle."""
+        return self._facade().launch(init)
 
-        return thunk
+    def workers(self) -> nu.Iterator:
+        """Every live worker handle."""
+        return self._facade().workers()
 
-    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        fabric, tag = children[0], children[1]
+    def teleport(self, body: object, worker: object = None, /, **args: object) -> Nu:
+        """Run ``body`` at ``worker``, yield its value."""
+        return self._facade().teleport(body, worker, **args)
 
-        async def athunk(rt: Runtime) -> object:
-            f = await fabric(rt)
-            raw = await tag(rt)
-            tags = () if raw is UNSET else (raw,)
-            if rt.ctx.has(f, *tags):
-                return rt.ctx.get(f, *tags)
-            return Null(f.__qualname__)
+    def dispatch(self, body: object, worker: object = None, /, **args: object) -> nu.Dict:
+        """Run ``body`` as a task on ``worker`` (one of its own when None); yields its handle."""
+        return self._facade().dispatch(body, worker, **args)
 
-        return athunk
+    def revoke(self, task: object) -> nu.Bool:
+        """Drop a pending task; yields whether it was."""
+        return self._facade().revoke(task)
 
-    # The interactions import this module, so every import below is lazy -
-    # the same shape nu's own surfaces use for the same reason.
+    def interrupt(self, target: object) -> Nu:
+        """Set the task's interrupt flag (every task's on a worker)."""
+        return self._facade().interrupt(target)
 
-    def launch(self, init: Bracket | Nu | None = None) -> Launch:
-        """A ``Launch`` on this pool: hand out a worker, yield its id."""
-        from .interactions import Launch
+    def cancel(self, target: object) -> Nu:
+        """Raise into the body; SIGINT on a worker."""
+        return self._facade().cancel(target)
 
-        return Launch(self, init)
+    def stop(self, target: object, grace: object = None) -> nu.Object:
+        """End gracefully within ``grace``; yields the Status."""
+        return self._facade().stop(target, grace)
 
-    def workers(self) -> Iterator:
-        """A ``Workers`` stream over this pool: every live worker handed out."""
-        from nu.forms import Iterator
+    def kill(self, target: object) -> Nu:
+        """SIGKILL the worker's group."""
+        return self._facade().kill(target)
 
-        from .interactions import Workers
+    def status(self, target: object) -> nu.Object:
+        """The task's or worker's Status."""
+        return self._facade().status(target)
 
-        return Iterator(Workers(self))
-
-    def teleport(self, body: object, worker: object = None, /, **args: object) -> Teleport:
-        """A ``Teleport`` on this pool: run ``body`` at ``worker``, yield its value.
-
-        ``body`` is a tree, or a lambda over ``args`` (values by parameter
-        name, evaluated here and shipped with the body).
-        """
-        from .interactions import Teleport
-
-        return Teleport(self, body, worker, **args)
-
-    def dispatch(self, body: object, worker: object = None, /, **args: object) -> Dispatch:
-        """A ``Dispatch`` on this pool: ship ``body`` to ``worker``, yield the job id.
-
-        ``body`` is a tree, or a lambda over ``args``, as for ``teleport``.
-        """
-        from .interactions import Dispatch
-
-        return Dispatch(self, body, worker, **args)
-
-    def cancel(self, worker: object = None, job: object = None) -> Cancel:
-        """A ``Cancel`` on this pool: cancel dispatched ``job`` on ``worker``."""
-        from .interactions import Cancel
-
-        return Cancel(self, worker, job)
-
-    def interrupt(self, worker: object = None) -> Interrupt:
-        """An ``Interrupt`` on this pool: end every job on ``worker``, keep the worker."""
-        from .interactions import Interrupt
-
-        return Interrupt(self, worker)
-
-    def stop(self, worker: object = None, grace: object = None) -> Stop:
-        """A ``Stop`` on this pool: end ``worker`` politely within ``grace``, yield its status."""
-        from .interactions import Stop
-
-        return Stop(self, worker, grace)
-
-    def kill(self, worker: object = None) -> Kill:
-        """A ``Kill`` on this pool: SIGKILL ``worker``'s group now."""
-        from .interactions import Kill
-
-        return Kill(self, worker)
-
-    def status(self, worker: object = None) -> Status:
-        """A ``Status`` read on this pool: ``worker``'s record, alive or gone."""
-        from .interactions import Status
-
-        return Status(self, worker)
-
-    def wait(self, worker: object = None, timeout: object = None) -> Wait:
-        """A ``Wait`` on this pool: until ``worker`` exits or ``timeout``, yield its status."""
-        from .interactions import Wait
-
-        return Wait(self, worker, timeout)
+    def wait(self, target: object, timeout: object = None) -> nu.Object:
+        """Wait until ended, at most ``timeout``; yields the Status."""
+        return self._facade().wait(target, timeout)

@@ -13,6 +13,7 @@ Every frame goes through ``nu.lang.wire`` (cloudpickle), and so does the
         ('exec', token, tree)      run it, reply with the value
         ('dispatch', token, tree)  ack, then run it detached
         ('cancel', token)                 cancel that request's task
+        ('interrupt', token | None)       set that job's TaskSignal, or every job's
         ('stop', deadline)                cancel every job, tear down, exit 0
 
     child -> parent
@@ -39,6 +40,11 @@ there to cancel, unless it already finished, and then the cancel is dropped.
 Cancelling runs the body's own cleanup where it stands; once the task is
 over the child says ``cancelled``, which closes the token like ``done``.
 Tasks cancelled because the worker is going away say nothing.
+
+An ``interrupt`` is cooperative: every job runs with its own ``TaskSignal``
+bound in its frame, and the frame only sets it (one job's, or every job's
+for None). The body reads it with ``interrupted()`` and decides; nothing
+is raised into it. SIGINT is the forced path (``Cancel`` on a worker).
 
 ``stop`` is the polite rung of the parent's ladder. The frame loop ends,
 every job is cancelled and given until ``deadline`` (wall clock) to unwind,
@@ -97,6 +103,8 @@ from typing import TYPE_CHECKING
 
 from nu.lang import wire
 
+from ..executor.signal import TaskSignal, bind_signal
+
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine
@@ -139,6 +147,7 @@ class _Serving:
         "jobs",
         "loop",
         "main",
+        "signals",
         "stop_deadline",
         "terming",
     )
@@ -148,6 +157,8 @@ class _Serving:
         self.main: asyncio.Task | None = None
         self.bodies: set[asyncio.Task] = set()
         self.jobs: dict[int, asyncio.Task] = {}
+        # Every job's cooperative interrupt flag, by token.
+        self.signals: dict[int, object] = {}
         self.interrupted: set[int] = set()
         self.terming = False
         self.exitcode: int | None = None
@@ -471,6 +482,7 @@ async def _serve(
 
     def over(token: int, task: asyncio.Task) -> None:
         jobs.pop(token, None)
+        _serving.signals.pop(token, None)
         _serving.bodies.discard(task)
         interrupted = token in _serving.interrupted
         _serving.interrupted.discard(token)
@@ -496,9 +508,14 @@ async def _serve(
                 if task is not None:
                     task.cancel()
                 continue
+            if frame[0] == "interrupt":
+                _interrupt_signals(frame[1])
+                continue
             kind, token, tree = frame
             reply = kind == "exec"
-            task = _spawn(tasks, _run_one(ctx, tree, token, send, reply=reply))
+            sig = TaskSignal()
+            _serving.signals[token] = sig
+            task = _spawn(tasks, _run_one(bind_signal(ctx, sig), tree, token, send, reply=reply))
             jobs[token] = task
             task.add_done_callback(lambda t, token=token: over(token, t))
             if not reply:
@@ -517,6 +534,17 @@ async def _serve(
                 await asyncio.gather(*tasks, return_exceptions=True)
             else:
                 await asyncio.wait(set(tasks), timeout=max(deadline - time.time(), 0.0))
+
+
+def _interrupt_signals(token: int | None) -> None:
+    """The ``interrupt`` frame: set one job's signal, or every job's. Nothing is raised."""
+    if token is None:
+        for sig in list(_serving.signals.values()):
+            sig.set()  # type: ignore[attr-defined]
+        return
+    sig = _serving.signals.get(token)
+    if sig is not None:
+        sig.set()  # type: ignore[attr-defined]
 
 
 def _spawn(tasks: set[asyncio.Task], coro: Coroutine) -> asyncio.Task:

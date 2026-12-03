@@ -107,7 +107,7 @@ def test_provide_teardown_kills_the_worker_it_launched():
     class _Spy(WorkerPool, nu.Fabric):
         def launch(self, init=None):
             wid = super().launch(init)
-            seen.append(self._workers[wid].proc.pid)
+            seen.append(self._workers[wid["wid"]].proc.pid)
             return wid
 
     tree = nu.Provide(
@@ -136,7 +136,7 @@ def test_worker_id_flows_from_a_computed_query(ctx, pool):
     """And through a query over that ref, which a payload target could never do."""
     tree = nu.mem.let(
         Local,
-        Teleport(None, nu.Add(1, 2), nu.Add(W, 0)),
+        Teleport(None, nu.Add(1, 2), nu.Add(nu.GetItem(W, "wid"), 0)),
         w=Launch(),
     )
     value, _ = nu.run(tree, ctx)
@@ -153,9 +153,9 @@ def test_worker_id_flows_from_a_ref_into_dispatch_and_kill(ctx, pool):
 
     wid = pool.workers()[0]
     pid = pool.status(wid).pid
-    assert pool.status(wid).state == "busy"
+    assert pool.status(wid).state == "running"
 
-    nu.run(nu.mem.let(Local, Kill(worker=W), w=nu.Literal(wid)), ctx)
+    nu.run(nu.mem.let(Local, Kill(target=W), w=nu.Literal(wid)), ctx)
     assert pool.workers() == []
     assert not _pid_alive(pid)
 
@@ -201,12 +201,12 @@ def test_the_fluent_form_drives_a_whole_lifecycle(ctx, pool):
     )
     wid = pool.workers()[0]
     status = nu.run(ref.status(nu.Literal(wid)), ctx)[0]
-    assert (status.state, len(status.jobs)) == ("busy", 1)
+    assert (status.state, len(status.jobs)) == ("running", 1)
     assert nu.run(nu.Collect(ref.workers()), ctx)[0] == [wid]
 
     nu.run(ref.kill(nu.Literal(wid)), ctx)
     status = nu.run(ref.status(nu.Literal(wid)), ctx)[0]
-    assert (status.state, status.cause, status.exitcode) == ("exited", "killed", -9)
+    assert (status.state, status.cause, status.exitcode) == ("ended", "killed", -9)
     assert pool.workers() == []
 
 
@@ -224,7 +224,7 @@ def test_dispatch_in_a_tree_returns_promptly(ctx, pool):
     start = time.monotonic()
     nu.run(tree, ctx)
     assert time.monotonic() - start < 10.0
-    assert pool.status(pool.workers()[0]).state == "busy"
+    assert pool.status(pool.workers()[0]).state == "running"
 
 
 def test_dispatch_hands_its_args_to_the_body(ctx, pool):
@@ -317,24 +317,24 @@ def test_teleport_args_are_checked_at_build(build, match):
 
 
 def test_status_as_a_tree_query(ctx, pool):
-    status, _ = nu.run(nu.mem.let(Local, Status(worker=W), w=Launch()), ctx)
+    status, _ = nu.run(nu.mem.let(Local, Status(target=W), w=Launch()), ctx)
     assert isinstance(status, WorkerStatus)
-    assert (status.state, status.jobs, status.exitcode, status.cause) == ("idle", (), None, None)
+    assert (status.state, status.jobs, status.exitcode, status.cause) == ("running", (), None, None)
     assert status.pid == status.pgid
     assert status.name == f"nu:{pool.name}-{status.wid}"
 
 
 async def test_status_as_a_tree_query_async(ctx, pool):
     wid = pool.launch()
-    status, _ = await nu.arun(Status(worker=nu.Literal(wid)), ctx)
-    assert status.state == "idle"
+    status, _ = await nu.arun(Status(target=nu.Literal(wid)), ctx)
+    assert status.state == "running"
 
 
 def test_status_reads_a_killed_id(ctx, pool):
     wid = pool.launch()
     pool.kill(wid)
-    value, _ = nu.run(Status(worker=nu.Literal(wid)), ctx)
-    assert (value.state, value.cause) == ("exited", "killed")
+    value, _ = nu.run(Status(target=nu.Literal(wid)), ctx)
+    assert (value.state, value.cause) == ("ended", "killed")
 
 
 def test_the_preset_stands_the_pool_up_and_stops_it():
@@ -361,7 +361,7 @@ async def test_workers_streams_the_ids_async(ctx, pool):
 
 
 def test_unbound_pool_raises_a_named_error():
-    with pytest.raises(RuntimeError, match="no WorkerPool is bound"):
+    with pytest.raises(RuntimeError, match="no executor is bound"):
         nu.run(nu.Collect(Workers()))
 
 

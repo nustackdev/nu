@@ -67,27 +67,42 @@ import multiprocessing as _mp
 import multiprocessing.util  # its atexit joins every child; ours must register after it
 import os
 import signal
+import subprocess
+import sys
 import threading
 import time
-from dataclasses import dataclass
 from multiprocessing import resource_tracker as _tracker
 from multiprocessing.connection import wait as _wait_fds
-from typing import TYPE_CHECKING
+from pathlib import Path
+from typing import TYPE_CHECKING, ClassVar
 
-from nu.context import Fabric
 from nu.lang import wire
 
+from ..executor import _book
+from ..executor.errors import (
+    Cancelled,
+    ExecutorClosed,
+    ExecutorError,
+    UnknownHandle,
+    Unsupported,
+    WorkerGone,
+)
+from ..executor.fabric import ExecutorFabric
+from ..executor.handle import is_handle, is_task, new_ids, worker_of
+from ..executor.status import Status, cause_of
 from ._exits import ExitWatch
 from ._worker import _GUARD, _pool_worker_main
 
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable, Iterator, Mapping
     from multiprocessing.connection import Connection
     from multiprocessing.context import BaseContext, Process
 
     from nu.lang import Bracket
     from nu.lang.runtime import Context
+
+    from ..executor.handle import Handle, Ids
 
 
 __all__ = [
@@ -110,101 +125,89 @@ _RUNGS = ((0.6, signal.SIGINT), (0.8, signal.SIGTERM), (0.95, signal.SIGKILL))
 _KEPT_EXITED = 1024
 # How many dispatched-body errors each worker's status keeps, newest last.
 _KEPT_ERRORS = 16
-# The pipe closed with the process still up: how long to wait for its exit
-# before failing pending requests without an exit code.
-_EOF_GRACE = 0.2
 # Who ended a worker, strongest last: a later, stronger claim wins.
 _HINT_RANK = {"stopped": 0, "killed": 1, "init_failed": 2, "parent_died": 3}
+# The shortest ladder an owned worker gets after its task's stop used the budget.
+_MIN_LADDER = 0.5
+
+# The protocol's errors, under mp's old names for one release.
+PoolClosed = ExecutorClosed
+Interrupted = Cancelled
+UnknownWorker = UnknownHandle
 
 
-class WorkerGone(RuntimeError):  # noqa: N818 - a state, not an error kind
-    """Raised when the worker a call targets is gone, or went while it waited.
+class WorkerStatus(Status):
+    """A ``Status`` for an mp worker, with the old field names as read-only properties.
 
-    Args:
-        message: what happened, for the traceback.
-        wid: the worker's id, when there is one.
-        cause: why it ended, the same word ``WorkerStatus.cause`` has, or None
-            when that is not known yet.
-        exitcode: its exit code, or None when not known yet.
+    ``wid``, ``pid``, ``pgid`` and ``name`` read the handle. Kept for one
+    release; read ``handle`` in new code.
     """
 
-    def __init__(
-        self,
-        message: str = "the worker is gone",
-        *,
-        wid: int | None = None,
-        cause: str | None = None,
-        exitcode: int | None = None,
-    ) -> None:
-        super().__init__(message)
-        self.wid = wid
-        self.cause = cause
-        self.exitcode = exitcode
+    @property
+    def wid(self) -> int:
+        """The worker's id in its pool."""
+        return int(self.handle["wid"])  # type: ignore[typeddict-item]
+
+    @property
+    def pid(self) -> int:
+        """The worker's process id."""
+        return int(self.handle["pid"])  # type: ignore[typeddict-item]
+
+    @property
+    def pgid(self) -> int | None:
+        """The process group it leads; None before it reported one."""
+        return self.handle.get("pgid")  # type: ignore[return-value]
+
+    @property
+    def name(self) -> str:
+        """The title it runs under, ``nu:{pool name}-{wid}``."""
+        return str(self.handle.get("title", ""))
 
 
-class PoolClosed(WorkerGone):
-    """Raised by a launch on a pool that is closed or closing."""
+# --- process identity, for probe and reap -----------------------------------------
 
 
-class Interrupted(RuntimeError):  # noqa: N818 - a state, not an error kind
-    """Raised by a ``Teleport`` whose body was ended by ``Interrupt``. The worker is still up.
+def _proc_start(pid: int) -> str | None:
+    """The OS start time of process ``pid``, as a stable string; None when it is gone.
 
-    Args:
-        message: what happened, for the traceback.
-        wid: the worker's id.
-        job: the request's job id.
+    Linux: field 22 of ``/proc/<pid>/stat`` (clock ticks since boot). mac and
+    the BSDs: ``ps -o lstart=``. Guards against a reused pid: the same pid
+    with another start time is another process.
     """
+    stat = Path(f"/proc/{pid}/stat")
+    if sys.platform.startswith("linux"):
+        try:
+            raw = stat.read_text()
+        except OSError:
+            return None
+        # The command sits in parentheses and may hold spaces: split after it.
+        fields = raw[raw.rindex(")") + 2 :].split()
+        return fields[19]  # field 22 overall; fields here start at 3
+    try:
+        out = subprocess.run(  # noqa: S603 - fixed argv, no shell
+            ["ps", "-o", "lstart=", "-p", str(pid)],  # noqa: S607
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    text = out.stdout.strip()
+    return text or None
 
-    def __init__(
-        self, message: str = "interrupted", *, wid: int | None = None, job: int | None = None
-    ) -> None:
-        super().__init__(message)
-        self.wid = wid
-        self.job = job
 
-
-class UnknownWorker(KeyError):  # noqa: N818 - a state, not an error kind
-    """Raised when a worker id was never launched here, or its record is long gone."""
-
-
-@dataclass(frozen=True)
-class WorkerStatus:
-    """One worker, as the pool knows it: a snapshot, readable alive and after it is gone.
-
-    Attributes:
-        wid: the worker id.
-        state: ``"starting"`` (spawned, no ``ready`` yet), ``"idle"`` (ready,
-            no jobs), ``"busy"`` (one or more jobs), ``"stopping"`` (a stop or
-            kill is under way) or ``"exited"``.
-        pid: the process id, known from the spawn.
-        pgid: the process group it leads; None until the child reported it.
-        name: the title it runs under, ``nu:{pool name}-{wid}``.
-        started_at: wall clock time of ``ready``; None before that.
-        jobs: the ids of the jobs running on it: teleports in flight and
-            dispatched bodies acked and not finished. Empty once exited.
-        exitcode: the exit code once it is gone and reaped, else None.
-            Negative for a signal, 143 for a SIGTERM the worker handled.
-        cause: once exited, why: ``"stopped"`` (a stop that ended politely
-            or at the SIGINT rung, or a clean exit 0), ``"killed"`` (the pool
-            signalled it: a Kill, or a stop that reached SIGTERM or SIGKILL),
-            ``"crashed"`` (any other exit nobody asked for, a signal the pool
-            did not send included),
-            ``"init_failed"`` (gone before ``ready``) or ``"parent_died"``
-            (ended by the host's own exit). None while it runs.
-        errors: the last few ``(job, exception)`` pairs its dispatched bodies
-            raised, oldest first. Each is also logged when it arrives.
-    """
-
-    wid: int
-    state: str
-    pid: int
-    pgid: int | None
-    name: str
-    started_at: float | None
-    jobs: tuple[int, ...] = ()
-    exitcode: int | None = None
-    cause: str | None = None
-    errors: tuple[tuple[int, BaseException], ...] = ()
+def _same_process(handle: Mapping[str, object]) -> bool:
+    """Whether the process a worker handle names is still that process, leading its group."""
+    pid, pgid, start = handle.get("pid"), handle.get("pgid"), handle.get("proc_start")
+    if not isinstance(pid, int) or not isinstance(pgid, int) or start is None:
+        return False
+    try:
+        if os.getpgid(pid) != pgid:
+            return False
+    except OSError:
+        return False
+    return _proc_start(pid) == start
 
 
 class _Reply:
@@ -281,12 +284,27 @@ class _WorkerHandle:
         *,
         name: str = "nu",
         on_exit: Callable[[_WorkerHandle], None] | None = None,
+        ids: Ids | None = None,
+        pool: str = "nu",
+        book: _book.TaskBook | None = None,
+        on_task_end: Callable[[_WorkerHandle, int, Status | None], None] | None = None,
+        grace: float = 5.0,
     ) -> None:
         self.wid = wid
         self.proc = proc
         self.conn = conn
         self.name = name
         self._on_exit = on_exit
+        self._ids = ids or new_ids()
+        self._pool_name = pool
+        self._book = book or _book.TaskBook()
+        self._on_task_end = on_task_end
+        self._grace = grace
+        # Dispatched tasks on this worker: token -> task handle, from the
+        # dispatch until its last frame or the worker's exit.
+        self._tasks: dict[int, dict[str, object]] = {}
+        # Set by a kill of one task: the siblings' records name it.
+        self._killed_by: str | None = None
         # Identity. The pid is known from the spawn; the group and the start
         # time arrive from the child. Until the group does, every signal goes
         # to the pid alone.
@@ -319,10 +337,13 @@ class _WorkerHandle:
         # ``_exit_waiters`` are futures on some loop, each woken through that
         # loop's ``call_soon_threadsafe``.
         self._recorded = False
+        self._ended_at: float | None = None
         self._exited = threading.Event()
         self.exitcode: int | None = None
         self.cause: str | None = None
         self._exit_waiters: list[tuple[asyncio.AbstractEventLoop, asyncio.Future]] = []
+        self.proc_start: str | None = None
+        self.handle: dict[str, object] = self._make_handle()
         self._watch = ExitWatch(self.pid, proc.sentinel)
         self._reader = threading.Thread(
             target=self._read_loop,
@@ -349,9 +370,16 @@ class _WorkerHandle:
         except Exception:
             log.exception("worker %s: the reader failed", self.wid)
         finally:
-            if not exited and not self._watch.wait(_EOF_GRACE):
+            # The pipe closed with the process still up: wait for its exit
+            # (up to ``grace``) before failing anyone, so the error carries
+            # a cause. Past that it is a worker that went deaf: crashed.
+            if not exited and not self._watch.wait(self._grace):
                 self._abandon(
-                    lambda: WorkerGone(f"worker {self.wid} closed its pipe", wid=self.wid)
+                    lambda: WorkerGone(
+                        f"worker {self.wid} closed its pipe and did not exit",
+                        handle=self.handle,
+                        cause="crashed",
+                    )
                 )
                 self._watch.wait(None)
             self._record(self._reap())
@@ -407,6 +435,8 @@ class _WorkerHandle:
         if kind == "ready":
             # ('ready', pid, pgid, started_at)
             _, _pid, self.pgid, self.started_at = frame
+            self.proc_start = _proc_start(self.pid)
+            self.handle = self._make_handle()
             self._ready.set()
             return
         if kind == "failed":
@@ -423,6 +453,9 @@ class _WorkerHandle:
                 self._running.discard(token)
                 self._dispatched.discard(token)
             reply = self._pending.pop(token, None)
+            task = self._tasks.get(token) if kind == "ack" else self._tasks.pop(token, None)
+        if task is not None:
+            self._task_frame(task, token, kind, frame)
         if reply is None:
             if kind == "err" and dispatched:
                 self._dispatch_failed(token, frame[2])
@@ -436,8 +469,10 @@ class _WorkerHandle:
         elif kind == "interrupted":
             reply.set(
                 "err",
-                Interrupted(
-                    f"worker {self.wid}: job {token} was interrupted", wid=self.wid, job=token
+                Cancelled(
+                    f"worker {self.wid}: job {token} was cancelled (SIGINT)",
+                    handle=self.handle,
+                    job=token,
                 ),
             )
         elif kind == "cancelled":
@@ -448,10 +483,75 @@ class _WorkerHandle:
                 "err", RuntimeError(f"worker {self.wid}: job {token} was cancelled in the worker")
             )
 
+    def _task_frame(self, task: dict[str, object], token: int, kind: str, frame: tuple) -> None:
+        """A dispatched task's frame: ``ack`` starts its record, the last frame ends it."""
+        if kind == "ack":
+            self._book.start(task)
+            return
+        status: Status | None
+        if kind == "done":
+            status = self._book.end(task)
+        elif kind == "err":
+            status = self._book.end(task, error=frame[2])
+        else:  # cancelled, or interrupted (a SIGINT): a cancel if one was asked
+            record = self._book.find(task)
+            asked = record is not None and record.asked is not None
+            error = None if asked else Cancelled(f"job {token} ended cancelled, nobody asked")
+            status = self._book.end(task, error=error, failed=not asked)
+        if self._on_task_end is not None:
+            try:
+                self._on_task_end(self, token, status)
+            except Exception:
+                log.exception("worker %s: ending task %s failed", self.wid, token)
+
+    def _make_handle(self) -> dict[str, object]:
+        """This worker's handle: JSON-safe, the identity ``probe`` and ``reap`` check."""
+        handle = {
+            **self._ids.base("mp", "worker"),
+            "id": f"mp:{self._ids.owner}:w{self.wid}",
+            "pool": self._pool_name,
+            "title": self.name,
+            "wid": self.wid,
+            "pid": self.pid,
+        }
+        if self.pgid is not None:
+            handle["pgid"] = self.pgid
+        if self.proc_start is not None:
+            handle["proc_start"] = self.proc_start
+        return handle
+
+    def task_id(self, token: int) -> str:
+        """The task id for job ``token`` on this worker."""
+        return f"{self.handle['id']}.j{token}"
+
+    def task_handle(self, token: int, *, owns_worker: bool) -> dict[str, object]:
+        """A task handle for job ``token``: the worker's keys plus ``job`` and ``owns_worker``."""
+        return {
+            **self.handle,
+            "level": "task",
+            "id": self.task_id(token),
+            "job": token,
+            "owns_worker": owns_worker,
+        }
+
+    def track(self, token: int, task: dict[str, object]) -> None:
+        """Put a dispatched task on this worker's books, under the state lock."""
+        with self._state:
+            self._tasks[token] = task
+
+    def untrack(self, token: int) -> dict[str, object] | None:
+        with self._state:
+            return self._tasks.pop(token, None)
+
+    def task_tokens(self) -> list[int]:
+        """The tokens of the dispatched tasks still on this worker."""
+        with self._state:
+            return list(self._tasks)
+
     def _dispatch_failed(self, token: int, exc: BaseException) -> None:
         """A dispatched body raised. Nobody waits on it: log it, keep it on the status."""
         with self._state:
-            self._errors.append((token, exc))
+            self._errors.append((self.task_id(token), exc))
         log.error(
             "worker %s (%s): dispatched job %s raised %s: %s",
             self.wid,
@@ -488,11 +588,19 @@ class _WorkerHandle:
             if self._recorded:
                 return
             self._recorded = True
+            self._ended_at = time.time()
             self.exitcode = code
             self.cause = self._cause_of(code)
             self._closed = True
             self._running.clear()
             self._dispatched.clear()
+            tasks, self._tasks = list(self._tasks.values()), {}
+        killed_by = self._killed_by
+        for task in tasks:
+            note = None
+            if killed_by is not None and task["id"] != killed_by:
+                note = ExecutorError(f"the worker was killed by a kill of task {killed_by}")
+            self._book.end(task, error=note, failed=False, cause=self.cause)
         self._sweep()
         _live_discard(self)
         # Not ``proc.close()``: ``multiprocessing`` polls every child it
@@ -523,22 +631,19 @@ class _WorkerHandle:
         (another process, the OOM killer) reads ``crashed``, so a caller can
         tell its own kill from a loss.
         """
-        hint = self._hint
-        if hint == "stopped":
-            if self._termed:
-                return "killed"
-            # The pool sent no SIGKILL yet, so a -9 came from outside.
-            return "crashed" if code == -signal.SIGKILL else "stopped"
-        if hint is not None:
-            return hint
-        if self.started_at is None:
-            return "init_failed"
-        return "stopped" if code == 0 else "crashed"
+        # A stop that sent no SIGKILL yet: a -9 came from outside.
+        return cause_of(
+            self._hint,
+            code,
+            started=self.started_at is not None,
+            escalated=self._termed,
+            outside_kill=code == -signal.SIGKILL,
+        )
 
     def _gone(self) -> WorkerGone:
         return WorkerGone(
             f"worker {self.wid} is gone ({self.cause}, exit code {self.exitcode})",
-            wid=self.wid,
+            handle=self.handle,
             cause=self.cause,
             exitcode=self.exitcode,
         )
@@ -613,9 +718,14 @@ class _WorkerHandle:
         self.mark(hint)
         self._signal(signal.SIGKILL)
 
-    def interrupt(self) -> None:
+    def sigint(self) -> None:
         """SIGINT to the worker's group: every job ends, the worker serves on."""
         self._signal(signal.SIGINT)
+
+    def send_interrupt(self, token: int | None) -> None:
+        """The cooperative interrupt: set one job's signal in the worker, or every job's."""
+        with contextlib.suppress(OSError, ValueError), self._send_lock:
+            wire.send(self.conn, ("interrupt", token))
 
     # --- reads -------------------------------------------------------------
 
@@ -628,23 +738,20 @@ class _WorkerHandle:
         """A snapshot of this worker."""
         with self._state:
             if self._recorded:
-                state = "exited"
+                state = "ended"
             elif self._hint is not None:
                 state = "stopping"
             elif self.started_at is None:
-                state = "starting"
-            elif self._running:
-                state = "busy"
+                state = "pending"
             else:
-                state = "idle"
+                state = "running"
             return WorkerStatus(
-                wid=self.wid,
+                handle=self.handle,  # type: ignore[arg-type]
+                level="worker",
                 state=state,
-                pid=self.pid,
-                pgid=self.pgid,
-                name=self.name,
                 started_at=self.started_at,
-                jobs=tuple(sorted(self._running)),
+                ended_at=self._ended_at,
+                jobs=tuple(self.task_id(t) for t in sorted(self._running)),
                 exitcode=self.exitcode,
                 cause=self.cause,
                 errors=tuple(self._errors),
@@ -680,7 +787,9 @@ class _WorkerHandle:
     def _refusal(self) -> WorkerGone:
         if self._recorded:
             return self._gone()
-        return WorkerGone(f"worker {self.wid} is going away", wid=self.wid)
+        return WorkerGone(
+            f"worker {self.wid} is going away", handle=self.handle, cause=self._hint or "stopped"
+        )
 
     def send(self, kind: str, token: int, reply: _Reply, tree: object) -> None:
         """Send an opened request's frame. A cancel that came in meanwhile follows it out."""
@@ -938,7 +1047,7 @@ class _Landing:
             return self._wid
 
 
-class WorkerPool(Fabric):
+class WorkerPool(ExecutorFabric):
     """N worker processes owned by one bracket; the fleet itself is the fabric.
 
     Provided once at the top of a tree, usually through the ``pool(...)``
@@ -946,12 +1055,32 @@ class WorkerPool(Fabric):
 
         Provide(WorkerPool, kwargs={"init": Literal(With(...)), "name": "nu", "spares": 2}, body=body)
 
-    and from there the interactions in this fabric address workers by id:
-    ``Launch`` takes a warm spare or spawns one and yields its id,
-    ``Dispatch`` ships a resident tree to it and yields the job id,
-    ``Teleport`` does request/reply, ``Interrupt``, ``Stop`` and ``Kill`` end
-    work or the worker, ``Status`` and ``Wait`` read it. Bracket close stops
-    every worker still up, all at once, under one budget.
+    and from there the interactions in this fabric address workers and tasks
+    by handle: ``Launch`` takes a warm spare or spawns one and yields its
+    worker handle, ``Dispatch`` ships a tree to a worker (or to one of its
+    own, ``worker=None``) and yields a task handle, ``Teleport`` does
+    request/reply, ``Revoke`` / ``Interrupt`` / ``Cancel`` / ``Stop`` /
+    ``Kill`` end work or the worker, ``Status`` and ``Wait`` read it. Bracket
+    close stops every worker still up, all at once, under one budget.
+
+    The executor of kind ``"mp"``, with every capability (see
+    ``nustd.executor``). Verbs, per target:
+
+    - ``interrupt``: a task's (or every task's on a worker) ``TaskSignal``;
+      cooperative, nothing is raised.
+    - ``cancel``: a task: an asyncio cancel of its body in the worker, or
+      SIGINT when the task owns its worker (which also reaches sync code).
+      A worker: SIGINT to its group, every job on it ends.
+    - ``stop``: a task: interrupt, cancel at 60% of ``grace``, then its owned
+      worker's ladder. A worker: the ladder below.
+    - ``kill``: SIGKILL the worker's group (a task's worker, shared or owned;
+      the siblings end ``killed``).
+    - ``revoke``: False once a task started, which is always by the time
+      ``dispatch`` returns.
+    - ``status`` / ``kill`` on a handle another pool issued go to ``probe``
+      / ``reap``, which check pid, start time and group first.
+
+    Plain int worker ids are still accepted as targets, for one release.
 
     Args:
         init: the lifecycle bracket every worker comes up holding. Shipped to
@@ -1000,6 +1129,11 @@ class WorkerPool(Fabric):
           status stays readable.
     """
 
+    kind: ClassVar[str] = "mp"
+    capabilities: ClassVar[frozenset[str]] = frozenset(
+        {"revoke", "interrupt", "cancel", "stop", "kill", "workers", "reap", "isolate", "sync"}
+    )
+
     def __init__(
         self,
         *,
@@ -1024,7 +1158,10 @@ class WorkerPool(Fabric):
         self.ready_timeout = ready_timeout
         self.ack_timeout = ack_timeout
         self.start_method = start_method
-        self._ids = itertools.count()
+        self._wids = itertools.count()
+        self.ids = new_ids()
+        # Dispatched tasks, across every worker.
+        self._book = _book.TaskBook(kept=_KEPT_EXITED)
         self._lock = threading.Lock()
         # Live workers, spares included; ``_shelf`` is the spares' ids, in
         # the order they came up. A worker being ended moves to ``_dying``
@@ -1166,7 +1303,7 @@ class WorkerPool(Fabric):
         if record is not None:
             raise WorkerGone(
                 f"worker {wid} is gone ({record.cause}, exit code {record.exitcode})",
-                wid=record.wid,
+                handle=record.handle,
                 cause=record.cause,
                 exitcode=record.exitcode,
             )
@@ -1186,20 +1323,6 @@ class WorkerPool(Fabric):
         return handle, record
 
     # --- launch ------------------------------------------------------------
-
-    def launch(self, init: Bracket | None = None) -> int:
-        """A worker ready to take requests: a warm spare when there is one, else a fresh spawn.
-
-        ``init`` overrides the pool's bracket for this worker only, and a
-        worker with its own bracket is always spawned cold; ``None`` means
-        "the pool's". Returns once the child said ``ready``. A child that
-        fails to come up is ended before the error propagates.
-        """
-        if init is None:
-            wid = self._take_spare()
-            if wid is not None:
-                return wid
-        return self._launch_cold(init)
 
     def _take_spare(self) -> int | None:
         """A spare off the shelf, or None; the shelf refills behind it. No waits."""
@@ -1225,8 +1348,8 @@ class WorkerPool(Fabric):
         bracket = self.init if init is None else init
         with self._changed:
             if self._closed:
-                raise PoolClosed("the pool is closed")
-            wid = next(self._ids)
+                raise PoolClosed("the pool is closed", cause="stopped")
+            wid = next(self._wids)
             self._launching += 1
             if spare:
                 self._warming.add(wid)
@@ -1263,7 +1386,7 @@ class WorkerPool(Fabric):
         if late:
             handle.kill_now()
             handle.wait_exit(self.grace)
-            raise PoolClosed("the pool is closed")
+            raise PoolClosed("the pool is closed", cause="stopped")
         try:
             handle.wait_ready(self.ready_timeout)
         except BaseException as exc:
@@ -1298,7 +1421,18 @@ class WorkerPool(Fabric):
         _start_masked(proc)
         child_conn.close()  # the parent keeps its end only
         try:
-            return _WorkerHandle(wid, proc, parent_conn, name=title, on_exit=self._on_exit)
+            return _WorkerHandle(
+                wid,
+                proc,
+                parent_conn,
+                name=title,
+                on_exit=self._on_exit,
+                ids=self.ids,
+                pool=self.name,
+                book=self._book,
+                on_task_end=self._task_ended,
+                grace=self.grace,
+            )
         except BaseException:
             # Started, but with no handle nobody could ever reach it. No
             # group known yet, so the pid alone.
@@ -1339,151 +1473,77 @@ class WorkerPool(Fabric):
                     if not self._closed and wid in self._workers:
                         self._shelf.append(wid)
 
-    # --- run work ----------------------------------------------------------
+    # --- targets -----------------------------------------------------------
 
-    def dispatch(self, wid: object, tree: object) -> int:
-        """Ship ``tree`` to worker ``wid`` and return its job id once the child acked it.
+    def _wid_of(self, target: object) -> int:
+        """The pool's own worker id for ``target``: an int, a worker handle or a task handle.
 
-        The body keeps running in the child afterwards. Nothing is ever
-        awaited on its result, which is what makes this usable for resident,
-        never-terminating trees. ``cancel`` takes the job id. A caller that
-        does not get it, because the ack did not come within ``ack_timeout``
-        or an interrupt landed, could never cancel the body, so it is
-        cancelled for them. An error the body raises later is logged and
-        kept on the worker's status.
+        Raises:
+            UnknownHandle: a handle another pool issued, or of another kind.
+            TypeError: not a target at all.
         """
-        handle = self._target(wid)
-        token, reply = handle.request("dispatch", tree)
-        try:
-            reply.wait(self.ack_timeout)
-        except BaseException:
-            handle.cancel(token)
-            raise
-        return token
+        if isinstance(target, int) and not isinstance(target, bool):
+            return target
+        if is_handle(target):
+            if target.get("kind") != "mp" or not self.owns(target):  # type: ignore[union-attr]
+                raise UnknownHandle(target["id"])  # type: ignore[index]
+            return int(target["wid"])  # type: ignore[index]
+        msg = f"not an mp worker or task target: {target!r}"
+        raise TypeError(msg)
 
-    def teleport(self, wid: object, tree: object) -> object:
-        """Ship ``tree`` to worker ``wid`` and block for its value.
+    def _foreign(self, target: object) -> bool:
+        """Whether ``target`` is an mp handle another pool issued (status and kill go by handle)."""
+        return is_handle(target) and target.get("kind") == "mp" and not self.owns(target)  # type: ignore[union-attr]
 
-        Interrupted while it waits (a ``KeyboardInterrupt``), the body is
-        cancelled in the child too. A body ended by ``interrupt`` raises
-        ``Interrupted``; a worker gone meanwhile raises ``WorkerGone``.
-        """
-        handle = self._target(wid)
-        token, reply = handle.request("exec", tree)
-        try:
-            return reply.wait(None)
-        except BaseException:
-            handle.cancel(token)
-            raise
+    @staticmethod
+    def _is_task(target: object) -> bool:
+        return is_handle(target) and is_task(target)  # type: ignore[arg-type]
 
-    def cancel(self, wid: object, job: int) -> None:
-        """Cancel job ``job`` on worker ``wid``: the task running it in the child.
-
-        The body unwinds through its own cleanup there. Fire and forget:
-        nothing waits for that to finish. A no-op on an unknown or gone id or
-        a job that already finished.
-        """
-        handle, _ = self._find(wid)
-        if handle is not None:
-            handle.cancel(job)
-
-    def interrupt(self, wid: object) -> None:
-        """SIGINT to worker ``wid``'s group: every job on it ends, the worker serves on.
-
-        A body blocked in sync code gets ``KeyboardInterrupt``, the rest are
-        cancelled; each ends with ``Interrupted`` at its caller. Subprocesses
-        a body started get the SIGINT too, as from a terminal's Ctrl+C. Never
-        blocks; a no-op on an unknown or gone id.
-        """
-        handle, _ = self._find(wid)
-        if handle is not None:
-            handle.interrupt()
-
-    # --- end workers ---------------------------------------------------------
-
-    def stop(self, wid: object, grace: float | None = None) -> WorkerStatus:
-        """End worker ``wid`` politely, escalating within ``grace``; its status after.
-
-        The ladder: the ``stop`` frame (its jobs are cancelled, ``finally``
-        blocks and the init teardown run, it exits 0), SIGINT to its group at
-        60% of ``grace``, SIGTERM at 80%, SIGKILL at 95%. Returns once it
-        exited, and by ``grace`` either way. ``grace`` defaults to the pool's.
-
-        A worker already gone answers its record at once. An id never
-        launched raises ``UnknownWorker``. Interrupted midway (a
-        ``KeyboardInterrupt``), the worker gets SIGKILL before the exception
-        goes on up.
-        """
-        handle, record = self._ending(wid)
-        if handle is None:
-            if record is None:
-                raise UnknownWorker(wid)
-            return record
-        try:
-            _climb([handle], time.monotonic(), self.grace if grace is None else grace)
-        except BaseException:
-            handle.kill_now()
-            raise
-        return handle.status()
-
-    def kill(self, wid: object) -> None:
-        """SIGKILL worker ``wid``'s group now, and wait (up to ``grace``) for the reap.
-
-        No teardown runs: this is the rung for a worker that will not stop.
-        Idempotent, and a no-op on an unknown or gone id. Pending requests
-        fail with ``WorkerGone`` (cause ``killed``).
-        """
-        handle, _ = self._ending(wid)
-        if handle is not None:
-            handle.kill_now()
-            handle.wait_exit(self.grace)
-
-    # --- reads -------------------------------------------------------------
-
-    def status(self, wid: object) -> WorkerStatus:
-        """What the pool knows of worker ``wid``, alive or gone. Never blocks.
-
-        Readable for the last ``_KEPT_EXITED`` exited workers too. An id never
-        launched here (or whose record was dropped) raises ``UnknownWorker``.
-        """
+    def _handle_of(self, wid: int) -> dict[str, object]:
+        """Worker ``wid``'s handle, live or from its record."""
         handle, record = self._find(wid)
         if handle is not None:
-            return handle.status()
+            return dict(handle.handle)
         if record is not None:
-            return record
+            return dict(record.handle)
         raise UnknownWorker(wid)
 
-    def wait(self, wid: object, timeout: float | None = None) -> WorkerStatus:
-        """Block until worker ``wid`` has exited, at most ``timeout``; its status then.
-
-        The exit is seen through the process itself, so a pipe a grandchild
-        still holds open does not keep this waiting. On a timeout the status
-        is returned as it stands (``state`` is not ``"exited"``). A worker
-        already gone answers at once; an unknown id raises ``UnknownWorker``.
-        """
-        handle, record = self._find(wid)
+    def _live_tasks(self, wid: int) -> tuple[_WorkerHandle | None, list[str]]:
+        """Worker ``wid``'s handle and the ids of the dispatched tasks still on it."""
+        handle, _ = self._find(wid)
         if handle is None:
-            if record is None:
-                raise UnknownWorker(wid)
-            return record
-        handle.wait_exit(timeout)
-        return handle.status()
+            return None, []
+        return handle, [handle.task_id(t) for t in handle.task_tokens()]
 
-    def workers(self) -> list[int]:
-        """The live workers handed out, in launch order. Spares (warming or shelved) and gone ones are not."""
-        with self._lock:
-            spares = {*self._shelf, *self._warming}
-            return sorted(wid for wid in self._workers if wid not in spares)
+    # --- launch ------------------------------------------------------------
 
-    # --- async twins -------------------------------------------------------
+    def launch(self, init: Bracket | None = None) -> Handle:
+        """A worker ready to take requests: a warm spare when there is one, else a fresh spawn.
 
-    async def alaunch(self, init: Bracket | None = None) -> int:
+        ``init`` overrides the pool's bracket for this worker only, and a
+        worker with its own bracket is always spawned cold; ``None`` means
+        "the pool's". Returns its handle once the child said ``ready``. A
+        child that fails to come up is ended before the error propagates.
+        """
+        return self._handle_of(self._launch_wid(init))  # type: ignore[return-value]
+
+    def _launch_wid(self, init: Bracket | None = None) -> int:
+        if init is None:
+            wid = self._take_spare()
+            if wid is not None:
+                return wid
+        return self._launch_cold(init)
+
+    async def alaunch(self, init: Bracket | None = None) -> Handle:
         """Async ``launch``: a spare at once, else spawn + wait for READY off-thread.
 
         Cancelling the await does not stop the thread, so the launch runs
         to its end there. A worker that comes up with nobody left to take
         it is killed, by whichever side finishes second.
         """
+        return self._handle_of(await self._alaunch_wid(init))  # type: ignore[return-value]
+
+    async def _alaunch_wid(self, init: Bracket | None = None) -> int:
         if init is None:
             wid = self._take_spare()
             if wid is not None:
@@ -1504,32 +1564,106 @@ class WorkerPool(Fabric):
             self.kill(wid)
         return wid
 
-    def _kill_nowait(self, wid: object) -> _WorkerHandle | None:
-        """SIGKILL worker ``wid`` and take it off the books; nothing waited for."""
-        handle, _ = self._ending(wid)
-        if handle is not None:
-            handle.kill_now()
-        return handle
+    # --- run work ----------------------------------------------------------
 
-    async def adispatch(self, wid: object, tree: object) -> int:
+    def dispatch(self, term: object, worker: object = None) -> Handle:
+        """Ship ``term`` to ``worker`` and return its task handle once the child acked it.
+
+        ``worker=None`` launches a worker the task owns: the task's end stops
+        it, and ``cancel`` / ``kill`` on the task reach exactly that process.
+        The body keeps running in the child afterwards; an error it raises
+        later is logged and kept on the task's status and the worker's. A
+        caller that does not get the handle (the ack did not come within
+        ``ack_timeout``, or it was interrupted) could never reach the body,
+        so it is cancelled for them.
+        """
+        if worker is not None:
+            return self._dispatch_to(self._wid_of(worker), term, owns=False)
+        wid = self._launch_wid()
+        try:
+            return self._dispatch_to(wid, term, owns=True)
+        except BaseException:
+            self._kill_nowait(wid)
+            raise
+
+    def _dispatch_to(self, wid: int, term: object, *, owns: bool) -> Handle:
+        handle = self._target(wid)
+        token, reply = handle.open()
+        task = handle.task_handle(token, owns_worker=owns)
+        self._book.add(task)
+        handle.track(token, task)
+        try:
+            handle.send("dispatch", token, reply, term)
+            reply.wait(self.ack_timeout)
+        except BaseException:
+            self._book.ask(task, "cancelled")
+            handle.cancel(token)
+            raise
+        return task  # type: ignore[return-value]
+
+    async def adispatch(self, term: object, worker: object = None) -> Handle:
         """Async ``dispatch``: the reader thread wakes it on the ack, no thread is held meanwhile.
 
-        A caller cancelled before it has the job id could never cancel the
+        A caller cancelled before it has the handle could never reach the
         body, so the pool cancels it for them; the same when the ack does
         not come in time. The frame and the cancel go out on threads, for
         the reasons ``ateleport`` gives.
         """
+        if worker is not None:
+            return await self._adispatch_to(self._wid_of(worker), term, owns=False)
+        wid = await self._alaunch_wid()
+        try:
+            return await self._adispatch_to(wid, term, owns=True)
+        except BaseException:
+            self._kill_nowait(wid)
+            raise
+
+    async def _adispatch_to(self, wid: int, term: object, *, owns: bool) -> Handle:
         handle = self._target(wid)
         token, reply = handle.open(asyncio.get_running_loop())
+        task = handle.task_handle(token, owns_worker=owns)
+        self._book.add(task)
+        handle.track(token, task)
         try:
-            await asyncio.to_thread(handle.send, "dispatch", token, reply, tree)
+            await asyncio.to_thread(handle.send, "dispatch", token, reply, term)
             await reply.await_(self.ack_timeout)
         except BaseException:
+            self._book.ask(task, "cancelled")
             self._cancel_later(handle, token)
             raise
-        return token
+        return task  # type: ignore[return-value]
 
-    async def ateleport(self, wid: object, tree: object) -> object:
+    def _task_ended(self, handle: _WorkerHandle, token: int, status: Status | None) -> None:
+        """A dispatched task ended (reader thread). One that owns its worker stops it."""
+        if status is None or not status.handle.get("owns_worker"):
+            return
+        threading.Thread(
+            target=self._stop_quietly,
+            args=(handle.wid,),
+            name=f"nu-mp-pool-owned-{handle.wid}",
+            daemon=True,
+        ).start()
+
+    def _stop_quietly(self, wid: int) -> None:
+        with contextlib.suppress(Exception):
+            self.stop(wid)
+
+    def teleport(self, worker: object, term: object) -> object:
+        """Ship ``term`` to ``worker`` and block for its value.
+
+        Interrupted while it waits (a ``KeyboardInterrupt``), the body is
+        cancelled in the child too. A body ended by someone's ``cancel``
+        raises ``Cancelled``; a worker gone meanwhile raises ``WorkerGone``.
+        """
+        handle = self._target(self._wid_of(worker))
+        token, reply = handle.request("exec", term)
+        try:
+            return reply.wait(None)
+        except BaseException:
+            handle.cancel(token)
+            raise
+
+    async def ateleport(self, worker: object, term: object) -> object:
         """Async ``teleport``: the reader thread wakes it, no thread is held meanwhile.
 
         Cancelling the await cancels the body in the child: its task is
@@ -1540,20 +1674,117 @@ class WorkerPool(Fabric):
         pipe can block a send. So does the cancel, on a thread of its own,
         for the same reason and because the loop may be closing by then.
         """
-        handle = self._target(wid)
+        handle = self._target(self._wid_of(worker))
         token, reply = handle.open(asyncio.get_running_loop(), job=True)
         try:
-            await asyncio.to_thread(handle.send, "exec", token, reply, tree)
+            await asyncio.to_thread(handle.send, "exec", token, reply, term)
             return await reply.await_()
         except asyncio.CancelledError:
             self._cancel_later(handle, token)
             raise
 
-    async def acancel(self, wid: object, job: int) -> None:
-        """Async ``cancel``: the frame goes out on a thread, nothing is awaited."""
-        handle, _ = self._find(wid)
+    # --- task verbs ----------------------------------------------------------
+
+    def revoke(self, task: object) -> bool:
+        """Drop a pending task so it never starts; False once it started.
+
+        On mp a task has started by the time ``dispatch`` returns (the
+        worker acked it), so this is True only for a task another caller is
+        still dispatching.
+        """
+        if not self._is_task(task):
+            raise Unsupported("mp", "revoke", "revoke takes a task handle, not a worker")
+        record = self._book.find(task)  # type: ignore[arg-type]
+        if record is None:
+            raise UnknownHandle(task["id"])  # type: ignore[index]
+        if record.state != "pending":
+            return False
+        handle, _ = self._find(self._wid_of(task))
         if handle is not None:
-            self._cancel_later(handle, job)
+            handle.untrack(int(task["job"]))  # type: ignore[index]
+            handle.cancel(int(task["job"]))  # type: ignore[index]
+        return self._book.end(task, exit="revoked") is not None  # type: ignore[arg-type]
+
+    async def arevoke(self, task: object) -> bool:
+        """Async ``revoke``; it never waits."""
+        return self.revoke(task)
+
+    def interrupt(self, target: object) -> None:
+        """Set a task's interrupt flag, or every task's on a worker. Cooperative; never blocks.
+
+        The body reads it with ``interrupted()`` and decides; a task that
+        ends after it exits ``interrupted``. Nothing is raised into it: that
+        is ``cancel``. A no-op on an ended task, or a worker gone or never
+        launched.
+        """
+        if self._is_task(target):
+            if self._book.ask(target, "interrupted") is None:  # type: ignore[arg-type]
+                return
+            handle, _ = self._find(self._wid_of(target))
+            token: int | None = int(target["job"])  # type: ignore[index]
+        else:
+            handle, ids = self._live_tasks(self._wid_of(target))
+            for tid in ids:
+                self._book.ask(tid, "interrupted")
+            token = None
+        if handle is not None:
+            threading.Thread(
+                target=handle.send_interrupt,
+                args=(token,),
+                name=f"nu-mp-pool-interrupt-{handle.wid}",
+                daemon=True,
+            ).start()
+
+    async def ainterrupt(self, target: object) -> None:
+        """Async ``interrupt``; it never waits."""
+        self.interrupt(target)
+
+    def cancel(self, target: object, job: object = None) -> None:
+        """Raise into the body: a task's, or every one on a worker. Fire and forget.
+
+        A task: its body's task in the worker is cancelled and unwinds
+        through its own ``finally`` blocks; a task that owns its worker gets
+        SIGINT instead, which also reaches a body stuck in sync code. A
+        worker: SIGINT to its group, so every job on it ends (a sync body
+        gets ``KeyboardInterrupt``) and the worker serves on. The task exits
+        ``cancelled``; a ``Teleport`` on the worker raises ``Cancelled``.
+
+        ``job`` is the old form, ``cancel(worker, job)``, kept for one
+        release. A no-op on an ended task, or a worker gone or never
+        launched.
+        """
+        self._cancel(target, job, later=False)
+
+    async def acancel(self, target: object, job: object = None) -> None:
+        """Async ``cancel``: frames go out on a thread, nothing is awaited."""
+        self._cancel(target, job, later=True)
+
+    def _cancel(self, target: object, job: object, *, later: bool) -> None:
+        if is_handle(job):
+            target = job
+        elif job is not None:
+            handle, _ = self._find(self._wid_of(target))
+            if handle is not None:
+                target = handle.task_handle(int(job), owns_worker=False)  # type: ignore[call-overload]
+        if self._is_task(target):
+            record = self._book.find(target)  # type: ignore[arg-type]
+            handle, _ = self._find(self._wid_of(target))
+            if record is not None and self._book.ask(target, "cancelled") is None:  # type: ignore[arg-type]
+                return
+            if handle is None:
+                return
+            if target.get("owns_worker"):  # type: ignore[union-attr]
+                handle.sigint()
+            elif later:
+                self._cancel_later(handle, int(target["job"]))  # type: ignore[index]
+            else:
+                handle.cancel(int(target["job"]))  # type: ignore[index]
+            return
+        handle, ids = self._live_tasks(self._wid_of(target))
+        for tid in ids:
+            self._book.ask(tid, "cancelled")
+        if handle is not None:
+            handle.sigint()
 
     @staticmethod
     def _cancel_later(handle: _WorkerHandle, token: int) -> None:
@@ -1565,40 +1796,199 @@ class WorkerPool(Fabric):
             daemon=True,
         ).start()
 
-    async def astop(self, wid: object, grace: float | None = None) -> WorkerStatus:
-        """Async ``stop``: the same ladder, awaited on the loop.
+    # --- end workers and tasks ------------------------------------------------
 
-        Cancelled midway, the worker gets SIGKILL before the cancellation
-        goes on up, so a cancelled stop never leaves it half-stopped.
+    def stop(self, target: object, grace: float | None = None) -> Status:
+        """End gracefully within ``grace`` (the pool's by default); the status after.
+
+        A worker: the ladder, the ``stop`` frame (its jobs are cancelled,
+        ``finally`` blocks and the init teardown run, it exits 0), SIGINT to
+        its group at 60% of ``grace``, SIGTERM at 80%, SIGKILL at 95%.
+        Returns once it exited, and by ``grace`` either way.
+
+        A task: interrupt, then cancel at 60% of ``grace``, wait the rest;
+        a task that owns its worker then has that worker's ladder.
+
+        A worker already gone answers its record at once. An id never
+        launched raises ``UnknownWorker``. Interrupted midway (a
+        ``KeyboardInterrupt``), a worker gets SIGKILL before the exception
+        goes on up.
         """
+        budget = self.grace if grace is None else grace
+        if self._is_task(target):
+            return self._stop_task(target, budget)
+        return self._stop_worker(self._wid_of(target), budget)
+
+    def _stop_worker(self, wid: int, grace: float) -> WorkerStatus:
         handle, record = self._ending(wid)
         if handle is None:
             if record is None:
                 raise UnknownWorker(wid)
             return record
         try:
-            await _aclimb([handle], time.monotonic(), self.grace if grace is None else grace)
+            _climb([handle], time.monotonic(), grace)
         except BaseException:
             handle.kill_now()
             raise
         return handle.status()
 
-    async def akill(self, wid: object) -> None:
+    def _stop_task(self, task: object, grace: float) -> Status:
+        end = time.monotonic() + grace
+        if self._book.ask(task, "stopped") is None:  # type: ignore[arg-type]
+            return self._book.status(task)  # type: ignore[arg-type]
+        try:
+            self.interrupt(task)
+            self._book.wait(task, _POLITE * grace)  # type: ignore[arg-type]
+            if self._book.status(task).alive:  # type: ignore[arg-type]
+                self.cancel(task)
+                self._book.wait(task, max(end - time.monotonic(), 0.0))  # type: ignore[arg-type]
+        except BaseException:
+            self.cancel(task)
+            raise
+        if task.get("owns_worker"):  # type: ignore[union-attr]
+            self._stop_worker(self._wid_of(task), max(end - time.monotonic(), _MIN_LADDER))
+        return self._book.status(task)  # type: ignore[arg-type]
+
+    async def astop(self, target: object, grace: float | None = None) -> Status:
+        """Async ``stop``: the same steps, awaited on the loop.
+
+        Cancelled midway, a worker gets SIGKILL and a task a cancel before
+        the cancellation goes on up, so a cancelled stop never leaves either
+        half-stopped.
+        """
+        budget = self.grace if grace is None else grace
+        if self._is_task(target):
+            return await self._astop_task(target, budget)
+        return await self._astop_worker(self._wid_of(target), budget)
+
+    async def _astop_worker(self, wid: int, grace: float) -> WorkerStatus:
+        handle, record = self._ending(wid)
+        if handle is None:
+            if record is None:
+                raise UnknownWorker(wid)
+            return record
+        try:
+            await _aclimb([handle], time.monotonic(), grace)
+        except BaseException:
+            handle.kill_now()
+            raise
+        return handle.status()
+
+    async def _astop_task(self, task: object, grace: float) -> Status:
+        end = time.monotonic() + grace
+        if self._book.ask(task, "stopped") is None:  # type: ignore[arg-type]
+            return self._book.status(task)  # type: ignore[arg-type]
+        try:
+            self.interrupt(task)
+            await self._book.await_(task, _POLITE * grace)  # type: ignore[arg-type]
+            if self._book.status(task).alive:  # type: ignore[arg-type]
+                self._cancel(task, None, later=True)
+                await self._book.await_(task, max(end - time.monotonic(), 0.0))  # type: ignore[arg-type]
+        except BaseException:
+            self._cancel(task, None, later=True)
+            raise
+        if task.get("owns_worker"):  # type: ignore[union-attr]
+            await self._astop_worker(self._wid_of(task), max(end - time.monotonic(), _MIN_LADDER))
+        return self._book.status(task)  # type: ignore[arg-type]
+
+    def kill(self, target: object) -> None:
+        """SIGKILL the worker's group now (a task's worker, shared or owned), and wait for the reap.
+
+        No teardown runs: this is the rung for a worker that will not stop.
+        A task's siblings on a shared worker end ``killed`` too, their
+        status naming the task whose kill it was. Idempotent, and a no-op on
+        an unknown or gone id. Pending requests fail with ``WorkerGone``
+        (cause ``killed``). A handle another pool issued goes to ``reap``.
+        """
+        if self._foreign(target):
+            type(self).reap(target)  # type: ignore[arg-type]
+            return
+        handle = self._kill_target(target)
+        if handle is not None:
+            handle.kill_now()
+            handle.wait_exit(self.grace)
+
+    async def akill(self, target: object) -> None:
         """Async ``kill``: SIGKILL now, then await the reap (up to ``grace``) on the loop.
 
         The signal is out before the first await, so a cancelled ``akill``
         has still killed the worker; the reader thread records it.
         """
-        handle = self._kill_nowait(wid)
+        if self._foreign(target):
+            await asyncio.to_thread(type(self).reap, target)  # type: ignore[arg-type]
+            return
+        handle = self._kill_target(target)
         if handle is not None:
+            handle.kill_now()
             await handle.await_exit(self.grace)
 
-    async def await_exit(self, wid: object, timeout: float | None = None) -> WorkerStatus:
+    def _kill_target(self, target: object) -> _WorkerHandle | None:
+        """Take the worker ``target`` names off the live books for a kill; its handle, if live."""
+        if self._is_task(target):
+            if self._book.ask(target, "killed") is None:  # type: ignore[arg-type]
+                return None
+            handle, _ = self._find(self._wid_of(target))
+            if handle is not None and handle._killed_by is None:
+                handle._killed_by = str(target["id"])  # type: ignore[index]
+        handle, _ = self._ending(self._wid_of(target))
+        return handle
+
+    def _kill_nowait(self, wid: object) -> _WorkerHandle | None:
+        """SIGKILL worker ``wid`` and take it off the books; nothing waited for."""
+        handle, _ = self._ending(wid)
+        if handle is not None:
+            handle.kill_now()
+        return handle
+
+    # --- reads -------------------------------------------------------------
+
+    def status(self, target: object) -> Status:
+        """What the pool knows of a task or worker, alive or gone. Never blocks.
+
+        Readable for the last ``_KEPT_EXITED`` ended ones too. An id never
+        launched here (or whose record was dropped) raises ``UnknownWorker``;
+        a handle another pool issued is answered by ``probe``.
+        """
+        if self._foreign(target):
+            return type(self).probe(target)  # type: ignore[arg-type]
+        if self._is_task(target):
+            return self._book.status(target)  # type: ignore[arg-type]
+        wid = self._wid_of(target)
+        handle, record = self._find(wid)
+        if handle is not None:
+            return handle.status()
+        if record is not None:
+            return record
+        raise UnknownWorker(wid)
+
+    def wait(self, target: object, timeout: float | None = None) -> Status:
+        """Block until a task or worker has ended, at most ``timeout``; its status then.
+
+        A worker's exit is seen through the process itself, so a pipe a
+        grandchild still holds open does not keep this waiting. On a timeout
+        the status is returned as it stands. An unknown id raises
+        ``UnknownWorker``.
+        """
+        if self._is_task(target):
+            return self._book.wait(target, timeout)  # type: ignore[arg-type]
+        wid = self._wid_of(target)
+        handle, record = self._find(wid)
+        if handle is None:
+            if record is None:
+                raise UnknownWorker(wid)
+            return record
+        handle.wait_exit(timeout)
+        return handle.status()
+
+    async def await_exit(self, target: object, timeout: float | None = None) -> Status:
         """Async ``wait``: no thread is held, the reader thread wakes it.
 
         Named apart from the sync one only because ``await`` is a keyword.
         Cancelling it just drops the waiter.
         """
+        if self._is_task(target):
+            return await self._book.await_(target, timeout)  # type: ignore[arg-type]
+        wid = self._wid_of(target)
         handle, record = self._find(wid)
         if handle is None:
             if record is None:
@@ -1606,3 +1996,45 @@ class WorkerPool(Fabric):
             return record
         await handle.await_exit(timeout)
         return handle.status()
+
+    def workers(self) -> list[Handle]:
+        """The live worker handles handed out, in launch order. Spares and gone ones are not."""
+        with self._lock:
+            spares = {*self._shelf, *self._warming}
+            live = sorted(wid for wid in self._workers if wid not in spares)
+            return [dict(self._workers[wid].handle) for wid in live]  # type: ignore[misc]
+
+    # --- by handle, from any process -------------------------------------------
+
+    @classmethod
+    def probe(cls, handle: Mapping[str, object]) -> Status:
+        """What the OS says about an mp handle now, from any process.
+
+        Alive when its pid exists, still has the start time the handle
+        recorded, and still leads its group; else ended. A pid reused by
+        another process reads ended. A task handle reads its worker: an
+        ended worker means the task ended ``lost`` as far as anyone here
+        can tell; a live one reads ``running``.
+        """
+        worker = worker_of(handle)
+        alive = _same_process(worker)
+        if is_task(handle):
+            return Status(
+                handle=dict(handle),  # type: ignore[arg-type]
+                level="task",
+                state="running" if alive else "ended",
+                exit=None if alive else "lost",
+            )
+        return WorkerStatus(
+            handle=worker,  # type: ignore[arg-type]
+            level="worker",
+            state="running" if alive else "ended",
+        )
+
+    @classmethod
+    def reap(cls, handle: Mapping[str, object]) -> None:
+        """SIGKILL an mp handle's worker group from any process, only if ``probe`` says it is that process."""
+        worker = worker_of(handle)
+        if _same_process(worker):
+            with contextlib.suppress(OSError):
+                os.killpg(int(worker["pgid"]), signal.SIGKILL)  # type: ignore[arg-type]
