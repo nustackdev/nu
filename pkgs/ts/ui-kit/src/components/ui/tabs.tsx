@@ -25,8 +25,9 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { Tabs as TabsPrimitive } from "radix-ui";
 import type * as React from "react";
-import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState } from "react";
+import { createContext, useContext } from "react";
 
+import { useOverflowX } from "../../lib/overflow-x";
 import { control, controlSize } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
 
@@ -48,8 +49,7 @@ const tabsListVariants = cva(
 					"data-[overflow]:shadow-[inset_0_-1px_0_var(--color-border-subtle)]",
 				].join(" "),
 				pill: "gap-1",
-				segmented:
-					"bg-bg-press border border-border-default rounded-md p-1 gap-1",
+				segmented: "bg-bg-press border border-border-default rounded-md p-1 gap-1",
 			},
 		},
 		defaultVariants: {
@@ -114,10 +114,7 @@ type TabsVariant = "line" | "pill" | "segmented";
 // The list's flavor, read by its triggers so they match without repeating it.
 const TabsVariantContext = createContext<TabsVariant>("line");
 
-export function Tabs({
-	className,
-	...props
-}: React.ComponentProps<typeof TabsPrimitive.Root>) {
+export function Tabs({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Root>) {
 	return (
 		<TabsPrimitive.Root
 			data-slot="tabs"
@@ -127,62 +124,11 @@ export function Tabs({
 	);
 }
 
-/**
- * Whether a list's tabs run past its edge, kept current as the list, a tab
- * or the set of tabs changes size. `scrollWidth` counts the overflow whether
- * or not the list scrolls yet, so the answer never feeds back on itself.
- * The first time it runs over, the active tab is centred.
- */
-function useOverflowX(forwarded?: React.Ref<HTMLDivElement>) {
-	const [el, setEl] = useState<HTMLDivElement | null>(null);
-	const [over, setOver] = useState(false);
-	const fwd = useRef(forwarded);
-	fwd.current = forwarded;
-	const ref = useCallback((node: HTMLDivElement | null) => {
-		setEl(node);
-		const r = fwd.current;
-		if (typeof r === "function") r(node);
-		else if (r) (r as React.RefObject<HTMLDivElement | null>).current = node;
-	}, []);
-	useLayoutEffect(() => {
-		if (!el || typeof ResizeObserver === "undefined") return;
-		const measure = () => setOver(el.scrollWidth > el.clientWidth + 1);
-		const sizes = new ResizeObserver(measure);
-		const watch = () => {
-			sizes.disconnect();
-			sizes.observe(el);
-			for (const tab of el.children) sizes.observe(tab);
-			measure();
-		};
-		watch();
-		const tabs = new MutationObserver(watch);
-		tabs.observe(el, { childList: true });
-		return () => {
-			sizes.disconnect();
-			tabs.disconnect();
-		};
-	}, [el]);
-	useLayoutEffect(() => {
-		const active = over ? el?.querySelector<HTMLElement>('[data-state="active"]') : null;
-		if (!el || !active) return;
-		// By hand: scrollIntoView would scroll the page too.
-		const box = el.getBoundingClientRect();
-		const tab = active.getBoundingClientRect();
-		el.scrollLeft += tab.left - box.left - (box.width - tab.width) / 2;
-	}, [el, over]);
-	return { ref, over };
-}
-
 export interface TabsListProps
 	extends React.ComponentProps<typeof TabsPrimitive.List>,
 		VariantProps<typeof tabsListVariants> {}
 
-export function TabsList({
-	className,
-	variant,
-	ref,
-	...props
-}: TabsListProps) {
+export function TabsList({ className, variant, ref, ...props }: TabsListProps) {
 	const { ref: listRef, over } = useOverflowX(ref);
 	return (
 		<TabsVariantContext.Provider value={variant ?? "line"}>
@@ -207,12 +153,7 @@ export interface TabsTriggerProps
 // Trigger takes an explicit `variant` too so consumers can render one trigger
 // with a different active treatment, but the common case leaves it undefined
 // and reads the parent list flavor from context.
-export function TabsTrigger({
-	className,
-	size,
-	variant,
-	...props
-}: TabsTriggerProps) {
+export function TabsTrigger({ className, size, variant, ...props }: TabsTriggerProps) {
 	const listVariant = useContext(TabsVariantContext);
 	return (
 		<TabsPrimitive.Trigger

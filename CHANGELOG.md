@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Sideways scrolling rows share one helper that keeps the active item in view
 - Release ui-kit 0.5.1, nudle 0.2.1
 - One keyline for phone screens: bar icons, content and lists line up at 16px
 - Screen sheets pass their node to a caller's ref without losing swipe and focus
