@@ -68,8 +68,9 @@ inside a function travel too.
 
 from __future__ import annotations
 
-from ..executor.errors import Cancelled, ExecutorClosed, UnknownHandle, Unsupported
-from ..executor.status import Status as StatusRecord
+from nustd.executor.errors import Cancelled, ExecutorClosed, UnknownHandle, Unsupported
+from nustd.executor.status import Status as StatusRecord
+
 from . import ops, presets
 from .facade import Executor
 from .interactions import (

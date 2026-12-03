@@ -8,8 +8,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ..executor import ops
-from ..executor.ops import interrupted, until_interrupted
+from nustd.executor import ops
+from nustd.executor.ops import interrupted, until_interrupted
+
 from .refs import ActorPoolRef
 
 

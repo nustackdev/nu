@@ -38,17 +38,18 @@ import logging
 import time
 from typing import TYPE_CHECKING, ClassVar
 
-from ..executor._book import TaskBook
-from ..executor.errors import (
+from nustd.executor._book import TaskBook
+from nustd.executor.errors import (
     Cancelled,
     ExecutorClosed,
     UnknownHandle,
     Unsupported,
     WorkerGone,
 )
-from ..executor.fabric import ExecutorFabric
-from ..executor.handle import is_handle, is_task, kind_of, new_ids, worker_of
-from ..executor.status import LOST_CAUSES, Status, cause_of
+from nustd.executor.fabric import ExecutorFabric
+from nustd.executor.handle import is_handle, is_task, kind_of, new_ids, worker_of
+from nustd.executor.status import LOST_CAUSES, Status, cause_of
+
 from ._actor import actor_class
 
 
@@ -57,8 +58,7 @@ if TYPE_CHECKING:
 
     from nu.lang import Bracket
     from nu.lang.runtime import Context
-
-    from ..executor.handle import Handle
+    from nustd.executor.handle import Handle
 
 
 __all__ = ["ActorPool"]

@@ -7,7 +7,8 @@ computed. Slot 0 of every ``nustd.threads`` interaction.
 
 from __future__ import annotations
 
-from ..executor.refs import ExecutorRef
+from nustd.executor.refs import ExecutorRef
+
 from .fabric import ThreadPool
 
 

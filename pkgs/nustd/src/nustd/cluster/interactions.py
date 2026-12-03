@@ -26,7 +26,8 @@ All async only: run them with ``nu.arun``.
 
 from __future__ import annotations
 
-from .. import executor
+from nustd import executor
+
 from .refs import ActorPoolRef
 
 

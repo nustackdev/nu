@@ -77,9 +77,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
 from nu.lang import wire
-
-from ..executor import _book
-from ..executor.errors import (
+from nustd.executor import _book
+from nustd.executor.errors import (
     Cancelled,
     ExecutorClosed,
     ExecutorError,
@@ -87,9 +86,10 @@ from ..executor.errors import (
     Unsupported,
     WorkerGone,
 )
-from ..executor.fabric import ExecutorFabric
-from ..executor.handle import is_handle, is_task, new_ids, worker_of
-from ..executor.status import Status, cause_of
+from nustd.executor.fabric import ExecutorFabric
+from nustd.executor.handle import is_handle, is_task, new_ids, worker_of
+from nustd.executor.status import Status, cause_of
+
 from ._exits import ExitWatch
 from ._worker import _GUARD, _pool_worker_main
 
@@ -101,8 +101,7 @@ if TYPE_CHECKING:
 
     from nu.lang import Bracket
     from nu.lang.runtime import Context
-
-    from ..executor.handle import Handle, Ids
+    from nustd.executor.handle import Handle, Ids
 
 
 __all__ = [

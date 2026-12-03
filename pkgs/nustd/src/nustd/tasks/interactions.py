@@ -24,7 +24,8 @@ has no workers and no forced end, and the generic atoms raise
 
 from __future__ import annotations
 
-from .. import executor
+from nustd import executor
+
 from .refs import TaskGroupRef
 
 

@@ -7,7 +7,8 @@ Every method lives on ``nustd.executor.Facade``.
 
 from __future__ import annotations
 
-from ..executor import Facade
+from nustd.executor import Facade
+
 from .refs import PoolRef
 from .resources import WorkerPool
 

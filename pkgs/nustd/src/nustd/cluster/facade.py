@@ -7,7 +7,8 @@ same term; ``cluster.Executor("gpu")`` addresses the pool bound under tag
 
 from __future__ import annotations
 
-from ..executor import Facade
+from nustd.executor import Facade
+
 from .fabric import ActorPool
 from .refs import ActorPoolRef
 

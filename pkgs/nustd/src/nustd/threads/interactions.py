@@ -17,7 +17,8 @@ generic ``Cancel``, ``Stop``, ``Kill``, ``Launch``, ``Workers`` and
 
 from __future__ import annotations
 
-from .. import executor
+from nustd import executor
+
 from .refs import ThreadPoolRef
 
 

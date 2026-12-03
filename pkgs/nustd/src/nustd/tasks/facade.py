@@ -8,7 +8,8 @@ same term; ``tasks.Executor("io")`` addresses the group bound under tag
 
 from __future__ import annotations
 
-from ..executor import Facade
+from nustd.executor import Facade
+
 from .fabric import TaskGroup
 from .refs import TaskGroupRef
 

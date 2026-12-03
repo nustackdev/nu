@@ -24,8 +24,9 @@ left as daemon threads, recorded ``lost``. Works under ``nu.run`` and
 
 from __future__ import annotations
 
-from ..executor.errors import ExecutorClosed, UnknownHandle, Unsupported
-from ..executor.status import Status as StatusRecord
+from nustd.executor.errors import ExecutorClosed, UnknownHandle, Unsupported
+from nustd.executor.status import Status as StatusRecord
+
 from . import ops, presets
 from .fabric import ThreadPool
 from .facade import Executor

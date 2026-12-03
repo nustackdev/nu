@@ -48,13 +48,12 @@ import time
 from typing import TYPE_CHECKING, ClassVar
 
 from nu.lang import wire
-
-from ..executor._book import TaskBook
-from ..executor.errors import ExecutorClosed, UnknownHandle, Unsupported
-from ..executor.fabric import ExecutorFabric
-from ..executor.handle import is_handle, new_ids
-from ..executor.signal import bind_signal
-from ..executor.status import Status
+from nustd.executor._book import TaskBook
+from nustd.executor.errors import ExecutorClosed, UnknownHandle, Unsupported
+from nustd.executor.fabric import ExecutorFabric
+from nustd.executor.handle import is_handle, new_ids
+from nustd.executor.signal import bind_signal
+from nustd.executor.status import Status
 
 
 if TYPE_CHECKING:
@@ -62,9 +61,8 @@ if TYPE_CHECKING:
 
     from nu.lang import Bracket
     from nu.lang.runtime import Context
-
-    from ..executor._book import TaskRecord
-    from ..executor.handle import Handle
+    from nustd.executor._book import TaskRecord
+    from nustd.executor.handle import Handle
 
 
 __all__ = ["TaskGroup"]

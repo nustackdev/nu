@@ -7,7 +7,8 @@ fabric type, so it can be computed.
 
 from __future__ import annotations
 
-from ..executor.refs import ExecutorRef
+from nustd.executor.refs import ExecutorRef
+
 from .fabric import TaskGroup
 
 

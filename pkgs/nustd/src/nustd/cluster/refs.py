@@ -12,8 +12,8 @@
 from __future__ import annotations
 
 from nu.context import FabricRef
+from nustd.executor.refs import ExecutorRef
 
-from ..executor.refs import ExecutorRef
 from .fabric import ActorPool
 from .resources import RayCluster
 

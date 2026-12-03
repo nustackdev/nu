@@ -38,8 +38,9 @@ lives as long as that body::
 
 from __future__ import annotations
 
-from ..executor.errors import ExecutorClosed, UnknownHandle, Unsupported
-from ..executor.status import Status as StatusRecord
+from nustd.executor.errors import ExecutorClosed, UnknownHandle, Unsupported
+from nustd.executor.status import Status as StatusRecord
+
 from . import ops, presets
 from .fabric import TaskGroup
 from .facade import Executor

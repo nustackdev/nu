@@ -45,7 +45,7 @@ import socket
 import time
 from typing import TYPE_CHECKING
 
-from ..executor.signal import TaskSignal, bind_signal
+from nustd.executor.signal import TaskSignal, bind_signal
 
 
 if TYPE_CHECKING:

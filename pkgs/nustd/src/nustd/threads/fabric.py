@@ -32,12 +32,11 @@ from typing import TYPE_CHECKING, ClassVar
 
 from nu.lang import wire
 from nu.lang.attributes import Attr
-
-from ..executor import ExecutorClosed, ExecutorFabric, UnknownHandle, Unsupported
-from ..executor._book import TaskBook
-from ..executor.handle import is_handle, new_ids
-from ..executor.signal import bind_signal
-from ..executor.status import Status
+from nustd.executor import ExecutorClosed, ExecutorFabric, UnknownHandle, Unsupported
+from nustd.executor._book import TaskBook
+from nustd.executor.handle import is_handle, new_ids
+from nustd.executor.signal import bind_signal
+from nustd.executor.status import Status
 
 
 if TYPE_CHECKING:
@@ -46,8 +45,7 @@ if TYPE_CHECKING:
     from nu.engine import Program
     from nu.lang import Bracket
     from nu.lang.runtime import Context
-
-    from ..executor.handle import Handle
+    from nustd.executor.handle import Handle
 
 
 __all__ = ["ThreadPool"]

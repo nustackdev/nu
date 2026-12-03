@@ -9,7 +9,8 @@ same term; ``threads.Executor("io")`` addresses the pool bound under tag
 
 from __future__ import annotations
 
-from ..executor import Facade
+from nustd.executor import Facade
+
 from .fabric import ThreadPool
 from .refs import ThreadPoolRef
 

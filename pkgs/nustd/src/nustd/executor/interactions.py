@@ -66,8 +66,8 @@ from nu.lang import (
 )
 from nu.lang.binding import Binding
 from nu.lang.null import is_null
+from nustd._shipped import shipped
 
-from .._shipped import shipped
 from . import kinds
 from .errors import Unsupported
 from .fabric import ExecutorFabric, has, require

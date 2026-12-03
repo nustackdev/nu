@@ -23,7 +23,8 @@ executor slot, so ``Launch()`` addresses the untagged pool. See
 
 from __future__ import annotations
 
-from .. import executor
+from nustd import executor
+
 from .refs import PoolRef
 
 

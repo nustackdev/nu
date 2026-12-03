@@ -15,7 +15,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ..executor.refs import ExecutorRef
+from nustd.executor.refs import ExecutorRef
+
 from .resources import WorkerPool
 
 

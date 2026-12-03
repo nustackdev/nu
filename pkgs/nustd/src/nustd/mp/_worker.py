@@ -102,8 +102,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from nu.lang import wire
-
-from ..executor.signal import TaskSignal, bind_signal
+from nustd.executor.signal import TaskSignal, bind_signal
 
 
 if TYPE_CHECKING:
