@@ -10,8 +10,8 @@ dispatches runs. Every ``TaskPool`` knob is a keyword, plus ``tags`` and
         body=nu.let(lambda h: tasks.wait(h), h=tasks.dispatch(child)),
     )
 
-Leaving the bracket revokes pending runs and stops the running ones within
-``grace``. Re-exported as ``tasks.pool``.
+Leaving the bracket revokes pending runs and stops the running ones and the
+held carriers within ``grace``. Re-exported as ``tasks.pool``.
 """
 
 from __future__ import annotations
@@ -47,13 +47,15 @@ def pool(
 
     Args:
         name: the pool's name, carried on its handles.
-        limit: at most this many runs at once; the rest wait pending.
-            None runs them all at once.
+        limit: at most this many placed runs (each on a fresh carrier) at
+            once; the rest wait pending in the pool queue. None runs them
+            all at once. Held carriers (``launch``) are not counted.
         grace: the budget for ``stop`` and for the close.
-        ctx: a bracket entered once in the provide-site Context; every run
-            sees what it binds.
+        ctx: a bracket every carrier keeps open for its life, each its own,
+            entered on the provide-site Context; the runs on that carrier
+            see what it binds. ``launch(ctx)`` overrides it per carrier.
         strict: round-trip every body through ``nu.lang.wire`` at dispatch,
-            so what could not cross to an mp worker fails here too.
+            so what could not cross to an mp carrier fails here too.
         tags: tags for the binding; read one back with ``tasks.Pool(tag)``.
         body: the tree that runs with the pool bound. Leave it out to use
             the preset inside a ``With``, or as an mp carrier's ``ctx``.

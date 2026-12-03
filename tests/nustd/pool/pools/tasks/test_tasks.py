@@ -2,8 +2,9 @@
 
 The brief's edge cases: ``limit`` and pending, error isolation between
 siblings, a body that swallows its cancel, ``strict``, the provide-site
-Context, a body that blocks the loop, the gates, probe by handle, and the
-group nested in an mp worker (as its ``init`` and inside a teleported body).
+Context, a body that blocks the loop, the gates, probe by handle, held
+carriers (their ctx, their queue, teleport errors), and the pool nested in
+an mp carrier (in its ``ctx`` and inside a teleported body).
 """
 
 from __future__ import annotations
@@ -18,12 +19,12 @@ import time
 from typing import TYPE_CHECKING
 
 import pytest
-from _support.pool_bodies import AGuarded, Mark, Marker, Spin, cooperative, ok_body
+from _support.pool_bodies import AGuarded, Mark, Marker, Spin, cooperative, ok_body, token
 
 import nu
 import nustd.pool as protocol
 from nu.lang import ScalarQuery
-from nustd.pool import PoolClosed, UnknownHandle, Unsupported
+from nustd.pool import CarrierGone, PoolClosed, UnknownHandle, Unsupported
 from nustd.pool.pools import mp, tasks
 from nustd.pool.pools.tasks import TaskPool, TaskPoolRef
 
@@ -78,7 +79,7 @@ class Deaf(ScalarQuery):
 # --- limit and pending --------------------------------------------------------------
 
 
-async def test_limit_keeps_tasks_pending_and_each_revocable(tmp_path):
+async def test_limit_keeps_runs_pending_and_each_revocable(tmp_path):
     seen, keep = keeper()
     marks = [tmp_path / f"m{i}" for i in range(3)]
     await nu.arun(
@@ -107,7 +108,7 @@ async def test_limit_keeps_tasks_pending_and_each_revocable(tmp_path):
     assert [m.exists() for m in marks] == [True, True, False]
 
 
-async def test_cancel_and_stop_on_a_pending_task_end_it_before_it_starts(tmp_path):
+async def test_cancel_and_stop_on_a_pending_run_end_it_before_it_starts(tmp_path):
     seen, keep = keeper()
     ran = tmp_path / "ran"
     await nu.arun(
@@ -132,7 +133,7 @@ async def test_cancel_and_stop_on_a_pending_task_end_it_before_it_starts(tmp_pat
 # --- isolation of errors, and its limits ------------------------------------------------
 
 
-async def test_an_error_in_one_task_leaves_its_siblings_running():
+async def test_an_error_in_one_run_leaves_its_siblings_running():
     seen, keep = keeper()
     await nu.arun(
         tasks.pool(
@@ -184,10 +185,10 @@ async def test_a_body_that_swallows_cancel_stays_stopping_and_the_close_records_
             ),
         )
     )
-    group, handle, after_stop = seen
+    pool, handle, after_stop = seen
     assert after_stop.state == "stopping", after_stop
     assert after_stop.alive
-    closed = group.status(handle)
+    closed = pool.status(handle)
     assert (closed.state, closed.exit) == ("ended", "lost")
 
 
@@ -211,7 +212,7 @@ async def test_strict_refuses_a_body_that_could_not_cross(tmp_path, strict):
 # --- context --------------------------------------------------------------------------
 
 
-async def test_tasks_see_the_provide_site_context_never_the_dispatchers(tmp_path):
+async def test_runs_see_the_provide_site_context_never_the_dispatchers(tmp_path):
     out = tmp_path / "label"
     probe = Mark(str(out), nu.GetAttr(nu.FabricRef(Marker), "label"))
     await nu.arun(
@@ -230,13 +231,13 @@ async def test_tasks_see_the_provide_site_context_never_the_dispatchers(tmp_path
     assert out.read_text() == "site"
 
 
-async def test_every_task_sees_what_init_bound(tmp_path):
+async def test_every_run_sees_what_its_carriers_ctx_bound(tmp_path):
     outs = [tmp_path / f"o{i}" for i in range(2)]
     _, keep = keeper()
-    init = nu.Provide(Marker, kwargs={"label": "init"})
+    own = nu.Provide(Marker, kwargs={"label": "ctx"})
     await nu.arun(
         tasks.pool(
-            ctx=init,
+            ctx=own,
             body=nu.let(
                 lambda a, b: nu.Sequential(keep(EX.wait(a, 5)), keep(EX.wait(b, 5))),
                 a=EX.dispatch(Mark(str(outs[0]), nu.GetAttr(nu.FabricRef(Marker), "label"))),
@@ -244,10 +245,10 @@ async def test_every_task_sees_what_init_bound(tmp_path):
             ),
         )
     )
-    assert [o.read_text() for o in outs] == ["init", "init"]
+    assert [o.read_text() for o in outs] == ["ctx", "ctx"]
 
 
-async def test_a_task_does_not_see_the_group_that_runs_it(tmp_path):
+async def test_a_run_does_not_see_the_pool_that_runs_it(tmp_path):
     out = tmp_path / "out"
     await nu.arun(
         tasks.pool(
@@ -263,7 +264,7 @@ async def test_a_task_does_not_see_the_group_that_runs_it(tmp_path):
 # --- tags -----------------------------------------------------------------------------
 
 
-async def test_two_tagged_groups_are_addressed_apart():
+async def test_two_tagged_pools_are_addressed_apart():
     seen, keep = keeper()
     io, cpu = tasks.Pool("io"), tasks.Pool("cpu")
     await nu.arun(
@@ -299,22 +300,184 @@ def test_the_sync_runner_is_refused():
         nu.run(tasks.pool(body=tasks.dispatch(ok_body())))
 
 
-async def test_a_closed_group_refuses_dispatch():
-    group = TaskPool(name="closed")
-    await group.asetup(nu.lang.runtime.Context())
-    await group.acleanup()
+async def test_a_closed_pool_refuses_dispatch():
+    pool = TaskPool(name="closed")
+    await pool.asetup(nu.lang.runtime.Context())
+    await pool.acleanup()
     with pytest.raises(PoolClosed):
-        await group.adispatch(ok_body())
+        await pool.adispatch(ok_body())
 
 
-async def test_a_carrier_handle_is_refused_until_held_carriers_exist():
-    group = TaskPool()
-    await group.asetup(nu.lang.runtime.Context())
+async def test_run_verbs_on_the_fabric_refuse_a_carrier_handle():
+    pool = TaskPool()
+    await pool.asetup(nu.lang.runtime.Context())
     try:
-        with pytest.raises(NotImplementedError, match="held carriers"):
-            await group.ainterrupt(group.ids.carrier("tasks"))
+        carrier = await pool.alaunch()
+        for verb in (pool.arevoke, pool.ainterrupt, pool.acancel):
+            with pytest.raises(Unsupported):
+                await verb(carrier)
     finally:
-        await group.acleanup()
+        await pool.acleanup()
+
+
+# --- held carriers --------------------------------------------------------------------
+
+
+class Broken(nu.Fabric):
+    """A ctx that fails to come up."""
+
+    def setup(self, ctx: object) -> None:
+        raise RuntimeError("boom")
+
+
+BROKEN = nu.Provide(Broken)
+
+
+async def test_a_ctx_that_fails_to_enter_refuses_the_launch():
+    pool = TaskPool(name="broken")
+    await pool.asetup(nu.lang.runtime.Context())
+    try:
+        with pytest.raises(CarrierGone) as info:
+            await pool.alaunch(BROKEN)
+        assert info.value.cause == "init_failed"
+        assert pool.carriers() == []
+    finally:
+        await pool.acleanup()
+
+
+async def test_a_placed_runs_ctx_that_fails_ends_it_lost():
+    seen, keep = keeper()
+    await nu.arun(
+        tasks.pool(ctx=BROKEN, body=nu.let(lambda h: keep(EX.wait(h, 5)), h=EX.dispatch(ok_body())))
+    )
+    (status,) = seen
+    assert status.exit == "lost"
+    assert isinstance(status.error, RuntimeError)
+
+
+async def test_teleport_raises_what_the_body_raised_and_the_carrier_serves_on():
+    pool = TaskPool()
+    await pool.asetup(nu.lang.runtime.Context())
+    try:
+        c = await pool.alaunch()
+        with pytest.raises(ZeroDivisionError):
+            await pool.ateleport(nu.Div(1, 0), c)
+        assert await pool.ateleport(nu.Add(1, 1), c) == 2
+        status = pool.status(c)
+        assert status.state == "running"
+        assert [type(e) for _, e in status.errors] == [ZeroDivisionError]
+    finally:
+        await pool.acleanup()
+
+
+async def test_a_teleport_cancelled_by_someone_else_raises_cancelled():
+    pool = TaskPool()
+    await pool.asetup(nu.lang.runtime.Context())
+    try:
+        c = await pool.alaunch()
+        waiter = asyncio.create_task(pool.ateleport(nu.Delay(30), c))
+        await asyncio.sleep(0.1)
+        current = pool.status(c).run
+        assert current is not None
+        await pool.acancel(current)
+        with pytest.raises(protocol.Cancelled):
+            await waiter
+        assert pool.status(current).exit == "cancelled"
+        assert await pool.ateleport(nu.Add(2, 2), c) == 4  # the carrier serves on
+    finally:
+        await pool.acleanup()
+
+
+async def test_cancelling_a_teleport_cancels_its_run():
+    pool = TaskPool()
+    await pool.asetup(nu.lang.runtime.Context())
+    try:
+        c = await pool.alaunch()
+        waiter = asyncio.create_task(pool.ateleport(nu.Delay(30), c))
+        await asyncio.sleep(0.1)
+        current = pool.status(c).run
+        waiter.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await waiter
+        status = await pool.await_exit(current, 5)
+        assert status.exit == "cancelled"
+    finally:
+        await pool.acleanup()
+
+
+async def test_limit_does_not_count_held_carriers():
+    seen, keep = keeper()
+    await nu.arun(
+        tasks.pool(
+            limit=1,
+            body=nu.let(
+                lambda c: nu.let(lambda h: keep(EX.wait(h, 5)), h=EX.dispatch(ok_body())),
+                c=EX.launch(),
+            ),
+        )
+    )
+    assert seen[0].exit == "ok"
+
+
+async def test_stop_a_placed_runs_carrier_stops_the_run():
+    seen, keep = keeper()
+    await nu.arun(
+        tasks.pool(
+            body=nu.let(
+                lambda h: nu.Sequential(
+                    nu.Delay(0.1),
+                    keep(nu.Collect(EX.carriers())),
+                    keep(EX.stop(_carrier(h), 1.0)),
+                    keep(EX.status(h)),
+                ),
+                h=EX.dispatch(cooperative()),
+            )
+        )
+    )
+    live, carrier, run = seen
+    assert carrier.id in [c["carrier"] for c in live]
+    assert (carrier.state, carrier.cause) == ("ended", "stopped")
+    assert run.exit == "stopped"
+
+
+@nu.host(base=nu.lang.ScalarQuery)
+def _carrier(handle: object) -> object:
+    return protocol.carrier_of(handle)  # type: ignore[arg-type]
+
+
+async def test_dispatch_to_a_stopped_carrier_raises_carrier_gone():
+    pool = TaskPool()
+    await pool.asetup(nu.lang.runtime.Context())
+    try:
+        c = await pool.alaunch()
+        stopped = await pool.astop(c, 1.0)
+        assert (stopped.state, stopped.cause) == ("ended", "stopped")
+        with pytest.raises(CarrierGone):
+            await pool.adispatch(ok_body(), c)
+    finally:
+        await pool.acleanup()
+
+
+async def test_a_deaf_run_on_a_held_carrier_is_lost_at_close_and_the_ctx_comes_down(tmp_path):
+    log = tmp_path / "ctx.log"
+    seen, keep = keeper()
+    await nu.arun(
+        tasks.pool(
+            grace=0.5,
+            ctx=token("held", log),
+            body=nu.let(
+                lambda c: nu.Sequential(
+                    keep(EX.at), keep(c), keep(EX.dispatch(Deaf(3.0), c)), nu.Delay(0.1)
+                ),
+                c=EX.launch(),
+            ),
+        )
+    )
+    pool, c, h = seen
+    assert pool.status(h).exit == "lost"
+    assert pool.status(c).state == "ended"
+    lines = log.read_text().splitlines()
+    assert [line.split()[0] for line in lines] == ["up", "down"]
 
 
 # --- by handle ------------------------------------------------------------------------
@@ -327,15 +490,15 @@ def _dead_pid() -> int:
 
 
 def test_probe_reads_lost_when_the_owner_process_is_gone():
-    group = TaskPool()
-    handle = {**group.ids.run(group.ids.carrier("tasks")), "owner_pid": _dead_pid()}
+    pool = TaskPool()
+    handle = {**pool.ids.run(pool.ids.carrier("tasks")), "owner_pid": _dead_pid()}
     status = TaskPool.probe(handle)
     assert (status.state, status.exit) == ("ended", "lost")
 
 
-def test_probe_refuses_a_task_its_live_owner_holds():
-    group = TaskPool()
-    handle = group.ids.run(group.ids.carrier("tasks"))
+def test_probe_refuses_a_run_its_live_owner_holds():
+    pool = TaskPool()
+    handle = pool.ids.run(pool.ids.carrier("tasks"))
     assert handle["owner_pid"] == os.getpid()
     with pytest.raises(UnknownHandle):
         TaskPool.probe(handle)
@@ -355,22 +518,22 @@ async def test_status_by_handle_through_the_module_op():
 
 
 def test_handles_are_json_safe():
-    group = TaskPool(name="j")
+    pool = TaskPool(name="j")
 
     async def go() -> dict:
-        await group.asetup(nu.lang.runtime.Context())
+        await pool.asetup(nu.lang.runtime.Context())
         try:
-            return await group.adispatch(ok_body())
+            return await pool.adispatch(ok_body())
         finally:
-            await group.acleanup()
+            await pool.acleanup()
 
     handle = asyncio.run(go())
     assert json.loads(json.dumps(handle)) == handle
-    assert handle["run"].startswith(f"tasks:{group.ids.owner}:r")
+    assert handle["run"].startswith(f"tasks:{pool.ids.owner}:r")
     assert handle["pool"] == "j"
 
 
-# --- nested in an mp worker ---------------------------------------------------------------
+# --- nested in an mp carrier ---------------------------------------------------------------
 
 
 def _eventually(path: Path, timeout: float = 10.0) -> bool:
@@ -383,7 +546,7 @@ def _eventually(path: Path, timeout: float = 10.0) -> bool:
 
 
 @pytest.mark.slow
-async def test_a_group_as_an_mp_workers_init_serves_every_body_and_closes_with_it(tmp_path):
+async def test_a_tasks_pool_in_an_mp_carriers_ctx_serves_every_run_and_closes_with_it(tmp_path):
     ran, fin = tmp_path / "ran", tmp_path / "finally"
     seen, keep = keeper()
     resident = tasks.dispatch(AGuarded(str(fin), 60))
@@ -404,16 +567,16 @@ async def test_a_group_as_an_mp_workers_init_serves_every_body_and_closes_with_i
             ),
         )
     )
-    quick_status, handle, worker = seen
+    quick_status, handle, carrier = seen
     assert quick_status.exit == "ok"
     assert ran.read_text() == "ran"
     assert (handle["kind"], handle["pool"]) == ("tasks", "inner")
-    assert worker.cause == "stopped"
-    assert _eventually(fin), "the worker's close did not end its tasks"
+    assert carrier.cause == "stopped"
+    assert _eventually(fin), "the carrier's close did not end its runs"
 
 
 @pytest.mark.slow
-async def test_cancelling_the_outer_teleport_closes_a_group_in_the_body(tmp_path):
+async def test_cancelling_the_outer_teleport_closes_a_tasks_pool_in_the_body(tmp_path):
     fins = [tmp_path / f"f{i}" for i in range(2)]
     inner = tasks.pool(
         name="inner",

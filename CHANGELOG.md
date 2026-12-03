@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Task pools hold carriers with their own context and queue, one run at a time
 - Pools example renamed to match the pool vocabulary, touring every pool and nesting
 - Process pools refuse a forged carrier handle instead of answering for another carrier
 - Process pools report cancelled requests correctly again after moving onto the pool protocol
