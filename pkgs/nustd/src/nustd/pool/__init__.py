@@ -99,41 +99,45 @@ Guarantees every pool keeps:
 
 from __future__ import annotations
 
-from nustd.pool.fabric import CAPS, REQUIRED, VERB_CAP, PoolFabric, has, require
-from nustd.pool.fabric.book import QUEUES, RunBook, RunRecord
-from nustd.pool.fabric.errors import (
-    Cancelled,
-    CarrierGone,
-    PoolClosed,
-    PoolError,
-    UnknownHandle,
-    Unsupported,
-)
-from nustd.pool.fabric.handle import (
-    CarrierHandle,
-    Handle,
-    Ids,
-    RunHandle,
-    as_handle,
-    carrier_of,
-    new_ids,
-)
-from nustd.pool.fabric.records import (
+from . import ops
+from .fabric import (
+    CAPS,
     CAUSES,
     EXITS,
     LET_GO,
     LOST_CAUSES,
+    QUEUES,
+    REQUIRED,
     STATES,
+    VERB_CAP,
     VERB_EXITS,
+    Cancelled,
+    CarrierGone,
+    CarrierHandle,
     CarrierStatus,
+    Handle,
+    Ids,
+    PoolClosed,
+    PoolError,
+    PoolFabric,
+    RunBook,
+    RunHandle,
+    RunRecord,
+    RunSignal,
     RunStatus,
+    UnknownHandle,
+    Unsupported,
+    as_handle,
+    bind_signal,
+    carrier_of,
     exit_of,
+    has,
     let_go,
+    new_ids,
+    require,
+    signal_of,
     stronger,
 )
-from nustd.pool.fabric.signal import RunSignal, bind_signal, signal_of
-
-from . import ops
 from .facade import Pool
 from .interactions import (
     Cancel,

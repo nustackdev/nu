@@ -47,20 +47,28 @@ from typing import TYPE_CHECKING, ClassVar
 
 from nu.lang import wire
 from nu.lang.attributes import Attr
-from nustd.pool.fabric import PoolFabric
-from nustd.pool.fabric.book import RunBook
-from nustd.pool.fabric.errors import CarrierGone, PoolClosed, UnknownHandle, Unsupported
-from nustd.pool.fabric.handle import CarrierHandle, RunHandle, carrier_of, new_ids
-from nustd.pool.fabric.records import CarrierStatus, RunStatus
-from nustd.pool.fabric.signal import bind_signal
+from nustd.pool.fabric import (
+    CarrierGone,
+    CarrierHandle,
+    CarrierStatus,
+    PoolClosed,
+    PoolFabric,
+    RunBook,
+    RunHandle,
+    RunStatus,
+    UnknownHandle,
+    Unsupported,
+    bind_signal,
+    carrier_of,
+    new_ids,
+)
 
 
 if TYPE_CHECKING:
     from nu.engine import Program
     from nu.lang import Bracket
     from nu.lang.runtime import Context
-    from nustd.pool.fabric.book import RunRecord
-    from nustd.pool.fabric.handle import Handle
+    from nustd.pool.fabric import Handle, RunRecord
 
 
 __all__ = ["ThreadPool"]

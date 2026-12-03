@@ -48,17 +48,22 @@ import logging
 import time
 from typing import TYPE_CHECKING, ClassVar
 
-from nustd.pool.fabric import PoolFabric
-from nustd.pool.fabric.book import RunBook
-from nustd.pool.fabric.errors import (
+from nustd.pool.fabric import (
+    LOST_CAUSES,
     Cancelled,
     CarrierGone,
+    CarrierHandle,
+    CarrierStatus,
     PoolClosed,
+    PoolFabric,
+    RunBook,
+    RunHandle,
+    RunStatus,
     UnknownHandle,
     Unsupported,
+    carrier_of,
+    new_ids,
 )
-from nustd.pool.fabric.handle import CarrierHandle, RunHandle, carrier_of, new_ids
-from nustd.pool.fabric.records import LOST_CAUSES, CarrierStatus, RunStatus
 
 from ._actor import actor_class
 
@@ -68,8 +73,7 @@ if TYPE_CHECKING:
 
     from nu.lang import Bracket
     from nu.lang.runtime import Context
-    from nustd.pool.fabric.book import RunRecord
-    from nustd.pool.fabric.handle import Handle
+    from nustd.pool.fabric import Handle, RunRecord
 
 
 __all__ = ["ActorPool"]

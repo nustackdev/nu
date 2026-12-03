@@ -8,7 +8,7 @@ in slot 0 of every atom it builds.
 
 from __future__ import annotations
 
-from nustd.pool.refs import PoolRef
+from nustd.pool import PoolRef
 
 from .fabric import TaskPool
 

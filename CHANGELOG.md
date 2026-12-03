@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Pool modules import through package surfaces, relatively within a package, absolutely across
 - Pool docs and examples follow the new surface; tagged refs fall back to untagged
 - All pools agree: held carriers skip the limit, thread pools stop, pending runs revoke
 - Every pool shares one set of verb atoms, each always handed its pool's ref

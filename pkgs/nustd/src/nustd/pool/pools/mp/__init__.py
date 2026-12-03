@@ -66,8 +66,15 @@ inside a function travel too.
 
 from __future__ import annotations
 
-from nustd.pool.fabric.errors import Cancelled, CarrierGone, PoolClosed, UnknownHandle, Unsupported
-from nustd.pool.fabric.records import CarrierStatus, RunStatus
+from nustd.pool.fabric import (
+    Cancelled,
+    CarrierGone,
+    CarrierStatus,
+    PoolClosed,
+    RunStatus,
+    UnknownHandle,
+    Unsupported,
+)
 
 from . import ops, presets
 from .fabric import ProcessPool

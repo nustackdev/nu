@@ -21,9 +21,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, ClassVar
 
 from nu.lang.sentinels import UNSET
-from nustd.pool.fabric import PoolFabric
 
 from . import ops
+from .fabric import PoolFabric
 from .refs import PoolRef
 
 

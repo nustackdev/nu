@@ -12,7 +12,7 @@
 from __future__ import annotations
 
 from nu.context import FabricRef
-from nustd.pool.refs import PoolRef
+from nustd.pool import PoolRef
 
 from .fabric import ActorPool
 from .fabric.resources import RayCluster

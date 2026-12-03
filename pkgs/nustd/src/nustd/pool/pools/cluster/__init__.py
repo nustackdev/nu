@@ -31,8 +31,15 @@ must be picklable, and a stream body cannot come back; reduce it first.
 
 from __future__ import annotations
 
-from nustd.pool.fabric.errors import Cancelled, CarrierGone, PoolClosed, UnknownHandle, Unsupported
-from nustd.pool.fabric.records import CarrierStatus, RunStatus
+from nustd.pool.fabric import (
+    Cancelled,
+    CarrierGone,
+    CarrierStatus,
+    PoolClosed,
+    RunStatus,
+    UnknownHandle,
+    Unsupported,
+)
 
 from . import ops, presets
 from .fabric import ActorPool

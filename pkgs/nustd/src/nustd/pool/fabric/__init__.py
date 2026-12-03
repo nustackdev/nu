@@ -49,17 +49,67 @@ from typing import TYPE_CHECKING, ClassVar
 
 from nu.context import Fabric
 
-from .errors import Unsupported
+from .book import QUEUES, RunBook, RunRecord
+from .errors import Cancelled, CarrierGone, PoolClosed, PoolError, UnknownHandle, Unsupported
+from .handle import CarrierHandle, Handle, Ids, RunHandle, as_handle, carrier_of, new_ids
+from .records import (
+    CAUSES,
+    EXITS,
+    LET_GO,
+    LOST_CAUSES,
+    STATES,
+    VERB_EXITS,
+    CarrierStatus,
+    RunStatus,
+    exit_of,
+    let_go,
+    stronger,
+)
+from .signal import RunSignal, bind_signal, signal_of
 
 
 if TYPE_CHECKING:
     from nu.lang import Bracket
 
-    from .handle import CarrierHandle, Handle, Ids, RunHandle
-    from .records import CarrierStatus, RunStatus
 
-
-__all__ = ["CAPS", "REQUIRED", "VERB_CAP", "PoolFabric", "has", "require"]
+__all__ = [
+    "CAPS",
+    "CAUSES",
+    "EXITS",
+    "LET_GO",
+    "LOST_CAUSES",
+    "QUEUES",
+    "REQUIRED",
+    "STATES",
+    "VERB_CAP",
+    "VERB_EXITS",
+    "Cancelled",
+    "CarrierGone",
+    "CarrierHandle",
+    "CarrierStatus",
+    "Handle",
+    "Ids",
+    "PoolClosed",
+    "PoolError",
+    "PoolFabric",
+    "RunBook",
+    "RunHandle",
+    "RunRecord",
+    "RunSignal",
+    "RunStatus",
+    "UnknownHandle",
+    "Unsupported",
+    "as_handle",
+    "bind_signal",
+    "carrier_of",
+    "exit_of",
+    "has",
+    "let_go",
+    "new_ids",
+    "require",
+    "signal_of",
+    "stronger",
+]
 
 
 CAPS = frozenset({"revoke", "interrupt", "cancel", "stop", "kill", "reap", "isolate", "sync"})

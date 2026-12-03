@@ -69,11 +69,19 @@ from nu.lang._stream import aiter_any, sync_iter
 from nu.lang.binding import Binding
 from nu.lang.null import is_null
 from nustd._shipped import shipped
-from nustd.pool.fabric import PoolFabric, has, require
-from nustd.pool.fabric.errors import UnknownHandle, Unsupported
-from nustd.pool.fabric.handle import CarrierHandle, Handle, RunHandle, as_handle
-from nustd.pool.fabric.signal import signal_of
 
+from .fabric import (
+    CarrierHandle,
+    Handle,
+    PoolFabric,
+    RunHandle,
+    UnknownHandle,
+    Unsupported,
+    as_handle,
+    has,
+    require,
+    signal_of,
+)
 from .refs import PoolRef
 
 

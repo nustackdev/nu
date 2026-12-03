@@ -82,18 +82,22 @@ from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
 from nu.lang import wire
-from nustd.pool.fabric import PoolFabric
-from nustd.pool.fabric.book import RunBook
-from nustd.pool.fabric.errors import (
+from nustd.pool.fabric import (
     Cancelled,
     CarrierGone,
+    CarrierHandle,
+    CarrierStatus,
     PoolClosed,
     PoolError,
+    PoolFabric,
+    RunBook,
+    RunHandle,
+    RunStatus,
     UnknownHandle,
     Unsupported,
+    carrier_of,
+    new_ids,
 )
-from nustd.pool.fabric.handle import CarrierHandle, RunHandle, carrier_of, new_ids
-from nustd.pool.fabric.records import CarrierStatus, RunStatus
 
 from ._carrier import _GUARD, _pool_carrier_main
 from ._exits import ExitWatch, cause_of
@@ -106,7 +110,7 @@ if TYPE_CHECKING:
 
     from nu.lang import Bracket
     from nu.lang.runtime import Context
-    from nustd.pool.fabric.handle import Handle, Ids
+    from nustd.pool.fabric import Handle, Ids
 
 
 __all__ = ["ProcessPool"]

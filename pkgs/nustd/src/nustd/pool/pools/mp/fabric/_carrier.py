@@ -106,7 +106,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from nu.lang import wire
-from nustd.pool.fabric.signal import RunSignal, bind_signal
+from nustd.pool.fabric import RunSignal, bind_signal
 
 
 if TYPE_CHECKING:
