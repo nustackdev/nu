@@ -2485,6 +2485,8 @@ export type FloatMenuProps = Omit<FloatButtonProps, "children"> & {
 	icon?: ReactNode;
 	/** The menu's alignment to the trigger. "end" by default. */
 	align?: React.ComponentProps<typeof DropdownMenuContent>["align"];
+	/** Classes for the open menu, e.g. a width matching the app's other menus. */
+	contentClassName?: string;
 };
 
 /**
@@ -2495,6 +2497,7 @@ function FloatMenu({
 	children,
 	icon,
 	align = "end",
+	contentClassName,
 	"aria-label": label = "More",
 	...props
 }: FloatMenuProps) {
@@ -2515,7 +2518,11 @@ function FloatMenu({
 					{icon ?? <Ellipsis />}
 				</IconButton>
 			</DropdownMenuTrigger>
-			<DropdownMenuContent align={align} className="w-52" data-slot="float-menu-content">
+			<DropdownMenuContent
+				align={align}
+				className={cn("w-52", contentClassName)}
+				data-slot="float-menu-content"
+			>
 				{children}
 			</DropdownMenuContent>
 		</DropdownMenu>

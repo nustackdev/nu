@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Apps can size a floating window menu to match their other menus
 - Floating windows open at the bottom, as a side overlay or anywhere, from one corner bar
 - Floating windows over the main surface: tabbed stack, corner snap, kept alive, phone mini player
 - Floating window stacks get a tested model: stable tabs, front, cap, corner, size
