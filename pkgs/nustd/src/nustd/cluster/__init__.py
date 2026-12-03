@@ -1,45 +1,113 @@
-"""nustd.cluster - the ray compute fabric.
+"""nustd.cluster - Ray actors as one executor: the cluster mirror of ``nustd.mp``.
 
-Ray reframes as a compute fabric: locations are actor processes, addresses
-are tags, the interaction is ``Teleport`` (execute a Nu tree there).
+An executor (kind ``"cluster"``, see ``nustd.executor``) with every
+capability but the sync runner: worker handles (an actor) and task handles
+(one dispatched body), each verb by handle.
 
-- ``RayCluster`` - the cluster handle Fabric. On setup ensures
-  ray is initialized; on cleanup shuts down its own init (if any).
-- ``RayService`` - one remote actor hosting a Nu ``Context`` + tree
-  executor. Provisioned per-instance by ``Provide`` / ``ProvideList`` /
-  ``ProvideDict``.
-- ``RayClusterRef`` / ``RayServiceRef`` - fabric refs. ``RayServiceRef``
-  takes an arbitrary hashable tag (``RayServiceRef("ledger-main")``,
-  ``RayServiceRef(("ledger", 0))``).
-- ``Teleport`` - the interaction; ships the body term to a tagged
-  ``RayService`` and awaits its result.
+- ``ActorPool`` - the fabric: the actors one bracket owns. Restarts are off;
+  a non-detached actor dies with whoever created it, so nothing outlives the
+  host.
+- ``pool(...)`` - the preset ``Provide`` that stands one up.
+- ``Executor`` - the facade: ``cluster.Executor("gpu").dispatch(body)``.
+- the ops, one line each over the untagged pool: ``launch``, ``workers``,
+  ``teleport``, ``dispatch``, ``revoke``, ``interrupt``, ``cancel``,
+  ``stop``, ``kill``, ``status``, ``wait``, plus ``interrupted`` and
+  ``until_interrupted`` for the body.
+- the interactions underneath: ``Launch``, ``Workers``, ``Teleport``,
+  ``Dispatch``, ``Revoke``, ``Interrupt``, ``Cancel``, ``Stop``, ``Kill``,
+  ``Status``, ``Wait``.
+- ``RayCluster`` / ``RayClusterRef`` - the Ray connection the pool runs in.
+- ``ActorPoolRef`` - the ref every interaction holds in slot 0.
 
 Typical shape::
 
-    Provide(RayCluster, kwargs={"address": "auto"},
-        body=ProvideList(RayService, specs=[
-            {"actor_name": "worker-0", "num_cpus": 4},
-            {"actor_name": "worker-1", "num_cpus": 4},
-        ],
-            body=Sequential(
-                Teleport(some_tree, 0),
-                Teleport(some_tree, 1),
-            ),
+    ex = cluster.Executor()
+    nu.Provide(cluster.RayCluster, kwargs={"address": "ray://10.0.0.1:10001"},
+        body=cluster.pool(name="cells", node="blue",
+            body=nu.let(lambda w: ex.teleport(work, w), w=ex.launch()),
         ),
     )
+
+Cancelling a ``Teleport`` cancels its body on the actor. Async only: run with
+``nu.arun``. Bodies and their values cross through Ray's serializer, so they
+must be picklable, and a stream body cannot come back; reduce it first.
 """
 
 from __future__ import annotations
 
-from .interactions import Teleport
-from .refs import RayClusterRef, RayServiceRef
-from .resources import RayCluster, RayService
+from ..executor.errors import Cancelled, ExecutorClosed, UnknownHandle, Unsupported, WorkerGone
+from . import ops, presets
+from .fabric import ActorPool
+from .facade import Executor
+from .interactions import (
+    Cancel,
+    Dispatch,
+    Interrupt,
+    Kill,
+    Launch,
+    Revoke,
+    Status,
+    Stop,
+    Teleport,
+    Wait,
+    Workers,
+)
+from .ops import (
+    cancel,
+    dispatch,
+    interrupt,
+    interrupted,
+    kill,
+    launch,
+    revoke,
+    status,
+    stop,
+    teleport,
+    until_interrupted,
+    wait,
+    workers,
+)
+from .presets import pool
+from .refs import ActorPoolRef, RayClusterRef
+from .resources import RayCluster
 
 
 __all__ = [
+    "ActorPool",
+    "ActorPoolRef",
+    "Cancel",
+    "Cancelled",
+    "Dispatch",
+    "Executor",
+    "ExecutorClosed",
+    "Interrupt",
+    "Kill",
+    "Launch",
     "RayCluster",
     "RayClusterRef",
-    "RayService",
-    "RayServiceRef",
+    "Revoke",
+    "Status",
+    "Stop",
     "Teleport",
+    "UnknownHandle",
+    "Unsupported",
+    "Wait",
+    "WorkerGone",
+    "Workers",
+    "cancel",
+    "dispatch",
+    "interrupt",
+    "interrupted",
+    "kill",
+    "launch",
+    "ops",
+    "pool",
+    "presets",
+    "revoke",
+    "status",
+    "stop",
+    "teleport",
+    "until_interrupted",
+    "wait",
+    "workers",
 ]

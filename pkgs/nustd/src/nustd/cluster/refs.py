@@ -1,37 +1,24 @@
-"""Refs into the ray fabric: ``RayClusterRef`` and ``RayServiceRef``.
-
-Ray is a compute fabric: locations are actor processes, addresses are tags,
-interactions are ``Teleport`` (execute a tree there). Both refs subclass
-``FabricRef`` so ``ctx.get`` is the resolution mechanism.
+"""Refs into the cluster: ``RayClusterRef`` and ``ActorPoolRef``.
 
 - ``RayClusterRef`` reads the bound ``RayCluster`` on the Context. Singleton;
   no tag.
-- ``RayServiceRef(*tag)`` reads the ``RayService`` bound at that tag. Tags
-  are arbitrary hashable positional args - a plain string for a singleton
-  (``RayServiceRef("ledger-main")``), a tuple for a keyed fleet
-  (``RayServiceRef(("ledger", 0))``), etc. The tag is a config child after
-  the fabric type, so it can be computed; its value is forwarded verbatim to
-  ``ctx.get(RayService, tag)``.
+- ``ActorPoolRef(tag)`` reads the ``ActorPool`` bound at ``tag``, the
+  ``ExecutorRef`` every cluster interaction holds in slot 0.
+  ``ActorPoolRef()`` reads the untagged pool, ``ActorPoolRef("gpu")`` the
+  one a ``cluster.pool(..., tags=("gpu",))`` bound. The tag is a config
+  child, so it can be computed.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from nu.context import FabricRef
-from nu.lang.null import Null
-from nu.lang.sentinels import UNSET
 
-from .resources import RayCluster, RayService
-
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
-
-    from nu.lang.runtime import Runtime
+from ..executor.refs import ExecutorRef
+from .fabric import ActorPool
+from .resources import RayCluster
 
 
-__all__ = ["RayClusterRef", "RayServiceRef"]
+__all__ = ["ActorPoolRef", "RayClusterRef"]
 
 
 class RayClusterRef(FabricRef):
@@ -56,69 +43,26 @@ class RayClusterRef(FabricRef):
     fabric = RayCluster
 
 
-class RayServiceRef(FabricRef):
-    """The ``RayService`` bound at ``tag`` on the Context.
+class ActorPoolRef(ExecutorRef):
+    """The ``ActorPool`` bound on the Context, at ``tag`` when one is given.
 
     Args:
-        tag: the address the service was bound under, or a term yielding
-            it, evaluated each time the ref is read. Omit for the untagged
-            singleton.
+        tag: the tag the pool was bound under (``cluster.pool(...,
+            tags=(tag,))``), or a term yielding it. Omit it for the untagged
+            pool.
 
     Notes:
-        - The tag is forwarded verbatim as a single positional to
-          ``ctx.get``, so it mirrors whatever bound the service: nothing for
-          a bare ``Provide``, the index for ``ProvideList``, the key for
-          ``ProvideDict``.
-        - ``None`` is a usable tag, distinct from omitting the tag.
-        - Reading is a lookup and nothing else. No actor is spawned, and the
-          actor of an already-provided service is not contacted.
+        - Reading it is a lookup and nothing else. No actor is contacted.
         - The lookup runs against whichever Context is in force where the
-          ref sits, so inside a ``Teleport`` body it reads the actor's own
-          Context rather than the driver's.
+          ref sits, so inside a body running on an actor it reads the
+          actor's own Context, not the driver's.
 
     Yields:
-        The bound ``RayService``. NULL when nothing is bound at ``tag``.
+        The bound ``ActorPool``. NULL when nothing is bound at that tag.
 
     Example:
-        RayServiceRef()               # the untagged singleton
-        RayServiceRef(0)              # a ProvideList index
-        RayServiceRef("ledger-main")  # a ProvideDict key
-        RayServiceRef(("ledger", 0))  # a ProvideDict tuple key
+        ActorPoolRef()        # the untagged pool
+        ActorPoolRef("gpu")   # the pool bound under "gpu"
     """
 
-    fabric = RayService
-
-    def __init__(self, tag: object = UNSET) -> None:
-        # Children: [service, tag]. The tag is always present, Literal(UNSET)
-        # when omitted, so the untagged read is a value like any other.
-        super().__init__(None, tag)
-
-    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        service, tag_of = children[0], children[1]
-
-        def thunk(rt: Runtime) -> object:
-            svc = service(rt)
-            raw = tag_of(rt)
-            tag: tuple[object, ...] = () if raw is UNSET else (raw,)
-            return (
-                rt.ctx.get(svc, *tag)
-                if rt.ctx.has(svc, *tag)
-                else Null(getattr(svc, "__qualname__", None) or repr(svc))
-            )
-
-        return thunk
-
-    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        service, tag_of = children[0], children[1]
-
-        async def athunk(rt: Runtime) -> object:
-            svc = await service(rt)
-            raw = await tag_of(rt)
-            tag: tuple[object, ...] = () if raw is UNSET else (raw,)
-            return (
-                rt.ctx.get(svc, *tag)
-                if rt.ctx.has(svc, *tag)
-                else Null(getattr(svc, "__qualname__", None) or repr(svc))
-            )
-
-        return athunk
+    fabric = ActorPool

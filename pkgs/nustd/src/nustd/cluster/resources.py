@@ -1,12 +1,7 @@
-"""Ray fabric resources: ``RayCluster`` and ``RayService``.
+"""``RayCluster``: the Ray connection the cluster executor runs in.
 
-``RayCluster`` connects to (or starts) a ray cluster and tears down its own
-init on cleanup. ``RayService`` spawns one ``_RayServiceActor`` per bracket
-and holds it live for the body's duration - the parent side of the remote
-Nu execution.
-
-Both are ``nu.Fabric`` subclasses, so they slot straight into ``Provide`` / ``ProvideList`` / ``ProvideDict`` and
-tear down LIFO with the rest of the tree.
+``RayCluster`` connects to (or starts) a Ray cluster and tears down its own
+init on cleanup. ``ActorPool`` (``nustd.cluster.fabric``) runs inside it.
 """
 
 from __future__ import annotations
@@ -14,19 +9,14 @@ from __future__ import annotations
 import contextlib
 from typing import TYPE_CHECKING
 
-import ray
-
 from nu.context import Fabric
 
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
-
-    from nu.lang import Bracket
     from nu.lang.runtime import Context
 
 
-__all__ = ["RayCluster", "RayService"]
+__all__ = ["RayCluster"]
 
 
 class RayCluster(Fabric):
@@ -44,8 +34,12 @@ class RayCluster(Fabric):
     Typical use in the tree::
 
         Provide(RayCluster, kwargs={"address": "auto"},
-            body=ProvideList(RayService, specs=[...], body=body),
+            body=cluster.pool(name="cells", body=body),
         )
+
+    Under Ray Client (``address="ray://host:10001"``) the cluster pool's
+    handles carry that address, so ``status`` and ``kill`` by handle can
+    connect from a fresh driver.
     """
 
     def __init__(
@@ -62,6 +56,8 @@ class RayCluster(Fabric):
 
     def setup(self, ctx: Context) -> None:
         """Bring ray up if not already; track ownership for teardown."""
+        import ray
+
         if ray.is_initialized():
             return
         ray.init(
@@ -73,115 +69,9 @@ class RayCluster(Fabric):
 
     def cleanup(self) -> None:
         """Shut ray down only if we brought it up."""
+        import ray
+
         if self._owns_init:
             with contextlib.suppress(Exception):
                 ray.shutdown()
             self._owns_init = False
-
-
-class RayService(Fabric):
-    """A remote Nu execution service backed by a ``_RayServiceActor``.
-
-    On ``setup`` / ``asetup``: spawn a ray actor (optionally pinned to a
-    named node with resource / CPU / GPU constraints) and initialize its
-    ``Context`` from ``init`` (a lifecycle bracket, typically ``With(...)``)
-    or ``ctx_builder`` (a callable). ``aexecute(tree)`` routes the tree,
-    with any Teleport args shipped inside it, to the actor. On ``cleanup`` / ``acleanup``: graceful shutdown, then
-    ``ray.kill``.
-
-    Sync and async both supported. The sync path uses ``ray.get(ref)`` to
-    resolve actor ObjectRefs (blocking); the async path keeps ``await ref``
-    so drivers can do other work while the actor future is in flight.
-    Fleets can boot in parallel via ``ProvideDict(..., parallel=True)``.
-
-    ``init`` is a ``Bracket`` shipped to the actor. The actor
-    enters its ``_aenter(Context())`` on start and holds the resulting
-    Context live for the actor's lifetime; on shutdown the bracket tears
-    down LIFO. Use ``With(*brackets)`` to compose multiple ``Provide``
-    stacks.
-
-    ``ctx_builder`` is an alternative: a callable returning a Context (or
-    an awaitable). Pass exactly one of ``init`` or ``ctx_builder``.
-
-    Actor options are pass-through: ``node``, ``actor_name``, ``num_cpus``,
-    ``num_gpus``, ``max_restarts``, ``lifetime`` all forward to
-    ``_RayServiceActor.options(**opts).remote()``.
-    """
-
-    def __init__(
-        self,
-        ctx_builder: Callable[[], Context | Awaitable[Context]] | None = None,
-        *,
-        init: Bracket | None = None,
-        node: str | None = None,
-        actor_name: str | None = None,
-        num_cpus: float | None = None,
-        num_gpus: float | None = None,
-        max_restarts: int = 0,
-        lifetime: str | None = None,
-    ) -> None:
-        if init is not None and ctx_builder is not None:
-            raise TypeError("RayService accepts either init= or ctx_builder=, not both")
-        self.ctx_builder = ctx_builder
-        self.init = init
-        self.node = node
-        self.actor_name = actor_name
-        self.num_cpus = num_cpus
-        self.num_gpus = num_gpus
-        self.max_restarts = max_restarts
-        self.lifetime = lifetime
-        self._actor: object | None = None
-
-    def _options(self) -> dict[str, object]:
-        options: dict[str, object] = {}
-        if self.node is not None:
-            options["resources"] = {f"node:{self.node}": 1}
-        if self.actor_name is not None:
-            options["name"] = self.actor_name
-        if self.num_cpus is not None:
-            options["num_cpus"] = self.num_cpus
-        if self.num_gpus is not None:
-            options["num_gpus"] = self.num_gpus
-        if self.max_restarts != 0:
-            options["max_restarts"] = self.max_restarts
-        if self.lifetime is not None:
-            options["lifetime"] = self.lifetime
-        return options
-
-    def setup(self, ctx: Context) -> None:
-        """Spawn the actor and block on its start via ``ray.get``."""
-        from ._actor import _RayServiceActor
-
-        self._actor = _RayServiceActor.options(**self._options()).remote()
-        ray.get(self._actor.start.remote(self.init, self.ctx_builder))
-
-    def cleanup(self) -> None:
-        """Graceful shutdown via ``ray.get`` then ``ray.kill``."""
-        if self._actor is None:
-            return
-        with contextlib.suppress(Exception):
-            ray.get(self._actor.shutdown.remote())
-        with contextlib.suppress(Exception):
-            ray.kill(self._actor)
-        self._actor = None
-
-    async def asetup(self, ctx: Context) -> None:
-        """Async path: await the actor's remote start so the driver stays free."""
-        from ._actor import _RayServiceActor
-
-        self._actor = _RayServiceActor.options(**self._options()).remote()
-        await self._actor.start.remote(self.init, self.ctx_builder)
-
-    async def aexecute(self, tree: object) -> object:
-        """Ship ``tree`` to the actor and await its result."""
-        return await self._actor.aexecute.remote(tree)
-
-    async def acleanup(self) -> None:
-        """Async path: await graceful shutdown so the driver stays free."""
-        if self._actor is None:
-            return
-        with contextlib.suppress(Exception):
-            await self._actor.shutdown.remote()
-        with contextlib.suppress(Exception):
-            ray.kill(self._actor)
-        self._actor = None

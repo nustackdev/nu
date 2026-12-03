@@ -18,8 +18,8 @@ from nu.lang.helpers import arun
 from nu.lang.sentinels import UNSET
 from nustd.acp.fabric import AcpFabric
 from nustd.blob.fabric import BlobFabric
-from nustd.cluster.refs import RayServiceRef
-from nustd.cluster.resources import RayService
+from nustd.cluster.fabric import ActorPool
+from nustd.cluster.refs import ActorPoolRef
 from nustd.logging import Log
 from nustd.mp import PoolRef
 from nustd.mp.resources import WorkerPool
@@ -118,12 +118,12 @@ async def test_a_pool_ref_tag_can_be_read_from_the_tree_async() -> None:
     assert (await arun(nu.let(Opts, PoolRef(Opts.tag), tag="gpu"), ctx))[0] == "gpu-pool"
 
 
-def test_a_ray_service_ref_tag_can_be_read_from_the_tree() -> None:
-    ctx = _bound(RayService, "ledger", "ledger-main")
-    assert nu.tree.children(RayServiceRef())[1].value is UNSET
-    tree = nu.let(Opts, RayServiceRef(Opts.tag), tag="ledger-main")
+def test_an_actor_pool_ref_tag_can_be_read_from_the_tree() -> None:
+    ctx = _bound(ActorPool, "ledger", "ledger-main")
+    assert nu.tree.children(ActorPoolRef())[1].value is UNSET
+    tree = nu.let(Opts, ActorPoolRef(Opts.tag), tag="ledger-main")
     assert nu.run(tree, ctx)[0] == "ledger"
-    assert nu.run(RayServiceRef("ledger-main"), ctx)[0] == "ledger"
+    assert nu.run(ActorPoolRef("ledger-main"), ctx)[0] == "ledger"
 
 
 def test_a_store_ref_name_can_be_read_from_the_tree() -> None:
