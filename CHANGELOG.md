@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Thread pools join the protocol with held threads, interrupts and a cooperative stop
 - Ray actor pools mirror process pools, and cancelling remote work now really stops it
 - Process pools run one tree per process, with limits, queues and held carriers
 - One pool protocol runs trees on carriers, with typed handles, statuses and capabilities
