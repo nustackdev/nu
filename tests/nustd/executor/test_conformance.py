@@ -254,6 +254,10 @@ async def test_until_interrupted_ends_a_race(case):
     ex = case.facade()
     seen, keep = keeper()
     raced = nu.Race(ops.until_interrupted(), stubborn())
+    if not case.async_bodies:
+        with pytest.raises(Exception):  # noqa: B017 - the executor's refusal, whatever its type
+            await arun(case, lambda w: ex.dispatch(raced, w))
+        return
     await arun(
         case,
         lambda w: nu.let(

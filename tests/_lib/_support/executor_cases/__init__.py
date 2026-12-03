@@ -57,6 +57,9 @@ class ExecutorCase:
             with that reason (cluster without a reachable Ray).
         marks: pytest marks applied to every test of the case (cluster:
             ``(pytest.mark.ray,)``).
+        async_bodies: whether it runs async-only bodies (a ``Race``, an
+            async sleep). False for threads, which refuse them at dispatch;
+            the suite then asserts the refusal instead.
     """
 
     kind: str
@@ -66,6 +69,7 @@ class ExecutorCase:
     pending: Callable[[Facade, nu.Nu], nu.Nu] | None = None
     available: Callable[[], tuple[bool, str]] = _always
     marks: tuple = field(default_factory=tuple)
+    async_bodies: bool = True
 
 
 def cases() -> list[ExecutorCase]:
