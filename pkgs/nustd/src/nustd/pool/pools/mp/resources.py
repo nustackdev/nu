@@ -430,7 +430,7 @@ class _Carrier:
                 Cancelled(
                     f"worker {self.wid}: job {token} was cancelled (SIGINT)",
                     handle=self.handle,
-                    job=token,
+                    run=token,
                 ),
             )
         elif kind == "cancelled":

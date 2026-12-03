@@ -84,7 +84,7 @@ def spy(monkeypatch):
     """
     state = SimpleNamespace(pids=[], handles=[], began=threading.Event(), hold=[])
 
-    class Spying(resources._WorkerHandle):
+    class Spying(resources._Carrier):
         def __init__(self, *args, **kwargs) -> None:
             super().__init__(*args, **kwargs)
             state.pids.append(self.proc.pid)
@@ -93,7 +93,7 @@ def spy(monkeypatch):
             if state.hold:
                 state.hold[0].wait(10)
 
-    monkeypatch.setattr(resources, "_WorkerHandle", Spying)
+    monkeypatch.setattr(resources, "_Carrier", Spying)
     return state
 
 

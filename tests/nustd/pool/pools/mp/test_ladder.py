@@ -342,7 +342,6 @@ def test_exited_records_are_bounded(pool, monkeypatch):
 
 async def test_interrupt_ends_every_job_with_interrupted_and_the_worker_serves_on(pool):
     w = await pool.alaunch()
-    ctx = nu.Context().bind(ProcessPool, pool)
     # The resident jobs first, then the spin: a frame still in the pipe when
     # the SIGINT lands is not running yet, so the spin must be the last in.
     resident = asyncio.create_task(pool.ateleport(RESIDENT, w))
@@ -353,7 +352,7 @@ async def test_interrupt_ends_every_job_with_interrupted_and_the_worker_serves_o
     assert len(jobs(pool, w)) == 3
 
     start = time.monotonic()
-    await nu.arun(Cancel(target=nu.Literal(w)), ctx)
+    await pool.acancel(w)  # SIGINT to the carrier: fabric level, not a protocol verb
     for task in (stuck, resident):
         with pytest.raises(Cancelled) as interrupted:
             await asyncio.wait_for(task, 2.0)

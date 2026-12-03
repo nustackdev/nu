@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Process pools report cancelled requests correctly again after moving onto the pool protocol
 - Pools replace executors: one protocol of pools, carriers and runs, one conformance bar
 - Executors example reads capabilities off each facade, importing only the packages
 - Example tour runs one body on every executor, including nested inside a worker
