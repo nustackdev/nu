@@ -1,22 +1,14 @@
-"""The pool ops: snake_case functions over the interactions, the real API.
+"""The pool ops: snake_case functions over the interactions, typed by what they yield.
 
-Each takes the pool ref first and builds the matching atom, typed by what it
-yields. Given a module's ref (``MyPoolRef()``) it builds that module's
-atom (its ``Launch``), so the module's ``launch()`` and ``Launch()``
-are the same term. Each pool module's own ``ops`` binds the ref in one line::
+Each takes the pool's ref first, explicitly, and builds the atom over it::
 
-    def dispatch(body, carrier=None, /, **args):
-        return pool.ops.dispatch(MyPoolRef(), body, carrier, **args)
+    ops.dispatch(MyPoolRef("gpu"), body)
 
-Tagged use goes through the facade (``Pool("gpu").dispatch(...)``), so no
-op needs a ``tag`` keyword that could collide with a body lambda's parameter
-names.
-
-Given no ref (``ref=None``) an op builds the generic atom, whose bare
-``PoolRef()`` refuses to build: the pool module's ops are the API. Status
-and kill by handle with nothing bound go through the module too
-(``<module>.status(handle)``): its ref names the fabric
-class whose ``probe`` / ``reap`` answer.
+A pool module's facade holds its ref and calls these, and its module ops
+are that facade with no tag (``<module>.launch(...)`` is
+``<module>.Pool().launch(...)``), so tagged use reads
+``<module>.Pool("gpu").dispatch(...)`` and no op needs a ``tag`` keyword
+that could collide with a body lambda's parameter names.
 
 ``interrupted()`` and ``until_interrupted()`` read the running run's own
 signal and take no pool.
@@ -28,7 +20,21 @@ from typing import TYPE_CHECKING
 
 import nu
 
-from .interactions import atom_for
+from .interactions import (
+    Cancel,
+    Carriers,
+    Dispatch,
+    Interrupt,
+    IsInterrupted,
+    Kill,
+    Launch,
+    Revoke,
+    Status,
+    Stop,
+    Teleport,
+    UntilInterrupted,
+    Wait,
+)
 
 
 if TYPE_CHECKING:
@@ -52,66 +58,66 @@ __all__ = [
 ]
 
 
-def launch(ref: Nu | None = None, ctx: Bracket | Nu | None = None) -> nu.Dict:
+def launch(pool: Nu, ctx: Bracket | Nu | None = None) -> nu.Dict:
     """Provision a carrier and hold it; yields its carrier handle. ``ctx`` overrides the pool's."""
-    return nu.Dict(atom_for("Launch", ref)(ref, ctx))
+    return nu.Dict(Launch(pool, ctx))
 
 
-def carriers(ref: Nu | None = None) -> nu.Iterator:
-    """The live carrier handles."""
-    return nu.Iterator(atom_for("Carriers", ref)(ref))
+def carriers(pool: Nu) -> nu.Iterator:
+    """The live held carrier handles."""
+    return nu.Iterator(Carriers(pool))
 
 
-def teleport(ref: Nu | None, body: object, carrier: object = None, /, **args: object) -> Nu:
+def teleport(pool: Nu, body: object, carrier: object = None, /, **args: object) -> Nu:
     """Start a run of ``body`` (on ``carrier`` when given) and yield its value. Keeps the body's form."""
-    return atom_for("Teleport", ref)(ref, body, carrier, **args)
+    return Teleport(pool, body, carrier, **args)
 
 
-def dispatch(ref: Nu | None, body: object, carrier: object = None, /, **args: object) -> nu.Dict:
+def dispatch(pool: Nu, body: object, carrier: object = None, /, **args: object) -> nu.Dict:
     """Start a run of ``body`` (on ``carrier`` when given); yields its run handle."""
-    return nu.Dict(atom_for("Dispatch", ref)(ref, body, carrier, **args))
+    return nu.Dict(Dispatch(pool, body, carrier, **args))
 
 
-def revoke(ref: Nu | None, run: object) -> nu.Bool:
+def revoke(pool: Nu, run: object) -> nu.Bool:
     """Drop a pending run (cap ``revoke``); yields whether it was."""
-    return nu.Bool(atom_for("Revoke", ref)(ref, run))
+    return nu.Bool(Revoke(pool, run))
 
 
-def interrupt(ref: Nu | None, run: object) -> Nu:
+def interrupt(pool: Nu, run: object) -> Nu:
     """Set the run's interrupt flag (cap ``interrupt``); the body decides."""
-    return atom_for("Interrupt", ref)(ref, run)
+    return Interrupt(pool, run)
 
 
-def cancel(ref: Nu | None, run: object) -> Nu:
+def cancel(pool: Nu, run: object) -> Nu:
     """Raise into the run's body (cap ``cancel``)."""
-    return atom_for("Cancel", ref)(ref, run)
+    return Cancel(pool, run)
 
 
-def stop(ref: Nu | None, target: object, grace: object = None) -> nu.Object:
+def stop(pool: Nu, target: object, grace: object = None) -> nu.Object:
     """End a run or a carrier gracefully within ``grace`` (cap ``stop``); yields its status."""
-    return nu.Object(atom_for("Stop", ref)(ref, target, grace))
+    return nu.Object(Stop(pool, target, grace))
 
 
-def kill(ref: Nu | None, target: object) -> Nu:
+def kill(pool: Nu, target: object) -> Nu:
     """End a carrier (a run's carrier) by force, now (cap ``kill``). Nothing bound: ``reap`` by handle."""
-    return atom_for("Kill", ref)(ref, target)
+    return Kill(pool, target)
 
 
-def status(ref: Nu | None, target: object) -> nu.Object:
+def status(pool: Nu, target: object) -> nu.Object:
     """The run's or carrier's status. Nothing bound: the ref's fabric ``probe`` reads a handle of its kind."""
-    return nu.Object(atom_for("Status", ref)(ref, target))
+    return nu.Object(Status(pool, target))
 
 
-def wait(ref: Nu | None, target: object, timeout: object = None) -> nu.Object:
+def wait(pool: Nu, target: object, timeout: object = None) -> nu.Object:
     """Wait until the run or carrier ended, at most ``timeout``; yields its status."""
-    return nu.Object(atom_for("Wait", ref)(ref, target, timeout))
+    return nu.Object(Wait(pool, target, timeout))
 
 
 def interrupted() -> nu.Bool:
     """Whether the running run was interrupted. False outside any run."""
-    return nu.Bool(atom_for("IsInterrupted", None)())
+    return nu.Bool(IsInterrupted())
 
 
 def until_interrupted() -> Nu:
     """Completes once the running run is interrupted; never outside any run. A control flow."""
-    return atom_for("UntilInterrupted", None)()
+    return UntilInterrupted()

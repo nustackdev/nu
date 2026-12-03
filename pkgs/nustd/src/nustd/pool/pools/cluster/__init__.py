@@ -9,15 +9,12 @@ one), each verb by handle.
   host.
 - ``pool(...)`` - the preset ``Provide`` that stands one up.
 - ``Pool`` - the facade: ``cluster.Pool("gpu").dispatch(body)``.
-- the ops, one line each over the untagged pool: ``launch``, ``carriers``,
-  ``dispatch``, ``teleport``, ``revoke``, ``interrupt``, ``cancel``,
-  ``stop``, ``kill``, ``status``, ``wait``, plus ``interrupted`` and
-  ``until_interrupted`` for the body.
-- the interactions underneath: ``Launch``, ``Carriers``, ``Dispatch``,
-  ``Teleport``, ``Revoke``, ``Interrupt``, ``Cancel``, ``Stop``, ``Kill``,
-  ``Status``, ``Wait``.
+- the ops, the facade with no tag: ``launch``, ``carriers``, ``dispatch``,
+  ``teleport``, ``revoke``, ``interrupt``, ``cancel``, ``stop``, ``kill``,
+  ``status``, ``wait``, plus ``interrupted`` and ``until_interrupted`` for
+  the body.
 - ``RayCluster`` / ``RayClusterRef`` - the Ray connection the pool runs in.
-- ``ActorPoolRef`` - the ref every interaction holds in slot 0.
+- ``ActorPoolRef`` - the ref the facade puts in slot 0 of every atom it builds.
 
 Typical shape::
 
@@ -41,19 +38,6 @@ from . import ops, presets
 from .fabric import ActorPool
 from .fabric.resources import RayCluster
 from .facade import Pool
-from .interactions import (
-    Cancel,
-    Carriers,
-    Dispatch,
-    Interrupt,
-    Kill,
-    Launch,
-    Revoke,
-    Status,
-    Stop,
-    Teleport,
-    Wait,
-)
 from .ops import (
     cancel,
     carriers,
@@ -76,27 +60,16 @@ from .refs import ActorPoolRef, RayClusterRef
 __all__ = [
     "ActorPool",
     "ActorPoolRef",
-    "Cancel",
     "Cancelled",
     "CarrierGone",
     "CarrierStatus",
-    "Carriers",
-    "Dispatch",
-    "Interrupt",
-    "Kill",
-    "Launch",
     "Pool",
     "PoolClosed",
     "RayCluster",
     "RayClusterRef",
-    "Revoke",
     "RunStatus",
-    "Status",
-    "Stop",
-    "Teleport",
     "UnknownHandle",
     "Unsupported",
-    "Wait",
     "cancel",
     "carriers",
     "dispatch",

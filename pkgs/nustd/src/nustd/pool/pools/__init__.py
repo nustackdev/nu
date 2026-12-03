@@ -11,9 +11,12 @@ ref (``ProcessPool`` / ``ProcessPoolRef``, ``ActorPool`` /
 ``ActorPoolRef``, ``ThreadPool`` / ``ThreadPoolRef``, ``TaskPool`` /
 ``TaskPoolRef``), the ops (``dispatch``, ``teleport``, ``launch``,
 ``carriers``, ``revoke``, ``interrupt``, ``cancel``, ``stop``, ``kill``,
-``status``, ``wait``) and the atoms (``Dispatch``, ``Teleport``,
-``Launch``, ``Carriers``, ``Revoke``, ``Interrupt``, ``Cancel``, ``Stop``,
-``Kill``, ``Status``, ``Wait``).
+``status``, ``wait``: the facade with no tag). The atoms live in
+``nustd.pool`` only; the facade builds them over its ref.
+
+Each pool has the same layout: ``refs``, ``ops``, ``facade``, ``presets`` on
+top, its Python implementation (the fabric class and its private modules)
+under ``fabric/``.
 
 Nothing is imported here: each pool loads on its own import, so ``mp``
 never pulls Ray in.

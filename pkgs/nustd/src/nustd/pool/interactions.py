@@ -1,49 +1,43 @@
-"""The generic pool interactions: the atoms every pool shares.
+"""The pool interactions: one atom per verb, shared by every pool.
 
-Each pool module subclasses these in one line, naming its ref as the default
-for slot 0, so a module's ``Launch`` is ``nustd.pool.Launch`` over its ref
-(here ``MyPoolRef``)::
+Slot 0 is always the pool's ref, passed explicitly (``MyPoolRef()``,
+``MyPoolRef("gpu")``), never defaulted: the Context picks the binding
+it reads (exact tags, then fewer, then untagged), so nothing here defaults
+or selects a pool. A pool module's facade and ops hold their ref and build
+these atoms; no pool subclasses them. Slot 0 also satisfies the
+``ref_slots`` law for the VOID mutators. Every caller value is a child, so a
+handle, a grace or a timeout can come from a Ref or any query.
 
-    class Launch(pool.Launch):
-        default_ref = MyPoolRef
-
-Slot 0 is always the pool ref, which satisfies the ``ref_slots`` law for the
-VOID mutators. Every caller value is a child, so a handle, a grace or a
-timeout can come from a Ref or any query.
-
-==================  ===========================  ============  =======  ==============
-atom                slots                        sort          mutates  takes / gate
-==================  ===========================  ============  =======  ==============
-Launch              (pool, ctx)                  ScalarAction  {0}      -
-Carriers            (pool,)                      StreamQuery   -        -
-Teleport            (body, pool, carrier, *args) Policy        -        -
-Dispatch            (pool, carrier, body, *args) ScalarAction  {0}      -
-Revoke              (pool, run)                  ScalarAction  {0}      run, cap revoke
-Interrupt           (pool, run)                  Command       {0}      run, cap interrupt
-Cancel              (pool, run)                  Command       {0}      run, cap cancel
-Stop                (pool, target, grace)        ScalarAction  {0}      either, cap stop
-Kill                (pool, target)               Command       {0}      either, cap kill
-Status              (pool, target)               ScalarQuery   -        either
-Wait                (pool, target, timeout)      ScalarQuery   -        either
-IsInterrupted       ()                           ScalarQuery   -        in a run
-UntilInterrupted    ()                           Control       -        in a run
-==================  ===========================  ============  =======  ==============
+==================  ============================  ============  =======  ==============
+atom                slots                         sort          mutates  takes / gate
+==================  ============================  ============  =======  ==============
+Launch              (pool, ctx)                   ScalarAction  {0}      -
+Carriers            (pool,)                       StreamQuery   -        -
+Teleport            (body, pool, carrier, *args)  Policy        -        -
+Dispatch            (pool, carrier, body, *args)  ScalarAction  {0}      -
+Revoke              (pool, run)                   ScalarAction  {0}      run, cap revoke
+Interrupt           (pool, run)                   Command       {0}      run, cap interrupt
+Cancel              (pool, run)                   Command       {0}      run, cap cancel
+Stop                (pool, target, grace)         ScalarAction  {0}      either, cap stop
+Kill                (pool, target)                Command       {0}      either, cap kill
+Status              (pool, target)                ScalarQuery   -        either
+Wait                (pool, target, timeout)       ScalarQuery   -        either
+IsInterrupted       ()                            ScalarQuery   -        in a run
+UntilInterrupted    ()                            Control       -        in a run
+==================  ============================  ============  =======  ==============
 
 A missing verb fails loudly, never by degrading: at build when slot 0 is a
-ref whose fabric is known (``Unsupported`` from the constructor), at run in
-the thunk before any effect when the pool is computed. A run verb given a
-carrier handle (or ``carrier=`` given a run handle) is refused the same way.
-
-The generic atoms here are bases: their default ref, the bare ``PoolRef()``,
-names no pool and refuses to build. Use a pool module's atom or op
-(``<module>.status(handle)``).
+pool ref (its fabric is known: ``Unsupported`` from the constructor), at
+run in the thunk before any effect when the pool is computed. A run verb
+given a carrier handle, or ``carrier=`` given a run handle, is refused the
+same way. A handle value is typed once where it enters, by ``as_handle``,
+so a handle read back as plain data (a stored record, JSON) works too.
 
 ``Status`` and ``Kill`` work by handle from a process that never opened the
-pool: when the typed ref in slot 0 yields NULL (nothing bound) and the
-target is a handle, the ref's fabric class answers through its classmethods
-``probe`` and ``reap`` (``kill`` needs cap ``reap``). A handle of another
-kind raises ``UnknownHandle``. A bound pool that did not issue the handle
-falls back to the same classmethods itself.
+pool: when the ref in slot 0 yields NULL (nothing bound), the ref's fabric
+class answers through its classmethods ``probe`` and ``reap`` (``kill``
+needs cap ``reap``). A handle of another kind raises ``UnknownHandle``. A
+bound pool that did not issue the handle hands it to the same classmethods.
 
 ``Dispatch`` keeps its body as a ``Literal`` (a resident body is usually a
 Flow, which does not compose in an Interaction's slots), so no pass over the
@@ -55,7 +49,7 @@ from __future__ import annotations
 
 import asyncio
 import threading
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING
 
 from nu.engine.structure import Declared
 from nu.lang import (
@@ -71,6 +65,7 @@ from nu.lang import (
     ScalarQuery,
     StreamQuery,
 )
+from nu.lang._stream import aiter_any, sync_iter
 from nu.lang.binding import Binding
 from nu.lang.null import is_null
 from nustd._shipped import shipped
@@ -83,7 +78,7 @@ from .refs import PoolRef
 
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Callable, Iterator
+    from collections.abc import Callable
 
     from nu.lang.runtime import Runtime
 
@@ -105,220 +100,125 @@ __all__ = [
 ]
 
 
-# Verbs the fabric class answers by handle when nothing is bound (``probe`` / ``reap``).
-_BY_HANDLE_VERBS = frozenset({"status", "kill"})
-
-
-# The generic atoms by name, and each pool module's subclass per (ref class, name),
-# so a generic op given a module.s ref builds that module.s ``Launch``.
-_GENERIC: dict[str, type] = {}
-_BY_REF: dict[tuple[type, str], type] = {}
-
-
-class _Atom:
-    """Registers every subclass under its default ref, so ``atom_for`` can find it."""
-
-    default_ref: ClassVar[type[PoolRef]] = PoolRef
-
-    def __init_subclass__(cls, **kwargs: object) -> None:
-        super().__init_subclass__(**kwargs)
-        if cls.__module__ == __name__:
-            if not cls.__name__.startswith("_"):
-                _GENERIC[cls.__name__] = cls
-            return
-        for base in cls.__mro__[1:]:
-            if _GENERIC.get(base.__name__) is base:
-                _BY_REF[(cls.default_ref, base.__name__)] = cls
-                break
-
-
-def atom_for(name: str, ex: object) -> type:
-    """The atom ``name`` for slot 0 ``ex``: the pool module's subclass for its ref, else the generic one."""
-    if ex is not None:
-        for ref_cls in type(ex).__mro__:
-            found = _BY_REF.get((ref_cls, name))
-            if found is not None:
-                return found
-    return _GENERIC[name]
-
-
 # --- helpers -----------------------------------------------------------------
 
 
-def _ex_node(cls: type, ex: Nu | None) -> Nu:
-    """Slot 0: whatever was passed, else the class's default ref."""
-    return cls.default_ref() if ex is None else ex  # type: ignore[attr-defined]
+def fabric_of(pool: object) -> type[PoolFabric] | None:
+    """The fabric class slot 0 names at build: its ref's, when it is a pool ref."""
+    return type(pool).fabric if isinstance(pool, PoolRef) else None
 
 
-def static_fabric(ex: object) -> type[PoolFabric] | None:
-    """The fabric class slot 0 names statically, when it is a typed pool ref."""
-    if isinstance(ex, PoolRef):
-        fabric = type(ex).fabric
-        if isinstance(fabric, type) and fabric is not PoolFabric:
-            return fabric
-    return None
-
-
-def check_static(ex: object, verb: str) -> None:
-    """Build-time gate: ``Unsupported`` when slot 0's fabric is known and lacks ``verb``."""
-    fabric = static_fabric(ex)
+def _gate(pool: object, verb: str, *, run: object = None, carrier: object = None) -> None:
+    """Build-time gate: slot 0 is given, and the verb's cap and the handle types when its fabric is known."""
+    if pool is None:
+        msg = f"{verb}: slot 0 names no pool; pass the pool's ref, e.g. <module>.Pool().{verb}(...)"
+        raise TypeError(msg)
+    fabric = fabric_of(pool)
     if fabric is not None:
         require(fabric, verb)
+        _shape(fabric.kind, verb, run=run, carrier=carrier)
 
 
-def _static_kind(ex: object) -> str:
-    fabric = static_fabric(ex)
-    return fabric.kind if fabric is not None else "pool"
+def _shape(kind: str, verb: str, *, run: object = None, carrier: object = None) -> None:
+    """A run verb refuses a carrier handle; ``carrier=`` refuses a run handle."""
+    if isinstance(run, CarrierHandle):
+        raise Unsupported(kind, verb, f"{verb} takes a run handle, not a carrier handle")
+    if isinstance(carrier, RunHandle):
+        raise Unsupported(kind, verb, "carrier= takes a carrier handle, not a run handle")
 
 
-def _ctx_node(ctx: object) -> object:
-    """The ctx slot: a bracket carried as a value (a Literal), or a term yielding one as is."""
-    if isinstance(ctx, Bracket):
-        return Literal(ctx)
-    return ctx
+def _unbound(verb: str) -> RuntimeError:
+    return RuntimeError(f"{verb}: no pool is bound on the Context; wrap the tree in its preset")
 
 
-def _optional(value: object) -> object:
-    """A child that may be left out: NULL reads as None."""
-    return None if is_null(value) else value
-
-
-def _handle(value: object) -> Handle | None:
-    """A handle child's value, typed at this boundary (``as_handle``); NULL and None read as None."""
-    return None if value is None or is_null(value) else as_handle(value)
-
-
-def _pool(
-    value: object, verb: str, target: object = None, fabric: type[PoolFabric] | None = None
-) -> object:
-    """Slot 0's value as the pool that answers ``verb``, gated before any effect.
-
-    Returns a ``PoolFabric`` instance, or, for ``status`` and ``kill`` on a
-    handle with nothing bound, slot 0's fabric class (``fabric``).
-    """
-    if is_null(value) or value is None:
-        if fabric is not None and verb in _BY_HANDLE_VERBS and isinstance(target, Handle):
-            return _by_handle(fabric, verb, target)  # type: ignore[arg-type]
-        msg = f"{verb}: no pool is bound on the Context; wrap the tree in its preset"
-        raise RuntimeError(msg)
+def _bound(value: object, verb: str, *, sync: bool = False) -> PoolFabric:
+    """Slot 0's value as the pool that answers ``verb``, gated before any effect."""
+    if value is None or is_null(value):
+        raise _unbound(verb)
     if not isinstance(value, PoolFabric):
         msg = f"{verb}: the pool slot yielded {type(value).__name__}, not a pool"
         raise TypeError(msg)
     require(value, verb)
+    if sync and not has(value, "sync"):
+        raise Unsupported(value.kind, "sync", f"{verb} under the sync runner")
     return value
 
 
-def _by_handle(fabric: type[PoolFabric], verb: str, handle: dict) -> type[PoolFabric]:
-    """The fabric class answering ``verb`` for ``handle`` with no pool bound."""
-    kind = handle.get("kind")
-    if kind != fabric.kind:
-        msg = f"{verb}: a {kind!r} handle given to the {fabric.kind!r} pool"
+def _handle(value: object) -> Handle | None:
+    """A handle child's value, typed where it enters (``as_handle``); None and NULL stay None."""
+    return None if value is None or is_null(value) else as_handle(value)
+
+
+def _by_handle(
+    fabric: type[PoolFabric] | None, verb: str, handle: Handle | None
+) -> type[PoolFabric]:
+    """Nothing bound: the fabric class slot 0 names answers ``verb`` for a handle of its kind."""
+    if fabric is None or handle is None:
+        raise _unbound(verb)
+    if handle.kind != fabric.kind:
+        msg = f"{verb}: a {handle.kind!r} handle given to the {fabric.kind!r} pool"
         raise UnknownHandle(msg)
     require(fabric, "reap" if verb == "kill" else verb)
     return fabric
 
 
-def _slot_fabric(atom: Nu) -> type[PoolFabric] | None:
-    """The fabric class slot 0 of ``atom`` names statically, for the by-handle fallback."""
-    return static_fabric(atom._children[0])
-
-
-def _run_only(kind: str, verb: str, target: object) -> None:
-    """A run verb refuses a carrier handle."""
-    if isinstance(target, CarrierHandle):
-        raise Unsupported(kind, verb, f"{verb} takes a run handle, not a carrier handle")
-
-
-def _carrier_only(kind: str, verb: str, carrier: object) -> None:
-    """``carrier=`` refuses a run handle."""
-    if isinstance(carrier, RunHandle):
-        raise Unsupported(kind, verb, "carrier= takes a carrier handle, not a run handle")
-
-
-def _one_sync(value: object) -> Iterator:
-    if value is not None:
-        yield value
-
-
-async def _one_async(value: object) -> AsyncIterator:
-    if value is not None:
-        yield value
-
-
-def _sync(pool: object, verb: str) -> None:
-    """The sync runner needs cap ``sync`` (a class answering by handle needs none)."""
-    if isinstance(pool, PoolFabric) and not has(pool, "sync"):
-        raise Unsupported(pool.kind, "sync", f"{verb} under the sync runner")
-
-
 # --- carriers -------------------------------------------------------------------
 
 
-class Launch(_Atom, ScalarAction):
+class Launch(ScalarAction):
     """Provisions one carrier, holds it, and yields its carrier handle.
 
     Args:
-        ex: the node yielding the pool. Defaults to the class's ref.
+        pool: the pool's ref (or a node yielding the pool).
         ctx: the bracket this carrier keeps open for its whole life,
             overriding the pool's; carried as a value, so a Ref works too.
 
     Yields:
-        The carrier handle, a dict.
+        A ``CarrierHandle``.
     """
 
     _mutates = Declared(value=frozenset({0}), name="mutates")
 
-    def __init__(self, ex: Nu | None = None, ctx: Bracket | Nu | None = None) -> None:
-        node = _ex_node(type(self), ex)
-        check_static(node, "launch")
-        super().__init__(node, _ctx_node(ctx))
+    def __init__(self, pool: Nu, ctx: Bracket | Nu | None = None) -> None:
+        _gate(pool, "launch")
+        super().__init__(pool, Literal(ctx) if isinstance(ctx, Bracket) else ctx)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         def thunk(rt: Runtime) -> object:
-            pool = _pool(children[0](rt), "launch")
-            _sync(pool, "launch")
-            return pool.launch(_optional(children[1](rt)))  # type: ignore[union-attr]
+            return _bound(children[0](rt), "launch", sync=True).launch(children[1](rt))
 
         return thunk
 
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         async def athunk(rt: Runtime) -> object:
-            pool = _pool(await children[0](rt), "launch")
-            return await pool.alaunch(_optional(await children[1](rt)))  # type: ignore[union-attr]
+            return await _bound(await children[0](rt), "launch").alaunch(await children[1](rt))
 
         return athunk
 
 
-class Carriers(_Atom, StreamQuery):
-    """Every live carrier of the pool, as handles.
+class Carriers(StreamQuery):
+    """The pool's live held carriers, as handles.
 
     Args:
-        ex: the node yielding the pool.
+        pool: the pool's ref.
 
     Yields:
-        Carrier handles; a snapshot taken before the stream starts.
+        ``CarrierHandle`` s; a snapshot taken before the stream starts.
     """
 
-    def __init__(self, ex: Nu | None = None) -> None:
-        node = _ex_node(type(self), ex)
-        check_static(node, "carriers")
-        super().__init__(node)
+    def __init__(self, pool: Nu) -> None:
+        _gate(pool, "carriers")
+        super().__init__(pool)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         def thunk(rt: Runtime) -> object:
-            return iter(_pool(children[0](rt), "carriers").carriers())  # type: ignore[union-attr]
+            return sync_iter(_bound(children[0](rt), "carriers").carriers())
 
         return thunk
 
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         async def athunk(rt: Runtime) -> object:
-            handles = _pool(await children[0](rt), "carriers").carriers()  # type: ignore[union-attr]
-
-            async def gen() -> AsyncIterator:
-                for handle in handles:
-                    yield handle
-
-            return gen()
+            return aiter_any(_bound(await children[0](rt), "carriers").carriers())
 
         return athunk
 
@@ -326,13 +226,13 @@ class Carriers(_Atom, StreamQuery):
 # --- runs -------------------------------------------------------------------------
 
 
-class Teleport(_Atom, Policy):
+class Teleport(Policy):
     """Starts a run of the body and yields what it produced there.
 
     Request/reply, for work that finishes. A policy over where, not what.
 
     Args:
-        ex: the node yielding the pool.
+        pool: the pool's ref.
         body: the Nu to run, or a lambda over ``args``.
         carrier: the node yielding a held carrier's handle, or None for a
             carrier the pool picks. A busy held carrier runs it after the
@@ -342,7 +242,7 @@ class Teleport(_Atom, Policy):
 
     Notes:
         - The body is ``children[0]`` (Span transparency); the constructor
-          still takes ``ex`` first.
+          still takes ``pool`` first.
         - The body sees the provide site's Context plus its carrier's ctx
           plus the shipped args, never the caller's.
         - Cancelling the Teleport cancels the run where it runs. A run ended
@@ -353,33 +253,23 @@ class Teleport(_Atom, Policy):
         The body's value.
     """
 
-    def __init__(
-        self,
-        ex: Nu | None = None,
-        body: object = None,
-        carrier: object = None,
-        /,
-        **args: object,
-    ) -> None:
-        node = _ex_node(type(self), ex)
-        check_static(node, "teleport")
-        _carrier_only(_static_kind(node), "teleport", carrier)
+    def __init__(self, pool: Nu, body: object, carrier: object = None, /, **args: object) -> None:
+        _gate(pool, "teleport", carrier=carrier)
         tree, self._ship, terms = Binding.of_named("Teleport", body, args)
-        super().__init__(tree, node, carrier, *terms)
+        super().__init__(tree, pool, carrier, *terms)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         body_term, binding = self._children[0], self._ship
         args = children[3:]
 
         def thunk(rt: Runtime) -> object:
-            pool = _pool(children[1](rt), "teleport")
-            _sync(pool, "teleport")
+            pool = _bound(children[1](rt), "teleport", sync=True)
             carrier = _handle(children[2](rt))
-            _carrier_only(pool.kind, "teleport", carrier)  # type: ignore[union-attr]
+            _shape(pool.kind, "teleport", carrier=carrier)
             values = [arg(rt) for arg in args]
-            result = pool.teleport(shipped(binding, values, body_term), carrier)  # type: ignore[union-attr]
+            result = pool.teleport(shipped(binding, values, body_term), carrier)
             if rt.program.attrs[Attr.CHILD_CARDINALITY][nid] is Cardinality.STREAM:
-                return _one_sync(result)
+                return sync_iter(result)
             return result
 
         return thunk
@@ -389,26 +279,19 @@ class Teleport(_Atom, Policy):
         args = children[3:]
 
         async def athunk(rt: Runtime) -> object:
-            pool = _pool(await children[1](rt), "teleport")
+            pool = _bound(await children[1](rt), "teleport")
             carrier = _handle(await children[2](rt))
-            _carrier_only(pool.kind, "teleport", carrier)  # type: ignore[union-attr]
+            _shape(pool.kind, "teleport", carrier=carrier)
             values = [await arg(rt) for arg in args]
-            result = await pool.ateleport(shipped(binding, values, body_term), carrier)  # type: ignore[union-attr]
+            result = await pool.ateleport(shipped(binding, values, body_term), carrier)
             if rt.program.attrs[Attr.CHILD_CARDINALITY][nid] is Cardinality.STREAM:
-                return _one_async(result)
+                return aiter_any(result)
             return result
 
         return athunk
 
 
-def _dispatch_body(body: object) -> Nu:
-    if not isinstance(body, Nu):
-        msg = f"Dispatch needs a Nu body, got {type(body).__name__}"
-        raise TypeError(msg)
-    return body
-
-
-class Dispatch(_Atom, ScalarAction):
+class Dispatch(ScalarAction):
     """Starts a run of the body, fire and supervise, and yields its run handle.
 
     Yields once the pool accepted the run: after its carrier's ack where the
@@ -417,7 +300,7 @@ class Dispatch(_Atom, ScalarAction):
     body's value is dropped; values come back through ``Teleport`` or state.
 
     Args:
-        ex: the node yielding the pool.
+        pool: the pool's ref.
         body: the tree to run, or a lambda over ``args``. Kept as
             ``Literal(body)``, never evaluated in the caller.
         carrier: a held carrier's handle to run it on, or None for a
@@ -433,37 +316,30 @@ class Dispatch(_Atom, ScalarAction):
           run's status and logged.
 
     Yields:
-        The run handle, a dict.
+        A ``RunHandle``.
     """
 
     _mutates = Declared(value=frozenset({0}), name="mutates")
 
-    def __init__(
-        self,
-        ex: Nu | None = None,
-        body: object = None,
-        carrier: object = None,
-        /,
-        **args: object,
-    ) -> None:
-        node = _ex_node(type(self), ex)
-        check_static(node, "dispatch")
-        _carrier_only(_static_kind(node), "dispatch", carrier)
+    def __init__(self, pool: Nu, body: object, carrier: object = None, /, **args: object) -> None:
+        _gate(pool, "dispatch", carrier=carrier)
         tree, self._ship, terms = Binding.of_named("Dispatch", body, args)
-        super().__init__(node, carrier, Literal(_dispatch_body(tree)), *terms)
+        if not isinstance(tree, Nu):
+            msg = f"Dispatch needs a Nu body, got {type(tree).__name__}"
+            raise TypeError(msg)
+        super().__init__(pool, carrier, Literal(tree), *terms)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         binding = self._ship
         args = children[3:]
 
         def thunk(rt: Runtime) -> object:
-            pool = _pool(children[0](rt), "dispatch")
-            _sync(pool, "dispatch")
+            pool = _bound(children[0](rt), "dispatch", sync=True)
             carrier = _handle(children[1](rt))
-            _carrier_only(pool.kind, "dispatch", carrier)  # type: ignore[union-attr]
+            _shape(pool.kind, "dispatch", carrier=carrier)
             body_term = children[2](rt)
             values = [arg(rt) for arg in args]
-            return pool.dispatch(shipped(binding, values, body_term), carrier)  # type: ignore[union-attr]
+            return pool.dispatch(shipped(binding, values, body_term), carrier)
 
         return thunk
 
@@ -472,24 +348,24 @@ class Dispatch(_Atom, ScalarAction):
         args = children[3:]
 
         async def athunk(rt: Runtime) -> object:
-            pool = _pool(await children[0](rt), "dispatch")
+            pool = _bound(await children[0](rt), "dispatch")
             carrier = _handle(await children[1](rt))
-            _carrier_only(pool.kind, "dispatch", carrier)  # type: ignore[union-attr]
+            _shape(pool.kind, "dispatch", carrier=carrier)
             body_term = await children[2](rt)
             values = [await arg(rt) for arg in args]
-            return await pool.adispatch(shipped(binding, values, body_term), carrier)  # type: ignore[union-attr]
+            return await pool.adispatch(shipped(binding, values, body_term), carrier)
 
         return athunk
 
 
-class Revoke(_Atom, ScalarAction):
+class Revoke(ScalarAction):
     """Drops a pending run so it never starts; whether it did.
 
     Pending (in the pool queue or on a held carrier): dropped, exit
     ``revoked``, True. Started or ended: no effect, False.
 
     Args:
-        ex: the node yielding the pool.
+        pool: the pool's ref.
         run: the node yielding the run handle.
 
     Yields:
@@ -498,83 +374,63 @@ class Revoke(_Atom, ScalarAction):
 
     _mutates = Declared(value=frozenset({0}), name="mutates")
 
-    def __init__(self, ex: Nu | None = None, run: object = None) -> None:
-        node = _ex_node(type(self), ex)
-        check_static(node, "revoke")
-        _run_only(_static_kind(node), "revoke", run)
-        super().__init__(node, run)
+    def __init__(self, pool: Nu, run: object) -> None:
+        _gate(pool, "revoke", run=run)
+        super().__init__(pool, run)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         def thunk(rt: Runtime) -> object:
             run = _handle(children[1](rt))
-            pool = _pool(children[0](rt), "revoke", run)
-            _sync(pool, "revoke")
-            _run_only(pool.kind, "revoke", run)  # type: ignore[union-attr]
-            return pool.revoke(run)  # type: ignore[union-attr]
+            pool = _bound(children[0](rt), "revoke", sync=True)
+            _shape(pool.kind, "revoke", run=run)
+            return pool.revoke(run)
 
         return thunk
 
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         async def athunk(rt: Runtime) -> object:
             run = _handle(await children[1](rt))
-            pool = _pool(await children[0](rt), "revoke", run)
-            _run_only(pool.kind, "revoke", run)  # type: ignore[union-attr]
-            return await pool.arevoke(run)  # type: ignore[union-attr]
+            pool = _bound(await children[0](rt), "revoke")
+            _shape(pool.kind, "revoke", run=run)
+            return await pool.arevoke(run)
 
         return athunk
 
 
-class _TargetCommand(_Atom, Command):
-    """A VOID verb over ``(ex, target)``: ``Interrupt``, ``Cancel``, ``Kill``."""
+class _RunCommand(Command):
+    """A VOID verb on a run, ``(pool, run)``: ``Interrupt``, ``Cancel``. ``_verb`` names the fabric method."""
 
     _mutates = Declared(value=frozenset({0}), name="mutates")
-    _verb: ClassVar[str] = ""
-    _sync_method: ClassVar[str] = ""
-    _async_method: ClassVar[str] = ""
-    _runs_only: ClassVar[bool] = True
+    _verb = ""
 
-    def __init__(self, ex: Nu | None = None, target: object = None) -> None:
-        node = _ex_node(type(self), ex)
-        check_static(node, self._verb)
-        if self._runs_only:
-            _run_only(_static_kind(node), self._verb, target)
-        super().__init__(node, target)
+    def __init__(self, pool: Nu, run: object) -> None:
+        _gate(pool, self._verb, run=run)
+        super().__init__(pool, run)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        verb, method, fabric = self._verb, self._sync_method, _slot_fabric(self)
-        runs_only = self._runs_only
+        verb = self._verb
 
         def thunk(rt: Runtime) -> None:
-            target = _handle(children[1](rt))
-            pool = _pool(children[0](rt), verb, target, fabric)
-            if isinstance(pool, type):
-                pool.reap(target)  # type: ignore[union-attr]
-                return
-            _sync(pool, verb)
-            if runs_only:
-                _run_only(pool.kind, verb, target)  # type: ignore[union-attr]
-            getattr(pool, method)(target)
+            run = _handle(children[1](rt))
+            pool = _bound(children[0](rt), verb, sync=True)
+            _shape(pool.kind, verb, run=run)
+            getattr(pool, verb)(run)
 
         return thunk
 
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        verb, method, fabric = self._verb, self._async_method, _slot_fabric(self)
-        runs_only = self._runs_only
+        verb = self._verb
 
         async def athunk(rt: Runtime) -> None:
-            target = _handle(await children[1](rt))
-            pool = _pool(await children[0](rt), verb, target, fabric)
-            if isinstance(pool, type):
-                await asyncio.to_thread(pool.reap, target)  # type: ignore[union-attr]
-                return
-            if runs_only:
-                _run_only(pool.kind, verb, target)  # type: ignore[union-attr]
-            await getattr(pool, method)(target)
+            run = _handle(await children[1](rt))
+            pool = _bound(await children[0](rt), verb)
+            _shape(pool.kind, verb, run=run)
+            await getattr(pool, f"a{verb}")(run)
 
         return athunk
 
 
-class Interrupt(_TargetCommand):
+class Interrupt(_RunCommand):
     """Asks a run to end, cooperatively.
 
     Sets the run's ``RunSignal`` and records ``interrupted_at``. Returns at
@@ -582,58 +438,36 @@ class Interrupt(_TargetCommand):
     ``until_interrupted()``. A run that ends after it exits ``interrupted``.
 
     Args:
-        ex: the node yielding the pool.
-        target: the node yielding a run handle.
+        pool: the pool's ref.
+        run: the node yielding a run handle.
     """
 
     _verb = "interrupt"
-    _sync_method = "interrupt"
-    _async_method = "ainterrupt"
 
 
-class Cancel(_TargetCommand):
+class Cancel(_RunCommand):
     """Raises into a run's body: a cancel at its next await (or a signal where the pool has one).
 
-    The run exits ``cancelled``.
+    The run exits ``cancelled``; one that has not started ends ``revoked``.
 
     Args:
-        ex: the node yielding the pool.
-        target: the node yielding a run handle.
+        pool: the pool's ref.
+        run: the node yielding a run handle.
     """
 
     _verb = "cancel"
-    _sync_method = "cancel"
-    _async_method = "acancel"
 
 
-class Kill(_TargetCommand):
-    """Ends a carrier by force, now; given a run, its carrier.
-
-    No teardown runs. The run on it ends ``killed``, runs queued on it end
-    ``revoked``. Idempotent. With nothing bound, a handle of slot 0's kind
-    is ended from this process by the fabric class's ``reap`` (cap
-    ``reap``).
-
-    Args:
-        ex: the node yielding the pool.
-        target: the node yielding a run or carrier handle.
-    """
-
-    _verb = "kill"
-    _sync_method = "kill"
-    _async_method = "akill"
-    _runs_only = False
-
-
-class Stop(_Atom, ScalarAction):
+class Stop(ScalarAction):
     """Ends a run or a carrier gracefully within ``grace`` and yields the status after.
 
-    A run: interrupt, then cancel at 60% of ``grace``, wait the rest. A
-    carrier: the pool's ladder; its run ends ``stopped``, runs queued on it
-    ``revoked``, its ctx is torn down.
+    A run: interrupt, then cancel at 60% of ``grace`` where the pool can,
+    wait the rest; one that has not started ends ``revoked``. A carrier: the
+    pool's ladder; its run ends ``stopped``, runs queued on it ``revoked``,
+    its ctx is torn down.
 
     Args:
-        ex: the node yielding the pool.
+        pool: the pool's ref.
         target: the node yielding a run or carrier handle.
         grace: the budget in seconds; None means the pool's.
 
@@ -643,25 +477,69 @@ class Stop(_Atom, ScalarAction):
 
     _mutates = Declared(value=frozenset({0}), name="mutates")
 
-    def __init__(self, ex: Nu | None = None, target: object = None, grace: object = None) -> None:
-        node = _ex_node(type(self), ex)
-        check_static(node, "stop")
-        super().__init__(node, target, grace)
+    def __init__(self, pool: Nu, target: object, grace: object = None) -> None:
+        _gate(pool, "stop")
+        super().__init__(pool, target, grace)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         def thunk(rt: Runtime) -> object:
             target = _handle(children[1](rt))
-            pool = _pool(children[0](rt), "stop", target)
-            _sync(pool, "stop")
-            return pool.stop(target, _optional(children[2](rt)))  # type: ignore[union-attr]
+            return _bound(children[0](rt), "stop", sync=True).stop(target, children[2](rt))
 
         return thunk
 
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         async def athunk(rt: Runtime) -> object:
             target = _handle(await children[1](rt))
-            pool = _pool(await children[0](rt), "stop", target)
-            return await pool.astop(target, _optional(await children[2](rt)))  # type: ignore[union-attr]
+            pool = _bound(await children[0](rt), "stop")
+            return await pool.astop(target, await children[2](rt))
+
+        return athunk
+
+
+class Kill(Command):
+    """Ends a carrier by force, now; given a run, its carrier.
+
+    No teardown runs. The run on it ends ``killed``, runs queued on it end
+    ``revoked``; a run that has not started ends ``revoked`` and its carrier
+    is left alone. Idempotent. With nothing bound, a handle of slot 0's kind
+    is ended from this process by the fabric class's ``reap`` (cap
+    ``reap``).
+
+    Args:
+        pool: the pool's ref.
+        target: the node yielding a run or carrier handle.
+    """
+
+    _mutates = Declared(value=frozenset({0}), name="mutates")
+
+    def __init__(self, pool: Nu, target: object) -> None:
+        _gate(pool, "kill")
+        super().__init__(pool, target)
+
+    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        fabric = fabric_of(self._children[0])
+
+        def thunk(rt: Runtime) -> None:
+            target = _handle(children[1](rt))
+            value = children[0](rt)
+            if is_null(value):
+                _by_handle(fabric, "kill", target).reap(target)  # type: ignore[arg-type]
+                return
+            _bound(value, "kill", sync=True).kill(target)  # type: ignore[arg-type]
+
+        return thunk
+
+    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        fabric = fabric_of(self._children[0])
+
+        async def athunk(rt: Runtime) -> None:
+            target = _handle(await children[1](rt))
+            value = await children[0](rt)
+            if is_null(value):
+                await asyncio.to_thread(_by_handle(fabric, "kill", target).reap, target)  # type: ignore[arg-type]
+                return
+            await _bound(value, "kill").akill(target)  # type: ignore[arg-type]
 
         return athunk
 
@@ -669,7 +547,7 @@ class Stop(_Atom, ScalarAction):
 # --- inspect ---------------------------------------------------------------------
 
 
-class Status(_Atom, ScalarQuery):
+class Status(ScalarQuery):
     """Everything the pool knows about a run or a carrier, alive or ended.
 
     A read of the pool's books: never blocks, never contacts a carrier. With
@@ -677,51 +555,49 @@ class Status(_Atom, ScalarQuery):
     class's ``probe``, from any process.
 
     Args:
-        ex: the node yielding the pool.
+        pool: the pool's ref.
         target: the node yielding a run or carrier handle.
 
     Yields:
         A ``RunStatus`` or a ``CarrierStatus``.
     """
 
-    def __init__(self, ex: Nu | None = None, target: object = None) -> None:
-        super().__init__(_ex_node(type(self), ex), target)
+    def __init__(self, pool: Nu, target: object) -> None:
+        _gate(pool, "status")
+        super().__init__(pool, target)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        fabric = _slot_fabric(self)
+        fabric = fabric_of(self._children[0])
 
         def thunk(rt: Runtime) -> object:
             target = _handle(children[1](rt))
-            return _status(_pool(children[0](rt), "status", target, fabric), target)
+            value = children[0](rt)
+            if is_null(value):
+                return _by_handle(fabric, "status", target).probe(target)  # type: ignore[arg-type]
+            return _bound(value, "status").status(target)  # type: ignore[arg-type]
 
         return thunk
 
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        fabric = _slot_fabric(self)
+        fabric = fabric_of(self._children[0])
 
         async def athunk(rt: Runtime) -> object:
             target = _handle(await children[1](rt))
-            pool = _pool(await children[0](rt), "status", target, fabric)
-            if isinstance(pool, type):
-                return await asyncio.to_thread(pool.probe, target)  # type: ignore[union-attr]
-            return pool.status(target)  # type: ignore[union-attr]
+            value = await children[0](rt)
+            if is_null(value):
+                return await asyncio.to_thread(_by_handle(fabric, "status", target).probe, target)  # type: ignore[arg-type]
+            return _bound(value, "status").status(target)  # type: ignore[arg-type]
 
         return athunk
 
 
-def _status(pool: object, target: object) -> object:
-    if isinstance(pool, type):
-        return pool.probe(target)  # type: ignore[attr-defined]
-    return pool.status(target)  # type: ignore[attr-defined]
-
-
-class Wait(_Atom, ScalarQuery):
+class Wait(ScalarQuery):
     """Waits until a run or a carrier has ended, at most ``timeout``, and yields its status.
 
     Never raises on a timeout: the status comes back as it stands.
 
     Args:
-        ex: the node yielding the pool.
+        pool: the pool's ref.
         target: the node yielding a run or carrier handle.
         timeout: the longest wait in seconds; None waits as long as it takes.
 
@@ -729,23 +605,22 @@ class Wait(_Atom, ScalarQuery):
         A ``RunStatus`` or a ``CarrierStatus``.
     """
 
-    def __init__(self, ex: Nu | None = None, target: object = None, timeout: object = None) -> None:
-        super().__init__(_ex_node(type(self), ex), target, timeout)
+    def __init__(self, pool: Nu, target: object, timeout: object = None) -> None:
+        _gate(pool, "wait")
+        super().__init__(pool, target, timeout)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         def thunk(rt: Runtime) -> object:
             target = _handle(children[1](rt))
-            pool = _pool(children[0](rt), "wait", target)
-            _sync(pool, "wait")
-            return pool.wait(target, _optional(children[2](rt)))  # type: ignore[union-attr]
+            return _bound(children[0](rt), "wait", sync=True).wait(target, children[2](rt))  # type: ignore[arg-type]
 
         return thunk
 
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         async def athunk(rt: Runtime) -> object:
             target = _handle(await children[1](rt))
-            pool = _pool(await children[0](rt), "wait", target)
-            return await pool.await_exit(target, _optional(await children[2](rt)))  # type: ignore[union-attr]
+            pool = _bound(await children[0](rt), "wait")
+            return await pool.await_exit(target, await children[2](rt))  # type: ignore[arg-type]
 
         return athunk
 
@@ -753,7 +628,7 @@ class Wait(_Atom, ScalarQuery):
 # --- in a run ---------------------------------------------------------------------
 
 
-class IsInterrupted(_Atom, ScalarQuery):
+class IsInterrupted(ScalarQuery):
     """Whether the running run was asked to end (``interrupt``). False outside any run.
 
     Reads the nearest ``RunSignal`` bound on the Context, so inside a nested
@@ -781,7 +656,7 @@ class IsInterrupted(_Atom, ScalarQuery):
         return athunk
 
 
-class UntilInterrupted(_Atom, Control):
+class UntilInterrupted(Control):
     """Completes once the running run is asked to end; never outside any run.
 
     Suspends on the async path, blocks the thread on the sync path. Put it

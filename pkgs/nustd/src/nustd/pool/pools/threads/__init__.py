@@ -38,19 +38,6 @@ from nustd.pool.fabric.records import CarrierStatus, RunStatus
 from . import ops, presets
 from .fabric import ThreadPool
 from .facade import Pool
-from .interactions import (
-    Cancel,
-    Carriers,
-    Dispatch,
-    Interrupt,
-    Kill,
-    Launch,
-    Revoke,
-    Status,
-    Stop,
-    Teleport,
-    Wait,
-)
 from .ops import (
     cancel,
     carriers,
@@ -71,27 +58,16 @@ from .refs import ThreadPoolRef
 
 
 __all__ = [
-    "Cancel",
     "Cancelled",
     "CarrierGone",
     "CarrierStatus",
-    "Carriers",
-    "Dispatch",
-    "Interrupt",
-    "Kill",
-    "Launch",
     "Pool",
     "PoolClosed",
-    "Revoke",
     "RunStatus",
-    "Status",
-    "Stop",
-    "Teleport",
     "ThreadPool",
     "ThreadPoolRef",
     "UnknownHandle",
     "Unsupported",
-    "Wait",
     "cancel",
     "carriers",
     "dispatch",

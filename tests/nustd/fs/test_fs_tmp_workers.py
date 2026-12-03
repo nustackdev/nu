@@ -15,11 +15,15 @@ import pytest
 
 import nu
 from nustd import fs
-from nustd.pool.pools.mp import Launch, ProcessPool, Teleport
+from nustd.pool import Launch, Teleport
+from nustd.pool.pools.mp import ProcessPool, ProcessPoolRef
 
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+
+MP = ProcessPoolRef()
 
 
 pytestmark = pytest.mark.slow
@@ -49,13 +53,13 @@ def _shipped(name: str) -> nu.Nu:
                 nu.List.of(
                     root,
                     Teleport(
-                        None,
+                        MP,
                         lambda root: nu.List.of(root, isdir(root), getpid()),
                         W,
                         root=root,
                     ),
                 ),
-                w=Launch(),
+                w=Launch(MP),
             ),
         ),
     )

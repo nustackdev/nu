@@ -18,21 +18,13 @@ import pytest
 from _support.pool_carriers import RESIDENT
 
 import nu
+from nustd.pool import Carriers, Dispatch, Kill, Launch, Status, Teleport
 from nustd.pool.pools import mp
-from nustd.pool.pools.mp import (
-    Carriers,
-    CarrierStatus,
-    Dispatch,
-    Kill,
-    Launch,
-    ProcessPool,
-    ProcessPoolRef,
-    Status,
-    Teleport,
-)
-from nustd.pool.pools.mp import (
-    pool as pool_preset,
-)
+from nustd.pool.pools.mp import CarrierStatus, ProcessPool, ProcessPoolRef
+from nustd.pool.pools.mp import pool as pool_preset
+
+
+MP = ProcessPoolRef()
 
 
 pytestmark = pytest.mark.slow
@@ -86,7 +78,7 @@ def test_provide_launch_teleport_round_trip():
     tree = nu.Provide(
         ProcessPool,
         kwargs={"name": "nu-test-provide"},
-        body=nu.mem.let(Local, Teleport(None, nu.Add(41, 1), W), w=Launch()),
+        body=nu.mem.let(Local, Teleport(MP, nu.Add(41, 1), W), w=Launch(MP)),
     )
     value, _ = nu.run(tree)
     assert value == 42
@@ -96,7 +88,7 @@ async def test_provide_launch_teleport_round_trip_async():
     tree = nu.Provide(
         ProcessPool,
         kwargs={"name": "nu-test-provide-a"},
-        body=nu.mem.let(Local, Teleport(None, nu.Add(41, 1), W), w=Launch()),
+        body=nu.mem.let(Local, Teleport(MP, nu.Add(41, 1), W), w=Launch(MP)),
     )
     value, _ = await nu.arun(tree)
     assert value == 42
@@ -114,7 +106,7 @@ def test_provide_teardown_kills_the_carrier_it_launched():
     tree = nu.Provide(
         _Spy,
         kwargs={"name": "nu-test-teardown-tree"},
-        body=nu.mem.let(Local, Teleport(None, nu.Add(1, 1), W), w=Launch()),
+        body=nu.mem.let(Local, Teleport(MP, nu.Add(1, 1), W), w=Launch(MP)),
         bind_as=ProcessPool,
     )
     value, _ = nu.run(tree)
@@ -128,7 +120,7 @@ def test_provide_teardown_kills_the_carrier_it_launched():
 
 def test_carrier_id_flows_from_a_ref(ctx, pool):
     """The id reaches Teleport through a mem slot, i.e. it is a child, not payload."""
-    tree = nu.mem.let(Local, Teleport(None, nu.Add(1, 2), W), w=Launch())
+    tree = nu.mem.let(Local, Teleport(MP, nu.Add(1, 2), W), w=Launch(MP))
     value, _ = nu.run(tree, ctx)
     assert value == 3
 
@@ -137,8 +129,8 @@ def test_carrier_id_flows_from_a_computed_query(ctx, pool):
     """And through a query over that ref, which a payload target could never do."""
     tree = nu.mem.let(
         Local,
-        Teleport(None, nu.Add(1, 2), nu.GetItem(nu.Dict.of(w=W), "w")),
-        w=Launch(),
+        Teleport(MP, nu.Add(1, 2), nu.GetItem(nu.Dict.of(w=W), "w")),
+        w=Launch(MP),
     )
     value, _ = nu.run(tree, ctx)
     assert value == 3
@@ -147,8 +139,8 @@ def test_carrier_id_flows_from_a_computed_query(ctx, pool):
 def test_carrier_id_flows_from_a_ref_into_dispatch_and_kill(ctx, pool):
     tree = nu.mem.let(
         Local,
-        Dispatch(None, RESIDENT, W),
-        w=Launch(),
+        Dispatch(MP, RESIDENT, W),
+        w=Launch(MP),
     )
     nu.run(tree, ctx)
 
@@ -156,7 +148,7 @@ def test_carrier_id_flows_from_a_ref_into_dispatch_and_kill(ctx, pool):
     pid = pool.status(num).handle["pid"]
     assert pool.status(num).state == "running"
 
-    nu.run(nu.mem.let(Local, Kill(target=W), w=nu.Literal(num)), ctx)
+    nu.run(nu.mem.let(Local, Kill(MP, target=W), w=nu.Literal(num)), ctx)
     assert pool.carriers() == []
     assert not _pid_alive(pid)
 
@@ -217,8 +209,8 @@ def test_the_facade_drives_a_whole_lifecycle(ctx, pool):
 def test_dispatch_in_a_tree_returns_promptly(ctx, pool):
     tree = nu.mem.let(
         Local,
-        Dispatch(None, RESIDENT, W),
-        w=Launch(),
+        Dispatch(MP, RESIDENT, W),
+        w=Launch(MP),
     )
     # Launch dominates the timing; the point is that it returns at all, since
     # the dispatched body never terminates.
@@ -231,8 +223,8 @@ def test_dispatch_in_a_tree_returns_promptly(ctx, pool):
 def test_dispatch_hands_its_args_to_the_body(ctx, pool):
     tree = nu.mem.let(
         Local,
-        Dispatch(None, lambda seed: nu.Add(seed, 1), W, seed=7),
-        w=Launch(),
+        Dispatch(MP, lambda seed: nu.Add(seed, 1), W, seed=7),
+        w=Launch(MP),
     )
     nu.run(tree, ctx)
     num = pool.carriers()[0]
@@ -248,8 +240,8 @@ def test_dispatch_hands_its_args_to_the_body(ctx, pool):
 def test_teleport_args_are_evaluated_in_the_caller(ctx):
     tree = nu.mem.let(
         Local,
-        nu.let(lambda seed: Teleport(None, lambda n: nu.Add(n, 1), W, n=seed * 2), seed=3),
-        w=Launch(),
+        nu.let(lambda seed: Teleport(MP, lambda n: nu.Add(n, 1), W, n=seed * 2), seed=3),
+        w=Launch(MP),
     )
     assert nu.run(tree, ctx)[0] == 7
 
@@ -258,8 +250,8 @@ def test_teleport_args_cross_as_values(ctx):
     body = lambda rows, meta: nu.List.of(rows, meta)  # noqa: E731
     tree = nu.mem.let(
         Local,
-        Teleport(None, body, W, rows=nu.Literal(factory=lambda: [1, 2, 3]), meta={"k": "v"}),
-        w=Launch(),
+        Teleport(MP, body, W, rows=nu.Literal(factory=lambda: [1, 2, 3]), meta={"k": "v"}),
+        w=Launch(MP),
     )
     assert nu.run(tree, ctx)[0] == [[1, 2, 3], {"k": "v"}]
 
@@ -267,7 +259,7 @@ def test_teleport_args_cross_as_values(ctx):
 def test_a_teleported_ref_is_live_on_the_carrier(ctx):
     """The generated Shapes cross with the body; its refs and a nested binding's read on the carrier."""
     body = lambda n: nu.Collect(nu.Map(nu.Iter([1, 2]), lambda x: nu.Add(x, n)))  # noqa: E731
-    tree = nu.mem.let(Local, Teleport(None, body, W, n=40), w=Launch())
+    tree = nu.mem.let(Local, Teleport(MP, body, W, n=40), w=Launch(MP))
     assert nu.run(tree, ctx)[0] == [41, 42]
 
 
@@ -275,17 +267,17 @@ async def test_teleport_args_async(ctx):
     tree = nu.mem.let(
         Local,
         nu.List.of(
-            Teleport(None, lambda a, b: nu.Add(a, b), W, a=40, b=2),
-            Teleport(None, nu.Add(1, 2), W),
+            Teleport(MP, lambda a, b: nu.Add(a, b), W, a=40, b=2),
+            Teleport(MP, nu.Add(1, 2), W),
         ),
-        w=Launch(),
+        w=Launch(MP),
     )
     assert (await nu.arun(tree, ctx))[0] == [42, 3]
 
 
 def test_teleport_args_per_item_of_a_loop(ctx):
-    each = nu.Map(nu.Iter([1, 2, 3]), lambda x: Teleport(None, lambda y: nu.Mul(y, 10), W, y=x))
-    tree = nu.mem.let(Local, nu.Collect(each), w=Launch())
+    each = nu.Map(nu.Iter([1, 2, 3]), lambda x: Teleport(MP, lambda y: nu.Mul(y, 10), W, y=x))
+    tree = nu.mem.let(Local, nu.Collect(each), w=Launch(MP))
     assert nu.run(tree, ctx)[0] == [10, 20, 30]
 
 
@@ -294,7 +286,7 @@ def test_config_is_positional_so_a_parameter_can_take_its_name(ctx):
     tree = nu.mem.let(
         Local,
         mp.Pool().teleport(body, W, pool=1, body=2, carrier=3),
-        w=Launch(),
+        w=Launch(MP),
     )
     assert nu.run(tree, ctx)[0] == 6
 
@@ -302,10 +294,10 @@ def test_config_is_positional_so_a_parameter_can_take_its_name(ctx):
 @pytest.mark.parametrize(
     ("build", "match"),
     [
-        (lambda: Teleport(None, lambda a: a, 0), "no value for"),
-        (lambda: Teleport(None, lambda a: a, 0, a=1, b=2), "name no parameter"),
-        (lambda: Teleport(None, nu.Add(1, 2), 0, a=1), "a tree body takes no values"),
-        (lambda: Dispatch(None, lambda a: a, 0, b=1), "Dispatch"),
+        (lambda: Teleport(MP, lambda a: a, 0), "no value for"),
+        (lambda: Teleport(MP, lambda a: a, 0, a=1, b=2), "name no parameter"),
+        (lambda: Teleport(MP, nu.Add(1, 2), 0, a=1), "a tree body takes no values"),
+        (lambda: Dispatch(MP, lambda a: a, 0, b=1), "Dispatch"),
         (lambda: mp.Pool().teleport(lambda *a: a, 0), "fixed list"),
     ],
 )
@@ -318,7 +310,7 @@ def test_teleport_args_are_checked_at_build(build, match):
 
 
 def test_status_as_a_tree_query(ctx, pool):
-    status, _ = nu.run(nu.mem.let(Local, Status(target=W), w=Launch()), ctx)
+    status, _ = nu.run(nu.mem.let(Local, Status(MP, target=W), w=Launch(MP)), ctx)
     assert isinstance(status, CarrierStatus)
     assert (status.state, status.run, status.exitcode, status.cause) == (
         "running",
@@ -332,14 +324,14 @@ def test_status_as_a_tree_query(ctx, pool):
 
 async def test_status_as_a_tree_query_async(ctx, pool):
     num = pool.launch()
-    status, _ = await nu.arun(Status(target=nu.Literal(num)), ctx)
+    status, _ = await nu.arun(Status(MP, target=nu.Literal(num)), ctx)
     assert status.state == "running"
 
 
 def test_status_reads_a_killed_id(ctx, pool):
     num = pool.launch()
     pool.kill(num)
-    value, _ = nu.run(Status(target=nu.Literal(num)), ctx)
+    value, _ = nu.run(Status(MP, target=nu.Literal(num)), ctx)
     assert (value.state, value.cause) == ("ended", "killed")
 
 
@@ -356,19 +348,19 @@ def test_the_preset_stands_the_pool_up_and_stops_it():
 def test_carriers_streams_the_ids(ctx, pool):
     a = pool.launch()
     b = pool.launch()
-    value, _ = nu.run(nu.Collect(Carriers()), ctx)
+    value, _ = nu.run(nu.Collect(Carriers(MP)), ctx)
     assert value == [a, b]
 
 
 async def test_carriers_streams_the_ids_async(ctx, pool):
     a = pool.launch()
-    value, _ = await nu.arun(nu.Collect(Carriers()), ctx)
+    value, _ = await nu.arun(nu.Collect(Carriers(MP)), ctx)
     assert value == [a]
 
 
 def test_unbound_pool_raises_a_named_error():
     with pytest.raises(RuntimeError, match="no pool is bound"):
-        nu.run(nu.Collect(Carriers()))
+        nu.run(nu.Collect(Carriers(MP)))
 
 
 # --- what crosses the pipe ---------------------------------------------------
@@ -379,13 +371,13 @@ def test_a_tree_over_a_local_shape_runs_on_a_carrier(ctx):
         n = nu.mem.IntRef.slot()
 
     body = nu.mem.let(Tally, nu.Add(Tally.n, 1), n=41)
-    tree = nu.mem.let(Local, Teleport(None, body, W), w=Launch())
+    tree = nu.mem.let(Local, Teleport(MP, body, W), w=Launch(MP))
     assert nu.run(tree, ctx)[0] == 42
 
 
 async def test_a_let_runs_on_a_carrier(ctx):
     body = nu.mem.let(lambda n: nu.Add(n, 1), n=41)
-    tree = nu.mem.let(Local, Teleport(None, body, W), w=Launch())
+    tree = nu.mem.let(Local, Teleport(MP, body, W), w=Launch(MP))
     assert (await nu.arun(tree, ctx))[0] == 42
 
 
@@ -394,6 +386,6 @@ def test_a_ctx_holding_a_local_class_reaches_the_carrier(ctx):
         pass
 
     bound = nu.context.FabricRef(Greeter).exists()
-    launch = Launch(ctx=nu.Provide(Greeter, kwargs={}, body=nu.Noop()))
-    tree = nu.mem.let(Local, Teleport(None, bound, W), w=launch)
+    launch = Launch(MP, ctx=nu.Provide(Greeter, kwargs={}, body=nu.Noop()))
+    tree = nu.mem.let(Local, Teleport(MP, bound, W), w=launch)
     assert nu.run(tree, ctx)[0] is True

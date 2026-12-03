@@ -62,6 +62,28 @@ def test_the_old_modules_are_gone():
         assert not hasattr(nustd, name)
 
 
+@pytest.mark.parametrize("kind", KINDS)
+def test_every_pool_has_the_same_layout(kind):
+    fabric = module(kind).Pool.fabric
+    assert fabric.__module__ == f"nustd.pool.pools.{kind}.fabric"
+    for top in ("refs", "ops", "facade", "presets"):
+        importlib.import_module(f"nustd.pool.pools.{kind}.{top}")
+    with pytest.raises(ImportError):
+        importlib.import_module(f"nustd.pool.pools.{kind}.interactions")
+
+
+def test_the_protocol_has_its_surface_on_top_and_its_implementation_under_fabric():
+    assert PoolFabric.__module__ == "nustd.pool.fabric"
+    for name in ("handle", "book", "records", "signal", "errors"):
+        importlib.import_module(f"nustd.pool.fabric.{name}")
+        with pytest.raises(ImportError):
+            importlib.import_module(f"nustd.pool.{name}")
+    for name in ("Unsupported", "UnknownHandle", "CarrierGone", "PoolClosed", "Cancelled"):
+        assert getattr(protocol, name).__module__ == "nustd.pool.fabric.errors"
+    for name in ("RunStatus", "CarrierStatus"):
+        assert getattr(protocol, name).__module__ == "nustd.pool.fabric.records"
+
+
 def test_the_protocol_names_no_pool():
     import subprocess
     import sys
@@ -229,7 +251,7 @@ def test_every_facade_exposes_the_same_names():
 
 
 @pytest.mark.parametrize("kind", KINDS)
-def test_every_module_has_every_op_and_atom_with_the_same_signature(kind):
+def test_every_module_has_every_op_with_the_same_signature(kind):
     mod = module(kind)
     reference = module("mp")
     for op in OPS:
@@ -237,11 +259,48 @@ def test_every_module_has_every_op_and_atom_with_the_same_signature(kind):
         mine = inspect.signature(getattr(mod, op))
         theirs = inspect.signature(getattr(reference, op))
         assert list(mine.parameters) == list(theirs.parameters), (kind, op)
-    for name in (*ATOMS, *SHARED, *NAMES[kind]):
+    for name in (*SHARED, *NAMES[kind]):
         assert name in mod.__all__, f"{kind} does not export {name}"
-    for atom in ATOMS:
-        assert issubclass(getattr(mod, atom), getattr(protocol, atom))
     assert "Workers" not in mod.__all__ and "Executor" not in mod.__all__
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_module_op_is_the_facade_with_no_tag(kind):
+    mod = module(kind)
+    handle = protocol.RunHandle(kind=kind, carrier=f"{kind}:x:c0", run=f"{kind}:x:r0")
+    pairs = [
+        (mod.launch(), mod.Pool().launch()),
+        (mod.carriers(), mod.Pool().carriers()),
+        (mod.dispatch(nu.Delay(0)), mod.Pool().dispatch(nu.Delay(0))),
+        (mod.teleport(nu.Add(1, 1)), mod.Pool().teleport(nu.Add(1, 1))),
+        (mod.status(handle), mod.Pool().status(handle)),
+        (mod.wait(handle, 1.0), mod.Pool().wait(handle, 1.0)),
+    ]
+    for op, facade in pairs:
+        assert nu.tree.equal(op, facade)
+    ref = nu.tree.children(mod.launch())[0]._children[0]
+    assert type(ref) is mod.Pool.ref
+    assert nu.tree.equal(ref, mod.Pool.ref())
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_the_atoms_live_in_the_protocol_only(kind):
+    mod = module(kind)
+    for atom in ATOMS:
+        assert atom not in mod.__all__ and not hasattr(mod, atom), (kind, atom)
+        assert not hasattr(importlib.import_module(f"nustd.pool.pools.{kind}.ops"), atom)
+    built = nu.tree.children(mod.launch())[0]
+    assert type(built) is protocol.Launch
+
+
+def test_every_atom_takes_the_pool_ref_explicitly():
+    for atom in ATOMS:
+        params = list(inspect.signature(getattr(protocol, atom).__init__).parameters.values())
+        first = params[1]
+        assert first.name == "pool" and first.default is inspect.Parameter.empty, atom
+        assert getattr(protocol, atom).__subclasses__() == [], f"{atom} is subclassed"
+    with pytest.raises(TypeError, match="names no pool"):
+        protocol.Launch(None)
 
 
 @pytest.mark.parametrize("kind", KINDS)

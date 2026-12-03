@@ -39,23 +39,20 @@ from _support.pool_carriers import (
 )
 
 import nu
+from nustd.pool import Cancel, Carriers, Dispatch, Launch, Status, Stop
 from nustd.pool.pools import mp
 from nustd.pool.pools.mp import (
-    Cancel,
     Cancelled,
     CarrierGone,
-    Carriers,
-    Dispatch,
-    Launch,
     ProcessPool,
-    Status,
-    Stop,
+    ProcessPoolRef,
     UnknownHandle,
     fabric,
 )
-from nustd.pool.pools.mp import (
-    pool as pool_preset,
-)
+from nustd.pool.pools.mp import pool as pool_preset
+
+
+MP = ProcessPoolRef()
 
 
 pytestmark = pytest.mark.slow
@@ -254,7 +251,7 @@ async def test_astop_on_a_wedged_carrier_ends_by_sigkill_within_grace(pool):
     await asyncio.sleep(0.1)
     ctx = nu.Context().bind(ProcessPool, pool)
     start = time.monotonic()
-    status, _ = await nu.arun(Stop(target=nu.Literal(w), grace=1.0), ctx)
+    status, _ = await nu.arun(Stop(MP, target=nu.Literal(w), grace=1.0), ctx)
     assert 0.9 <= time.monotonic() - start < 1.0 + EPSILON
     assert (status.exitcode, status.cause) == (KILLED, "killed")
 
@@ -323,7 +320,7 @@ def test_carriers_drops_a_carrier_that_died_by_itself(pool):
     assert pool.wait(a, timeout=5.0).exitcode == KILLED
     assert pool.carriers() == [b]
     ctx = nu.Context().bind(ProcessPool, pool)
-    assert nu.run(nu.Collect(Carriers()), ctx)[0] == [b]
+    assert nu.run(nu.Collect(Carriers(MP)), ctx)[0] == [b]
     assert pool.status(a).cause == "crashed"  # not the pool's own kill
 
 
@@ -481,14 +478,14 @@ async def test_dispatch_yields_a_run_handle_that_cancel_takes(tmp_path):
 
     body = nu.let(
         lambda run: nu.Sequential(
-            keep(Status(target=W)),
-            Cancel(target=run),
+            keep(Status(MP, target=W)),
+            Cancel(MP, run=run),
             nu.Delay(0.3),
-            keep(Status(target=W)),
+            keep(Status(MP, target=W)),
         ),
-        run=Dispatch(None, AGuarded(str(fin), 60), W),
+        run=Dispatch(MP, AGuarded(str(fin), 60), W),
     )
-    tree = pool_preset(name="nu-test-cancel", body=nu.mem.let(Local, body, w=Launch()))
+    tree = pool_preset(name="nu-test-cancel", body=nu.mem.let(Local, body, w=Launch(MP)))
     await nu.arun(tree)
     busy, after = statuses
     assert busy.state == "running" and busy.run is not None
@@ -540,6 +537,6 @@ def test_two_tagged_pools_in_one_scope():
 
 
 def test_a_tagged_pool_is_not_the_untagged_one():
-    tree = pool_preset(name="pa", tags=("a",), body=Launch())
+    tree = pool_preset(name="pa", tags=("a",), body=Launch(MP))
     with pytest.raises(RuntimeError, match="no pool is bound"):
         nu.run(tree)

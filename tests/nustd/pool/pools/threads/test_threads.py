@@ -27,6 +27,7 @@ import pytest
 from _support.pool_bodies import Mark, Marker, Spin, cooperative, ok_body, polling, stubborn
 
 import nu
+import nustd.pool as protocol
 from nustd.pool import (
     CarrierGone,
     CarrierHandle,
@@ -530,9 +531,9 @@ def test_facade_op_and_atom_build_equal_terms():
     body = nu.Add(1, 1)
     assert nu.tree.equal(POOL.dispatch(body), threads.dispatch(body))
     inner = nu.tree.children(threads.dispatch(body))[0]
-    assert nu.tree.equal(inner, threads.Dispatch(threads.ThreadPoolRef(), body))
+    assert nu.tree.equal(inner, protocol.Dispatch(threads.ThreadPoolRef(), body))
     tagged = nu.tree.children(threads.Pool("io").revoke(1))[0]
-    assert nu.tree.equal(tagged, threads.Revoke(threads.ThreadPoolRef("io"), 1))
+    assert nu.tree.equal(tagged, protocol.Revoke(threads.ThreadPoolRef("io"), 1))
 
 
 def test_dispatch_on_a_closed_pool_is_refused():

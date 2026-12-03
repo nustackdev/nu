@@ -76,11 +76,11 @@ pool has the same split. What lives here:
 - ``RunSignal``: the cooperative interrupt flag bound per run.
 - ``RunBook``: in-process run records with both queues and exit waits.
 - ``PoolRef``: the tagged ref every pool ref subclasses; never used bare.
-- the generic interactions (``Launch``, ``Carriers``, ``Dispatch``,
-  ``Teleport``, ``Revoke``, ``Interrupt``, ``Cancel``, ``Stop``, ``Kill``,
-  ``Status``, ``Wait``, ``IsInterrupted``, ``UntilInterrupted``) and their
-  ops (``ops.launch()`` ... ``ops.until_interrupted()``), bases each pool
-  module subclasses with its own ref.
+- the interactions (``Launch``, ``Carriers``, ``Dispatch``, ``Teleport``,
+  ``Revoke``, ``Interrupt``, ``Cancel``, ``Stop``, ``Kill``, ``Status``,
+  ``Wait``, ``IsInterrupted``, ``UntilInterrupted``), one class each, slot 0
+  always the pool's ref, passed explicitly; and their ops
+  (``ops.launch(ref)`` ... ``ops.until_interrupted()``).
 - ``Pool``: the base of every pool module's facade.
 
 Guarantees every pool keeps:

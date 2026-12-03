@@ -11,20 +11,19 @@ import pytest
 from _support.pool_carriers import HoldAfterHangup, Marker, carrier_handle
 
 import nu
+from nustd.pool import Kill, Launch, Status, Wait
 from nustd.pool.pools import mp
 from nustd.pool.pools.mp import (
     CarrierGone,
     CarrierStatus,
-    Kill,
-    Launch,
     ProcessPool,
-    Status,
+    ProcessPoolRef,
     UnknownHandle,
-    Wait,
 )
-from nustd.pool.pools.mp import (
-    pool as pool_preset,
-)
+from nustd.pool.pools.mp import pool as pool_preset
+
+
+MP = ProcessPoolRef()
 
 
 pytestmark = pytest.mark.slow
@@ -83,7 +82,7 @@ def _sync_until(fn, timeout: float = 10.0) -> bool:
 async def test_wait_on_a_killed_carrier_returns_its_record_at_once(ctx, pool):
     num = pool.launch()
     pool.kill(num)
-    value, _ = await asyncio.wait_for(nu.arun(Wait(target=nu.Literal(num)), ctx), 1.0)
+    value, _ = await asyncio.wait_for(nu.arun(Wait(MP, target=nu.Literal(num)), ctx), 1.0)
     assert isinstance(value, CarrierStatus)
     assert (value.state, value.exitcode, value.cause) == ("ended", -9, "killed")
     # The sync path answers the same, without blocking.
@@ -92,7 +91,7 @@ async def test_wait_on_a_killed_carrier_returns_its_record_at_once(ctx, pool):
 
 async def test_wait_on_an_unknown_id_raises(ctx, pool):
     with pytest.raises(UnknownHandle):
-        await nu.arun(Wait(target=nu.Literal(carrier_handle(pool, 999))), ctx)
+        await nu.arun(Wait(MP, target=nu.Literal(carrier_handle(pool, 999))), ctx)
     with pytest.raises(UnknownHandle):
         pool.wait(carrier_handle(pool, 999))
 
@@ -108,8 +107,8 @@ async def test_wait_completes_when_another_branch_kills_the_carrier(ctx, pool):
         statuses.append(status)
 
     tree = nu.Gather(
-        keep(Wait(target=nu.Literal(num))),
-        nu.DelayedDo(0.2, Kill(target=nu.Literal(num))),
+        keep(Wait(MP, target=nu.Literal(num))),
+        nu.DelayedDo(0.2, Kill(MP, target=nu.Literal(num))),
     )
     start = time.monotonic()
     await asyncio.wait_for(nu.arun(tree, ctx), 5.0)
@@ -119,7 +118,7 @@ async def test_wait_completes_when_another_branch_kills_the_carrier(ctx, pool):
 
 async def test_wait_sees_a_carrier_that_exits_on_its_own(ctx, pool):
     """No pool verb at all: the child leaves on a raw stop frame and Wait reads its code."""
-    tree = nu.mem.let(Local, Wait(target=Local.w), w=Launch())
+    tree = nu.mem.let(Local, Wait(MP, target=Local.w), w=Launch(MP))
     task = asyncio.ensure_future(nu.arun(tree, ctx))
     assert await _until(
         lambda: pool.carriers() and pool.status(pool.carriers()[0]).state == "running"
@@ -134,7 +133,7 @@ async def test_wait_sees_a_carrier_that_exits_on_its_own(ctx, pool):
 
 async def test_a_cancelled_wait_leaves_no_waiter_behind(ctx, pool):
     num = pool.launch()
-    task = asyncio.ensure_future(nu.arun(Wait(target=nu.Literal(num)), ctx))
+    task = asyncio.ensure_future(nu.arun(Wait(MP, target=nu.Literal(num)), ctx))
     handle = pool._carriers[num["num"]]
     assert await _until(lambda: bool(handle._exit_waiters))
     task.cancel()
@@ -152,7 +151,7 @@ async def test_wait_with_a_timeout_returns_the_status_as_it_stands(ctx, pool):
     assert status.state == "running"
 
     start = time.monotonic()
-    value, _ = await nu.arun(Wait(target=nu.Literal(num), timeout=0.2), ctx)
+    value, _ = await nu.arun(Wait(MP, target=nu.Literal(num), timeout=0.2), ctx)
     assert 0.2 <= time.monotonic() - start < 0.6
     assert value.state == "running"
 
@@ -255,7 +254,7 @@ async def test_spares_in_a_tree_through_the_preset_leave_nothing_behind():
     tree = pool_preset(
         name="nu-test-spares-tree",
         spares=1,
-        body=nu.mem.let(Local, Status(target=Local.w), w=ref.launch()),
+        body=nu.mem.let(Local, Status(MP, target=Local.w), w=ref.launch()),
     )
     status, _ = await nu.arun(tree)
     assert status.state == "running"
@@ -267,7 +266,7 @@ def test_spares_in_a_sync_tree():
     tree = pool_preset(
         name="nu-test-spares-sync",
         spares=1,
-        body=nu.mem.let(Local, Status(target=Local.w), w=ref.launch()),
+        body=nu.mem.let(Local, Status(MP, target=Local.w), w=ref.launch()),
     )
     status, _ = nu.run(tree)
     assert status.state == "running"

@@ -1,8 +1,7 @@
 """nustd.pool.pools.mp - processes on this machine: the reference pool.
 
 **The pool itself is the fabric.** One ``Provide`` at the top of a tree owns
-N carrier processes, and because the fabric spans many processes it owns the
-interactions over them. It implements the ``nustd.pool`` protocol with every
+N carrier processes and answers for them by handle. It implements the ``nustd.pool`` protocol with every
 capability (kind ``"mp"``): carrier handles (a process) and run handles (one
 Nu body on one), every verb taking a handle.
 
@@ -12,13 +11,10 @@ Nu body on one), every verb taking a handle.
 - ``ProcessPool`` - the fabric. Owns ``{id -> process}``, keeps ``spares``
   warm, and on close stops every carrier at once under one budget, ``grace``.
 - ``Pool`` - the facade: ``mp.Pool("gpu").dispatch(body)``.
-- the ops, over the untagged pool: ``launch()``, ``carriers()``,
+- the ops, the facade with no tag: ``launch()``, ``carriers()``,
   ``dispatch()``, ``teleport()``, ``revoke()``, ``interrupt()``,
   ``cancel()``, ``stop()``, ``kill()``, ``status()``, ``wait()``, and in a
   body ``interrupted()`` / ``until_interrupted()``.
-- the atoms: ``Launch``, ``Carriers``, ``Dispatch``, ``Teleport``,
-  ``Revoke``, ``Interrupt``, ``Cancel``, ``Stop``, ``Kill``, ``Status``,
-  ``Wait``.
 - ``ProcessPoolRef(tag=)`` - the fabric ref.
 - the records ``RunStatus`` and ``CarrierStatus``, and the errors:
   ``CarrierGone`` (always with a ``cause``), ``PoolClosed``,
@@ -76,19 +72,6 @@ from nustd.pool.fabric.records import CarrierStatus, RunStatus
 from . import ops, presets
 from .fabric import ProcessPool
 from .facade import Pool
-from .interactions import (
-    Cancel,
-    Carriers,
-    Dispatch,
-    Interrupt,
-    Kill,
-    Launch,
-    Revoke,
-    Status,
-    Stop,
-    Teleport,
-    Wait,
-)
 from .ops import (
     cancel,
     carriers,
@@ -109,27 +92,16 @@ from .refs import ProcessPoolRef
 
 
 __all__ = [
-    "Cancel",
     "Cancelled",
     "CarrierGone",
     "CarrierStatus",
-    "Carriers",
-    "Dispatch",
-    "Interrupt",
-    "Kill",
-    "Launch",
     "Pool",
     "PoolClosed",
     "ProcessPool",
     "ProcessPoolRef",
-    "Revoke",
     "RunStatus",
-    "Status",
-    "Stop",
-    "Teleport",
     "UnknownHandle",
     "Unsupported",
-    "Wait",
     "cancel",
     "carriers",
     "dispatch",

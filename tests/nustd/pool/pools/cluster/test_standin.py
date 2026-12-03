@@ -99,14 +99,14 @@ def test_the_facade_the_op_and_the_atom_build_equal_terms():
     h = nu.Literal({"kind": "cluster", "run": "cluster:x:r0", "carrier": "cluster:x:c0"})
     equal = nu.tree.equal
     assert equal(facade.launch(), cluster.launch())
-    assert equal(nu.tree.children(cluster.launch())[0], cluster.Launch(ActorPoolRef()))
+    assert equal(nu.tree.children(cluster.launch())[0], protocol.Launch(ActorPoolRef()))
     assert equal(facade.dispatch(nu.Add(1, 2)), cluster.dispatch(nu.Add(1, 2)))
     assert equal(facade.stop(h, 1.0), cluster.stop(h, 1.0))
     assert equal(facade.kill(h), cluster.kill(h))
-    assert equal(cluster.kill(h), cluster.Kill(ActorPoolRef(), h))
-    assert equal(cluster.Pool("gpu").kill(h), cluster.Kill(ActorPoolRef("gpu"), h))
+    assert equal(cluster.kill(h), protocol.Kill(ActorPoolRef(), h))
+    assert equal(cluster.Pool("gpu").kill(h), protocol.Kill(ActorPoolRef("gpu"), h))
     generic = protocol.ops.dispatch(ActorPoolRef(), nu.Add(1, 2))
-    assert type(nu.tree.children(generic)[0]) is cluster.Dispatch
+    assert type(nu.tree.children(generic)[0]) is protocol.Dispatch
 
 
 def test_every_verb_but_the_sync_runner():

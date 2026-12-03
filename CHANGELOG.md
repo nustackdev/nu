@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Every pool shares one set of verb atoms, each always handed its pool's ref
 - Handles carry their type, run or carrier, instead of being told apart by keys
 - Pool code splits its Nu surface from the Python implementation underneath, in every pool
 - All four pools share one shape and the pool vocabulary, down to logs and examples

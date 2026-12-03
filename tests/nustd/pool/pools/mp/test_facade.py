@@ -56,14 +56,15 @@ def _alive(pid: int) -> bool:
 
 
 def test_the_facade_the_ops_and_the_atoms_build_one_term():
-    launch = mp.Launch(ProcessPoolRef())
+    launch = protocol.Launch(ProcessPoolRef())
     for built in (mp.launch(), mp.Pool().launch(), mp.Pool(ProcessPoolRef()).launch()):
         assert nu.tree.equal(built, mp.launch())
         assert nu.tree.equal(nu.tree.children(built)[0], launch)
     w = nu.Literal({"kind": "mp", "carrier": "mp:x:c7"})
-    assert nu.tree.equal(mp.Pool("gpu").kill(w), mp.Kill(ProcessPoolRef("gpu"), w))
+    assert nu.tree.equal(mp.Pool("gpu").kill(w), protocol.Kill(ProcessPoolRef("gpu"), w))
     assert nu.tree.equal(protocol.ops.dispatch(ProcessPoolRef(), RESIDENT), mp.dispatch(RESIDENT))
-    assert type(nu.tree.children(mp.dispatch(RESIDENT))[0]) is mp.Dispatch
+    assert type(nu.tree.children(mp.dispatch(RESIDENT))[0]) is protocol.Dispatch
+    assert not hasattr(mp, "Dispatch")
 
 
 def test_mp_speaks_the_protocol_names():

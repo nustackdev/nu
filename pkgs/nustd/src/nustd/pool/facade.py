@@ -1,17 +1,19 @@
 """``Pool``: the base every pool module's facade subclasses.
 
-A facade binds one value, the pool's tag, and gathers the ops as methods,
-the way nulog's ``Logger`` binds a stream name. Each module's ``Pool`` is
-two class attributes::
+A facade binds one value, the pool's ref (its tag), and gathers the ops as
+methods, the way nulog's ``Logger`` binds a stream name. Each module's
+``Pool`` is two class attributes::
 
     class Pool(pool.Pool):
         ref = MyPoolRef
         fabric = MyPool
 
+and the module's ops are its facade with no tag (``launch = Pool().launch``).
 Every method lives once, here, so all four facades expose the same names.
-A method whose verb the fabric lacks raises ``Unsupported`` when it is
-called, before a term exists: a pool without ``cancel`` fails on
-``Pool().cancel(h)``, at that line. ``Pool.capabilities`` and ``Pool.kind`` read the fabric's.
+A verb the fabric lacks raises ``Unsupported`` when it is called, from the
+atom it builds, before a term exists: a pool without ``cancel`` fails on
+``Pool().cancel(h)``, at that line. ``Pool.capabilities`` and ``Pool.kind``
+read the fabric's.
 """
 
 from __future__ import annotations
@@ -19,7 +21,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, ClassVar
 
 from nu.lang.sentinels import UNSET
-from nustd.pool.fabric import PoolFabric, require
+from nustd.pool.fabric import PoolFabric
 
 from . import ops
 from .refs import PoolRef
@@ -71,9 +73,6 @@ class Pool:
         """The ref this facade addresses: slot 0 of every term it builds."""
         return self._ref
 
-    def _gate(self, verb: str) -> None:
-        require(self.fabric, verb)
-
     # --- carriers -------------------------------------------------------
 
     def launch(self, ctx: Bracket | Nu | None = None) -> nu.Dict:
@@ -81,7 +80,7 @@ class Pool:
         return ops.launch(self._ref, ctx)
 
     def carriers(self) -> nu.Iterator:
-        """The live carrier handles."""
+        """The live held carrier handles."""
         return ops.carriers(self._ref)
 
     # --- runs -----------------------------------------------------------
@@ -96,29 +95,24 @@ class Pool:
 
     def revoke(self, run: object) -> nu.Bool:
         """Drop a pending run; yields whether it was."""
-        self._gate("revoke")
         return ops.revoke(self._ref, run)
 
     def interrupt(self, run: object) -> Nu:
         """Set the run's interrupt flag; the body decides."""
-        self._gate("interrupt")
         return ops.interrupt(self._ref, run)
 
     def cancel(self, run: object) -> Nu:
         """Raise into the run's body."""
-        self._gate("cancel")
         return ops.cancel(self._ref, run)
 
     # --- either ---------------------------------------------------------
 
     def stop(self, target: object, grace: object = None) -> nu.Object:
         """End a run or a carrier gracefully within ``grace``; yields its status."""
-        self._gate("stop")
         return ops.stop(self._ref, target, grace)
 
     def kill(self, target: object) -> Nu:
         """End a carrier (a run's carrier) by force, now."""
-        self._gate("kill")
         return ops.kill(self._ref, target)
 
     def status(self, target: object) -> nu.Object:

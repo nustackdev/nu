@@ -8,23 +8,24 @@ from _support.pool_carriers import Marker
 import nu
 from nu.lang.attributes import Cardinality, Sort
 from nu.lang.sentinels import UNSET
-from nustd.pool.pools import mp
-from nustd.pool.pools.mp import (
+from nustd.pool import (
     Cancel,
     Carriers,
     Dispatch,
     Interrupt,
     Kill,
     Launch,
-    ProcessPool,
-    ProcessPoolRef,
     Revoke,
     Status,
     Stop,
     Teleport,
     Wait,
-    pool,
 )
+from nustd.pool.pools import mp
+from nustd.pool.pools.mp import ProcessPool, ProcessPoolRef, pool
+
+
+MP = ProcessPoolRef()
 
 
 class Scratch(nu.Shape):
@@ -47,31 +48,31 @@ def _provided(body: nu.Nu) -> nu.Nu:
 
 
 TREES = {
-    "launch": _provided(Scratch.w.set(Launch())),
+    "launch": _provided(Scratch.w.set(Launch(MP))),
     "launch_with_ctx": _provided(
-        Scratch.w.set(Launch(ctx=nu.Provide(Marker, kwargs={}))),
+        Scratch.w.set(Launch(MP, ctx=nu.Provide(Marker, kwargs={}))),
     ),
-    "dispatch": _provided(Dispatch(None, RESIDENT, Scratch.w)),
-    "dispatch_job_id": _provided(Scratch.j.set(Dispatch(None, RESIDENT, Scratch.w))),
+    "dispatch": _provided(Dispatch(MP, RESIDENT, Scratch.w)),
+    "dispatch_job_id": _provided(Scratch.j.set(Dispatch(MP, RESIDENT, Scratch.w))),
     "dispatch_command_body": _provided(
-        Dispatch(None, Scratch.n.set(1), Scratch.w),
+        Dispatch(MP, Scratch.n.set(1), Scratch.w),
     ),
-    "cancel": _provided(Cancel(target=Scratch.j)),
-    "cancel_carrier": _provided(Cancel(target=Scratch.w)),
-    "revoke": _provided(Scratch.c.set(Revoke(run=Scratch.j))),
-    "dispatch_owned_carrier": _provided(Scratch.j.set(Dispatch(None, RESIDENT))),
-    "interrupt": _provided(Interrupt(target=Scratch.w)),
-    "stop": _provided(Scratch.s.set(Stop(target=Scratch.w))),
-    "stop_with_grace": _provided(Stop(target=Scratch.w, grace=0.5)),
-    "teleport_scalar": _provided(Teleport(None, nu.Add(1, 2), Scratch.w)),
+    "cancel": _provided(Cancel(MP, run=Scratch.j)),
+    "cancel_carrier": _provided(Cancel(MP, run=Scratch.w)),
+    "revoke": _provided(Scratch.c.set(Revoke(MP, run=Scratch.j))),
+    "dispatch_owned_carrier": _provided(Scratch.j.set(Dispatch(MP, RESIDENT))),
+    "interrupt": _provided(Interrupt(MP, run=Scratch.w)),
+    "stop": _provided(Scratch.s.set(Stop(MP, target=Scratch.w))),
+    "stop_with_grace": _provided(Stop(MP, target=Scratch.w, grace=0.5)),
+    "teleport_scalar": _provided(Teleport(MP, nu.Add(1, 2), Scratch.w)),
     "teleport_command": _provided(
-        Teleport(None, Scratch.n.set(1), Scratch.w),
+        Teleport(MP, Scratch.n.set(1), Scratch.w),
     ),
-    "kill": _provided(Kill(target=Scratch.w)),
-    "status": _provided(Scratch.s.set(Status(target=Scratch.w))),
-    "wait": _provided(Scratch.c.set(Wait(target=Scratch.w))),
-    "wait_with_timeout": _provided(Scratch.c.set(Wait(target=Scratch.w, timeout=0.5))),
-    "preset": pool(name="laws", spares=1, body=Scratch.w.set(Launch())),
+    "kill": _provided(Kill(MP, target=Scratch.w)),
+    "status": _provided(Scratch.s.set(Status(MP, target=Scratch.w))),
+    "wait": _provided(Scratch.c.set(Wait(MP, target=Scratch.w))),
+    "wait_with_timeout": _provided(Scratch.c.set(Wait(MP, target=Scratch.w, timeout=0.5))),
+    "preset": pool(name="laws", spares=1, body=Scratch.w.set(Launch(MP))),
     "tagged": pool(
         name="laws",
         tags=("a",),
@@ -81,7 +82,7 @@ TREES = {
             w=mp.Pool("a").launch(),
         ),
     ),
-    "carriers": _provided(Scratch.ws.set(nu.Collect(Carriers()))),
+    "carriers": _provided(Scratch.ws.set(nu.Collect(Carriers(MP)))),
     "explicit_pool_ref": _provided(
         nu.mem.let(
             Scratch,
@@ -112,19 +113,19 @@ TREES = {
         ),
     ),
     "dispatch_forever_body": _provided(
-        Dispatch(None, nu.ForeverDo(Scratch.n.set(1)), Scratch.w),
+        Dispatch(MP, nu.ForeverDo(Scratch.n.set(1)), Scratch.w),
     ),
     "whole_lifecycle": _provided(
         nu.mem.let(
             Scratch,
             nu.Sequential(
-                Teleport(None, Scratch.n.set(0), Scratch.w),
-                Dispatch(None, RESIDENT, Scratch.w),
-                Interrupt(target=Scratch.w),
-                Stop(target=Scratch.w),
-                Kill(target=Scratch.w),
+                Teleport(MP, Scratch.n.set(0), Scratch.w),
+                Dispatch(MP, RESIDENT, Scratch.w),
+                Interrupt(MP, run=Scratch.w),
+                Stop(MP, target=Scratch.w),
+                Kill(MP, target=Scratch.w),
             ),
-            w=Launch(),
+            w=Launch(MP),
         ),
     ),
 }
@@ -144,12 +145,12 @@ def _body(node: nu.Nu) -> object:
 
 def test_dispatching_a_query_is_allowed():
     """A dispatched body's value is dropped by design, whatever it yields."""
-    assert _body(Dispatch(None, nu.Add(1, 2), Scratch.w)) is not None
+    assert _body(Dispatch(MP, nu.Add(1, 2), Scratch.w)) is not None
 
 
 def test_dispatching_a_non_nu_body_is_refused():
     with pytest.raises(TypeError, match="needs a Nu body"):
-        Dispatch(None, 42, Scratch.w)
+        Dispatch(MP, 42, Scratch.w)
 
 
 @pytest.mark.parametrize(
@@ -171,7 +172,7 @@ def test_a_void_mutator_without_a_ref_in_its_mutation_slot_is_refused(tree):
 
 def test_dispatch_is_a_scalar_action_yielding_the_job_id():
     """It mutates the pool and yields the run handle ``Cancel`` takes. Not a Flow either way."""
-    node = Dispatch(None, RESIDENT, 7)
+    node = Dispatch(MP, RESIDENT, 7)
     assert isinstance(node, nu.lang.ScalarAction)
     assert not isinstance(node, nu.Flow)
     assert type(node)._attributes["sort"].value is Sort.SCALAR_ACTION
@@ -183,15 +184,15 @@ def test_dispatch_is_a_scalar_action_yielding_the_job_id():
 @pytest.mark.parametrize(
     ("node", "sort", "mutates"),
     [
-        (Launch(), Sort.SCALAR_ACTION, frozenset({0})),
-        (Cancel(target=7), Sort.SCALAR_COMMAND, frozenset({0})),
-        (Revoke(run=7), Sort.SCALAR_ACTION, frozenset({0})),
-        (Interrupt(target=7), Sort.SCALAR_COMMAND, frozenset({0})),
-        (Stop(target=7), Sort.SCALAR_ACTION, frozenset({0})),
-        (Kill(target=7), Sort.SCALAR_COMMAND, frozenset({0})),
-        (Status(target=7), Sort.SCALAR_QUERY, None),
-        (Wait(target=7), Sort.SCALAR_QUERY, None),
-        (Carriers(), Sort.STREAM_QUERY, None),
+        (Launch(MP), Sort.SCALAR_ACTION, frozenset({0})),
+        (Cancel(MP, run=7), Sort.SCALAR_COMMAND, frozenset({0})),
+        (Revoke(MP, run=7), Sort.SCALAR_ACTION, frozenset({0})),
+        (Interrupt(MP, run=7), Sort.SCALAR_COMMAND, frozenset({0})),
+        (Stop(MP, target=7), Sort.SCALAR_ACTION, frozenset({0})),
+        (Kill(MP, target=7), Sort.SCALAR_COMMAND, frozenset({0})),
+        (Status(MP, target=7), Sort.SCALAR_QUERY, None),
+        (Wait(MP, target=7), Sort.SCALAR_QUERY, None),
+        (Carriers(MP), Sort.STREAM_QUERY, None),
     ],
 )
 def test_each_verb_has_its_sort(node, sort, mutates):
@@ -212,7 +213,7 @@ def test_each_verb_has_its_sort(node, sort, mutates):
 )
 def test_a_flow_body_is_accepted_and_the_tree_still_validates(body):
     """The whole point of the Literal: a Flow body a Command could not hold."""
-    node = Dispatch(None, body, Scratch.w)
+    node = Dispatch(MP, body, Scratch.w)
     assert _body(node) is body
     nu.validate(nu.compile(_provided(node)))
 
@@ -283,19 +284,19 @@ def test_the_facade_dispatch_still_keeps_its_body_as_data():
 def test_the_atoms_carry_no_caller_value_in_a_field():
     """The design constraint: ids, targets and the body are children."""
     atoms = [
-        Launch(ctx=nu.Provide(Marker, kwargs={})),
-        Dispatch(None, RESIDENT, 7),
-        Dispatch(None, _echo, 7, n=7),
-        Teleport(None, nu.Add(1, 2), 7),
-        Teleport(None, _echo, 7, n=7),
-        Cancel(target=7),
-        Revoke(run=7),
-        Interrupt(target=7),
-        Stop(target=7, grace=7),
-        Kill(target=7),
-        Status(target=7),
-        Wait(target=7, timeout=7),
-        Carriers(),
+        Launch(MP, ctx=nu.Provide(Marker, kwargs={})),
+        Dispatch(MP, RESIDENT, 7),
+        Dispatch(MP, _echo, 7, n=7),
+        Teleport(MP, nu.Add(1, 2), 7),
+        Teleport(MP, _echo, 7, n=7),
+        Cancel(MP, run=7),
+        Revoke(MP, run=7),
+        Interrupt(MP, run=7),
+        Stop(MP, target=7, grace=7),
+        Kill(MP, target=7),
+        Status(MP, target=7),
+        Wait(MP, target=7, timeout=7),
+        Carriers(MP),
     ]
     for atom in atoms:
         # A body is a term, and `==` on a term builds a comparison: skip them.
@@ -311,14 +312,14 @@ def test_the_atoms_carry_no_caller_value_in_a_field():
 
 def test_the_carrier_id_is_still_a_child_of_dispatch():
     """The body sits after the id, held as data. The id has to stay computable."""
-    node = Dispatch(None, RESIDENT, Scratch.w)
+    node = Dispatch(MP, RESIDENT, Scratch.w)
     assert isinstance(nu.tree.children(node)[0], ProcessPoolRef)
     assert isinstance(nu.tree.children(node)[1], nu.mem.ObjectRef)
 
 
 def test_a_rewrite_carries_the_body_across_unchanged():
     """``evolve`` keeps the Literal child, so the body crosses as the same object."""
-    node = Dispatch(None, RESIDENT, 7)
+    node = Dispatch(MP, RESIDENT, 7)
     variant = node.evolve(children=nu.tree.children(node))
     assert _body(variant) is RESIDENT
     assert nu.tree.children(variant)[-1] is nu.tree.children(node)[-1]
@@ -326,7 +327,7 @@ def test_a_rewrite_carries_the_body_across_unchanged():
 
 def test_no_walker_reaches_a_dispatched_body():
     """The documented consequence, asserted: the body is not in the tree."""
-    tree = _provided(Dispatch(None, RESIDENT, Scratch.w))
+    tree = _provided(Dispatch(MP, RESIDENT, Scratch.w))
     program = nu.compile(tree)
     assert not any(t is RESIDENT for t in program.terms)
     assert not any(isinstance(t, nu.ForeverDo) for t in program.terms)
