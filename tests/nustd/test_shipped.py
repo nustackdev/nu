@@ -8,15 +8,19 @@ import sys
 import nu
 from nu.lang import wire
 from nustd._shipped import Shipped, shipped
-from nustd.mp import Teleport
+from nustd.pool import Teleport
+from nustd.pool.pools.mp import ProcessPoolRef
+
+
+MP = ProcessPoolRef()
 
 
 def _built() -> Teleport:
-    return Teleport(None, lambda n, rows: nu.List.of(nu.Add(n, 1), rows), 0, n=41, rows=[1, 2])
+    return Teleport(MP, lambda n, rows: nu.List.of(nu.Add(n, 1), rows), 0, n=41, rows=[1, 2])
 
 
 def test_a_tree_body_crosses_as_itself():
-    tele = Teleport(None, nu.Add(1, 2), 0)
+    tele = Teleport(MP, nu.Add(1, 2), 0)
     body = nu.tree.children(tele)[0]
     assert shipped(tele._ship, [], body) is body
 

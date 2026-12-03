@@ -1,4 +1,4 @@
-"""A temp dir's path, handed to a lambda, reaches an ``nustd.mp`` worker.
+"""A temp dir's path, handed to a lambda, reaches an ``nustd.pool.pools.mp`` worker.
 
 The mount itself stays in the caller's process. What travels is the path, a
 plain string: ``fs.tmp`` hands it to its lambda through a mem frame, and the
@@ -15,11 +15,15 @@ import pytest
 
 import nu
 from nustd import fs
-from nustd.mp import Launch, Teleport, WorkerPool
+from nustd.pool import Launch, Teleport
+from nustd.pool.pools.mp import ProcessPool, ProcessPoolRef
 
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+
+MP = ProcessPoolRef()
 
 
 pytestmark = pytest.mark.slow
@@ -42,20 +46,20 @@ def _shipped(name: str) -> nu.Nu:
     return fs.tmp(
         prefix="fs-worker-",
         body=lambda root: nu.Provide(
-            WorkerPool,
+            ProcessPool,
             kwargs={"name": name},
             body=nu.mem.let(
                 Local,
                 nu.List.of(
                     root,
                     Teleport(
-                        None,
+                        MP,
                         lambda root: nu.List.of(root, isdir(root), getpid()),
                         W,
                         root=root,
                     ),
                 ),
-                w=Launch(),
+                w=Launch(MP),
             ),
         ),
     )

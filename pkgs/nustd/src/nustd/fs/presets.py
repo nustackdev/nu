@@ -7,8 +7,8 @@ A temp dir's path is known only once it is made, so ``tmp`` also takes its
 body as a lambda over the root: inside the mount a dynamic binding
 (``nu.let``) evaluates the path and hands it to the lambda through a frame
 of its own, the way ``nu.TryCatch`` hands its error. The path is a plain
-``str``, so it travels where the mount cannot, such as to an ``nustd.mp``
-worker as a value the body is given.
+``str``, so it travels where the mount cannot, such as to an mp carrier
+(``nustd.pool.pools.mp``) as a value the body is given.
 """
 
 from __future__ import annotations

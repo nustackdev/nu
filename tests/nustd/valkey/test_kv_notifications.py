@@ -3,7 +3,9 @@
 A private Valkey server, two ``mp`` workers, each holding its own
 ``sqlite_navigator_redis`` stack on the same SQLite file and pointed at the
 server by ``url_for(data_dir)``. A write in worker A has to wake a resident
-reaction in worker B.
+reaction in worker B. A carrier runs one run at a time, so B holds a tasks
+pool in its ctx: the reaction is dispatched into it and the reads are short
+runs on B beside it.
 """
 
 from __future__ import annotations
@@ -18,13 +20,14 @@ from _support.valkey_shapes import B_BODY, B_INIT, READ_LAST, READ_WAKES, a_burs
 
 import nu
 import nustd
-from nustd.mp import PoolRef, WorkerPool
+from nustd.pool.pools import tasks
+from nustd.pool.pools.mp import Pool, ProcessPool
 from nustd.valkey import ValkeyServer, socket_path_for, url_for
 
 
 pytestmark = pytest.mark.slow
 
-POOL = PoolRef()
+POOL = Pool()
 
 
 def _await_true(fn, timeout: float = 10.0) -> bool:
@@ -52,10 +55,10 @@ def data_dir():
 def ctx(data_dir):
     srv = ValkeyServer(data_dir=data_dir)
     srv.setup(None)
-    pool = WorkerPool(name="nu-test-vk")
+    pool = ProcessPool(name="nu-test-vk")
     pool.setup(None)
     try:
-        yield nu.Context().bind(ValkeyServer, srv).bind(WorkerPool, pool)
+        yield nu.Context().bind(ValkeyServer, srv).bind(ProcessPool, pool)
     finally:
         pool.cleanup()
         srv.cleanup()
@@ -69,8 +72,8 @@ def test_a_write_in_one_worker_wakes_a_reaction_in_another(ctx, data_dir):
     )
     # The worker ids are the runs' values, carried to the next run as literals.
     a = nu.Literal(nu.run(POOL.launch(stack), ctx)[0])
-    b = nu.Literal(nu.run(POOL.launch(stack), ctx)[0])
-    nu.run(POOL.teleport(B_INIT, b) >> POOL.dispatch(B_BODY, b), ctx)
+    b = nu.Literal(nu.run(POOL.launch(nu.With(stack, tasks.pool(name="b"))), ctx)[0])
+    nu.run(POOL.teleport(B_INIT, b) >> POOL.teleport(tasks.dispatch(B_BODY), b), ctx)
 
     def read(term):
         return nu.run(POOL.teleport(term, b), ctx)[0]

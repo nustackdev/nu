@@ -1,16 +1,24 @@
-"""Resource-level tests for ``nustd.mp.WorkerPool``. Real processes, no mocks."""
+"""Resource-level tests for ``nustd.pool.pools.mp.ProcessPool``. Real processes, no mocks."""
 
 from __future__ import annotations
 
 import asyncio
 import os
+import threading
 import time
 
 import pytest
-from _support.pool_workers import RESIDENT, Marker
+from _support.pool_carriers import RESIDENT, Marker, carrier_handle
 
 import nu
-from nustd.mp import UnknownWorker, WorkerGone, WorkerPool, WorkerStatus
+from nustd.pool import RunHandle
+from nustd.pool.pools.mp import (
+    CarrierGone,
+    CarrierStatus,
+    ProcessPool,
+    UnknownHandle,
+    Unsupported,
+)
 
 
 pytestmark = pytest.mark.slow
@@ -19,16 +27,16 @@ pytestmark = pytest.mark.slow
 # --- helpers ----------------------------------------------------------------
 
 
-def _pid_of(pool: WorkerPool, wid: int) -> int:
-    return pool.status(wid).pid
+def _pid_of(pool: ProcessPool, num: int) -> int:
+    return pool.status(num).handle["pid"]
 
 
-def _alive(pool: WorkerPool, wid: int) -> bool:
-    return pool.status(wid).state != "exited"
+def _alive(pool: ProcessPool, num: int) -> bool:
+    return pool.status(num).state != "ended"
 
 
-def _running(pool: WorkerPool, wid: int) -> bool:
-    return bool(pool.status(wid).jobs)
+def _running(pool: ProcessPool, num: int) -> bool:
+    return pool.status(num).run is not None
 
 
 def _pid_alive(pid: int) -> bool:
@@ -50,7 +58,7 @@ def _wait_gone(pid: int, timeout: float = 5.0) -> bool:
 
 @pytest.fixture
 def pool():
-    p = WorkerPool(name="nu-test")
+    p = ProcessPool(name="nu-test")
     p.setup(None)
     try:
         yield p
@@ -65,10 +73,10 @@ def test_launch_returns_usable_ids(pool):
     a = pool.launch()
     b = pool.launch()
     assert a != b
-    assert pool.workers() == [a, b]
+    assert pool.carriers() == [a, b]
     assert _alive(pool, a) and _alive(pool, b)
-    assert pool.teleport(a, nu.Add(1, 2)) == 3
-    assert pool.teleport(b, nu.Add(10, 20)) == 30
+    assert pool.teleport(nu.Add(1, 2), a) == 3
+    assert pool.teleport(nu.Add(10, 20), b) == 30
 
 
 def test_ids_are_monotonic_and_never_reused(pool):
@@ -76,26 +84,26 @@ def test_ids_are_monotonic_and_never_reused(pool):
     pool.kill(first)
     second = pool.launch()
     third = pool.launch()
-    assert second > first
-    assert third > second
-    assert first not in pool.workers()
+    assert second["num"] > first["num"]
+    assert third["num"] > second["num"]
+    assert first not in pool.carriers()
     assert _alive(pool, first) is False
     assert pool.status(first).cause == "killed"
 
 
-def test_launch_ships_the_init_bracket(pool):
+def test_launch_ships_the_ctx_bracket(pool):
     plain = pool.launch()
     marked = pool.launch(nu.Provide(Marker, kwargs={"label": "hi"}))
-    assert pool.teleport(plain, nu.context.FabricRef(Marker).exists()) is False
-    assert pool.teleport(marked, nu.context.FabricRef(Marker).exists()) is True
+    assert pool.teleport(nu.context.FabricRef(Marker).exists(), plain) is False
+    assert pool.teleport(nu.context.FabricRef(Marker).exists(), marked) is True
 
 
-def test_pool_default_init_applies_to_every_worker():
-    p = WorkerPool(name="nu-test-init", init=nu.Provide(Marker, kwargs={"label": "pool"}))
+def test_pool_default_ctx_applies_to_every_carrier():
+    p = ProcessPool(name="nu-test-ctx", ctx=nu.Provide(Marker, kwargs={"label": "pool"}))
     p.setup(None)
     try:
         w = p.launch()
-        assert p.teleport(w, nu.context.FabricRef(Marker).exists()) is True
+        assert p.teleport(nu.context.FabricRef(Marker).exists(), w) is True
     finally:
         p.cleanup()
 
@@ -107,7 +115,7 @@ def test_dispatch_returns_promptly(pool):
     w = pool.launch()
 
     start = time.monotonic()
-    pool.dispatch(w, RESIDENT)
+    pool.dispatch(RESIDENT, w)
     elapsed = time.monotonic() - start
 
     # The body never terminates; if Dispatch awaited it this would hang.
@@ -115,25 +123,34 @@ def test_dispatch_returns_promptly(pool):
     assert _running(pool, w) is True
 
 
-def test_teleport_still_answers_while_a_resident_body_runs(pool):
+def test_a_teleport_to_a_busy_carrier_waits_for_the_run_on_it(pool):
     w = pool.launch()
-    pool.dispatch(w, RESIDENT)
-    assert pool.teleport(w, nu.Add(2, 2)) == 4
+    resident = pool.dispatch(RESIDENT, w)
+    answers: list = []
+    waiter = threading.Thread(target=lambda: answers.append(pool.teleport(nu.Add(2, 2), w)))
+    waiter.start()
+    assert _poll(lambda: len(pool.status(w).queued) == 1)
+    assert pool.status(w).run["run"] == resident["run"]
+    assert answers == []
+    pool.cancel(resident)
+    waiter.join(10)
+    assert answers == [4]
+    assert pool.status(resident).exit == "cancelled"
 
 
 def test_teleport_reraises_the_child_error(pool):
     w = pool.launch()
     with pytest.raises(ZeroDivisionError):
-        pool.teleport(w, nu.Div(1, 0))
+        pool.teleport(nu.Div(1, 0), w)
 
 
 # --- kill -------------------------------------------------------------------
 
 
-def test_kill_terminates_a_worker_running_a_resident_body_and_is_prompt(pool):
+def test_kill_terminates_a_carrier_running_a_resident_body_and_is_prompt(pool):
     w = pool.launch()
     pid = _pid_of(pool, w)
-    pool.dispatch(w, RESIDENT)
+    pool.dispatch(RESIDENT, w)
 
     start = time.monotonic()
     pool.kill(w)
@@ -151,27 +168,27 @@ def test_kill_is_idempotent(pool):
     pool.kill(w)
     pool.kill(w)
     pool.kill(w)
-    pool.kill(9999)
-    assert pool.workers() == []
+    pool.kill(carrier_handle(pool, 9999))
+    assert pool.carriers() == []
 
 
 def test_calls_on_a_killed_id_raise_rather_than_hang(pool):
     w = pool.launch()
     pool.kill(w)
-    with pytest.raises(WorkerGone) as gone:
-        pool.teleport(w, nu.Add(1, 1))
+    with pytest.raises(CarrierGone) as gone:
+        pool.teleport(nu.Add(1, 1), w)
     assert (gone.value.cause, gone.value.exitcode) == ("killed", -9)
-    with pytest.raises(UnknownWorker):
-        pool.teleport(9999, nu.Add(1, 1))
+    with pytest.raises(UnknownHandle):
+        pool.teleport(nu.Add(1, 1), carrier_handle(pool, 9999))
 
 
-def test_teleport_in_flight_fails_when_the_worker_is_killed(pool):
+def test_teleport_in_flight_fails_when_the_carrier_is_killed(pool):
     w = pool.launch()
     result: list[object] = []
 
     def call() -> None:
         try:
-            result.append(pool.teleport(w, nu.DelayedDo(30, nu.Noop())))
+            result.append(pool.teleport(nu.DelayedDo(30, nu.Noop()), w))
         except BaseException as exc:
             result.append(exc)
 
@@ -183,25 +200,25 @@ def test_teleport_in_flight_fails_when_the_worker_is_killed(pool):
     pool.kill(w)
     t.join(timeout=5)
     assert not t.is_alive()
-    assert isinstance(result[0], WorkerGone)
+    assert isinstance(result[0], CarrierGone)
     assert result[0].cause == "killed"
 
 
 # --- teardown ---------------------------------------------------------------
 
 
-def test_cleanup_reaps_every_worker():
-    p = WorkerPool(name="nu-test-teardown")
+def test_cleanup_reaps_every_carrier():
+    p = ProcessPool(name="nu-test-teardown")
     p.setup(None)
     ids = [p.launch() for _ in range(3)]
     pids = [_pid_of(p, w) for w in ids]
-    p.dispatch(ids[0], RESIDENT)
+    p.dispatch(RESIDENT, ids[0])
 
     start = time.monotonic()
     p.cleanup()
     assert time.monotonic() - start < 1.0  # all three stop on the frame, in parallel
     assert [p.status(w).exitcode for w in ids] == [0, 0, 0]
-    assert p.workers() == []
+    assert p.carriers() == []
     for pid in pids:
         assert _wait_gone(pid)
 
@@ -211,20 +228,20 @@ async def test_acleanup_reaps_under_cancellation():
 
     An ``acleanup`` that is ``asyncio.to_thread(self.cleanup)`` abandons the
     cleanup thread when the enclosing task is cancelled, so the tree completes
-    with the child still alive. ``WorkerPool.acleanup`` does its work inline with no await points, so a
+    with the child still alive. ``ProcessPool.acleanup`` does its work inline with no await points, so a
     cancellation cannot land inside it.
     """
-    bracket = nu.Provide(WorkerPool, kwargs={"name": "nu-test-cancel"})
+    bracket = nu.Provide(ProcessPool, kwargs={"name": "nu-test-cancel"})
     pids: list[int] = []
     entered = asyncio.Event()
 
     async def body() -> None:
         ctx = nu.Context()
         async with bracket._aenter(ctx) as inner:
-            pool = inner.get(WorkerPool)
+            pool = inner.get(ProcessPool)
             w = await pool.alaunch()
             pids.append(_pid_of(pool, w))
-            await pool.adispatch(w, RESIDENT)
+            await pool.adispatch(RESIDENT, w)
             entered.set()
             await asyncio.sleep(60)
 
@@ -242,12 +259,12 @@ async def test_acleanup_reaps_under_cancellation():
 
 
 async def test_async_lifecycle_round_trip():
-    bracket = nu.Provide(WorkerPool, kwargs={"name": "nu-test-async"})
+    bracket = nu.Provide(ProcessPool, kwargs={"name": "nu-test-async"})
     ctx = nu.Context()
     async with bracket._aenter(ctx) as inner:
-        pool = inner.get(WorkerPool)
+        pool = inner.get(ProcessPool)
         w = await pool.alaunch()
-        assert await pool.ateleport(w, nu.Add(2, 3)) == 5
+        assert await pool.ateleport(nu.Add(2, 3), w) == 5
         await pool.akill(w)
         assert _alive(pool, w) is False
         assert (await pool.await_exit(w)).exitcode == -9
@@ -259,7 +276,7 @@ async def test_async_lifecycle_round_trip():
 def test_running_is_false_before_and_after_a_dispatch(pool):
     w = pool.launch()
     assert _running(pool, w) is False
-    pool.dispatch(w, nu.DelayedDo(0.3, nu.Noop()))
+    pool.dispatch(nu.DelayedDo(0.3, nu.Noop()), w)
     assert _running(pool, w) is True
     deadline = time.monotonic() + 10
     while _running(pool, w) and time.monotonic() < deadline:
@@ -267,13 +284,13 @@ def test_running_is_false_before_and_after_a_dispatch(pool):
     assert _running(pool, w) is False
 
 
-def test_workers_tracks_launches_and_kills(pool):
-    assert pool.workers() == []
+def test_carriers_tracks_launches_and_kills(pool):
+    assert pool.carriers() == []
     a = pool.launch()
     b = pool.launch()
-    assert pool.workers() == [a, b]
+    assert pool.carriers() == [a, b]
     pool.kill(a)
-    assert pool.workers() == [b]
+    assert pool.carriers() == [b]
 
 
 # --- cancel -----------------------------------------------------------------
@@ -289,33 +306,33 @@ def _poll(check, timeout: float = 10.0) -> bool:
 
 
 async def test_cancelling_ateleport_cancels_the_remote_body():
-    bracket = nu.Provide(WorkerPool, kwargs={"name": "nu-test-cancel-exec"})
+    bracket = nu.Provide(ProcessPool, kwargs={"name": "nu-test-cancel-exec"})
     ctx = nu.Context()
     async with bracket._aenter(ctx) as inner:
-        pool = inner.get(WorkerPool)
+        pool = inner.get(ProcessPool)
         w = await pool.alaunch()
 
-        call = asyncio.create_task(pool.ateleport(w, RESIDENT))
+        call = asyncio.create_task(pool.ateleport(RESIDENT, w))
         await asyncio.sleep(0.2)
         call.cancel()
         with pytest.raises(asyncio.CancelledError):
             await call
 
-        # The worker still serves, and nothing is left on the books.
-        assert await pool.ateleport(w, nu.Add(2, 2)) == 4
-        assert pool._workers[w]._pending == {}
+        # The carrier still serves, and nothing is left on the books.
+        assert await pool.ateleport(nu.Add(2, 2), w) == 4
+        assert pool._carriers[w["num"]]._pending == {}
 
 
 async def test_cancelling_one_exec_leaves_its_siblings_alone():
-    bracket = nu.Provide(WorkerPool, kwargs={"name": "nu-test-cancel-one"})
+    bracket = nu.Provide(ProcessPool, kwargs={"name": "nu-test-cancel-one"})
     ctx = nu.Context()
     async with bracket._aenter(ctx) as inner:
-        pool = inner.get(WorkerPool)
+        pool = inner.get(ProcessPool)
         w = await pool.alaunch()
         slow = [
-            asyncio.create_task(pool.ateleport(w, nu.DelayedDo(0.3, nu.Noop()))) for _ in range(3)
+            asyncio.create_task(pool.ateleport(nu.DelayedDo(0.3, nu.Noop()), w)) for _ in range(3)
         ]
-        doomed = asyncio.create_task(pool.ateleport(w, nu.DelayedDo(30, nu.Noop())))
+        doomed = asyncio.create_task(pool.ateleport(nu.DelayedDo(30, nu.Noop()), w))
         await asyncio.sleep(0.1)
         doomed.cancel()
         await asyncio.gather(*slow)
@@ -325,39 +342,42 @@ async def test_cancelling_one_exec_leaves_its_siblings_alone():
 
 def test_cancel_ends_a_dispatched_body(pool):
     w = pool.launch()
-    token = pool.dispatch(w, RESIDENT)
+    token = pool.dispatch(RESIDENT, w)
     assert _running(pool, w) is True
 
-    pool.cancel(w, token)
+    pool.cancel(token)
     # The child says cancelled, which closes the token like done.
     assert _poll(lambda: _running(pool, w) is False)
-    assert pool.teleport(w, nu.Add(1, 2)) == 3
+    assert pool.teleport(nu.Add(1, 2), w) == 3
 
 
 def test_cancel_is_a_no_op_once_finished(pool):
     w = pool.launch()
-    token = pool.dispatch(w, nu.Add(1, 1))
+    token = pool.dispatch(nu.Add(1, 1), w)
     assert _poll(lambda: _running(pool, w) is False)
-    pool.cancel(w, token)
-    pool.cancel(w, 12345)
-    pool.cancel(9999, token)
-    assert pool.teleport(w, nu.Add(1, 2)) == 3
+    pool.cancel(token)
+    assert pool.status(token).exit == "ok"
+    with pytest.raises(UnknownHandle):
+        pool.cancel(RunHandle(token, run=f"{token['run']}-never-issued"))
+    with pytest.raises(Unsupported):
+        pool.cancel(carrier_handle(pool, 9999))
+    assert pool.teleport(nu.Add(1, 2), w) == 3
 
 
-async def test_worker_death_raises_on_a_pending_ateleport():
-    bracket = nu.Provide(WorkerPool, kwargs={"name": "nu-test-death"})
+async def test_carrier_death_raises_on_a_pending_ateleport():
+    bracket = nu.Provide(ProcessPool, kwargs={"name": "nu-test-death"})
     ctx = nu.Context()
     async with bracket._aenter(ctx) as inner:
-        pool = inner.get(WorkerPool)
+        pool = inner.get(ProcessPool)
         w = await pool.alaunch()
-        call = asyncio.create_task(pool.ateleport(w, nu.DelayedDo(30, nu.Add(1, 1))))
+        call = asyncio.create_task(pool.ateleport(nu.DelayedDo(30, nu.Add(1, 1)), w))
         await asyncio.sleep(0.2)
         # Died by itself: not a pool kill, so the pool learns it from the pipe.
         os.kill(_pid_of(pool, w), 9)
-        with pytest.raises(WorkerGone) as gone:
+        with pytest.raises(CarrierGone) as gone:
             await asyncio.wait_for(call, timeout=10)
         assert (gone.value.cause, gone.value.exitcode) == ("crashed", -9)
         status = await pool.await_exit(w)
-        assert isinstance(status, WorkerStatus)
-        assert (status.state, status.exitcode) == ("exited", -9)
-        assert w not in pool.workers()
+        assert isinstance(status, CarrierStatus)
+        assert (status.state, status.exitcode) == ("ended", -9)
+        assert w not in pool.carriers()

@@ -1,9 +1,9 @@
 """``ExitWatch``: "this process has exited" as a descriptor that turns readable.
 
-The pool learns that a worker is gone from the process itself, not from its
+The pool learns that a carrier is gone from the process itself, not from its
 pipe. A pipe or the spawn sentinel reads EOF only once *every* holder of
 the write end has closed it, and a grandchild a body forked holds a copy, so
-a worker that crashed can look alive for as long as that grandchild lives.
+a carrier that crashed can look alive for as long as that grandchild lives.
 The kernel's own exit notification has no such blind spot:
 
 - Linux: ``pidfd_open(pid)``, readable once the process has exited. Through
@@ -21,6 +21,10 @@ All three are plain descriptors, so one ``wait`` covers the pipe and the
 exit together, and an event loop could ``add_reader`` either. Nothing here
 reaps: readable means the process is a zombie (or gone), and the one reaper
 is the handle's reader thread.
+
+``cause_of`` reads a carrier's cause from that exit: who started its end,
+else what the exit code says. How a cause is worked out is the pool's
+business; the protocol only names the causes.
 """
 
 from __future__ import annotations
@@ -34,7 +38,7 @@ import sys
 from multiprocessing.connection import wait as _wait
 
 
-__all__ = ["ExitWatch"]
+__all__ = ["ExitWatch", "cause_of"]
 
 
 # ``pidfd_open`` in the unified syscall table every Linux architecture shares.
@@ -141,3 +145,37 @@ class ExitWatch:
                 os.close(owned)
             elif owned is not None:
                 owned.close()  # type: ignore[attr-defined]
+
+
+def cause_of(
+    hint: str | None,
+    exitcode: int | None,
+    *,
+    started: bool,
+    escalated: bool = False,
+    outside_kill: bool = False,
+) -> str:
+    """Why a process carrier ended: who started its end, else what the exit says.
+
+    ``stopped`` and ``killed`` mean this pool ended it because it was asked
+    to; any other end (an outside signal, the OOM killer) is ``crashed``.
+
+    Args:
+        hint: what this pool was asked to do to it (``stopped``,
+            ``killed``, ``init_failed``, ``parent_died``), or None.
+        exitcode: its exit code, None when unknown.
+        started: whether it ever came up (an end before that is ``init_failed``).
+        escalated: a stop that had to reach its forced rung (SIGTERM), so
+            the end was by force: ``killed``.
+        outside_kill: a forced end this pool did not send while stopping
+            politely: ``crashed``.
+    """
+    if hint == "stopped":
+        if escalated:
+            return "killed"
+        return "crashed" if outside_kill else "stopped"
+    if hint is not None:
+        return hint
+    if not started:
+        return "init_failed"
+    return "stopped" if exitcode == 0 else "crashed"

@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Process pools run one tree per process, with limits, queues and held carriers
 - One pool protocol runs trees on carriers, with typed handles, statuses and capabilities
 - Apps can size a floating window menu to match their other menus
 - Floating windows open at the bottom, as a side overlay or anywhere, from one corner bar
