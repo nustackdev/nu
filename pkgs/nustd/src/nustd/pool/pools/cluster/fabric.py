@@ -1,23 +1,33 @@
 """``ActorPool``: the cluster pool, Ray actors as carriers.
 
-The mirror of ``nustd.pool.pools.mp.ProcessPool`` on Ray. One ``Provide`` (the ``pool``
-preset) owns the actors it launches; the pool interactions address them,
-and the runs on them, by handle.
+The mirror of ``nustd.pool.pools.mp.ProcessPool`` on Ray. One ``Provide`` (the
+``pool`` preset) owns the actors it provisions; the pool interactions address
+them, and the runs on them, by handle.
+
+A carrier is one actor and runs one Nu at a time. Concurrency is the pool's:
+many actors, one run each. Two places a run waits ``pending``:
+
+- the pool queue: a run the pool places itself (``carrier=None``) gets an
+  actor of its own, stopped once it is idle; past ``limit`` actors at once it
+  waits here for a slot.
+- a held carrier's queue: a run sent to a held actor (``launch``) while it is
+  busy waits on it, oldest first. A ``Teleport`` to a busy held actor waits
+  its turn the same way.
 
 Driver-side shape, per carrier:
 
 - a Ray actor (``_actor._Actor``), named
-  ``nu-{pool name}-{owner}-w{n}`` in the pool's namespace, created with
+  ``nu-{pool name}-{owner}-c{n}`` in the pool's namespace, created with
   restarts off (``max_restarts=0``, ``max_task_retries=0``)
 - a ``watch()`` call that never returns: it fails once the actor is gone,
   whoever ended it, and that failure is the end the pool records. Ray's
   stand-in for mp's exit watch.
 - the hint of what this pool was asked to do to it (``stopped``,
-  ``killed``, ``init_failed``), from which the cause is read: an end nobody
+  ``killed``, ``init_failed``), from which its cause is set: an end nobody
   here asked for (an outside ``ray.kill``, a lost node, the OOM killer) is
   ``crashed``.
-- the runs dispatched to it, each with a ``join`` call that returns when
-  the body ends.
+- the run on it now, with a ``join`` call (dispatch) or an ``execute`` call
+  (teleport) that returns when the body ends.
 
 Every await on an actor call goes through one helper that, when the await is
 cancelled, cancels the remote call too (``ray.cancel``), so cancelling a
@@ -66,13 +76,13 @@ __all__ = ["ActorPool"]
 
 _log = logging.getLogger("nustd.cluster")
 
-# Ended workers whose status stays readable.
+# Ended carriers whose status stays readable.
 _KEPT_ENDED = 1024
-# The share of a task's ``stop`` grace spent waiting on its interrupt, before the cancel.
+# The share of a run's ``stop`` grace spent waiting on its interrupt, before the cancel.
 _POLITE = 0.6
-# The least time an owned worker's stop gets after its task's stop used the grace.
+# The least time a pool-placed carrier's stop gets after its run's stop used the grace.
 _MIN_STOP = 0.5
-# The share of a worker's ``stop`` grace the actor's ``shutdown`` call may take.
+# The share of a carrier's ``stop`` grace the actor's ``shutdown`` call may take.
 _SHUTDOWN = 0.8
 
 
@@ -150,50 +160,68 @@ def _ray_address(ctx: Context) -> str:
     return ""
 
 
+class _Item:
+    """The pool's own slot on a run's record: what to send, and a teleport's turn."""
+
+    __slots__ = ("job", "term", "turn")
+
+    def __init__(self, job: int, term: object, turn: asyncio.Future | None = None) -> None:
+        self.job = job
+        self.term = term
+        # A teleport waiting on a busy carrier: resolved when its turn comes,
+        # failed when it never will.
+        self.turn = turn
+
+
 class _Carrier:
     """The driver's books on one actor."""
 
     __slots__ = (
         "actor",
+        "busy",
         "cause",
         "ended",
         "ended_at",
         "errors",
         "escalated",
         "handle",
+        "held",
         "hint",
-        "killed_by",
+        "slot",
         "started",
         "started_at",
         "state",
-        "tasks",
-        "wid",
     )
 
-    def __init__(self, wid: int, handle: dict[str, object], actor: object) -> None:
-        self.wid = wid
+    def __init__(self, handle: dict[str, object], *, held: bool) -> None:
         self.handle = handle
-        self.actor = actor
+        self.held = held
+        self.actor: object = None
         self.state = "pending"
         self.hint: str | None = None
         self.escalated = False
-        self.killed_by: str | None = None
         self.started = False
+        self.slot = False
         self.started_at: float | None = None
         self.ended_at: float | None = None
         self.cause: str | None = None
-        # The live runs on it, by run id.
-        self.tasks: dict[str, dict[str, object]] = {}
+        # The id of the run on it now, None when idle.
+        self.busy: str | None = None
         self.errors: collections.deque[tuple[str, BaseException]] = collections.deque(maxlen=16)
         self.ended: asyncio.Future = asyncio.get_running_loop().create_future()
 
-    def status(self) -> CarrierStatus:
-        runs = list(self.tasks.values())
+    @property
+    def id(self) -> str:
+        return str(self.handle["carrier"])
+
+    def status(self, book: RunBook) -> CarrierStatus:
+        run, queued = book.carrier_view(self.handle)
         return CarrierStatus(
             handle=dict(self.handle),  # type: ignore[arg-type]
             state=self.state,
             cause=self.cause,
-            run=dict(runs[0]) if runs else None,  # type: ignore[arg-type]
+            run=run,  # type: ignore[arg-type]
+            queued=queued,  # type: ignore[arg-type]
             errors=tuple(self.errors),
             started_at=self.started_at,
             ended_at=self.ended_at,
@@ -207,32 +235,39 @@ class ActorPool(PoolFabric):
     ``cluster.pool(...)`` preset, inside a Ray connection (``RayCluster``,
     or a ``ray.init`` already made). The interactions in
     ``nustd.pool.pools.cluster`` then address carriers (actors) and runs by
-    handle: ``Launch`` yields a carrier handle, ``Dispatch`` ships a body to
-    a carrier (or to one of its own, ``carrier=None``) and yields a run
-    handle, ``Teleport`` does request/reply, ``Revoke`` / ``Interrupt`` /
-    ``Cancel`` / ``Stop`` / ``Kill`` end runs or carriers, ``Status`` and
-    ``Wait`` read them. Leaving the bracket stops every actor still up, all
-    at once, within ``grace``.
+    handle: ``Launch`` holds a carrier and yields its handle, ``Dispatch``
+    ships a body to a held carrier (or to one of the pool's own,
+    ``carrier=None``) and yields a run handle, ``Teleport`` does
+    request/reply, ``Revoke`` / ``Interrupt`` / ``Cancel`` / ``Stop`` /
+    ``Kill`` end runs or carriers, ``Status`` and ``Wait`` read them.
+    Leaving the bracket revokes every queued run and stops every actor still
+    up, all at once, within ``grace``.
 
     Verbs, per target:
 
+    - ``revoke``: a pending run (in the pool queue or a held carrier's
+      queue) never starts; False once it started.
     - ``interrupt``: a run's ``RunSignal``; cooperative, nothing is raised.
     - ``cancel``: a run's body is cancelled at its next await, on the actor.
       A body holding the actor's loop in sync code is not reached.
-    - ``stop``: a run: interrupt, cancel at 60% of ``grace``, then its own
-      carrier's stop. A carrier: the actor's ``shutdown`` (runs cancelled,
-      ctx torn down) within 80% of ``grace``, then ``ray.kill``.
+    - ``stop``: a run: interrupt, cancel at 60% of ``grace``; a run on an
+      actor of the pool's own then has that actor's stop. A carrier: the
+      actor's ``shutdown`` (its run cancelled, its ctx torn down) within 80%
+      of ``grace``, then ``ray.kill``; its run ends ``stopped``, its queued
+      runs ``revoked``.
     - ``kill``: ``ray.kill(no_restart=True)`` on the carrier (a run's
-      carrier; the runs sharing it end ``killed``).
-    - ``revoke``: False once a run started, which is always by the time
-      ``dispatch`` returns.
+      carrier); its run ends ``killed``, its queued runs ``revoked``.
+    - ``cancel``, ``stop`` and ``kill`` on a pending run revoke it.
     - ``status`` / ``kill`` on a handle another pool issued go to ``probe``
       / ``reap``, which look the actor up by name and id.
 
     Args:
         ctx: the bracket every actor keeps open for its life. Shipped to the
-            actor, entered there, torn down when it stops. ``Launch`` can
-            override it per carrier.
+            actor, entered there, torn down when it stops; each actor holds
+            its own. ``Launch`` can override it per carrier.
+        limit: the most actors up at once (held ones included); None for no
+            limit. Runs the pool places itself wait in the pool queue over
+            it, and so does a ``Launch``.
         name: the pool's name, part of every actor's name.
         grace: the budget for ending a carrier, and for the close.
         ready_timeout: how long a launch waits for the actor to be placed
@@ -254,8 +289,8 @@ class ActorPool(PoolFabric):
 
     Notes:
         - Error isolation and crash isolation: each actor is its own
-          process, so a body that crashes takes its actor and that actor's
-          runs, nothing else.
+          process, so a body that crashes takes its actor and its run,
+          nothing else; the runs queued on it end ``revoked``.
         - Nothing outlives the bracket. With ``detached=True`` an actor
           outlives a driver that dies without closing; ``reap`` by handle
           ends it from any driver.
@@ -272,6 +307,7 @@ class ActorPool(PoolFabric):
         self,
         *,
         ctx: Bracket | None = None,
+        limit: int | None = None,
         name: str = "nu",
         grace: float = 5.0,
         ready_timeout: float = 60.0,
@@ -292,7 +328,11 @@ class ActorPool(PoolFabric):
                 "restarts belong to supervision"
             )
             raise ValueError(msg)
+        if limit is not None and limit < 1:
+            msg = f"ActorPool limit must be at least 1 or None, not {limit!r}"
+            raise ValueError(msg)
         self.ctx = ctx
+        self.limit = limit
         self.name = name
         self.grace = grace
         self.ready_timeout = ready_timeout
@@ -305,14 +345,18 @@ class ActorPool(PoolFabric):
         self.detached = detached
         self.ids = new_ids()
         self._book = RunBook()
-        self._workers: dict[int, _Carrier] = {}
-        self._gone: collections.OrderedDict[int, CarrierStatus] = collections.OrderedDict()
-        self._wids = itertools.count()
+        self._carriers: dict[str, _Carrier] = {}
+        self._gone: collections.OrderedDict[str, CarrierStatus] = collections.OrderedDict()
         self._jobs = itertools.count()
+        self._used = 0
+        self._slot_waiters: collections.deque[asyncio.Future] = collections.deque()
         self._bg: set[asyncio.Task] = set()
         self._closed = False
         self._address = ""
         self._ns = ""
+
+    def __repr__(self) -> str:
+        return f"ActorPool(name={self.name!r}, limit={self.limit!r}, owner={self.ids.owner!r})"
 
     # --- lifecycle -------------------------------------------------------------
 
@@ -329,28 +373,30 @@ class ActorPool(PoolFabric):
         self._address = _ray_address(ctx)
 
     async def acleanup(self) -> None:
-        """Stop every actor still up, all at once, within ``grace``.
+        """Revoke every queued run and stop every actor still up, all at once, within ``grace``.
 
-        Pending dispatches end ``revoked``. A cancellation landing here kills
-        every actor before it goes on up.
+        A cancellation landing here kills every actor before it goes on up.
         """
         self._closed = True
-        for record in self._book.live():
-            if record.state == "pending":
-                self._book.end(record.handle, exit="revoked")
-        live = list(self._workers.values())
+        closed = PoolClosed(f"the cluster pool {self.name!r} closed", cause="stopped")
+        while self._slot_waiters:
+            fut = self._slot_waiters.popleft()
+            if not fut.done():
+                fut.set_exception(closed)
+        self._fail_turns(self._book.revoke_queued(), closed)
+        live = list(self._carriers.values())
         try:
             await asyncio.gather(
-                *(self._astop_worker(w, self.grace) for w in live), return_exceptions=True
+                *(self._astop_carrier(w, self.grace) for w in live), return_exceptions=True
             )
         except BaseException:
             for w in live:
                 self._kill_now(w, "killed")
             raise
         finally:
-            for w in list(self._workers.values()):
+            for w in list(self._carriers.values()):
                 self._kill_now(w, "killed")
-                self._worker_ended(w)
+                self._carrier_ended(w)
             for task in list(self._bg):
                 task.cancel()
             if self._bg:
@@ -376,35 +422,34 @@ class ActorPool(PoolFabric):
     def _check_open(self) -> None:
         if self._closed:
             msg = f"the cluster pool {self.name!r} is closed"
-            raise PoolClosed(msg)
+            raise PoolClosed(msg, cause="stopped")
 
     def _foreign(self, target: object) -> bool:
         return is_handle(target) and not self.owns(target)  # type: ignore[arg-type]
 
-    def _wid_of(self, target: object) -> int:
+    def _cid_of(self, target: object) -> str:
+        """The carrier id a handle of this pool names (a run's carrier for a run handle)."""
         if is_handle(target):
             if kind_of(target) != self.kind:  # type: ignore[arg-type]
                 msg = f"a {target['kind']} handle given to a cluster pool"  # type: ignore[index]
                 raise TypeError(msg)
-            if not self.owns(target):  # type: ignore[arg-type]
+            if not self.owns(target) or "carrier" not in target:  # type: ignore[operator,arg-type]
                 raise UnknownHandle(id_of(target))  # type: ignore[arg-type]
-            return int(target["wid"])  # type: ignore[index]
+            return str(target["carrier"])  # type: ignore[index]
         msg = f"not a cluster carrier or run handle: {target!r}"
         raise TypeError(msg)
 
-    def _find(self, wid: int) -> tuple[_Carrier | None, CarrierStatus | None]:
-        return self._workers.get(wid), self._gone.get(wid)
+    def _find(self, target: object) -> tuple[_Carrier | None, CarrierStatus | None]:
+        cid = self._cid_of(target)
+        return self._carriers.get(cid), self._gone.get(cid)
 
     def _gone_error(self, w: _Carrier, what: str = "is gone") -> CarrierGone:
         cause = w.cause or w.hint or "crashed"
-        return CarrierGone(
-            f"cluster carrier {w.handle['carrier']} {what} ({cause})", handle=w.handle, cause=cause
-        )
+        return CarrierGone(f"cluster carrier {w.id} {what} ({cause})", handle=w.handle, cause=cause)
 
     def _target(self, target: object) -> _Carrier:
-        """A live worker to send work to."""
-        wid = self._wid_of(target)
-        w, record = self._find(wid)
+        """A live carrier to send a run to."""
+        w, record = self._find(target)
         if w is None:
             if record is None:
                 raise UnknownHandle(id_of(target))  # type: ignore[arg-type]
@@ -417,29 +462,89 @@ class ActorPool(PoolFabric):
             raise self._gone_error(w, "is ending")
         return w
 
-    def _worker_ended(self, w: _Carrier) -> None:
-        """Record ``w``'s end once: its cause, its tasks' ends, its waiters woken."""
+    # --- slots: the limit ---------------------------------------------------------
+
+    def _take_slot(self) -> bool:
+        """Take a slot now if one is free and nobody waits for one; whether it was taken."""
+        if self.limit is None or (self._used < self.limit and not self._slot_waiters):
+            self._used += 1
+            return True
+        return False
+
+    async def _acquire(self, w: _Carrier) -> None:
+        """Wait for a slot for ``w``, in arrival order. Raises ``PoolClosed`` when the pool closes."""
+        self._check_open()
+        if not self._take_slot():
+            fut = asyncio.get_running_loop().create_future()
+            self._slot_waiters.append(fut)
+            try:
+                await fut
+            except BaseException:
+                if fut.done() and not fut.cancelled() and fut.exception() is None:
+                    self._release()  # handed a slot as the wait was cancelled
+                else:
+                    with contextlib.suppress(ValueError):
+                        self._slot_waiters.remove(fut)
+                raise
+        w.slot = True
+
+    def _release(self) -> None:
+        """Give a slot back, to the oldest waiter when there is one."""
+        self._used -= 1
+        while self._slot_waiters:
+            fut = self._slot_waiters.popleft()
+            if not fut.done():
+                self._used += 1
+                fut.set_result(None)
+                return
+
+    # --- carriers: ends -------------------------------------------------------------
+
+    def _new_carrier(self, *, held: bool) -> _Carrier:
+        """Book a carrier (no actor yet): its handle is known before it is placed."""
+        n = self.ids.next()
+        actor_name = f"nu-{self.name}-{self.ids.owner}-c{n}"
+        handle = self.ids.carrier(
+            self.kind,
+            n,
+            pool=self.name,
+            name=actor_name,
+            namespace=self._ns,
+            detached=self.detached,
+            address=self._address,
+            actor_id="",
+            node_id="",
+        )
+        w = _Carrier(handle, held=held)
+        self._carriers[w.id] = w
+        return w
+
+    def _fail_turns(self, statuses: list[RunStatus], exc: BaseException) -> None:
+        """Fail the turn of every teleport among ``statuses`` still waiting for one."""
+        for status in statuses:
+            record = self._book.find(status.handle)
+            item = record.data if record is not None else None
+            if isinstance(item, _Item) and item.turn is not None and not item.turn.done():
+                item.turn.set_exception(exc)
+
+    def _carrier_ended(self, w: _Carrier) -> None:
+        """Record ``w``'s end once: its cause, its run's end, its queue revoked, its slot freed."""
         if w.state == "ended":
             return
         w.state = "ended"
         w.ended_at = time.time()
         w.cause = _cause(w.hint, started=w.started, escalated=w.escalated)
-        self._workers.pop(w.wid, None)
-        for tid in list(w.tasks):
-            error: BaseException | None = None
-            if w.cause == "killed" and w.killed_by is not None and tid != w.killed_by:
-                error = CarrierGone(
-                    f"killed with {w.killed_by}, which shared its worker",
-                    handle=w.handle,
-                    cause="killed",
-                )
-            elif w.cause in LOST_CAUSES:
-                error = self._gone_error(w)
-            self._book.end(tid, cause=w.cause, error=error, failed=False)
-        w.tasks.clear()
-        self._gone[w.wid] = w.status()
+        self._carriers.pop(w.id, None)
+        error = self._gone_error(w) if w.cause in LOST_CAUSES else None
+        ended = self._book.end_carrier(w.handle, cause=w.cause, error=error)
+        self._fail_turns(ended, self._gone_error(w))
+        w.busy = None
+        self._gone[w.id] = w.status(self._book)
         while len(self._gone) > _KEPT_ENDED:
             self._gone.popitem(last=False)
+        if w.slot:
+            w.slot = False
+            self._release()
         if not w.ended.done():
             w.ended.set_result(None)
 
@@ -453,13 +558,13 @@ class ActorPool(PoolFabric):
             raise
         except BaseException:  # noqa: S110 - any failure means the actor is gone
             pass
-        self._worker_ended(w)
+        self._carrier_ended(w)
 
     async def _await_end(self, w: _Carrier, timeout: float) -> None:
         """Wait for the watch to see ``w`` gone; past ``timeout`` record it ended anyway (it was killed)."""
-        if not w.ended.done():
+        if not w.ended.done() and w.actor is not None:
             await asyncio.wait({w.ended}, timeout=max(timeout, 0.0))
-        self._worker_ended(w)
+        self._carrier_ended(w)
 
     def _kill_now(self, w: _Carrier, hint: str) -> None:
         """``ray.kill`` the actor now; the watch records the end."""
@@ -468,6 +573,9 @@ class ActorPool(PoolFabric):
         if w.hint in (None, "stopped"):
             w.hint = hint
         w.state = "stopping"
+        if w.actor is None:
+            self._carrier_ended(w)
+            return
         with contextlib.suppress(Exception):
             _ray().kill(w.actor, no_restart=True)  # type: ignore[attr-defined]
 
@@ -492,58 +600,51 @@ class ActorPool(PoolFabric):
             options["resources"] = resources
         return options
 
-    # --- worker family -------------------------------------------------------------
+    # --- carriers: launch ------------------------------------------------------------
 
     async def alaunch(self, ctx: Bracket | None = None) -> Handle:
-        """Create an actor, wait until it built its Context from ``ctx``, and hand out its handle.
+        """Provision an actor, hold it, wait until it built its Context from ``ctx``; its handle.
 
-        ``ctx`` overrides the pool's. An actor that is not placed and ready
-        within ``ready_timeout``, or whose ``ctx`` raised, is killed and
-        raises ``CarrierGone`` with cause ``init_failed``. Cancelled midway,
-        the actor is killed before the cancellation goes on up.
+        ``ctx`` overrides the pool's. At ``limit`` it waits for a slot. An
+        actor that is not placed and ready within ``ready_timeout``, or whose
+        ``ctx`` raised, is killed and raises ``CarrierGone`` with cause
+        ``init_failed``. Cancelled midway, the actor is killed before the
+        cancellation goes on up.
         """
         self._check_open()
-        wid = next(self._wids)
-        actor_name = f"nu-{self.name}-{self.ids.owner}-w{wid}"
-        actor = actor_class().options(**self._options(actor_name)).remote()  # type: ignore[attr-defined]
-        handle = self.ids.carrier(
-            self.kind,
-            wid,
-            pool=self.name,
-            wid=wid,
-            name=actor_name,
-            namespace=self._ns,
-            detached=self.detached,
-            address=self._address,
-            actor_id="",
-            node_id="",
-        )
-        w = _Carrier(wid, handle, actor)
-        self._workers[wid] = w
+        w = self._new_carrier(held=True)
+        try:
+            await self._acquire(w)
+        except BaseException:
+            self._kill_now(w, "stopped")
+            raise
+        await self._provision(w, ctx)
+        return dict(w.handle)  # type: ignore[return-value]
+
+    async def _provision(self, w: _Carrier, ctx: Bracket | None) -> None:
+        """Create ``w``'s actor and wait until it is ready; ``CarrierGone`` (``init_failed``) if not."""
+        handle = w.handle
+        w.actor = actor_class().options(**self._options(str(handle["name"]))).remote()  # type: ignore[attr-defined]
         self._spawn(self._watch(w))
         bracket = self.ctx if ctx is None else ctx
         try:
-            kind, info = await _aget(actor.start.remote(bracket), timeout=self.ready_timeout)  # type: ignore[attr-defined,misc]
+            kind, info = await _aget(w.actor.start.remote(bracket), timeout=self.ready_timeout)  # type: ignore[attr-defined,misc]
         except BaseException as exc:
             self._kill_now(w, "init_failed")
             if isinstance(exc, asyncio.CancelledError):
                 raise
             await self._await_end(w, self.grace)
             if isinstance(exc, asyncio.TimeoutError):
-                msg = f"cluster carrier {handle['carrier']} was not ready within {self.ready_timeout}s"
+                msg = f"cluster carrier {w.id} was not ready within {self.ready_timeout}s"
                 raise CarrierGone(msg, handle=handle, cause="init_failed") from exc
             raise CarrierGone(
-                f"cluster carrier {handle['carrier']} did not start: {exc}",
-                handle=handle,
-                cause="init_failed",
+                f"cluster carrier {w.id} did not start: {exc}", handle=handle, cause="init_failed"
             ) from exc
         if kind != "ready":
             self._kill_now(w, "init_failed")
             await self._await_end(w, self.grace)
             raise CarrierGone(
-                f"cluster carrier {handle['carrier']} init failed: {info!r}",
-                handle=handle,
-                cause="init_failed",
+                f"cluster carrier {w.id} init failed: {info!r}", handle=handle, cause="init_failed"
             ) from info  # type: ignore[misc]
         handle["actor_id"] = str(info["actor_id"])  # type: ignore[index]
         handle["node_id"] = str(info["node_id"])  # type: ignore[index]
@@ -552,42 +653,230 @@ class ActorPool(PoolFabric):
         if w.state == "pending":
             w.state = "running"
         if self._closed:
-            await self._astop_worker(w, self.grace)
+            await self._astop_carrier(w, self.grace)
             msg = f"the cluster pool {self.name!r} closed while launching"
             raise PoolClosed(msg, handle=handle, cause="stopped")
-        return dict(handle)  # type: ignore[return-value]
 
     def carriers(self) -> list[Handle]:
-        """The live carrier handles handed out, in launch order."""
+        """The live carrier handles, held or the pool's own, in launch order."""
         return [
             dict(w.handle)  # type: ignore[misc]
-            for wid, w in sorted(self._workers.items())
+            for w in self._carriers.values()
             if w.started and w.state != "ended"
         ]
 
-    async def ateleport(self, term: object, carrier: object = None) -> object:
-        """Run ``term`` on ``carrier`` (one of its own, stopped after, when None) and return its value.
+    # --- runs: one at a time on a carrier ------------------------------------------------
 
-        Cancelling the await cancels the body on the actor (``ray.cancel``).
-        A body ended by someone's ``cancel`` raises ``Cancelled``; a worker
-        gone meanwhile raises ``CarrierGone`` with its cause. An error the
-        body raised is raised here as itself.
-        """
-        if carrier is None:
-            handle = await self.alaunch()
-            try:
-                return await self.ateleport(term, handle)
-            finally:
-                w = self._workers.get(int(handle["wid"]))  # type: ignore[arg-type]
-                if w is not None:
-                    await self._stop_quietly(w)
-        w = self._target(carrier)
-        job = next(self._jobs)
+    def _busy(self, w: _Carrier) -> bool:
+        return w.busy is not None or bool(self._book.queued(w.handle, queue="carrier"))
+
+    def _take(self, w: _Carrier, run: Mapping[str, object]) -> bool:
+        """Make ``run`` the one on ``w``; False when it is no longer live (revoked)."""
+        if not self._book.start(run):
+            return False
+        w.busy = str(run["run"])
+        return True
+
+    def _done_on(self, w: _Carrier, rid: str) -> None:
+        """``rid`` left ``w``: start the next run queued on it, or stop an idle carrier of the pool's own."""
+        if w.busy == rid:
+            w.busy = None
+        self._pump(w)
+
+    def _pump(self, w: _Carrier) -> None:
+        if w.busy is not None or w.state != "running":
+            return
+        for record in self._book.queued(w.handle, queue="carrier"):
+            if not self._take(w, record.handle):
+                continue
+            item: _Item = record.data  # type: ignore[assignment]
+            if item.turn is not None:
+                if not item.turn.done():
+                    item.turn.set_result(None)
+            else:
+                self._spawn(self._send_quietly(w, record.handle, item))
+            return
+        if not w.held:
+            self._spawn(self._stop_quietly(w))
+
+    async def _send(self, w: _Carrier, run: dict[str, object], item: _Item) -> None:
+        """Ship a started run's body to ``w`` and wait for the ack; then join it in the background."""
+        rid = str(run["run"])
         try:
-            kind, value = await _aget(w.actor.execute.remote(job, term))  # type: ignore[attr-defined,misc]
+            await _aget(w.actor.dispatch.remote(item.job, item.term), timeout=self.ack_timeout)  # type: ignore[attr-defined]
+        except BaseException as exc:
+            # The caller would never get the handle: make sure the body does not run on.
+            self._fire(w.actor.cancel.remote(item.job))  # type: ignore[attr-defined]
+            if isinstance(exc, _actor_errors()):
+                await self._await_end(w, self.grace)
+                raise self._gone_error(w) from exc
+            self._book.ask(run, "cancelled")
+            self._book.end(run, error=exc if isinstance(exc, Exception) else None)
+            self._done_on(w, rid)
+            raise
+        # A verb asked while the body was on its way.
+        record = self._book.find(run)
+        if record is not None and record.state != "ended":
+            if record.signal.is_set():
+                self._fire(w.actor.interrupt.remote(item.job))  # type: ignore[attr-defined]
+            if record.asked in ("cancelled", "stopped", "killed"):
+                self._fire(w.actor.cancel.remote(item.job))  # type: ignore[attr-defined]
+        self._spawn(self._join(w, run, item))
+
+    async def _send_quietly(self, w: _Carrier, run: dict[str, object], item: _Item) -> None:
+        with contextlib.suppress(Exception):
+            await self._send(w, run, item)
+
+    async def _join(self, w: _Carrier, run: dict[str, object], item: _Item) -> None:
+        """Wait for a dispatched body's end on the actor and record it."""
+        try:
+            kind, error = await _aget(w.actor.join.remote(item.job))  # type: ignore[attr-defined,misc]
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            return  # the actor is gone: its end records the run's
+        rid = str(run["run"])
+        if kind == "cancelled":
+            # Cancelled on the actor: by a verb asked here, or by its own close.
+            self._book.ask(run, "cancelled")
+        if kind == "err":
+            w.errors.append((rid, error))  # type: ignore[arg-type]
+            _log.warning("cluster run %s failed: %r", rid, error)
+        self._book.end(run, error=error if kind == "err" else None)  # type: ignore[arg-type]
+        self._done_on(w, rid)
+
+    async def _stop_quietly(self, w: _Carrier) -> None:
+        with contextlib.suppress(Exception):
+            await self._astop_carrier(w, self.grace)
+
+    # --- runs: dispatch and teleport -------------------------------------------------------
+
+    async def adispatch(self, term: object, carrier: object = None) -> Handle:
+        """Start a run of ``term``; its run handle once the actor accepted it, or once it is queued.
+
+        With ``carrier`` (a held carrier's handle) the run goes to that actor;
+        while it is busy the run waits pending on it. With ``carrier=None``
+        the pool places the run on an actor of its own, stopped once idle;
+        at ``limit`` the run waits pending in the pool queue. An error the
+        body raises is logged and kept on the run's status and its carrier's.
+        A caller that does not get the handle (no ack within ``ack_timeout``,
+        or cancelled) could never reach the body, so it is cancelled for them.
+        """
+        self._check_open()
+        if carrier is not None:
+            w = self._target(carrier)
+            run = self.ids.run(w.handle)
+            item = _Item(next(self._jobs), term)
+            if self._busy(w):
+                self._book.add(run, queue="carrier", data=item)
+                return run  # type: ignore[return-value]
+            self._book.add(run, data=item)
+            self._take(w, run)
+            await self._send(w, run, item)
+            return run  # type: ignore[return-value]
+        w = self._new_carrier(held=False)
+        item = _Item(next(self._jobs), term)
+        if not self._take_slot():
+            run = self.ids.run(w.handle)
+            self._book.add(run, queue="pool", data=item)
+            self._spawn(self._place(w, run, item))
+            return run  # type: ignore[return-value]
+        w.slot = True
+        await self._provision(w, None)
+        run = self.ids.run(w.handle)  # with the actor's keys, now known
+        self._book.add(run, data=item)
+        self._take(w, run)
+        try:
+            await self._send(w, run, item)
+        except BaseException:
+            self._kill_now(w, "killed")
+            raise
+        return run  # type: ignore[return-value]
+
+    async def _place(self, w: _Carrier, run: dict[str, object], item: _Item) -> None:
+        """A run in the pool queue: wait for a slot, place it on ``w``, start it."""
+        try:
+            await self._acquire(w)
+        except BaseException as exc:
+            self._book.revoke(run)
+            self._kill_now(w, "stopped")
+            if isinstance(exc, asyncio.CancelledError):
+                raise
+            return  # the pool closed: the close revoked the run
+        record = self._book.find(run)
+        if record is None or record.state != "pending":
+            self._kill_now(w, "stopped")  # revoked while it waited: give the slot back
+            return
+        try:
+            await self._provision(w, None)
+        except CarrierGone as exc:
+            self._book.end(run, error=exc, cause=exc.cause)
+            return
+        if not self._take(w, run):
+            self._pump(w)  # revoked while the actor came up: stop it
+            return
+        with contextlib.suppress(Exception):
+            await self._send(w, run, item)
+
+    async def ateleport(self, term: object, carrier: object = None) -> object:
+        """Run ``term`` on ``carrier`` (an actor of the pool's own when None) and return its value.
+
+        On a busy held carrier it waits its turn; at ``limit`` (no carrier)
+        it waits for a slot. Cancelling the await cancels the body on the
+        actor (``ray.cancel``). A run ended by someone's ``cancel`` raises
+        ``Cancelled``; a carrier gone meanwhile raises ``CarrierGone`` with
+        its cause. An error the body raised is raised here as itself.
+        """
+        self._check_open()
+        if carrier is not None:
+            return await self._teleport_on(self._target(carrier), term)
+        w = self._new_carrier(held=False)
+        try:
+            await self._acquire(w)
+        except BaseException:
+            self._kill_now(w, "stopped")
+            raise
+        await self._provision(w, None)
+        try:
+            return await self._teleport_on(w, term)
+        finally:
+            if not self._busy(w):
+                await self._stop_quietly(w)
+
+    async def _teleport_on(self, w: _Carrier, term: object) -> object:
+        run = self.ids.run(w.handle)
+        rid = str(run["run"])
+        if self._busy(w):
+            item = _Item(next(self._jobs), term, asyncio.get_running_loop().create_future())
+            self._book.add(run, queue="carrier", data=item)
+            try:
+                await item.turn  # type: ignore[misc]
+            except asyncio.CancelledError:
+                if not self._book.revoke(run) and w.busy == rid:
+                    self._book.ask(run, "cancelled")
+                    self._book.end(run)
+                    self._done_on(w, rid)
+                raise
+        else:
+            item = _Item(next(self._jobs), term)
+            self._book.add(run, data=item)
+            self._take(w, run)
+        try:
+            kind, value = await _aget(w.actor.execute.remote(item.job, term))  # type: ignore[attr-defined,misc]
+        except asyncio.CancelledError:
+            self._book.ask(run, "cancelled")
+            self._book.end(run)
+            self._done_on(w, rid)
+            raise
         except _actor_errors() as exc:
             await self._await_end(w, self.grace)
             raise self._gone_error(w) from exc
+        if kind == "cancelled":
+            self._book.ask(run, "cancelled")
+        if kind == "err":
+            w.errors.append((rid, value))  # type: ignore[arg-type]
+        self._book.end(run, error=value if kind == "err" else None)  # type: ignore[arg-type]
+        self._done_on(w, rid)
         if kind == "ok":
             return value
         if kind == "err":
@@ -595,188 +884,97 @@ class ActorPool(PoolFabric):
         if w.state != "running":
             await self._await_end(w, self.grace)
             raise self._gone_error(w)
-        msg = f"a teleport on cluster carrier {w.handle['carrier']} was cancelled"
-        raise Cancelled(msg, handle=w.handle, run=job)
+        msg = f"a teleport on cluster carrier {w.id} was cancelled"
+        raise Cancelled(msg, handle=w.handle, run=rid)
 
-    # --- task family -------------------------------------------------------------------
+    # --- run verbs ------------------------------------------------------------------------
 
-    async def adispatch(self, term: object, carrier: object = None) -> Handle:
-        """Ship ``term`` to ``worker`` and return its task handle once the actor accepted it.
-
-        ``worker=None`` launches an actor the task owns: the task's end stops
-        it, and ``cancel`` / ``kill`` on the task reach exactly that actor.
-        The body runs on afterwards; an error it raises is logged and kept on
-        the task's status and the worker's. A caller that does not get the
-        handle (no ack within ``ack_timeout``, or cancelled) could never
-        reach the body, so it is cancelled for them.
-        """
-        self._check_open()
-        if carrier is not None:
-            return await self._adispatch_to(self._target(carrier), term, owns=False)
-        handle = await self.alaunch()
-        w = self._workers[int(handle["wid"])]  # type: ignore[arg-type]
-        try:
-            return await self._adispatch_to(w, term, owns=True)
-        except BaseException:
-            self._kill_now(w, "killed")
-            raise
-
-    async def _adispatch_to(self, w: _Carrier, term: object, *, owns: bool) -> Handle:
-        job = next(self._jobs)
-        task = self.ids.run(w.handle)
-        tid = str(task["run"])
-        self._book.add(task, data=(job, owns))
-        w.tasks[tid] = task
-        try:
-            await _aget(w.actor.dispatch.remote(job, term), timeout=self.ack_timeout)  # type: ignore[attr-defined]
-        except BaseException as exc:
-            w.tasks.pop(tid, None)
-            self._book.ask(task, "cancelled")
-            self._fire(w.actor.cancel.remote(job))  # type: ignore[attr-defined]
-            self._book.end(task, error=exc if isinstance(exc, Exception) else None)
-            if isinstance(exc, _actor_errors()):
-                await self._await_end(w, self.grace)
-                raise self._gone_error(w) from exc
-            raise
-        if not self._book.start(task):
-            # Revoked while the ack was on its way: make sure the body does not run on.
-            self._fire(w.actor.cancel.remote(job))  # type: ignore[attr-defined]
-            return task  # type: ignore[return-value]
-        self._spawn(self._join(w, task, job))
-        return task  # type: ignore[return-value]
-
-    async def _join(self, w: _Carrier, task: dict[str, object], job: int) -> None:
-        """Wait for a dispatched body's end on the actor and record it."""
-        try:
-            kind, error = await _aget(w.actor.join.remote(job))  # type: ignore[attr-defined,misc]
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            return
-        tid = str(task["run"])
-        w.tasks.pop(tid, None)
-        if kind == "cancelled":
-            # Cancelled on the actor: by a verb asked here, or by its own close.
-            self._book.ask(task, "cancelled")
-        if kind == "err":
-            w.errors.append((tid, error))  # type: ignore[arg-type]
-            _log.warning("cluster task %s failed: %r", tid, error)
-        self._book.end(task, error=error if kind == "err" else None)  # type: ignore[arg-type]
-        if self._owns(task) and w.state == "running":
-            self._spawn(self._stop_quietly(w))
-
-    async def _stop_quietly(self, w: _Carrier) -> None:
-        with contextlib.suppress(Exception):
-            await self._astop_worker(w, self.grace)
-
-    async def arevoke(self, task: object) -> bool:
-        """Drop a pending task so it never starts; False once it started.
-
-        On cluster a task has started by the time ``dispatch`` returns (the
-        actor acked it), so this is True only for a task another caller is
-        still dispatching.
-        """
-        if not is_run(task):  # type: ignore[arg-type]
-            raise Unsupported(
-                self.kind, "revoke", "revoke takes a run handle, not a carrier handle"
-            )
-        record = self._book.find(task)  # type: ignore[arg-type]
-        if record is None:
-            raise UnknownHandle(task["run"])  # type: ignore[index]
-        if record.state != "pending":
-            return False
-        w = self._workers.get(int(task["wid"]))  # type: ignore[index]
-        if w is not None:
-            w.tasks.pop(str(task["run"]), None)  # type: ignore[index]
-            self._fire(w.actor.cancel.remote(self._job(task)))  # type: ignore[attr-defined]
-        return self._book.end(task, exit="revoked") is not None  # type: ignore[arg-type]
-
-    def _job(self, run: object) -> int:
-        """The actor-side job number of a run this pool issued, from its record."""
+    def _record(self, run: object, verb: str) -> object:
+        if not is_run(run):  # type: ignore[arg-type]
+            raise Unsupported(self.kind, verb, f"{verb} takes a run handle, not a carrier handle")
+        self._cid_of(run)
         record = self._book.find(run)  # type: ignore[arg-type]
         if record is None:
             raise UnknownHandle(run["run"])  # type: ignore[index]
-        return int(record.data[0])  # type: ignore[index]
+        return record
 
-    def _owns(self, run: object) -> bool:
-        """Whether a run got a carrier of its own (stopped when it ends)."""
+    def _revoke(self, run: object) -> bool:
+        """Drop a pending run; a teleport waiting its turn raises ``Cancelled``."""
         record = self._book.find(run)  # type: ignore[arg-type]
-        return record is not None and bool(record.data[1])  # type: ignore[index]
+        if not self._book.revoke(run):  # type: ignore[arg-type]
+            return False
+        item = record.data if record is not None else None
+        if isinstance(item, _Item) and item.turn is not None and not item.turn.done():
+            msg = f"a teleport queued on cluster carrier {run['carrier']} was revoked"  # type: ignore[index]
+            item.turn.set_exception(Cancelled(msg, handle=carrier_of(run), run=run["run"]))  # type: ignore[arg-type,index]
+        return True
 
-    def _live_worker(self, target: object) -> _Carrier | None:
-        w = self._workers.get(self._wid_of(target))
-        return w if w is not None and w.started else None
+    async def arevoke(self, run: object) -> bool:
+        """Drop a pending run (in the pool queue or a held carrier's) so it never starts; False once started."""
+        self._record(run, "revoke")
+        return self._revoke(run)
 
-    async def ainterrupt(self, target: object) -> None:
-        """Set a task's interrupt flag, or every task's on a worker. Cooperative; never waits.
+    async def ainterrupt(self, run: object) -> None:
+        """Set a run's interrupt flag. Cooperative; never waits. A no-op on an ended run."""
+        record = self._record(run, "interrupt")
+        if self._book.ask(run, "interrupted") is None:  # type: ignore[arg-type]
+            return
+        w = self._carriers.get(str(run["carrier"]))  # type: ignore[index]
+        if w is not None and w.started and record.state != "pending":  # type: ignore[attr-defined]
+            self._fire(w.actor.interrupt.remote(record.data.job))  # type: ignore[attr-defined]
 
-        A no-op on an ended task or a worker gone.
+    async def acancel(self, run: object) -> None:
+        """Cancel a run's body at its next await on the actor; a pending run is revoked. Never waits.
+
+        The run exits ``cancelled``; a ``Teleport`` whose run was cancelled
+        raises ``Cancelled``. A body holding the actor's loop in sync code
+        is not reached: ``kill`` is. A no-op on an ended run.
         """
-        if is_run(target):  # type: ignore[arg-type]
-            if self._book.ask(target, "interrupted") is None:  # type: ignore[arg-type]
-                return
-            w = self._live_worker(target)
-            if w is not None:
-                self._fire(w.actor.interrupt.remote(self._job(target)))  # type: ignore[attr-defined]
+        record = self._record(run, "cancel")
+        if self._revoke(run):
             return
-        w = self._live_worker(target)
-        if w is None:
+        if self._book.ask(run, "cancelled") is None:  # type: ignore[arg-type]
             return
-        for tid in list(w.tasks):
-            self._book.ask(tid, "interrupted")
-        self._fire(w.actor.interrupt.remote(None))  # type: ignore[attr-defined]
+        w = self._carriers.get(str(run["carrier"]))  # type: ignore[index]
+        if w is not None and w.started:
+            self._fire(w.actor.cancel.remote(record.data.job))  # type: ignore[attr-defined]
 
-    async def acancel(self, target: object) -> None:
-        """Cancel a task's body at its next await on the actor, or every body on a worker. Never waits.
-
-        The task exits ``cancelled``; a ``Teleport`` on a cancelled worker
-        raises ``Cancelled``. A body holding the actor's loop in sync code is
-        not reached: ``kill`` is. A no-op on an ended task or a worker gone.
-        """
-        if is_run(target):  # type: ignore[arg-type]
-            if self._book.ask(target, "cancelled") is None:  # type: ignore[arg-type]
-                return
-            w = self._live_worker(target)
-            if w is not None:
-                self._fire(w.actor.cancel.remote(self._job(target)))  # type: ignore[attr-defined]
-            return
-        w = self._live_worker(target)
-        if w is None:
-            return
-        for tid in list(w.tasks):
-            self._book.ask(tid, "cancelled")
-        self._fire(w.actor.cancel.remote(None))  # type: ignore[attr-defined]
+    # --- either -------------------------------------------------------------------------------
 
     async def astop(self, target: object, grace: float | None = None) -> RunStatus | CarrierStatus:
         """End gracefully within ``grace`` (the pool's by default); the status after.
 
-        A worker: the actor's ``shutdown`` (its jobs are cancelled and
-        waited for, the init torn down) within 80% of ``grace``, then
-        ``ray.kill``. A shutdown that did not finish in time makes the cause
-        ``killed``. A task: interrupt, then cancel at 60% of ``grace``, wait
-        the rest; a task that owns its worker then has that worker's stop.
-        Cancelled midway, a worker is killed and a task cancelled before the
-        cancellation goes on up.
+        A carrier: the actor's ``shutdown`` (its run cancelled and waited
+        for, its ctx torn down) within 80% of ``grace``, then ``ray.kill``.
+        A shutdown that did not finish in time makes the cause ``killed``.
+        Its run ends ``stopped``, its queued runs ``revoked``. A run:
+        interrupt, then cancel at 60% of ``grace``, wait the rest; a run on
+        an actor of the pool's own then has that actor's stop. A pending run
+        is revoked. Cancelled midway, a carrier is killed and a run
+        cancelled before the cancellation goes on up.
         """
         budget = self.grace if grace is None else grace
         if is_run(target):  # type: ignore[arg-type]
-            return await self._astop_task(target, budget)  # type: ignore[arg-type]
-        wid = self._wid_of(target)
-        w, record = self._find(wid)
+            return await self._astop_run(target, budget)  # type: ignore[arg-type]
+        w, record = self._find(target)
         if w is None:
             if record is None:
                 raise UnknownHandle(id_of(target))  # type: ignore[arg-type]
             return record
-        return await self._astop_worker(w, budget)
+        return await self._astop_carrier(w, budget)
 
-    async def _astop_worker(self, w: _Carrier, grace: float) -> CarrierStatus:
+    async def _astop_carrier(self, w: _Carrier, grace: float) -> CarrierStatus:
         if w.state == "ended":
-            return w.status()
+            return self._gone.get(w.id) or w.status(self._book)
+        if w.state == "stopping":
+            # Already ending (another stop, or a kill): wait for that end.
+            await self._await_end(w, grace)
+            return self._gone.get(w.id) or w.status(self._book)
         if w.hint is None:
             w.hint = "stopped"
         w.state = "stopping"
-        for tid in list(w.tasks):
-            self._book.ask(tid, "stopped")
+        if w.busy is not None:
+            self._book.ask(w.busy, "stopped")
         start = time.monotonic()
         try:
             if w.started:
@@ -793,62 +991,65 @@ class ActorPool(PoolFabric):
             pass
         self._kill_now(w, "stopped")
         await self._await_end(w, max(grace - (time.monotonic() - start), _MIN_STOP))
-        return w.status()
+        return self._gone.get(w.id) or w.status(self._book)
 
-    async def _astop_task(self, task: dict[str, object], grace: float) -> RunStatus:
+    async def _astop_run(self, run: dict[str, object], grace: float) -> RunStatus:
+        self._record(run, "stop")
         end = time.monotonic() + grace
-        if self._book.ask(task, "stopped") is None:
-            return self._book.status(task)
+        if self._revoke(run):
+            return self._book.status(run)
+        if self._book.ask(run, "stopped") is None:
+            return self._book.status(run)
         try:
-            await self.ainterrupt(task)
-            await self._book.await_(task, _POLITE * grace)
-            if self._book.status(task).alive:
-                await self.acancel(task)
-                await self._book.await_(task, max(end - time.monotonic(), 0.0))
+            await self.ainterrupt(run)
+            await self._book.await_(run, _POLITE * grace)
+            if self._book.status(run).alive:
+                await self.acancel(run)
+                await self._book.await_(run, max(end - time.monotonic(), 0.0))
         except BaseException:
-            await self.acancel(task)
+            await self.acancel(run)
             raise
-        if self._owns(task):
-            w = self._workers.get(int(task["wid"]))  # type: ignore[arg-type]
-            if w is not None:
-                await self._astop_worker(w, max(end - time.monotonic(), _MIN_STOP))
-        return self._book.status(task)
+        w = self._carriers.get(str(run["carrier"]))
+        if w is not None and not w.held and self._book.status(run).alive:
+            await self._astop_carrier(w, max(end - time.monotonic(), _MIN_STOP))
+        return self._book.status(run)
 
     async def akill(self, target: object) -> None:
-        """``ray.kill`` the worker now (a task's worker, shared or owned) and wait for its end.
+        """``ray.kill`` a carrier (a run's carrier) now and wait for its end. A pending run is revoked.
 
-        No teardown runs. A task's siblings on a shared worker end ``killed``
-        too, their status naming the task whose kill it was. Idempotent, and
-        a no-op on a worker gone. A handle another pool issued goes to
-        ``reap``.
+        No teardown runs. The carrier's run ends ``killed``, the runs queued
+        on it ``revoked``. Idempotent, and a no-op on a carrier gone. A
+        handle another pool issued goes to ``reap``.
         """
         if self._foreign(target):
             await asyncio.to_thread(type(self).reap, target)  # type: ignore[arg-type]
             return
-        w = self._workers.get(self._wid_of(target))
+        if is_run(target):  # type: ignore[arg-type]
+            self._record(target, "kill")
+            if self._revoke(target):
+                return
+        w = self._carriers.get(self._cid_of(target))
         if w is None or w.state == "ended":
             return
-        if is_run(target):  # type: ignore[arg-type]
-            w.killed_by = str(target["run"])  # type: ignore[index]
-        for tid in list(w.tasks):
-            self._book.ask(tid, "killed")
+        if w.busy is not None:
+            self._book.ask(w.busy, "killed")
         w.hint = "killed"
         self._kill_now(w, "killed")
         await self._await_end(w, self.grace)
 
     def status(self, target: object) -> RunStatus | CarrierStatus:
-        """What the pool knows of a task or worker, alive or ended. Never blocks, never calls an actor.
+        """What the pool knows of a run or a carrier, alive or ended. Never blocks, never calls an actor.
 
         A handle another pool issued is answered by ``probe``.
         """
         if self._foreign(target):
             return type(self).probe(target)  # type: ignore[arg-type]
         if is_run(target):  # type: ignore[arg-type]
+            self._cid_of(target)
             return self._book.status(target)  # type: ignore[arg-type]
-        wid = self._wid_of(target)
-        w, record = self._find(wid)
+        w, record = self._find(target)
         if w is not None:
-            return w.status()
+            return w.status(self._book)
         if record is not None:
             return record
         raise UnknownHandle(id_of(target))  # type: ignore[arg-type]
@@ -856,11 +1057,11 @@ class ActorPool(PoolFabric):
     async def await_exit(
         self, target: object, timeout: float | None = None
     ) -> RunStatus | CarrierStatus:
-        """Wait until a task or worker has ended, at most ``timeout``; its status then."""
+        """Wait until a run or a carrier has ended, at most ``timeout``; its status then."""
         if is_run(target):  # type: ignore[arg-type]
+            self._cid_of(target)
             return await self._book.await_(target, timeout)  # type: ignore[arg-type]
-        wid = self._wid_of(target)
-        w, record = self._find(wid)
+        w, record = self._find(target)
         if w is None:
             if record is None:
                 raise UnknownHandle(id_of(target))  # type: ignore[arg-type]
@@ -875,12 +1076,12 @@ class ActorPool(PoolFabric):
         """What Ray says about a cluster handle now, from any driver.
 
         Alive when an actor of that name and id is up in its namespace. A
-        task handle reads its worker: an ended worker means the task ended
+        run handle reads its carrier: an ended carrier means the run ended
         ``lost`` as far as anyone here can tell. Connects to the handle's
         address first when this process has no Ray connection.
         """
-        worker = carrier_of(handle)
-        alive = _lookup_actor(worker) is not None
+        carrier = carrier_of(handle)
+        alive = _lookup_actor(carrier) is not None
         if is_run(handle):
             return RunStatus(
                 handle=dict(handle),  # type: ignore[arg-type]
@@ -888,7 +1089,7 @@ class ActorPool(PoolFabric):
                 exit=None if alive else "lost",
             )
         return CarrierStatus(
-            handle=worker,  # type: ignore[arg-type]
+            handle=carrier,  # type: ignore[arg-type]
             state="running" if alive else "ended",
         )
 

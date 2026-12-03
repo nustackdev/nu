@@ -1,10 +1,11 @@
 """The cluster pool on a real Ray (tier A, ``NU_TEST_RAY=local``): its own edge cases.
 
 The protocol itself is the conformance suite's (``tests/nustd/pool``).
-Here: the cancel fix, a body only a kill reaches, an actor killed from
-outside, restarts off, an owned worker, init, probe and reap by handle,
-owner death, a detached actor outliving its driver, and a nested launch
-sharing its parent's fate.
+Here: the cancel fix, a teleport as a run on its carrier, a body only a
+kill reaches, an actor killed from outside, a carrier of the pool's own,
+``limit`` counting held carriers, ctx, probe and reap by handle, owner
+death, a detached actor outliving its driver, and a nested launch sharing
+its parent's fate.
 """
 
 from __future__ import annotations
@@ -71,8 +72,8 @@ async def arun(body: nu.Nu, **knobs: object) -> None:
     await nu.arun(cluster.pool(name="edge", grace=2.0, body=body, **knobs))  # type: ignore[arg-type]
 
 
-def on_worker(body: nu.Nu, build: Callable[[object, object], nu.Nu]) -> nu.Nu:
-    """``build(w, h)`` with ``w`` a launched worker and ``h`` ``body`` dispatched to it."""
+def on_carrier(body: nu.Nu, build: Callable[[object, object], nu.Nu]) -> nu.Nu:
+    """``build(w, h)`` with ``w`` a held carrier and ``h`` ``body`` dispatched to it."""
     return nu.let(lambda w: nu.let(lambda h: build(w, h), h=ex.dispatch(body, w)), w=ex.launch())
 
 
@@ -120,23 +121,35 @@ async def test_cancelling_a_teleport_cancels_the_body_on_the_actor(tmp_path):
     assert seen == [True, 2]
 
 
-async def test_a_cancel_on_the_worker_ends_a_teleport_with_cancelled(tmp_path):
+@nu.host(base=nu.lang.ScalarQuery)
+def run_on(status: object) -> object:
+    """The handle of the run a carrier status names."""
+    return status.run  # type: ignore[attr-defined]
+
+
+async def test_a_teleport_is_a_run_on_its_carrier_and_a_cancel_of_it_raises_cancelled(tmp_path):
     fin = tmp_path / "finally"
-    _, keep = keeper()
+    seen, keep = keeper()
     with pytest.raises(Cancelled):
         await arun(
             nu.let(
                 lambda w: nu.Parallel(
                     keep(ex.teleport(AGuarded(str(fin), 60), w)),
-                    nu.Sequential(nu.Delay(0.5), ex.cancel(w)),
+                    nu.Sequential(
+                        nu.Delay(0.5),
+                        nu.let(
+                            lambda r: nu.Sequential(keep(r), ex.cancel(r)), r=run_on(ex.status(w))
+                        ),
+                    ),
                 ),
                 w=ex.launch(),
             )
         )
     assert fin.read_text() == "finally ran"
+    assert seen[0]["kind"] == "cluster" and "run" in seen[0]
 
 
-async def test_a_teleport_to_a_killed_worker_raises_worker_gone_with_its_cause():
+async def test_a_teleport_to_a_killed_carrier_raises_carrier_gone_with_its_cause():
     _, keep = keeper()
     with pytest.raises(CarrierGone) as caught:
         await arun(
@@ -154,7 +167,7 @@ async def test_a_teleport_to_a_killed_worker_raises_worker_gone_with_its_cause()
 async def test_a_sync_body_on_the_actor_is_reached_only_by_kill():
     seen, keep = keeper()
     await arun(
-        on_worker(
+        on_carrier(
             Spin(60),
             lambda w, h: nu.Sequential(
                 nu.Delay(0.3),
@@ -167,71 +180,85 @@ async def test_a_sync_body_on_the_actor_is_reached_only_by_kill():
             ),
         )
     )
-    after_cancel, after_kill, worker = seen
+    after_cancel, after_kill, carrier = seen
     assert after_cancel.alive, after_cancel
     assert (after_kill.state, after_kill.exit) == ("ended", "killed")
-    assert (worker.state, worker.cause) == ("ended", "killed")
+    assert (carrier.state, carrier.cause) == ("ended", "killed")
 
 
-async def test_an_actor_killed_from_outside_reads_crashed_and_its_tasks_lost():
-    seen, keep = keeper()
-    await arun(
-        on_worker(
-            cooperative(),
-            lambda w, h: nu.Sequential(
-                nu.Delay(0.3),
-                kill_from_outside(w),
-                keep(ex.wait(w, 20)),
-                keep(ex.wait(h, 20)),
-            ),
-        )
-    )
-    worker, task = seen
-    assert (worker.state, worker.cause) == ("ended", "crashed")
-    assert (task.state, task.exit) == ("ended", "lost")
-    assert isinstance(task.error, CarrierGone)
-
-
-async def test_kill_on_a_task_ends_its_siblings_killed_naming_it():
+async def test_an_actor_killed_from_outside_reads_crashed_its_run_lost_its_queue_revoked():
     seen, keep = keeper()
     await arun(
         nu.let(
             lambda w: nu.let(
-                lambda a, b: nu.Sequential(
-                    nu.Delay(0.3), ex.kill(a), keep(ex.wait(a, 20)), keep(ex.wait(b, 20))
+                lambda h, q: nu.Sequential(
+                    nu.Delay(0.3),
+                    kill_from_outside(w),
+                    keep(ex.wait(w, 20)),
+                    keep(ex.wait(h, 20)),
+                    keep(ex.wait(q, 20)),
                 ),
-                a=ex.dispatch(cooperative(), w),
-                b=ex.dispatch(cooperative(), w),
+                h=ex.dispatch(cooperative(), w),
+                q=ex.dispatch(ok_body(), w),
             ),
             w=ex.launch(),
         )
     )
-    a, b = seen
-    assert (a.exit, b.exit) == ("killed", "killed")
-    assert a.handle["run"] in str(b.error)
+    carrier, run, queued = seen
+    assert (carrier.state, carrier.cause) == ("ended", "crashed")
+    assert (run.state, run.exit) == ("ended", "lost")
+    assert isinstance(run.error, CarrierGone)
+    assert (queued.state, queued.exit) == ("ended", "revoked")
 
 
-async def test_a_task_with_no_worker_gets_one_that_stops_when_it_ends():
+async def test_a_run_with_no_carrier_gets_one_of_the_pools_own_that_stops_when_idle():
     seen, keep = keeper()
     await arun(
         nu.let(
-            lambda h: nu.Sequential(keep(ex.at), keep(ex.wait(h, 20)), nu.Delay(1.0)),
+            lambda h: nu.Sequential(
+                keep(ex.at), keep(ex.wait(h, 20)), nu.Delay(1.0), keep(nu.Collect(ex.carriers()))
+            ),
             h=ex.dispatch(ok_body()),
         )
     )
-    pool, task = seen
-    assert task.exit == "ok"
-    assert pool._owns(task.handle)
-    worker = pool.status(carrier_of(task.handle))
-    assert (worker.state, worker.cause) == ("ended", "stopped")
+    pool, run, live = seen
+    assert run.exit == "ok"
+    carrier = pool.status(carrier_of(run.handle))
+    assert (carrier.state, carrier.cause) == ("ended", "stopped")
+    assert live == []
 
 
-async def test_init_runs_on_the_actor_and_a_failing_one_is_init_failed():
+async def test_limit_counts_held_carriers(tmp_path):
+    ran = tmp_path / "ran"
     seen, keep = keeper()
-    init = nu.Provide(Marker, kwargs={"label": "up"})
+    await arun(
+        nu.let(
+            lambda w: nu.let(
+                lambda h: nu.Sequential(
+                    nu.Delay(0.5),
+                    keep(ex.status(h)),
+                    keep(ex.stop(w, 2.0)),
+                    keep(ex.wait(h, 30)),
+                ),
+                h=ex.dispatch(Mark(str(ran), "h")),
+            ),
+            w=ex.launch(),
+        ),
+        limit=1,
+    )
+    waiting, carrier, done = seen
+    assert waiting.state == "pending", waiting
+    assert (carrier.state, carrier.cause) == ("ended", "stopped")
+    assert done.exit == "ok", done
+    assert ran.read_text() == "h"
+
+
+async def test_ctx_is_entered_on_the_actor_and_a_failing_one_is_init_failed():
+    seen, keep = keeper()
+    ctx = nu.Provide(Marker, kwargs={"label": "up"})
     await arun(
         nu.let(lambda w: keep(ex.teleport(nu.FabricRef(Marker).exists(), w)), w=ex.launch()),
-        ctx=init,
+        ctx=ctx,
     )
     assert seen == [True]
     with pytest.raises(CarrierGone) as caught:
@@ -239,10 +266,10 @@ async def test_init_runs_on_the_actor_and_a_failing_one_is_init_failed():
     assert caught.value.cause == "init_failed"
 
 
-async def test_a_stopped_worker_reads_stopped_and_its_tasks_stopped():
+async def test_a_stopped_carrier_reads_stopped_and_its_run_stopped():
     seen, keep = keeper()
     await arun(
-        on_worker(
+        on_carrier(
             cooperative(),
             lambda w, h: nu.Sequential(
                 nu.Delay(0.3),
@@ -252,9 +279,9 @@ async def test_a_stopped_worker_reads_stopped_and_its_tasks_stopped():
             ),
         )
     )
-    worker, task, live = seen
-    assert (worker.state, worker.cause) == ("ended", "stopped")
-    assert (task.state, task.exit) == ("ended", "stopped")
+    carrier, run, live = seen
+    assert (carrier.state, carrier.cause) == ("ended", "stopped")
+    assert (run.state, run.exit) == ("ended", "stopped")
     assert live == []
 
 
@@ -391,7 +418,7 @@ async def test_an_actor_launched_by_an_actor_shares_its_fate(tmp_path):
         return ActorPool.probe(handle)  # type: ignore[arg-type]
 
     await arun(
-        on_worker(
+        on_carrier(
             nested,
             lambda w, h: nu.let(
                 lambda c: nu.Sequential(keep(probe(c)), ex.kill(w), keep(c), keep(ex.wait(h, 20))),
@@ -399,8 +426,8 @@ async def test_an_actor_launched_by_an_actor_shares_its_fate(tmp_path):
             ),
         )
     )
-    alive, child, task = seen
+    alive, child, run = seen
     assert alive.state == "running"
     assert child["pool"] == "inner"
-    assert task.exit == "killed"
+    assert run.exit == "killed"
     assert await asyncio.to_thread(eventually, lambda: ActorPool.probe(child).state == "ended", 60)

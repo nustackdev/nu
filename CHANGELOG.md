@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Cluster pools run one body per actor, queue the rest, and cap actors at once
 - Thread pools hold carriers: each its own thread and ctx, runs queued one at a time
 - Task pools hold carriers with their own context and queue, one run at a time
 - Pools example renamed to match the pool vocabulary, touring every pool and nesting

@@ -39,6 +39,7 @@ __all__ = ["pool"]
 def pool(
     *,
     ctx: Bracket | None = None,
+    limit: int | None = None,
     name: str = "nu",
     grace: float = 5.0,
     ready_timeout: float = 60.0,
@@ -58,6 +59,9 @@ def pool(
         ctx: the bracket each actor enters once, on the actor, and tears
             down when it stops; each actor holds its own. ``Launch`` can
             override it per carrier.
+        limit: the most actors up at once, held ones included; None for
+            no limit. Runs the pool places itself wait pending in the pool
+            queue over it.
         name: the pool's name, part of every actor's name.
         grace: the budget for ending an actor, and for the close.
         ready_timeout: how long a launch waits for an actor to be placed
@@ -89,6 +93,7 @@ def pool(
         # Terms handed to the pool as data, not evaluated in this tree.
         "ctx": Literal(ctx),
         "resources": Literal(dict(resources) if resources else None),
+        "limit": limit,
         "name": name,
         "grace": grace,
         "ready_timeout": ready_timeout,

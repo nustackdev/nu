@@ -69,7 +69,7 @@ def eventually(check: Callable[[], bool], timeout: float) -> bool:
     return False
 
 
-async def test_workers_on_red_and_blue_take_every_verb():
+async def test_carriers_on_red_and_blue_take_every_verb():
     red, blue = cluster.Pool("red"), cluster.Pool("blue")
     seen, keep = keeper()
     verbs = nu.let(
@@ -103,12 +103,12 @@ async def test_workers_on_red_and_blue_take_every_verb():
         )
     )
     await nu.arun(tree)
-    host_r, host_b, task_r, task_b, worker_r, worker_b = seen
+    host_r, host_b, run_r, run_b, carrier_r, carrier_b = seen
     assert (host_r, host_b) == ("red", "blue")
-    assert (task_r.exit, task_b.exit) == ("interrupted", "cancelled")
-    assert (worker_r.state, worker_r.cause) == ("ended", "stopped")
-    assert (worker_b.state, worker_b.cause) == ("ended", "killed")
-    assert worker_r.handle["address"] == ADDRESS
+    assert (run_r.exit, run_b.exit) == ("interrupted", "cancelled")
+    assert (carrier_r.state, carrier_r.cause) == ("ended", "stopped")
+    assert (carrier_b.state, carrier_b.cause) == ("ended", "killed")
+    assert carrier_r.handle["address"] == ADDRESS
 
 
 _DRIVER = textwrap.dedent(

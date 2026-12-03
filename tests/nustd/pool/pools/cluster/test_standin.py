@@ -42,49 +42,49 @@ def _ctx(pool: _StandIn, *tags: object) -> nu.Context:
 async def test_args_cross_with_the_body():
     pool = _StandIn()
     tree = nu.let(
-        lambda seed: cluster.teleport(lambda a, b: nu.Add(a, b), "w0", a=seed * 2, b=1), seed=20
+        lambda seed: cluster.teleport(lambda a, b: nu.Add(a, b), "c0", a=seed * 2, b=1), seed=20
     )
     assert (await nu.arun(tree, _ctx(pool)))[0] == 41
-    assert pool.carriers_seen == ["w0"]
+    assert pool.carriers_seen == ["c0"]
 
 
 async def test_a_tree_body_with_no_args():
     pool = _StandIn()
     body = nu.Add(1, 2)
-    assert (await nu.arun(cluster.teleport(body, "w0"), _ctx(pool)))[0] == 3
+    assert (await nu.arun(cluster.teleport(body, "c0"), _ctx(pool)))[0] == 3
     assert pool.trees[0] is body
 
 
 async def test_a_tagged_pool_through_the_facade():
     pool = _StandIn()
-    tree = cluster.Pool("gpu").teleport(nu.Add(2, 3), "w0")
+    tree = cluster.Pool("gpu").teleport(nu.Add(2, 3), "c0")
     assert (await nu.arun(tree, _ctx(pool, "gpu")))[0] == 5
 
 
 async def test_carrier_and_body_are_positional_so_a_parameter_can_take_their_names():
     pool = _StandIn()
-    tree = cluster.teleport(lambda worker, body: nu.Add(worker, body), "w0", worker=1, body=2)
+    tree = cluster.teleport(lambda carrier, body: nu.Add(carrier, body), "c0", carrier=1, body=2)
     assert (await nu.arun(tree, _ctx(pool)))[0] == 3
 
 
 async def test_the_caller_context_does_not_cross():
     pool = _StandIn()
-    tree = nu.let(lambda outer: cluster.teleport(nu.Add(outer, 1), "w0"), outer=1)
+    tree = nu.let(lambda outer: cluster.teleport(nu.Add(outer, 1), "c0"), outer=1)
     with pytest.raises(LookupError):
         await nu.arun(tree, _ctx(pool))
 
 
 def test_args_are_checked_at_build():
     with pytest.raises(TypeError, match="no value for"):
-        cluster.teleport(lambda a: a, "w0")
+        cluster.teleport(lambda a: a, "c0")
     with pytest.raises(TypeError, match="a tree body takes no values"):
-        cluster.teleport(nu.Add(1, 2), "w0", a=1)
+        cluster.teleport(nu.Add(1, 2), "c0", a=1)
 
 
 def test_teleport_refuses_the_sync_runner():
     pool = _StandIn()
     with pytest.raises(protocol.Unsupported, match="sync"):
-        nu.run(cluster.teleport(nu.Add(1, 2), "w0"), _ctx(pool))
+        nu.run(cluster.teleport(nu.Add(1, 2), "c0"), _ctx(pool))
 
 
 # --- terms -----------------------------------------------------------------------

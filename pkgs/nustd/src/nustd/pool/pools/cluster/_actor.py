@@ -1,15 +1,15 @@
-"""``_Actor``: the Ray actor one ``ActorPool`` worker is.
+"""``_Actor``: the Ray actor one ``ActorPool`` carrier is.
 
-The in-actor half of a cluster worker. The pool on the driver creates one per
-``launch``, tells it to build its Context from ``init``, then sends it work by
-job id. Every method is async, so Ray runs them concurrently on the actor's
+The in-actor half of a cluster carrier. The pool on the driver creates one per
+carrier, tells it to build its Context from the carrier's ``ctx``, then sends it
+runs by job id, one at a time (the queue is the driver's). Every method is async, so Ray runs them concurrently on the actor's
 loop (an async actor's ``max_concurrency`` is 1000 by default): an
 ``interrupt`` or a ``cancel`` gets in while a body runs, unless that body holds
 the loop in sync code, and then only a kill (``ray.kill``) reaches it.
 
 Methods, called by the pool:
 
-- ``start(init)``: enter the ``init`` bracket on a fresh Context and keep it
+- ``start(ctx)``: enter the ``ctx`` bracket on a fresh Context and keep it
   open until ``shutdown``. Returns ``("ready", info)`` or ``("failed", exc)``.
 - ``execute(job, term)``: a teleport. Runs the term and returns
   ``("ok", value)``, ``("err", exc)`` or ``("cancelled", None)`` when a
@@ -23,7 +23,7 @@ Methods, called by the pool:
 - ``interrupt(job | None)``: set one job's signal, or every job's.
 - ``cancel(job | None)``: cancel one job's body, or every job's.
 - ``shutdown(deadline)``: cancel every job, wait for them until ``deadline``
-  (wall clock), then tear the init bracket down.
+  (wall clock), then tear the ctx bracket down.
 - ``watch()``: never returns. It fails with Ray's actor error once the actor
   is gone, which is how the pool learns of an end it did not ask for.
 
@@ -68,7 +68,7 @@ def _portable(exc: BaseException) -> BaseException:
 
 
 class _Actor:
-    """One cluster worker: a Context built from ``init``, and the jobs running against it."""
+    """One cluster carrier: a Context built from its ``ctx``, and the jobs running against it."""
 
     def __init__(self) -> None:
         self._ctx: Context | None = None
@@ -83,8 +83,8 @@ class _Actor:
         self._ends: dict[int, tuple[str, object]] = {}
         self._closing = False
 
-    async def start(self, init: Bracket | None) -> tuple[str, object]:
-        """Build the Context from ``init``; ``("ready", info)`` or ``("failed", exc)``."""
+    async def start(self, ctx_bracket: Bracket | None) -> tuple[str, object]:
+        """Build the Context from the ``ctx`` bracket; ``("ready", info)`` or ``("failed", exc)``."""
         import ray
 
         from nu.lang.runtime import Context
@@ -93,8 +93,8 @@ class _Actor:
         await stack.__aenter__()
         ctx = Context()
         try:
-            if init is not None:
-                ctx = await stack.enter_async_context(init._aenter(ctx))
+            if ctx_bracket is not None:
+                ctx = await stack.enter_async_context(ctx_bracket._aenter(ctx))
         except BaseException as exc:
             with contextlib.suppress(BaseException):
                 await stack.__aexit__(None, None, None)
@@ -213,7 +213,7 @@ class _Actor:
                 task.cancel()
 
     async def shutdown(self, deadline: float) -> None:
-        """Cancel every job, wait for them until ``deadline`` (wall clock), tear the init down."""
+        """Cancel every job, wait for them until ``deadline`` (wall clock), tear the ctx down."""
         self._closing = True
         tasks = list(self._jobs.values())
         for task in tasks:
