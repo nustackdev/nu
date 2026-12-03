@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- One conformance suite holds every pool to the same behavior, with a tour example
 - Asyncio task pools join the protocol with held tasks, queues, cancel and stop
 - Thread pools join the protocol with held threads, interrupts and a cooperative stop
 - Ray actor pools mirror process pools, and cancelling remote work now really stops it

@@ -85,7 +85,7 @@ pip install "nustd[all]"
 | [`nustd.kv`](https://nustack.dev/docs/nustd/reference/kv) | Persistent state over RocksDB, LMDB or SQLite, with transactions and change notifications | `kv` |
 | `nustd.blob` | Write-once bytes, stored and streamed by range. On LMDB, plain files or S3 | `blob` |
 | [`nustd.ui`](https://nustack.dev/docs/nustd/reference/ui) | Widgets as Refs, rendered in the browser and kept live | `ui` |
-| [`nustd.mp`](https://nustack.dev/docs/nustd/reference/mp), [`nustd.cluster`](https://nustack.dev/docs/nustd/reference/cluster) | Local worker processes or a Ray cluster: run any tree on any worker | `mp`, `cluster` |
+| [`nustd.pool`](https://nustack.dev/docs/nustd/reference/pool) | Pools of processes, Ray actors, threads or asyncio tasks: run any tree on any of them | `cluster` (Ray only) |
 | [`nustd.proxy`](https://nustack.dev/docs/nustd/reference/proxy) | Any fabric, used from another process | `proxy` |
 | `nustd.acp` | Coding agents (Claude Code, Codex, Gemini) over the Agent Client Protocol | `acp` |
 | [`nustd.llm`](https://nustack.dev/docs/nustd/reference/llm) | OpenAI-compatible chat: OpenAI, Ollama, vLLM, OpenRouter, Groq, xAI, Cerebras | `llm` |
