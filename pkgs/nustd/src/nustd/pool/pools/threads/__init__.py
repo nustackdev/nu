@@ -1,25 +1,33 @@
 """nustd.pool.pools.threads - threads in this process (kind ``"threads"``).
 
-A pool of daemon threads. ``dispatch`` queues a body and hands back a run
-handle at once; a free thread runs it with the sync runner. Implements the
+Carriers are threads; each runs one run at a time with the sync runner.
+``dispatch`` queues a body and hands back a run handle at once. A run the
+pool places itself gets a carrier of its own on a pool thread, up to
+``limit`` at once; past it, runs wait in the pool queue. ``launch`` holds a
+carrier: a dedicated thread that enters its ``ctx`` once and runs what is
+sent to it in order; runs sent while it is busy wait on it. Implements the
 ``nustd.pool`` protocol with caps ``revoke``, ``interrupt`` and ``sync``:
 
-- ``revoke``: a run still queued (past ``limit``) never starts.
+- ``revoke``: a pending run (in either queue) never starts.
 - ``interrupt``: sets the run's flag; the body polls ``interrupted()`` or
   blocks in ``until_interrupted()``.
 - no ``cancel``, ``stop`` or ``kill``: Python cannot safely raise into
   another thread, and a thread cannot be killed. They raise
-  ``Unsupported``.
+  ``Unsupported``; a held carrier ends when the pool closes.
 
 Held thread carriers serve what is not thread-safe or keeps a session (a
-sqlite connection, a GPU context, a blocking client). Async-only bodies are
-refused at dispatch. Leaving the bracket revokes the queue, interrupts
-running runs, waits ``grace``, then abandons what is left as daemon
-threads, recorded ``lost``. Works under ``nu.run`` and ``nu.arun``; every
-verb is non-blocking::
+sqlite connection, a GPU context, a blocking client): the ctx is private to
+that thread. Async-only bodies are refused at dispatch. Leaving the bracket
+revokes both queues, interrupts running runs, waits ``grace`` for carriers
+to end and tear down their ctx, then abandons what is left as daemon
+threads, recorded ``lost``. Works under ``nu.run`` and ``nu.arun``::
 
     nu.run(threads.pool(limit=2, body=nu.let(
         lambda h: threads.wait(h, 10), h=threads.dispatch(work()))))
+
+    nu.run(threads.pool(body=nu.let(
+        lambda c: threads.teleport(query(), c),
+        c=threads.launch(nu.Provide(Sqlite, kwargs={"path": "app.db"})))))
 """
 
 from __future__ import annotations

@@ -3,8 +3,10 @@
 Queueing past ``limit`` and revoking from the queue, both runners,
 the refusal of async-only bodies, a dispatch that never blocks the loop,
 the dispatcher's contextvars in the thread, the provide-site base Context
-and ``init``, ``strict``, the verbs it lacks, and a close that abandons a
-stuck body by ``grace`` without holding up the interpreter's exit.
+and ``ctx``, held carriers (their own thread, their ctx failing to enter,
+errors kept, ``limit`` not counting them), teleport errors, ``strict``, the
+verbs it lacks, and a close that abandons a stuck body by ``grace`` without
+holding up the interpreter's exit.
 """
 
 from __future__ import annotations
@@ -12,6 +14,7 @@ from __future__ import annotations
 import contextvars
 import json
 import os
+import socket
 import subprocess
 import sys
 import textwrap
@@ -24,7 +27,7 @@ import pytest
 from _support.pool_bodies import Mark, Marker, Spin, cooperative, ok_body, polling, stubborn
 
 import nu
-from nustd.pool import PoolClosed, UnknownHandle, Unsupported
+from nustd.pool import CarrierGone, PoolClosed, UnknownHandle, Unsupported, carrier_of
 from nustd.pool.pools import threads
 
 
@@ -290,12 +293,12 @@ def test_the_base_context_is_the_provide_site_never_the_dispatchers(tmp_path):
 
 
 @pytest.mark.parametrize("runner", ["sync", "async"])
-def test_init_is_entered_once_and_seen_by_every_body(runner, tmp_path):
+def test_the_pools_ctx_is_seen_by_every_body(runner, tmp_path):
     paths = [tmp_path / "a", tmp_path / "b"]
     waited, keep = keeper()
-    init = nu.Provide(Marker, kwargs={"label": "init"})
+    ctx = nu.Provide(Marker, kwargs={"label": "ctx"})
     tree = threads.pool(
-        ctx=init,
+        ctx=ctx,
         body=nu.let(
             lambda a, b: nu.Sequential(keep(EX.wait(a, 10)), keep(EX.wait(b, 10))),
             a=EX.dispatch(Mark(str(paths[0]), nu.FabricRef(Marker).exists())),
@@ -305,6 +308,177 @@ def test_init_is_entered_once_and_seen_by_every_body(runner, tmp_path):
     nu.run(tree) if runner == "sync" else nu.run_in_loop(tree)
     assert [w.exit for w in waited] == ["ok", "ok"]
     assert [p.read_text() for p in paths] == ["True", "True"]
+
+
+# --- held carriers -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("runner", ["sync", "async"])
+def test_a_held_carrier_runs_every_run_on_its_own_thread(runner):
+    seen, keep = keeper()
+    tree = threads.pool(
+        name="own",
+        body=nu.let(
+            lambda c: nu.Sequential(
+                keep(EX.teleport(thread_name(), c)),
+                keep(EX.teleport(thread_name(), c)),
+                keep(EX.teleport(thread_name())),
+            ),
+            c=EX.launch(),
+        ),
+    )
+    nu.run(tree) if runner == "sync" else nu.run_in_loop(tree)
+    first, again, placed = seen
+    assert first == again and first.startswith("nu:own-c")
+    assert placed.startswith("nu:own-t")
+
+
+@nu.host(base=nu.lang.ScalarQuery)
+def boom() -> object:
+    raise ZeroDivisionError
+
+
+class Broken(nu.Fabric):
+    """A fabric whose setup fails, so a ctx providing it fails to enter."""
+
+    def setup(self, ctx: object) -> None:
+        raise RuntimeError("no session")
+
+
+def test_a_ctx_that_fails_to_enter_fails_the_launch_init_failed():
+    seen, keep = keeper()
+    with pytest.raises(CarrierGone) as raised:
+        nu.run(
+            threads.pool(
+                body=nu.Sequential(keep(EX.at), EX.launch(nu.Provide(Broken))),
+            )
+        )
+    assert raised.value.cause == "init_failed"
+    (pool,) = seen
+    assert pool.carriers() == []
+
+
+def test_a_held_carrier_keeps_its_runs_errors_and_serves_on():
+    seen, keep = keeper()
+    nu.run(
+        threads.pool(
+            body=nu.let(
+                lambda c: nu.let(
+                    lambda h: nu.Sequential(
+                        keep(EX.wait(h, 10)),
+                        keep(EX.teleport(nu.Add(1, 1), c)),
+                        keep(EX.status(c)),
+                    ),
+                    h=EX.dispatch(boom(), c),
+                ),
+                c=EX.launch(),
+            )
+        )
+    )
+    failed, value, carrier = seen
+    assert failed.exit == "failed"
+    assert value == 2
+    assert carrier.state == "running"
+    assert [rid for rid, _ in carrier.errors] == [failed.id]
+    assert isinstance(carrier.errors[0][1], ZeroDivisionError)
+
+
+@pytest.mark.parametrize("runner", ["sync", "async"])
+def test_teleport_raises_what_the_body_raised(runner):
+    tree = threads.pool(body=EX.teleport(boom()))
+    with pytest.raises(ZeroDivisionError):
+        nu.run(tree) if runner == "sync" else nu.run_in_loop(tree)
+
+
+def test_held_carriers_do_not_count_against_the_limit():
+    seen, keep = keeper()
+    nu.run(
+        threads.pool(
+            limit=1,
+            body=nu.let(
+                lambda c: nu.let(
+                    lambda h: nu.Sequential(
+                        keep(EX.teleport(nu.Add(1, 1))),
+                        EX.interrupt(h),
+                        keep(EX.wait(h, 10)),
+                    ),
+                    h=EX.dispatch(cooperative(), c),
+                ),
+                c=EX.launch(),
+            ),
+        )
+    )
+    value, held = seen
+    assert value == 2
+    assert held.exit == "interrupted"
+
+
+@nu.host(base=nu.lang.ScalarQuery)
+def carrier_handle(handle: object) -> object:
+    """The carrier handle a run handle's keys name."""
+    return carrier_of(handle)  # type: ignore[arg-type]
+
+
+def test_a_pool_placed_runs_carrier_ends_with_it():
+    seen, keep = keeper()
+    nu.run(
+        threads.pool(
+            body=nu.let(
+                lambda h: nu.Sequential(
+                    keep(EX.wait(h, 10)),
+                    keep(EX.wait(carrier_handle(h), 10)),
+                    keep(nu.Collect(EX.carriers())),
+                ),
+                h=EX.dispatch(ok_body()),
+            )
+        )
+    )
+    run, carrier, live = seen
+    assert run.exit == "ok"
+    assert (carrier.state, carrier.cause) == ("ended", "stopped")
+    assert carrier.run is None and carrier.queued == ()
+    assert list(live) == []
+
+
+def test_dispatch_to_an_unknown_or_ended_carrier_is_refused():
+    pool = threads.ThreadPool(name="gone")
+    pool.setup(nu.lang.runtime.Context())
+    try:
+        carrier = pool.launch()
+        with pytest.raises(UnknownHandle):
+            pool.dispatch(ok_body(), {**carrier, "carrier": "threads:x:c9"})
+        placed = pool.dispatch(ok_body())
+        pool.wait(placed, 10)
+        with pytest.raises(UnknownHandle):  # a pool-placed run's carrier is not held
+            pool.dispatch(ok_body(), {k: v for k, v in placed.items() if k != "run"})
+    finally:
+        pool.cleanup()
+    assert pool.status(carrier).state == "ended"
+    assert pool.status(carrier).cause == "stopped"
+    with pytest.raises(PoolClosed):
+        pool.dispatch(ok_body(), carrier)
+
+
+def test_probe_reads_a_carrier_parent_died_when_the_owner_process_is_gone():
+    handle = {
+        "kind": "threads",
+        "carrier": "threads:x:c0",
+        "host": socket.gethostname(),
+        "owner_pid": _dead_pid(),
+    }
+    status = threads.ThreadPool.probe(handle)
+    assert (status.state, status.cause) == ("ended", "parent_died")
+
+
+def _dead_pid() -> int:
+    """The pid of a process that has exited."""
+    done = subprocess.run(  # noqa: S603 - this interpreter, a fixed script
+        [sys.executable, "-c", "import os; print(os.getpid())"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return int(done.stdout)
 
 
 # --- strict ---------------------------------------------------------------------------
@@ -376,16 +550,10 @@ def test_another_pools_handle_is_unknown_to_interrupt_and_wait():
 
 
 def test_probe_reads_lost_when_the_owner_process_is_gone():
-    done = subprocess.run(  # noqa: S603 - this interpreter, a fixed script
-        [sys.executable, "-c", "import os; print(os.getpid())"],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
     pool = threads.ThreadPool()
     pool.setup(nu.lang.runtime.Context())
     try:
-        handle = {**pool.dispatch(ok_body()), "owner": "gone", "owner_pid": int(done.stdout)}
+        handle = {**pool.dispatch(ok_body()), "owner": "gone", "owner_pid": _dead_pid()}
         status = threads.ThreadPool.probe(handle)
         assert (status.state, status.exit) == ("ended", "lost")
         assert pool.status(handle).exit == "lost"

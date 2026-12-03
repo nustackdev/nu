@@ -9,8 +9,9 @@ dispatches to it::
         body=nu.let(lambda h: threads.wait(h, 10), h=threads.dispatch(fetch_all())),
     )
 
-Leaving the bracket revokes queued runs, interrupts running ones, waits
-``grace``, and abandons what is left (recorded ``lost``). It is re-exported
+Leaving the bracket revokes queued runs (in the pool queue and on held
+carriers), interrupts running ones, waits ``grace`` for carriers to end,
+and abandons what is left (recorded ``lost``). It is re-exported
 at package level as ``threads.pool``.
 """
 
@@ -47,12 +48,15 @@ def pool(
 
     Args:
         name: the pool's name; its threads are named ``nu:{name}-t{n}``.
-        limit: the most bodies running at once; the rest queue,
-            pending and revocable.
+        limit: the most pool-placed runs running at once, each on a
+            carrier of its own; the rest wait in the pool queue, pending
+            and revocable. Held carriers (``launch``) do not count.
         grace: how long the close waits for interrupted runs before it
             abandons them.
-        ctx: a bracket entered once on the provide-site Context; every
-            body sees what it binds.
+        ctx: a bracket every carrier enters for itself on the
+            provide-site Context and tears down when it ends (once per
+            pool-placed run, once per held carrier); every run on that
+            carrier sees what it binds. ``launch(ctx=...)`` overrides it.
         strict: round-trip every body through ``nu.lang.wire`` at dispatch,
             so a body that could not cross to a process fails here too.
         tags: tags for the binding; read one back with
