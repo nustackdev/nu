@@ -23,8 +23,8 @@ more short runs to the same carrier.
 
 Run me:
 
-    python examples/executors.py            # mp, tasks, threads
-    python examples/executors.py --cluster  # plus a private local Ray (needs ray)
+    python examples/pools.py            # mp, tasks, threads
+    python examples/pools.py --cluster  # plus a private local Ray (needs ray)
 """
 
 import asyncio

@@ -27,7 +27,7 @@ pytestmark = [pytest.mark.slow, pytest.mark.timeout(120)]
 
 @pytest.fixture
 def pool():
-    p = ProcessPool(name="nu-test-executor", grace=2.0)
+    p = ProcessPool(name="nu-test-pool", grace=2.0)
     p.setup(None)  # type: ignore[arg-type]
     try:
         yield p
@@ -100,7 +100,7 @@ def test_import_nustd_stays_lazy():
 def test_a_worker_handle_identifies_the_process(pool):
     w = pool.launch()
     assert json.loads(json.dumps(w)) == w
-    assert (w["kind"], w["pool"]) == ("mp", "nu-test-executor")
+    assert (w["kind"], w["pool"]) == ("mp", "nu-test-pool")
     assert w["carrier"] == f"mp:{pool.ids.owner}:c{w['wid']}"
     assert "run" not in w and "level" not in w
     assert w["pgid"] == w["pid"]

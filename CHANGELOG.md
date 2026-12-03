@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Pools example renamed to match the pool vocabulary, touring every pool and nesting
 - Process pools refuse a forged carrier handle instead of answering for another carrier
 - Process pools report cancelled requests correctly again after moving onto the pool protocol
 - Pools replace executors: one protocol of pools, carriers and runs, one conformance bar
