@@ -1,13 +1,13 @@
 """nustd.mp: the pool of worker processes as one fabric.
 
 nustd.mp is the fabric of the fleet: one pool(...) owns N workers, and the
-interactions address them by id. Every id is a child, never payload, so it
-can come from a Ref, a mem slot or any query.
+interactions address them by handle. Every handle is a child, never payload,
+so it can come from a Ref, a mem slot or any query.
 
-The toolkit, every verb hanging off the pool ref:
+The toolkit, every verb on the facade (nustd.mp.Executor) and as a module op:
 
     launch / workers              hand out a worker, list the live ones
-    teleport / dispatch / cancel  run work: request/reply, or resident + job id
+    teleport / dispatch / cancel  run work: request/reply, or resident + task handle
     interrupt / stop / kill       stop work, stop the worker politely, end it now
     status / wait                 the worker's record, alive or gone
 
@@ -23,7 +23,7 @@ import nu
 import nustd
 
 
-POOL = nustd.mp.PoolRef()
+POOL = nustd.mp.Executor()
 
 
 class Ticks(nu.Shape):
@@ -51,19 +51,19 @@ def status_line(label: str, worker: object) -> nu.Nu:
 
 def demo() -> None:
     tree = nustd.mp.pool(
-        name="cells",  # ps shows each worker as nu:cells-{id}
+        name="cells",  # ps shows each worker as nu:cells-{wid}
         # Every worker comes up holding one Ticks frame, so the resident body
         # and the teleports that read it see the same one.
         init=nu.let(Ticks, None),
         spares=1,  # one warm worker kept on a shelf for launches; it fills in the background
         grace=5.0,  # the whole budget for stopping a worker, and for the close
-        # Launch yields the worker's id; let holds it for the rest.
+        # Launch yields the worker's handle; let holds it for the rest.
         body=nu.let(
             lambda worker: nu.Sequential(
-                nu.Print(nu.STDOUT, "worker id        :", worker),
+                nu.Print(nu.STDOUT, "worker handle    :", worker),
                 # Dispatch returns as soon as the child has the tree and yields
-                # the job id, which Cancel would take. It never waits for the body.
-                nu.Print(nu.STDOUT, "job id           :", POOL.dispatch(TICKER, worker)),
+                # the task handle, which Cancel would take. It never waits for the body.
+                nu.Print(nu.STDOUT, "task handle      :", POOL.dispatch(TICKER, worker)),
                 # Meanwhile a teleport reads the same worker, and is answered while
                 # the resident body is still running in it.
                 nu.DelayedDo(

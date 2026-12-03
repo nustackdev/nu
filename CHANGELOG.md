@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Process pool example drives workers through the executor facade and its handles
 - Process pools drop their transition names and shims; callers use handles and protocol names
 - Executor protocol no longer knows its executors; by-handle status and kill name the module
 - Executor modules import shared protocol pieces by absolute path, not parent hops
