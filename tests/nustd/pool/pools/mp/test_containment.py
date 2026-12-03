@@ -1,4 +1,4 @@
-"""Containment and identity: groups, the parent watch, signals in the worker, names.
+"""Containment and identity: groups, the parent watch, signals in the carrier, names.
 
 Real processes, checked by pid and pgid: ``os.kill(pid, 0)`` for a process,
 ``os.killpg(pgid, 0)`` for a whole group, ``/bin/ps`` for one that is dead
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 from _support import pool_host
-from _support.pool_workers import (
+from _support.pool_carriers import (
     RESIDENT,
     CrashInInit,
     Die,
@@ -33,7 +33,7 @@ from _support.pool_workers import (
     SlowTouch,
     Spin,
     Touch,
-    worker_handle,
+    carrier_handle,
 )
 
 import nu
@@ -49,7 +49,7 @@ from nustd.pool.pools.mp import (
 
 pytestmark = pytest.mark.slow
 
-# A worker handles SIGTERM itself (``SystemExit``), so a clean exit on it is 143.
+# A carrier handles SIGTERM itself (``SystemExit``), so a clean exit on it is 143.
 TERMED = 128 + signal.SIGTERM
 
 
@@ -139,22 +139,22 @@ class _Host:
 
 
 def test_host_sigkilled_leaves_nothing():
-    """Idle, sync-blocked and subprocess-holding workers all end soon after the host's SIGKILL.
+    """Idle, sync-blocked and subprocess-holding carriers all end soon after the host's SIGKILL.
 
     The parent watch sends SIGTERM to each group, then SIGKILL a second later:
     about one second on an idle machine. The wait is wider so a loaded machine
-    (a parallel suite) does not fail it; a worker left alive still does.
+    (a parallel suite) does not fail it; a carrier left alive still does.
     """
     host = _Host("kill")
     try:
         state = host.line()
-        pids = [pid for _, pid, _ in state["workers"]]
-        pgids = [pgid for _, _, pgid in state["workers"]]
+        pids = [pid for _, pid, _ in state["carriers"]]
+        pgids = [pgid for _, _, pgid in state["carriers"]]
         sleeper = state["sleeper"]
         assert all(_pid_alive(pid) for pid in pids)
         assert _pid_alive(sleeper)
-        assert pgids == pids  # each worker leads its own group
-        assert os.getpgid(sleeper) in pgids  # the subprocess is in its worker's group
+        assert pgids == pids  # each carrier leads its own group
+        assert os.getpgid(sleeper) in pgids  # the subprocess is in its carrier's group
 
         host.proc.kill()  # SIGKILL: no cleanup of any kind on the host side
         host.proc.wait(timeout=10)
@@ -177,7 +177,7 @@ def test_sigint_to_the_hosts_group_reaches_only_the_host():
         assert report["spin_running"] is True  # the sync body never saw the SIGINT
         assert report["idle_answers"] == 3
         done = host.line()
-        assert done["cleaned"] is True and done["workers"] == []
+        assert done["cleaned"] is True and done["carriers"] == []
         assert host.proc.wait(timeout=10) == 0
         assert all(not _pid_alive(pid) for pid in pids)
     finally:
@@ -198,10 +198,10 @@ def test_host_exit_without_cleanup_neither_hangs_nor_leaks():
         host.close()
 
 
-# --- SIGINT in the worker ------------------------------------------------------
+# --- SIGINT in the carrier ------------------------------------------------------
 
 
-def test_sigint_interrupts_a_sync_busy_body_and_the_worker_serves_on(pool):
+def test_sigint_interrupts_a_sync_busy_body_and_the_carrier_serves_on(pool):
     w = pool.launch()
     pgid = pool.status(w).handle.get("pgid")
     outcome: list[object] = []
@@ -214,15 +214,15 @@ def test_sigint_interrupts_a_sync_busy_body_and_the_worker_serves_on(pool):
 
     t = threading.Thread(target=call, daemon=True)
     t.start()
-    time.sleep(0.3)  # the body is spinning and holds the worker's loop
+    time.sleep(0.3)  # the body is spinning and holds the carrier's loop
     start = time.monotonic()
     os.killpg(pgid, signal.SIGINT)
     t.join(timeout=5)
     assert not t.is_alive()
     assert time.monotonic() - start < 1.0
     assert isinstance(outcome[0], Cancelled)
-    assert outcome[0].handle["wid"] == w["wid"]
-    # The worker is still there and serves the next request.
+    assert outcome[0].handle["num"] == w["num"]
+    # The carrier is still there and serves the next request.
     assert pool.status(w).state != "ended"
     assert pool.teleport(nu.Add(1, 2), w) == 3
 
@@ -237,8 +237,8 @@ def test_sigint_ends_a_dispatched_sync_body(pool):
     assert pool.teleport(nu.Add(2, 2), w) == 4
 
 
-def test_sigint_cancels_an_idle_workers_async_body_cooperatively(pool):
-    """No sync body on the main thread: the jobs are cancelled instead, and the worker stays."""
+def test_sigint_cancels_an_idle_carriers_async_body_cooperatively(pool):
+    """No sync body on the main thread: the runs are cancelled instead, and the carrier stays."""
     w = pool.launch()
     pool.dispatch(RESIDENT, w)
     assert pool.status(w).run is not None
@@ -248,7 +248,7 @@ def test_sigint_cancels_an_idle_workers_async_body_cooperatively(pool):
     assert pool.teleport(nu.Add(3, 4), w) == 7
 
 
-def test_sigint_on_a_quiet_worker_is_harmless(pool):
+def test_sigint_on_a_quiet_carrier_is_harmless(pool):
     w = pool.launch()
     os.killpg(pool.status(w).handle.get("pgid"), signal.SIGINT)
     time.sleep(0.1)
@@ -280,10 +280,10 @@ def test_sigint_on_a_busy_body_ends_that_run_and_the_queue_goes_on(pool):
     assert pool.teleport(nu.Add(1, 1), w) == 2
 
 
-# --- SIGTERM in the worker ---------------------------------------------------
+# --- SIGTERM in the carrier ---------------------------------------------------
 
 
-def test_sigterm_runs_init_teardown_and_the_bodys_finally(tmp_path):
+def test_sigterm_runs_ctx_teardown_and_the_bodys_finally(tmp_path):
     torn = tmp_path / "torn"
     fin = tmp_path / "finally"
     pool = ProcessPool(name="nu-test-term", ctx=nu.Provide(Touch, kwargs={"path": str(torn)}))
@@ -303,7 +303,7 @@ def test_sigterm_runs_init_teardown_and_the_bodys_finally(tmp_path):
 
 
 def test_kill_skips_the_teardown(tmp_path):
-    """Kill is SIGKILL to the group: nothing in the worker runs, ``Stop`` is the polite one."""
+    """Kill is SIGKILL to the group: nothing in the carrier runs, ``Stop`` is the polite one."""
     torn = tmp_path / "torn"
     pool = ProcessPool(name="nu-test-killterm", ctx=nu.Provide(Touch, kwargs={"path": str(torn)}))
     pool.setup(None)
@@ -342,7 +342,7 @@ def test_cause_tells_the_pools_own_kill_from_an_outside_signal():
         pool.cleanup()
 
 
-def test_sigterm_outside_a_body_winds_the_worker_down_in_order(tmp_path):
+def test_sigterm_outside_a_body_winds_the_carrier_down_in_order(tmp_path):
     """No body on the main thread (idle in select, or a resident async body): still a clean 143."""
     marks = [tmp_path / "running", tmp_path / "resident"]
     pool = ProcessPool(name="nu-test-termidle")
@@ -361,7 +361,7 @@ def test_sigterm_outside_a_body_winds_the_worker_down_in_order(tmp_path):
 
 
 def test_a_second_sigterm_does_not_cut_the_teardown(tmp_path):
-    """The worker's SIGTERM is one-shot: repeats land during the teardown and are ignored."""
+    """The carrier's SIGTERM is one-shot: repeats land during the teardown and are ignored."""
     mark = tmp_path / "torn"
     pool = ProcessPool(
         name="nu-test-twoterm",
@@ -380,7 +380,7 @@ def test_a_second_sigterm_does_not_cut_the_teardown(tmp_path):
         pool.cleanup()
 
 
-def test_cleanup_lets_every_worker_finish_init_teardown(tmp_path):
+def test_cleanup_lets_every_carrier_finish_ctx_teardown(tmp_path):
     """The close's stop frame lets every teardown run in full, in parallel; each exits 0."""
     for round_ in range(3):
         pool = ProcessPool(name="nu-test-close-teardown")
@@ -438,7 +438,7 @@ def test_cleanup_takes_every_groups_subprocesses_with_it():
 def test_signals_go_to_the_pid_alone_until_the_group_is_known(pool, monkeypatch):
     """Before ``ready`` there is no group to trust, and the host's own group is never it."""
     w = pool.launch()
-    handle = pool._workers[w["wid"]]
+    handle = pool._carriers[w["num"]]
     calls: list[tuple[str, int]] = []
     monkeypatch.setattr(resources.os, "kill", lambda pid, sig: calls.append(("kill", pid)))
     monkeypatch.setattr(resources.os, "killpg", lambda pgid, sig: calls.append(("killpg", pgid)))
@@ -456,8 +456,8 @@ def test_signals_go_to_the_pid_alone_until_the_group_is_known(pool, monkeypatch)
     handle.pgid = handle.pid
 
 
-def test_a_crash_during_init_still_sweeps_the_group(tmp_path):
-    """The group is reported before init runs, so a subprocess init started dies with the worker."""
+def test_a_crash_during_ctx_entry_still_sweeps_the_group(tmp_path):
+    """The group is reported before the ctx is entered, so a subprocess the ctx started dies with the carrier."""
     pidfile = tmp_path / "sleeper"
     pool = ProcessPool(name="nu-test-initcrash")
     pool.setup(None)
@@ -467,13 +467,13 @@ def test_a_crash_during_init_still_sweeps_the_group(tmp_path):
         sleeper = int(pidfile.read_text())
         assert _wait(lambda: _dead(sleeper), timeout=2.0)
         assert pool.carriers() == []
-        first = worker_handle(pool, 0)
+        first = carrier_handle(pool, 0)
         assert (pool.status(first).exitcode, pool.status(first).cause) == (3, "init_failed")
     finally:
         pool.cleanup()
 
 
-def test_a_shell_child_does_not_hold_the_workers_pipe_open(pool, tmp_path):
+def test_a_shell_child_does_not_hold_the_carriers_pipe_open(pool, tmp_path):
     """Inherited descriptors are closed on exec: a crash is seen even with a shell child alive."""
     pidfile = tmp_path / "sleeper"
     w = pool.launch()
@@ -490,12 +490,12 @@ def test_a_shell_child_does_not_hold_the_workers_pipe_open(pool, tmp_path):
 def test_a_body_can_use_multiprocessing(pool):
     """Carriers are not daemon processes, so a body may spawn children of its own."""
     w = pool.launch()
-    assert pool._workers[w["wid"]].proc.daemon is False
+    assert pool._carriers[w["num"]].proc.daemon is False
     pid, pgid = pool.teleport(NestedSpawn(), w)
     assert pid != pool.status(w).handle["pid"]
     assert pgid == pool.status(w).handle.get(
         "pgid"
-    )  # in the worker's group, where every killpg reaches it
+    )  # in the carrier's group, where every killpg reaches it
     assert _wait(lambda: _dead(pid), timeout=2.0)
 
 
@@ -507,11 +507,11 @@ def test_pid_pgid_and_name_are_readable_alive_and_after_exit(pool):
     w = pool.launch()
     status = pool.status(w)
     assert isinstance(status, CarrierStatus)
-    assert status.handle["wid"] == w["wid"]
-    assert status.handle["pid"] == pool._workers[w["wid"]].proc.pid
+    assert status.handle["num"] == w["num"]
+    assert status.handle["pid"] == pool._carriers[w["num"]].proc.pid
     assert status.handle.get("pgid") == status.handle["pid"] == os.getpgid(status.handle["pid"])
     assert status.handle.get("pgid") != os.getpgrp()
-    assert status.handle["title"] == f"nu:{pool.name}-{w['wid']}"
+    assert status.handle["title"] == f"nu:{pool.name}-{w['num']}"
     assert before <= status.started_at <= time.time()
     assert (status.state, status.exitcode, status.cause) == ("running", None, None)
 
@@ -526,7 +526,7 @@ def test_pid_pgid_and_name_are_readable_alive_and_after_exit(pool):
     assert after.started_at == status.started_at
     assert (after.state, after.exitcode, after.cause) == ("ended", -signal.SIGKILL, "killed")
     with pytest.raises(UnknownHandle):
-        pool.status(worker_handle(pool, 999))
+        pool.status(carrier_handle(pool, 999))
 
 
 def test_name_is_visible_in_ps(pool):

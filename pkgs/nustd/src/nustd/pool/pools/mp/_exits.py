@@ -1,9 +1,9 @@
 """``ExitWatch``: "this process has exited" as a descriptor that turns readable.
 
-The pool learns that a worker is gone from the process itself, not from its
+The pool learns that a carrier is gone from the process itself, not from its
 pipe. A pipe or the spawn sentinel reads EOF only once *every* holder of
 the write end has closed it, and a grandchild a body forked holds a copy, so
-a worker that crashed can look alive for as long as that grandchild lives.
+a carrier that crashed can look alive for as long as that grandchild lives.
 The kernel's own exit notification has no such blind spot:
 
 - Linux: ``pidfd_open(pid)``, readable once the process has exited. Through

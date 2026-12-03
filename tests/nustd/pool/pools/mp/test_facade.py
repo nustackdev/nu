@@ -12,7 +12,7 @@ import time
 
 import pytest
 from _support.pool_bodies import Spin, cooperative, ok_body
-from _support.pool_workers import RESIDENT, AGuarded, Die
+from _support.pool_carriers import RESIDENT, AGuarded, Die
 
 import nu
 import nustd.pool as protocol
@@ -97,18 +97,18 @@ def test_import_nustd_stays_lazy():
 # --- handles -----------------------------------------------------------------------
 
 
-def test_a_worker_handle_identifies_the_process(pool):
+def test_a_carrier_handle_identifies_the_process(pool):
     w = pool.launch()
     assert json.loads(json.dumps(w)) == w
     assert (w["kind"], w["pool"]) == ("mp", "nu-test-pool")
-    assert w["carrier"] == f"mp:{pool.ids.owner}:c{w['wid']}"
+    assert w["carrier"] == f"mp:{pool.ids.owner}:c{w['num']}"
     assert "run" not in w and "level" not in w
     assert w["pgid"] == w["pid"]
     assert w["proc_start"] == _proc_start(w["pid"])
     status = pool.status(w)
     assert isinstance(status, CarrierStatus)
-    assert (status.handle["wid"], status.handle["pid"], status.handle.get("pgid")) == (
-        w["wid"],
+    assert (status.handle["num"], status.handle["pid"], status.handle.get("pgid")) == (
+        w["num"],
         w["pid"],
         w["pid"],
     )
@@ -119,7 +119,7 @@ def test_a_run_handle_carries_its_carrier(pool):
     w = pool.launch()
     t = pool.dispatch(RESIDENT, w)
     assert set(t) - set(w) == {"run"}
-    assert not pool._job_of(t).owns
+    assert not pool._ticket_of(t).owns
     assert carrier_of(t) == w
     assert pool.status(w).run == t
     assert isinstance(pool.status(t), RunStatus)
@@ -144,9 +144,9 @@ def test_a_handle_from_another_pool_is_unknown_to_its_verbs():
 # --- carriers of their own ------------------------------------------------------------------
 
 
-def test_dispatch_with_no_worker_owns_one_and_its_end_stops_it(pool):
+def test_dispatch_with_no_carrier_owns_one_and_its_end_stops_it(pool):
     t = pool.dispatch(ok_body())
-    assert pool._job_of(t).owns
+    assert pool._ticket_of(t).owns
     assert pool.wait(t, 10).exit == "ok"
     w = carrier_of(t)
     assert _until(lambda: pool.status(w).state == "ended")
@@ -154,7 +154,7 @@ def test_dispatch_with_no_worker_owns_one_and_its_end_stops_it(pool):
     assert pool.carriers() == []
 
 
-def test_cancel_on_a_task_that_owns_its_worker_reaches_sync_code(pool):
+def test_cancel_on_a_run_that_owns_its_carrier_reaches_sync_code(pool):
     t = pool.dispatch(Spin(60))
     time.sleep(0.3)
     pool.cancel(t)
@@ -203,7 +203,7 @@ def test_cancel_of_a_run_on_a_held_carrier_spares_the_carrier(pool, tmp_path):
     assert pool.status(w).state == "running"
 
 
-def test_stop_on_a_worker_ends_its_tasks_stopped(pool):
+def test_stop_on_a_carrier_ends_its_runs_stopped(pool):
     w = pool.launch()
     t = pool.dispatch(RESIDENT, w)
     assert pool.stop(w).cause == "stopped"
@@ -289,7 +289,7 @@ def _outside(handle: dict) -> str:
     return json.loads(done.stdout.strip().splitlines()[-1])
 
 
-def test_status_and_kill_a_worker_by_handle_from_another_process(pool):
+def test_status_and_kill_a_carrier_by_handle_from_another_process(pool):
     w = pool.launch()
     pool.dispatch(Spin(60), w)
     assert _outside(w) == "running"

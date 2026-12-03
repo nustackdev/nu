@@ -88,6 +88,10 @@ def test_the_protocol_names_no_pool():
     )
     assert "import nustd.pool.pools" not in source
     assert "from nustd.pool.pools" not in source
+    for name in (*(n for pair in NAMES.values() for n in pair), "RayCluster"):
+        assert name not in source, f"the protocol names {name}"
+    for kind in KINDS:
+        assert f"nustd.pool.pools.{kind}" not in source
 
 
 def test_a_class_with_an_unknown_cap_is_refused():
@@ -265,3 +269,77 @@ def test_every_missing_verb_raises_unsupported_from_the_module_op_and_the_facade
     mod.carriers()
     mod.teleport(nu.Delay(0), {"kind": kind, "carrier": "c"})
     mod.dispatch(nu.Delay(0), {"kind": kind, "carrier": "c"})
+
+
+# Every fabric answers the same verbs with the same parameters, sync and async.
+VERBS = (
+    "launch",
+    "carriers",
+    "dispatch",
+    "teleport",
+    "revoke",
+    "interrupt",
+    "cancel",
+    "stop",
+    "kill",
+    "status",
+    "wait",
+    "probe",
+    "reap",
+)
+# Knobs every preset takes; each pool adds its own (spares, num_cpus, strict, ...).
+KNOBS = ("ctx", "name", "limit", "grace", "tags", "body")
+# Names a module may export beyond the shared ones: its fabric and ref (and, for
+# cluster, the Ray connection it runs inside).
+OWN = {kind: set(NAMES[kind]) for kind in KINDS}
+OWN["cluster"] |= {"RayCluster", "RayClusterRef"}
+
+
+def _params(fn: object) -> list[str]:
+    return list(inspect.signature(fn).parameters)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_every_fabric_takes_the_same_verbs(kind):
+    fabric = module(kind).Pool.fabric
+    reference = module("mp").Pool.fabric
+    for verb in VERBS:
+        assert _params(getattr(fabric, verb)) == _params(getattr(reference, verb)), (kind, verb)
+        if verb in ("probe", "reap"):
+            continue
+        averb = "await_" if verb == "wait" else f"a{verb}"
+        mine = getattr(fabric, averb, None)
+        if mine is not None:
+            assert _params(mine) == _params(getattr(reference, averb)), (kind, averb)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_every_preset_and_fabric_takes_keywords_only(kind):
+    mod = module(kind)
+    preset = inspect.signature(mod.pool).parameters
+    for knob in KNOBS:
+        assert knob in preset, f"{kind}.pool has no {knob}"
+    assert "init" not in preset and "max_workers" not in preset
+    assert all(p.kind is inspect.Parameter.KEYWORD_ONLY for p in preset.values()), kind
+    made = inspect.signature(mod.Pool.fabric.__init__).parameters
+    assert all(p.kind is inspect.Parameter.KEYWORD_ONLY for n, p in made.items() if n != "self"), (
+        kind
+    )
+    assert {k for k in KNOBS if k not in ("tags", "body")} <= set(made)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_every_module_exports_the_same_names_and_the_protocols_errors(kind):
+    mod = module(kind)
+    shared = set(module("mp").__all__) - OWN["mp"]
+    assert set(mod.__all__) - OWN[kind] == shared, kind
+    for name in (
+        "Unsupported",
+        "UnknownHandle",
+        "PoolClosed",
+        "CarrierGone",
+        "Cancelled",
+        "RunStatus",
+        "CarrierStatus",
+    ):
+        assert getattr(mod, name) is getattr(protocol, name), (kind, name)

@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import nu
-from _support.pool_workers import AGuarded, Marker, Spin
+from _support.pool_carriers import AGuarded, Marker, Spin
 from nu.engine.structure import Declared
 from nu.lang import ScalarAction, ScalarQuery
 from nustd.pool import ops

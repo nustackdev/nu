@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from _support.pool_workers import Marker
+from _support.pool_carriers import Marker
 
 import nu
 from nu.lang.attributes import Cardinality, Sort
@@ -28,7 +28,7 @@ from nustd.pool.pools.mp import (
 
 
 class Scratch(nu.Shape):
-    """Where these trees put what they read, and the worker they address."""
+    """Where these trees put what they read, and the carrier they address."""
 
     n = nu.mem.ObjectRef.slot()
     m = nu.mem.ObjectRef.slot()
@@ -48,7 +48,7 @@ def _provided(body: nu.Nu) -> nu.Nu:
 
 TREES = {
     "launch": _provided(Scratch.w.set(Launch())),
-    "launch_with_init": _provided(
+    "launch_with_ctx": _provided(
         Scratch.w.set(Launch(ctx=nu.Provide(Marker, kwargs={}))),
     ),
     "dispatch": _provided(Dispatch(None, RESIDENT, Scratch.w)),
@@ -57,9 +57,9 @@ TREES = {
         Dispatch(None, Scratch.n.set(1), Scratch.w),
     ),
     "cancel": _provided(Cancel(target=Scratch.j)),
-    "cancel_worker": _provided(Cancel(target=Scratch.w)),
+    "cancel_carrier": _provided(Cancel(target=Scratch.w)),
     "revoke": _provided(Scratch.c.set(Revoke(run=Scratch.j))),
-    "dispatch_owned_worker": _provided(Scratch.j.set(Dispatch(None, RESIDENT))),
+    "dispatch_owned_carrier": _provided(Scratch.j.set(Dispatch(None, RESIDENT))),
     "interrupt": _provided(Interrupt(target=Scratch.w)),
     "stop": _provided(Scratch.s.set(Stop(target=Scratch.w))),
     "stop_with_grace": _provided(Stop(target=Scratch.w, grace=0.5)),
@@ -81,7 +81,7 @@ TREES = {
             w=mp.Pool("a").launch(),
         ),
     ),
-    "workers": _provided(Scratch.ws.set(nu.Collect(Carriers()))),
+    "carriers": _provided(Scratch.ws.set(nu.Collect(Carriers()))),
     "explicit_pool_ref": _provided(
         nu.mem.let(
             Scratch,
@@ -170,7 +170,7 @@ def test_a_void_mutator_without_a_ref_in_its_mutation_slot_is_refused(tree):
 
 
 def test_dispatch_is_a_scalar_action_yielding_the_job_id():
-    """It mutates the pool and yields the job id ``Cancel`` takes. Not a Flow either way."""
+    """It mutates the pool and yields the run handle ``Cancel`` takes. Not a Flow either way."""
     node = Dispatch(None, RESIDENT, 7)
     assert isinstance(node, nu.lang.ScalarAction)
     assert not isinstance(node, nu.Flow)
@@ -263,14 +263,14 @@ def test_the_facade_builds_the_same_term(facade, direct):
 
 def test_the_facade_puts_its_ref_in_the_pool_slot():
     ref = ProcessPoolRef()
-    ex = mp.Pool(ref)
-    assert nu.tree.children(ex.kill(7))[0] is ref
-    assert nu.tree.children(_bare(ex.launch()))[0] is ref
-    assert nu.tree.children(nu.tree.children(ex.carriers())[0])[0] is ref
-    assert nu.tree.children(_bare(ex.stop(7)))[0] is ref
-    assert nu.tree.children(_bare(ex.status(7)))[0] is ref
+    facade = mp.Pool(ref)
+    assert nu.tree.children(facade.kill(7))[0] is ref
+    assert nu.tree.children(_bare(facade.launch()))[0] is ref
+    assert nu.tree.children(nu.tree.children(facade.carriers())[0])[0] is ref
+    assert nu.tree.children(_bare(facade.stop(7)))[0] is ref
+    assert nu.tree.children(_bare(facade.status(7)))[0] is ref
     # Teleport's pool slot is children[1]; the body is children[0] by Span rule.
-    assert nu.tree.children(ex.teleport(RESIDENT, 7))[1] is ref
+    assert nu.tree.children(facade.teleport(RESIDENT, 7))[1] is ref
 
 
 def test_the_facade_dispatch_still_keeps_its_body_as_data():
@@ -309,7 +309,7 @@ def test_the_atoms_carry_no_caller_value_in_a_field():
     assert nu.tree.children(ProcessPoolRef("a"))[1].value == "a"
 
 
-def test_the_worker_id_is_still_a_child_of_dispatch():
+def test_the_carrier_id_is_still_a_child_of_dispatch():
     """The body sits after the id, held as data. The id has to stay computable."""
     node = Dispatch(None, RESIDENT, Scratch.w)
     assert isinstance(nu.tree.children(node)[0], ProcessPoolRef)

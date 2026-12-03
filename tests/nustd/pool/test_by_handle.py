@@ -116,7 +116,7 @@ def test_other_verbs_with_nothing_bound_still_need_the_pool(sleeper):
 
 
 def test_a_bare_pool_ref_names_no_pool():
-    with pytest.raises(TypeError, match=r"nustd\.pool\.pools\.cluster\.status"):
+    with pytest.raises(TypeError, match=r"<module>\.status\(handle\)"):
         protocol.PoolRef()
     with pytest.raises(TypeError, match="names no pool"):
         protocol.ops.status(None, nu.Literal(CLUSTER))

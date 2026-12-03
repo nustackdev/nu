@@ -5,13 +5,13 @@ the way nulog's ``Logger`` binds a stream name. Each module's ``Pool`` is
 two class attributes::
 
     class Pool(pool.Pool):
-        ref = ProcessPoolRef
-        fabric = ProcessPool
+        ref = MyPoolRef
+        fabric = MyPool
 
 Every method lives once, here, so all four facades expose the same names.
 A method whose verb the fabric lacks raises ``Unsupported`` when it is
-called, before a term exists: ``threads.Pool().cancel(h)`` fails on that
-line. ``Pool.capabilities`` and ``Pool.kind`` read the fabric's.
+called, before a term exists: a pool without ``cancel`` fails on
+``Pool().cancel(h)``, at that line. ``Pool.capabilities`` and ``Pool.kind`` read the fabric's.
 """
 
 from __future__ import annotations
@@ -41,8 +41,8 @@ class Pool:
             term yielding it. Omit it for the untagged one.
 
     Attributes:
-        ref: the module's ref class (``ProcessPoolRef``).
-        fabric: the module's fabric class (``ProcessPool``).
+        ref: the module's ref class (``MyPoolRef``).
+        fabric: the module's fabric class (``MyPool``).
         kind: the fabric's kind.
         capabilities: the fabric's capabilities.
     """

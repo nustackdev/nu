@@ -18,7 +18,7 @@ import time
 from types import SimpleNamespace
 
 import pytest
-from _support.pool_workers import RESIDENT, IgnoreTerm, Stubborn
+from _support.pool_carriers import RESIDENT, IgnoreTerm, Stubborn
 
 import nu
 from nustd.pool.pools.mp import CarrierGone, PoolClosed, ProcessPool, resources
@@ -69,9 +69,9 @@ async def _until(check, timeout: float = 10.0) -> bool:
 
 
 def _quiet(pool: ProcessPool) -> bool:
-    """No worker tracked, no launch between spawn and registration, no kill reaping."""
+    """No carrier tracked, no launch between spawn and registration, no kill reaping."""
     with pool._lock:
-        return not pool._workers and not pool._launching and not pool._dying
+        return not pool._carriers and not pool._launching and not pool._dying
 
 
 @pytest.fixture
@@ -134,7 +134,7 @@ async def test_alaunch_on_a_closed_pool_is_refused(spy):
     assert spy.pids == []
 
 
-def test_a_launch_landing_after_close_kills_its_own_worker(spy):
+def test_a_launch_landing_after_close_kills_its_own_carrier(spy):
     """Close gives up waiting on a launch (grace is short); the launch then reaps itself."""
     pool = ProcessPool(name="nu-test-late", grace=0.2)
     pool.setup(None)
@@ -240,8 +240,8 @@ async def test_alaunch_cancelled_as_it_lands_leaves_no_process(spy, pool, monkey
     landed = threading.Event()
     land = resources._Landing.land
 
-    def landing(self, wid):
-        ok = land(self, wid)
+    def landing(self, num):
+        ok = land(self, num)
         landed.set()
         return ok
 
@@ -252,7 +252,7 @@ async def test_alaunch_cancelled_as_it_lands_leaves_no_process(spy, pool, monkey
     if task.cancel():
         with pytest.raises(asyncio.CancelledError):
             await task
-        # The awaiter found the id landed, so the worker was its to kill:
+        # The awaiter found the id landed, so the carrier was its to kill:
         # off the books at once, reaped on a thread.
         assert pool.carriers() == []
     else:
@@ -274,7 +274,7 @@ def _frozen(pid: int):
 
 async def test_cancelled_adispatch_cancels_the_body_it_cannot_hand_back(spy, pool):
     w = await pool.alaunch()
-    handle = pool._workers[w["wid"]]
+    handle = pool._carriers[w["num"]]
     with _frozen(w["pid"]):
         call = asyncio.create_task(pool.adispatch(RESIDENT, w))
         await asyncio.sleep(0.1)  # the frame is out, the ack cannot come
@@ -294,7 +294,7 @@ async def test_cancelled_adispatch_cancels_the_body_it_cannot_hand_back(spy, poo
 
 async def test_cancelled_ateleport_cancels_its_run_and_the_carrier_serves_on(spy, pool):
     w = await pool.alaunch()
-    handle = pool._workers[w["wid"]]
+    handle = pool._carriers[w["num"]]
     with _frozen(w["pid"]):
         call = asyncio.create_task(pool.ateleport(RESIDENT, w))
         await asyncio.sleep(0.1)
@@ -310,7 +310,7 @@ async def test_cancelled_ateleport_cancels_its_run_and_the_carrier_serves_on(spy
 
 def test_dispatch_ack_timeout_pops_pending_and_cancels_the_body(spy, pool):
     w = pool.launch()
-    handle = pool._workers[w["wid"]]
+    handle = pool._carriers[w["num"]]
     pool.ack_timeout = 0.2
 
     with _frozen(w["pid"]), pytest.raises(TimeoutError):
@@ -323,7 +323,7 @@ def test_dispatch_ack_timeout_pops_pending_and_cancels_the_body(spy, pool):
 
 async def test_adispatch_ack_timeout_pops_pending_and_cancels_the_body(spy, pool):
     w = await pool.alaunch()
-    handle = pool._workers[w["wid"]]
+    handle = pool._carriers[w["num"]]
     pool.ack_timeout = 0.2
 
     with _frozen(w["pid"]), pytest.raises(TimeoutError):
@@ -341,7 +341,7 @@ async def test_a_cancel_landing_as_the_ack_resolves_still_cancels(spy, pool):
     cancel is lost; the plain ``asyncio.wait`` the pool uses does not.
     """
     w = await pool.alaunch()
-    handle = pool._workers[w["wid"]]
+    handle = pool._carriers[w["num"]]
     with _frozen(w["pid"]):  # the real ack is held back
         call = asyncio.create_task(pool.adispatch(RESIDENT, w))
         assert await _until(lambda: bool(handle._pending))
@@ -360,7 +360,7 @@ async def test_a_cancel_landing_as_the_ack_resolves_still_cancels(spy, pool):
     assert not _pid_alive(spy.pids[0])
 
 
-async def test_cancelled_akill_has_still_killed_the_worker(spy):
+async def test_cancelled_akill_has_still_killed_the_carrier(spy):
     """The SIGKILL is out before akill's first await: cancelling it changes nothing."""
     pool = ProcessPool(name="nu-test-akill", grace=0.5)
     pool.setup(None)
@@ -386,7 +386,7 @@ async def test_cancelled_akill_has_still_killed_the_worker(spy):
 
 async def test_a_close_right_behind_an_akill_waits_for_its_reap(spy, pool):
     w = await pool.alaunch()
-    handle = pool._workers[w["wid"]]
+    handle = pool._carriers[w["num"]]
     task = asyncio.create_task(pool.akill(w))
     await asyncio.sleep(0)  # one step: parked as dying, SIGKILL sent
     task.cancel()
@@ -435,7 +435,7 @@ class _Interrupt(BaseException):
 
 
 def test_cleanup_interrupted_mid_ladder_kills_everything_and_records_every_exit(spy, monkeypatch):
-    """The ladder blows up: every worker gets SIGKILL and every exit is still recorded."""
+    """The ladder blows up: every carrier gets SIGKILL and every exit is still recorded."""
     pool = ProcessPool(name="nu-test-base", grace=5.0)
     pool.setup(None)
     ids = [pool.launch(nu.Provide(IgnoreTerm, kwargs={})) for _ in range(2)]
@@ -464,7 +464,7 @@ async def test_acleanup_cancelled_mid_ladder_kills_everything(spy):
     waiter = asyncio.create_task(pool.await_exit(w))
 
     task = asyncio.create_task(pool.acleanup())
-    await asyncio.sleep(0.3)  # in the polite rung, which this worker never answers
+    await asyncio.sleep(0.3)  # in the polite rung, which this carrier never answers
     assert not task.done()
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
@@ -478,7 +478,7 @@ async def test_acleanup_cancelled_mid_ladder_kills_everything(spy):
 # --- spares -----------------------------------------------------------------
 
 
-async def test_closing_the_pool_mid_refill_leaves_no_worker(spy):
+async def test_closing_the_pool_mid_refill_leaves_no_carrier(spy):
     """Spares still coming up when the close lands: each one is stopped or never spawned."""
     pool = ProcessPool(name="nu-test-refill", spares=2, grace=2.0)
     await pool.asetup(None)  # type: ignore[arg-type]

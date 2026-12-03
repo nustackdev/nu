@@ -46,7 +46,7 @@ def _ray() -> None:
         pytest.skip(why)
 
 
-ex = cluster.Pool()
+facade = cluster.Pool()
 
 
 def keeper() -> tuple[list, Callable]:
@@ -74,7 +74,9 @@ async def arun(body: nu.Nu, **knobs: object) -> None:
 
 def on_carrier(body: nu.Nu, build: Callable[[object, object], nu.Nu]) -> nu.Nu:
     """``build(w, h)`` with ``w`` a held carrier and ``h`` ``body`` dispatched to it."""
-    return nu.let(lambda w: nu.let(lambda h: build(w, h), h=ex.dispatch(body, w)), w=ex.launch())
+    return nu.let(
+        lambda w: nu.let(lambda h: build(w, h), h=facade.dispatch(body, w)), w=facade.launch()
+    )
 
 
 def eventually(check: Callable[[], bool], timeout: float = 30.0) -> bool:
@@ -91,10 +93,10 @@ def eventually(check: Callable[[], bool], timeout: float = 30.0) -> bool:
 
 async def test_teleport_yields_the_value_and_raises_the_body_error_as_itself():
     seen, keep = keeper()
-    await arun(nu.let(lambda w: keep(ex.teleport(nu.Add(40, 2), w)), w=ex.launch()))
+    await arun(nu.let(lambda w: keep(facade.teleport(nu.Add(40, 2), w)), w=facade.launch()))
     assert seen == [42]
     with pytest.raises(ZeroDivisionError):
-        await arun(nu.let(lambda w: ex.teleport(nu.Div(1, 0), w), w=ex.launch()))
+        await arun(nu.let(lambda w: facade.teleport(nu.Div(1, 0), w), w=facade.launch()))
 
 
 async def test_cancelling_a_teleport_cancels_the_body_on_the_actor(tmp_path):
@@ -108,13 +110,15 @@ async def test_cancelling_a_teleport_cancels_the_body_on_the_actor(tmp_path):
     await arun(
         nu.let(
             lambda w: nu.Sequential(
-                nu.Timeout(0.5, keep(ex.teleport(AGuarded(str(fin), 60), w)), on_timeout=nu.Noop()),
+                nu.Timeout(
+                    0.5, keep(facade.teleport(AGuarded(str(fin), 60), w)), on_timeout=nu.Noop()
+                ),
                 nu.Delay(1.0),
                 # Read while the pool is still up: its close would cancel the body anyway.
                 keep(written(str(fin))),
-                keep(ex.teleport(nu.Add(1, 1), w)),
+                keep(facade.teleport(nu.Add(1, 1), w)),
             ),
-            w=ex.launch(),
+            w=facade.launch(),
         )
     )
     # The remote coroutine saw the cancel and ran its finally; the actor serves on.
@@ -134,15 +138,16 @@ async def test_a_teleport_is_a_run_on_its_carrier_and_a_cancel_of_it_raises_canc
         await arun(
             nu.let(
                 lambda w: nu.Parallel(
-                    keep(ex.teleport(AGuarded(str(fin), 60), w)),
+                    keep(facade.teleport(AGuarded(str(fin), 60), w)),
                     nu.Sequential(
                         nu.Delay(0.5),
                         nu.let(
-                            lambda r: nu.Sequential(keep(r), ex.cancel(r)), r=run_on(ex.status(w))
+                            lambda r: nu.Sequential(keep(r), facade.cancel(r)),
+                            r=run_on(facade.status(w)),
                         ),
                     ),
                 ),
-                w=ex.launch(),
+                w=facade.launch(),
             )
         )
     assert fin.read_text() == "finally ran"
@@ -154,8 +159,8 @@ async def test_a_teleport_to_a_killed_carrier_raises_carrier_gone_with_its_cause
     with pytest.raises(CarrierGone) as caught:
         await arun(
             nu.let(
-                lambda w: nu.Sequential(ex.kill(w), keep(ex.teleport(nu.Add(1, 1), w))),
-                w=ex.launch(),
+                lambda w: nu.Sequential(facade.kill(w), keep(facade.teleport(nu.Add(1, 1), w))),
+                w=facade.launch(),
             )
         )
     assert caught.value.cause == "killed"
@@ -171,12 +176,12 @@ async def test_a_sync_body_on_the_actor_is_reached_only_by_kill():
             Spin(60),
             lambda w, h: nu.Sequential(
                 nu.Delay(0.3),
-                ex.cancel(h),
+                facade.cancel(h),
                 nu.Delay(1.5),
-                keep(ex.status(h)),
-                ex.kill(h),
-                keep(ex.wait(h, 20)),
-                keep(ex.status(w)),
+                keep(facade.status(h)),
+                facade.kill(h),
+                keep(facade.wait(h, 20)),
+                keep(facade.status(w)),
             ),
         )
     )
@@ -194,14 +199,14 @@ async def test_an_actor_killed_from_outside_reads_crashed_its_run_lost_its_queue
                 lambda h, q: nu.Sequential(
                     nu.Delay(0.3),
                     kill_from_outside(w),
-                    keep(ex.wait(w, 20)),
-                    keep(ex.wait(h, 20)),
-                    keep(ex.wait(q, 20)),
+                    keep(facade.wait(w, 20)),
+                    keep(facade.wait(h, 20)),
+                    keep(facade.wait(q, 20)),
                 ),
-                h=ex.dispatch(cooperative(), w),
-                q=ex.dispatch(ok_body(), w),
+                h=facade.dispatch(cooperative(), w),
+                q=facade.dispatch(ok_body(), w),
             ),
-            w=ex.launch(),
+            w=facade.launch(),
         )
     )
     carrier, run, queued = seen
@@ -216,9 +221,12 @@ async def test_a_run_with_no_carrier_gets_one_of_the_pools_own_that_stops_when_i
     await arun(
         nu.let(
             lambda h: nu.Sequential(
-                keep(ex.at), keep(ex.wait(h, 20)), nu.Delay(1.0), keep(nu.Collect(ex.carriers()))
+                keep(facade.at),
+                keep(facade.wait(h, 20)),
+                nu.Delay(1.0),
+                keep(nu.Collect(facade.carriers())),
             ),
-            h=ex.dispatch(ok_body()),
+            h=facade.dispatch(ok_body()),
         )
     )
     pool, run, live = seen
@@ -236,13 +244,13 @@ async def test_limit_counts_held_carriers(tmp_path):
             lambda w: nu.let(
                 lambda h: nu.Sequential(
                     nu.Delay(0.5),
-                    keep(ex.status(h)),
-                    keep(ex.stop(w, 2.0)),
-                    keep(ex.wait(h, 30)),
+                    keep(facade.status(h)),
+                    keep(facade.stop(w, 2.0)),
+                    keep(facade.wait(h, 30)),
                 ),
-                h=ex.dispatch(Mark(str(ran), "h")),
+                h=facade.dispatch(Mark(str(ran), "h")),
             ),
-            w=ex.launch(),
+            w=facade.launch(),
         ),
         limit=1,
     )
@@ -257,12 +265,14 @@ async def test_ctx_is_entered_on_the_actor_and_a_failing_one_is_init_failed():
     seen, keep = keeper()
     ctx = nu.Provide(Marker, kwargs={"label": "up"})
     await arun(
-        nu.let(lambda w: keep(ex.teleport(nu.FabricRef(Marker).exists(), w)), w=ex.launch()),
+        nu.let(
+            lambda w: keep(facade.teleport(nu.FabricRef(Marker).exists(), w)), w=facade.launch()
+        ),
         ctx=ctx,
     )
     assert seen == [True]
     with pytest.raises(CarrierGone) as caught:
-        await arun(ex.launch(), ctx=nu.Provide(Marker, kwargs={"bogus": 1}))
+        await arun(facade.launch(), ctx=nu.Provide(Marker, kwargs={"bogus": 1}))
     assert caught.value.cause == "init_failed"
 
 
@@ -273,9 +283,9 @@ async def test_a_stopped_carrier_reads_stopped_and_its_run_stopped():
             cooperative(),
             lambda w, h: nu.Sequential(
                 nu.Delay(0.3),
-                keep(ex.stop(w, 3.0)),
-                keep(ex.status(h)),
-                keep(nu.Collect(ex.carriers())),
+                keep(facade.stop(w, 3.0)),
+                keep(facade.status(h)),
+                keep(nu.Collect(facade.carriers())),
             ),
         )
     )
@@ -299,8 +309,8 @@ async def test_probe_and_reap_by_handle_in_this_driver():
 
     await arun(
         nu.let(
-            lambda w: nu.Sequential(keep(by_handle(w)), keep(ex.wait(w, 20))),
-            w=ex.launch(),
+            lambda w: nu.Sequential(keep(by_handle(w)), keep(facade.wait(w, 20))),
+            w=facade.launch(),
         )
     )
     before, after = seen
@@ -316,7 +326,7 @@ _DRIVER = textwrap.dedent(
     import nu
     from nustd.pool.pools import cluster
     ray.init(address=sys.argv[1], logging_level="WARNING", log_to_driver=False)
-    ex = cluster.Pool()
+    facade = cluster.Pool()
 
     @nu.host(base=nu.lang.ScalarAction, mutates=frozenset({0}))
     def say(handle):
@@ -325,7 +335,7 @@ _DRIVER = textwrap.dedent(
 
     import asyncio
     asyncio.run(nu.arun(cluster.pool(name="orphan", detached=sys.argv[2] == "1",
-        body=nu.let(lambda w: say(w), w=ex.launch()))))
+        body=nu.let(lambda w: say(w), w=facade.launch()))))
     """
 )
 
@@ -421,7 +431,9 @@ async def test_an_actor_launched_by_an_actor_shares_its_fate(tmp_path):
         on_carrier(
             nested,
             lambda w, h: nu.let(
-                lambda c: nu.Sequential(keep(probe(c)), ex.kill(w), keep(c), keep(ex.wait(h, 20))),
+                lambda c: nu.Sequential(
+                    keep(probe(c)), facade.kill(w), keep(c), keep(facade.wait(h, 20))
+                ),
                 c=child_handle(str(spot)),
             ),
         )

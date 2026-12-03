@@ -74,7 +74,7 @@ if TYPE_CHECKING:
 __all__ = ["ActorPool"]
 
 
-_log = logging.getLogger("nustd.cluster")
+_log = logging.getLogger("nustd.pool.pools.cluster")
 
 # Ended carriers whose status stays readable.
 _KEPT_ENDED = 1024
@@ -163,10 +163,10 @@ def _ray_address(ctx: Context) -> str:
 class _Item:
     """The pool's own slot on a run's record: what to send, and a teleport's turn."""
 
-    __slots__ = ("job", "term", "turn")
+    __slots__ = ("term", "ticket", "turn")
 
-    def __init__(self, job: int, term: object, turn: asyncio.Future | None = None) -> None:
-        self.job = job
+    def __init__(self, ticket: int, term: object, turn: asyncio.Future | None = None) -> None:
+        self.ticket = ticket
         self.term = term
         # A teleport waiting on a busy carrier: resolved when its turn comes,
         # failed when it never will.
@@ -347,7 +347,7 @@ class ActorPool(PoolFabric):
         self._book = RunBook()
         self._carriers: dict[str, _Carrier] = {}
         self._gone: collections.OrderedDict[str, CarrierStatus] = collections.OrderedDict()
-        self._jobs = itertools.count()
+        self._tickets = itertools.count()
         self._used = 0
         self._slot_waiters: collections.deque[asyncio.Future] = collections.deque()
         self._bg: set[asyncio.Task] = set()
@@ -703,10 +703,10 @@ class ActorPool(PoolFabric):
         """Ship a started run's body to ``w`` and wait for the ack; then join it in the background."""
         rid = str(run["run"])
         try:
-            await _aget(w.actor.dispatch.remote(item.job, item.term), timeout=self.ack_timeout)  # type: ignore[attr-defined]
+            await _aget(w.actor.dispatch.remote(item.ticket, item.term), timeout=self.ack_timeout)  # type: ignore[attr-defined]
         except BaseException as exc:
             # The caller would never get the handle: make sure the body does not run on.
-            self._fire(w.actor.cancel.remote(item.job))  # type: ignore[attr-defined]
+            self._fire(w.actor.cancel.remote(item.ticket))  # type: ignore[attr-defined]
             if isinstance(exc, _actor_errors()):
                 await self._await_end(w, self.grace)
                 raise self._gone_error(w) from exc
@@ -718,9 +718,9 @@ class ActorPool(PoolFabric):
         record = self._book.find(run)
         if record is not None and record.state != "ended":
             if record.signal.is_set():
-                self._fire(w.actor.interrupt.remote(item.job))  # type: ignore[attr-defined]
+                self._fire(w.actor.interrupt.remote(item.ticket))  # type: ignore[attr-defined]
             if record.asked in ("cancelled", "stopped", "killed"):
-                self._fire(w.actor.cancel.remote(item.job))  # type: ignore[attr-defined]
+                self._fire(w.actor.cancel.remote(item.ticket))  # type: ignore[attr-defined]
         self._spawn(self._join(w, run, item))
 
     async def _send_quietly(self, w: _Carrier, run: dict[str, object], item: _Item) -> None:
@@ -730,7 +730,7 @@ class ActorPool(PoolFabric):
     async def _join(self, w: _Carrier, run: dict[str, object], item: _Item) -> None:
         """Wait for a dispatched body's end on the actor and record it."""
         try:
-            kind, error = await _aget(w.actor.join.remote(item.job))  # type: ignore[attr-defined,misc]
+            kind, error = await _aget(w.actor.join.remote(item.ticket))  # type: ignore[attr-defined,misc]
         except asyncio.CancelledError:
             raise
         except Exception:
@@ -766,7 +766,7 @@ class ActorPool(PoolFabric):
         if carrier is not None:
             w = self._target(carrier)
             run = self.ids.run(w.handle)
-            item = _Item(next(self._jobs), term)
+            item = _Item(next(self._tickets), term)
             if self._busy(w):
                 self._book.add(run, queue="carrier", data=item)
                 return run  # type: ignore[return-value]
@@ -775,7 +775,7 @@ class ActorPool(PoolFabric):
             await self._send(w, run, item)
             return run  # type: ignore[return-value]
         w = self._new_carrier(held=False)
-        item = _Item(next(self._jobs), term)
+        item = _Item(next(self._tickets), term)
         if not self._take_slot():
             run = self.ids.run(w.handle)
             self._book.add(run, queue="pool", data=item)
@@ -847,7 +847,7 @@ class ActorPool(PoolFabric):
         run = self.ids.run(w.handle)
         rid = str(run["run"])
         if self._busy(w):
-            item = _Item(next(self._jobs), term, asyncio.get_running_loop().create_future())
+            item = _Item(next(self._tickets), term, asyncio.get_running_loop().create_future())
             self._book.add(run, queue="carrier", data=item)
             try:
                 await item.turn  # type: ignore[misc]
@@ -858,11 +858,11 @@ class ActorPool(PoolFabric):
                     self._done_on(w, rid)
                 raise
         else:
-            item = _Item(next(self._jobs), term)
+            item = _Item(next(self._tickets), term)
             self._book.add(run, data=item)
             self._take(w, run)
         try:
-            kind, value = await _aget(w.actor.execute.remote(item.job, term))  # type: ignore[attr-defined,misc]
+            kind, value = await _aget(w.actor.execute.remote(item.ticket, term))  # type: ignore[attr-defined,misc]
         except asyncio.CancelledError:
             self._book.ask(run, "cancelled")
             self._book.end(run)
@@ -921,7 +921,7 @@ class ActorPool(PoolFabric):
             return
         w = self._carriers.get(str(run["carrier"]))  # type: ignore[index]
         if w is not None and w.started and record.state != "pending":  # type: ignore[attr-defined]
-            self._fire(w.actor.interrupt.remote(record.data.job))  # type: ignore[attr-defined]
+            self._fire(w.actor.interrupt.remote(record.data.ticket))  # type: ignore[attr-defined]
 
     async def acancel(self, run: object) -> None:
         """Cancel a run's body at its next await on the actor; a pending run is revoked. Never waits.
@@ -937,7 +937,7 @@ class ActorPool(PoolFabric):
             return
         w = self._carriers.get(str(run["carrier"]))  # type: ignore[index]
         if w is not None and w.started:
-            self._fire(w.actor.cancel.remote(record.data.job))  # type: ignore[attr-defined]
+            self._fire(w.actor.cancel.remote(record.data.ticket))  # type: ignore[attr-defined]
 
     # --- either -------------------------------------------------------------------------------
 
@@ -1102,18 +1102,18 @@ class ActorPool(PoolFabric):
                 _ray().kill(actor, no_restart=True)  # type: ignore[attr-defined]
 
 
-def _connect(worker: Mapping[str, object]) -> None:
+def _connect(carrier: Mapping[str, object]) -> None:
     """Connect this process to the handle's cluster when it has no Ray connection yet."""
     ray = _ray()
     if ray.is_initialized():  # type: ignore[attr-defined]
         return
-    address = str(worker.get("address") or "")
+    address = str(carrier.get("address") or "")
     if not address:
         msg = "no Ray connection here, and the handle names no address to connect to"
         raise RuntimeError(msg)
     ray.init(  # type: ignore[attr-defined]
         address=address,
-        namespace=str(worker.get("namespace") or "") or None,
+        namespace=str(carrier.get("namespace") or "") or None,
         logging_level=logging.WARNING,
         log_to_driver=False,
     )
@@ -1125,15 +1125,15 @@ def _actor_id_of(actor: object) -> str:
     return ""
 
 
-def _lookup_actor(worker: Mapping[str, object]) -> object | None:
-    """The live actor a worker handle names, or None when it is gone (or another actor took its name)."""
+def _lookup_actor(carrier: Mapping[str, object]) -> object | None:
+    """The live actor a carrier handle names, or None when it is gone (or another actor took its name)."""
     ray = _ray()
-    _connect(worker)
+    _connect(carrier)
     try:
-        actor = ray.get_actor(str(worker["name"]), namespace=str(worker["namespace"]))  # type: ignore[attr-defined]
+        actor = ray.get_actor(str(carrier["name"]), namespace=str(carrier["namespace"]))  # type: ignore[attr-defined]
     except ValueError:
         return None
-    expected = str(worker.get("actor_id") or "")
+    expected = str(carrier.get("actor_id") or "")
     found = _actor_id_of(actor)
     if expected and found and expected != found:
         return None

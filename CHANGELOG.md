@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- All four pools share one shape and the pool vocabulary, down to logs and examples
 - Process carriers run one Nu at a time; extra runs wait their turn in queues
 - Cluster pools run one body per actor, queue the rest, and cap actors at once
 - Thread pools hold carriers: each its own thread and ctx, runs queued one at a time

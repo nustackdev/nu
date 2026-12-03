@@ -1,11 +1,11 @@
 """The generic pool interactions: the atoms every pool shares.
 
 Each pool module subclasses these in one line, naming its ref as the default
-for slot 0, so ``nustd.pool.pools.mp.Launch`` is ``nustd.pool.Launch`` over
-``ProcessPoolRef``::
+for slot 0, so a module's ``Launch`` is ``nustd.pool.Launch`` over its ref
+(here ``MyPoolRef``)::
 
     class Launch(pool.Launch):
-        default_ref = ProcessPoolRef
+        default_ref = MyPoolRef
 
 Slot 0 is always the pool ref, which satisfies the ``ref_slots`` law for the
 VOID mutators. Every caller value is a child, so a handle, a grace or a
@@ -36,7 +36,7 @@ carrier handle (or ``carrier=`` given a run handle) is refused the same way.
 
 The generic atoms here are bases: their default ref, the bare ``PoolRef()``,
 names no pool and refuses to build. Use a pool module's atom or op
-(``nustd.pool.pools.mp.status(handle)``).
+(``<module>.status(handle)``).
 
 ``Status`` and ``Kill`` work by handle from a process that never opened the
 pool: when the typed ref in slot 0 yields NULL (nothing bound) and the
@@ -110,7 +110,7 @@ _BY_HANDLE_VERBS = frozenset({"status", "kill"})
 
 
 # The generic atoms by name, and each pool module's subclass per (ref class, name),
-# so a generic op given ``ProcessPoolRef()`` builds ``nustd.pool.pools.mp.Launch``.
+# so a generic op given a module.s ref builds that module.s ``Launch``.
 _GENERIC: dict[str, type] = {}
 _BY_REF: dict[tuple[type, str], type] = {}
 

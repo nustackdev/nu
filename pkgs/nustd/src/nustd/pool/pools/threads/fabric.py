@@ -65,7 +65,7 @@ if TYPE_CHECKING:
 __all__ = ["ThreadPool"]
 
 
-log = logging.getLogger("nustd.threads")
+log = logging.getLogger("nustd.pool.pools.threads")
 
 # How many ended carriers stay readable, and how many run errors a carrier keeps.
 _KEPT = 1024
@@ -177,7 +177,7 @@ class ThreadPool(PoolFabric):
           the async twins never block the loop. ``launch`` waits for the
           carrier's ctx to be entered.
         - A body's error never raises at the dispatcher: it is kept on the
-          run's status (exit ``failed``) and logged at ``nustd.threads``.
+          run's status (exit ``failed``) and logged at ``nustd.pool.pools.threads``.
     """
 
     kind: ClassVar[str] = "threads"
@@ -185,6 +185,7 @@ class ThreadPool(PoolFabric):
 
     def __init__(
         self,
+        *,
         name: str = "nu",
         limit: int = 4,
         grace: float = 5.0,

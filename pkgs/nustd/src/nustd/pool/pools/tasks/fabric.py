@@ -89,7 +89,7 @@ if TYPE_CHECKING:
 __all__ = ["TaskPool"]
 
 
-log = logging.getLogger("nustd.tasks")
+log = logging.getLogger("nustd.pool.pools.tasks")
 
 # Share of ``grace`` a stop waits on the interrupt before it cancels.
 _POLITE = 0.6
@@ -99,7 +99,7 @@ _KEPT = 1024
 _ERRORS = 16
 
 
-class _Job:
+class _Ticket:
     """A run's slot in the book (``RunRecord.data``): its body and, once it returned, its value."""
 
     __slots__ = ("returned", "term", "value")
@@ -187,7 +187,7 @@ class TaskPool(PoolFabric):
           ``Provide`` refuses it.
         - Every verb runs on the pool's loop and never blocks it.
         - A body's error never raises at the dispatcher; it is kept on the
-          run's status and logged (``nustd.tasks``).
+          run's status and logged (``nustd.pool.pools.tasks``).
         - No isolation and no ``kill`` (see the module).
     """
 
@@ -461,7 +461,7 @@ class TaskPool(PoolFabric):
         if carrier is not None:
             return self._dispatch_held(term, self._held(carrier, "dispatch"))
         handle = self.ids.run(self.ids.carrier(self.kind, pool=self.name))
-        record = self._book.add(handle, state="pending", queue="pool", data=_Job(term))
+        record = self._book.add(handle, state="pending", queue="pool", data=_Ticket(term))
         placed = _Carrier(carrier_of(handle), held=False, ctx=self.ctx)
         placed.run_id = record.id
         self._carriers[placed.id] = placed
@@ -477,7 +477,7 @@ class TaskPool(PoolFabric):
 
     def _dispatch_held(self, term: object, carrier: _Carrier) -> Handle:
         handle = self.ids.run(carrier.handle)
-        self._book.add(handle, state="pending", queue="carrier", data=_Job(term))
+        self._book.add(handle, state="pending", queue="carrier", data=_Ticket(term))
         carrier.wake.set()
         return dict(handle)  # type: ignore[return-value]
 
@@ -499,11 +499,11 @@ class TaskPool(PoolFabric):
         except asyncio.CancelledError:
             await self.acancel(tid)
             raise
-        job: _Job = record.data  # type: ignore[union-attr, assignment]
+        ticket: _Ticket = record.data  # type: ignore[union-attr, assignment]
         if status.error is not None and status.exit != "cancelled":
             raise status.error
-        if job.returned:
-            return job.value
+        if ticket.returned:
+            return ticket.value
         where = carrier_of(handle)
         if status.exit == "cancelled":
             raise Cancelled(
@@ -547,9 +547,9 @@ class TaskPool(PoolFabric):
         from nu.lang.helpers.evaluation import aeval
 
         tid = record.id
-        job: _Job = record.data  # type: ignore[assignment]
+        ticket: _Ticket = record.data  # type: ignore[assignment]
         try:
-            program = compile_term(job.term)  # type: ignore[arg-type]
+            program = compile_term(ticket.term)  # type: ignore[arg-type]
             value, _ = await aeval(program, bind_signal(base, record.signal))
         except asyncio.CancelledError:
             if record.asked is None:
@@ -566,7 +566,7 @@ class TaskPool(PoolFabric):
             if not isinstance(exc, Exception):
                 raise
         else:
-            job.value, job.returned = value, True
+            ticket.value, ticket.returned = value, True
             self._book.end(tid)
 
     def _forget(self, tid: str, _task: asyncio.Task) -> None:
@@ -582,14 +582,14 @@ class TaskPool(PoolFabric):
             return False
         return self._drop(tid, "revoked")
 
-    async def ainterrupt(self, target: object) -> None:
+    async def ainterrupt(self, run: object) -> None:
         """Set the run's interrupt flag. Returns at once; no effect once ended."""
-        tid = self._own(target, "interrupt")
+        tid = self._own(run, "interrupt")
         self._book.ask(tid, "interrupted")
 
-    async def acancel(self, target: object) -> None:
+    async def acancel(self, run: object) -> None:
         """Raise ``CancelledError`` into the body at its next await; a pending run never starts."""
-        tid = self._own(target, "cancel")
+        tid = self._own(run, "cancel")
         record = self._book.ask(tid, "cancelled")
         if record is None:
             return
@@ -700,17 +700,24 @@ class TaskPool(PoolFabric):
     # --- by handle -------------------------------------------------------
 
     @classmethod
-    def probe(cls, handle: Mapping[str, object]) -> RunStatus:
+    def probe(cls, handle: Mapping[str, object]) -> RunStatus | CarrierStatus:
         """What can be said about a tasks handle from outside its pool.
 
         A carrier and its runs live in their owner's process. When that
-        process is gone (same host, ``owner_pid`` no longer exists) the run
-        ended ``lost``. When it is alive, or on another host, only the
-        owning pool knows: ``UnknownHandle``.
+        process is gone (same host, ``owner_pid`` no longer exists) a run
+        ended ``lost`` and a carrier ended with cause ``parent_died``. When
+        it is alive, or on another host, only the owning pool knows:
+        ``UnknownHandle``.
         """
         pid = handle.get("owner_pid")
         if handle.get("host") == socket.gethostname() and isinstance(pid, int):
             if not _pid_alive(pid):
+                if is_carrier(handle):
+                    return CarrierStatus(
+                        handle=dict(handle),  # type: ignore[arg-type]
+                        state="ended",
+                        cause="parent_died",
+                    )
                 return RunStatus(
                     handle=dict(handle),  # type: ignore[arg-type]
                     state="ended",

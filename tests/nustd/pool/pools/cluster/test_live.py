@@ -119,7 +119,7 @@ _DRIVER = textwrap.dedent(
     from nustd.pool.pools import cluster
     address, env, detached = sys.argv[1], json.loads(sys.argv[2]), sys.argv[3] == "1"
     ray.init(address=address, runtime_env=env, logging_level="WARNING")
-    ex = cluster.Pool()
+    facade = cluster.Pool()
 
     @nu.host(base=nu.lang.ScalarAction, mutates=frozenset({0}))
     def say(handle):
@@ -128,7 +128,7 @@ _DRIVER = textwrap.dedent(
 
     asyncio.run(nu.arun(nu.Provide(cluster.RayCluster, kwargs={"address": address},
         body=cluster.pool(name="orphan", node="blue", detached=detached,
-            body=nu.let(lambda w: say(w), w=ex.launch())))))
+            body=nu.let(lambda w: say(w), w=facade.launch())))))
     """
 )
 

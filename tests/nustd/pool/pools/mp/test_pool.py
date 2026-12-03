@@ -8,7 +8,7 @@ import threading
 import time
 
 import pytest
-from _support.pool_workers import RESIDENT, Marker, worker_handle
+from _support.pool_carriers import RESIDENT, Marker, carrier_handle
 
 import nu
 from nustd.pool.pools.mp import (
@@ -26,16 +26,16 @@ pytestmark = pytest.mark.slow
 # --- helpers ----------------------------------------------------------------
 
 
-def _pid_of(pool: ProcessPool, wid: int) -> int:
-    return pool.status(wid).handle["pid"]
+def _pid_of(pool: ProcessPool, num: int) -> int:
+    return pool.status(num).handle["pid"]
 
 
-def _alive(pool: ProcessPool, wid: int) -> bool:
-    return pool.status(wid).state != "ended"
+def _alive(pool: ProcessPool, num: int) -> bool:
+    return pool.status(num).state != "ended"
 
 
-def _running(pool: ProcessPool, wid: int) -> bool:
-    return pool.status(wid).run is not None
+def _running(pool: ProcessPool, num: int) -> bool:
+    return pool.status(num).run is not None
 
 
 def _pid_alive(pid: int) -> bool:
@@ -83,22 +83,22 @@ def test_ids_are_monotonic_and_never_reused(pool):
     pool.kill(first)
     second = pool.launch()
     third = pool.launch()
-    assert second["wid"] > first["wid"]
-    assert third["wid"] > second["wid"]
+    assert second["num"] > first["num"]
+    assert third["num"] > second["num"]
     assert first not in pool.carriers()
     assert _alive(pool, first) is False
     assert pool.status(first).cause == "killed"
 
 
-def test_launch_ships_the_init_bracket(pool):
+def test_launch_ships_the_ctx_bracket(pool):
     plain = pool.launch()
     marked = pool.launch(nu.Provide(Marker, kwargs={"label": "hi"}))
     assert pool.teleport(nu.context.FabricRef(Marker).exists(), plain) is False
     assert pool.teleport(nu.context.FabricRef(Marker).exists(), marked) is True
 
 
-def test_pool_default_init_applies_to_every_worker():
-    p = ProcessPool(name="nu-test-init", ctx=nu.Provide(Marker, kwargs={"label": "pool"}))
+def test_pool_default_ctx_applies_to_every_carrier():
+    p = ProcessPool(name="nu-test-ctx", ctx=nu.Provide(Marker, kwargs={"label": "pool"}))
     p.setup(None)
     try:
         w = p.launch()
@@ -146,7 +146,7 @@ def test_teleport_reraises_the_child_error(pool):
 # --- kill -------------------------------------------------------------------
 
 
-def test_kill_terminates_a_worker_running_a_resident_body_and_is_prompt(pool):
+def test_kill_terminates_a_carrier_running_a_resident_body_and_is_prompt(pool):
     w = pool.launch()
     pid = _pid_of(pool, w)
     pool.dispatch(RESIDENT, w)
@@ -167,7 +167,7 @@ def test_kill_is_idempotent(pool):
     pool.kill(w)
     pool.kill(w)
     pool.kill(w)
-    pool.kill(worker_handle(pool, 9999))
+    pool.kill(carrier_handle(pool, 9999))
     assert pool.carriers() == []
 
 
@@ -178,10 +178,10 @@ def test_calls_on_a_killed_id_raise_rather_than_hang(pool):
         pool.teleport(nu.Add(1, 1), w)
     assert (gone.value.cause, gone.value.exitcode) == ("killed", -9)
     with pytest.raises(UnknownHandle):
-        pool.teleport(nu.Add(1, 1), worker_handle(pool, 9999))
+        pool.teleport(nu.Add(1, 1), carrier_handle(pool, 9999))
 
 
-def test_teleport_in_flight_fails_when_the_worker_is_killed(pool):
+def test_teleport_in_flight_fails_when_the_carrier_is_killed(pool):
     w = pool.launch()
     result: list[object] = []
 
@@ -206,7 +206,7 @@ def test_teleport_in_flight_fails_when_the_worker_is_killed(pool):
 # --- teardown ---------------------------------------------------------------
 
 
-def test_cleanup_reaps_every_worker():
+def test_cleanup_reaps_every_carrier():
     p = ProcessPool(name="nu-test-teardown")
     p.setup(None)
     ids = [p.launch() for _ in range(3)]
@@ -283,7 +283,7 @@ def test_running_is_false_before_and_after_a_dispatch(pool):
     assert _running(pool, w) is False
 
 
-def test_workers_tracks_launches_and_kills(pool):
+def test_carriers_tracks_launches_and_kills(pool):
     assert pool.carriers() == []
     a = pool.launch()
     b = pool.launch()
@@ -317,9 +317,9 @@ async def test_cancelling_ateleport_cancels_the_remote_body():
         with pytest.raises(asyncio.CancelledError):
             await call
 
-        # The worker still serves, and nothing is left on the books.
+        # The carrier still serves, and nothing is left on the books.
         assert await pool.ateleport(nu.Add(2, 2), w) == 4
-        assert pool._workers[w["wid"]]._pending == {}
+        assert pool._carriers[w["num"]]._pending == {}
 
 
 async def test_cancelling_one_exec_leaves_its_siblings_alone():
@@ -359,11 +359,11 @@ def test_cancel_is_a_no_op_once_finished(pool):
     with pytest.raises(UnknownHandle):
         pool.cancel({**token, "run": f"{token['run']}-never-issued"})
     with pytest.raises(Unsupported):
-        pool.cancel(worker_handle(pool, 9999))
+        pool.cancel(carrier_handle(pool, 9999))
     assert pool.teleport(nu.Add(1, 2), w) == 3
 
 
-async def test_worker_death_raises_on_a_pending_ateleport():
+async def test_carrier_death_raises_on_a_pending_ateleport():
     bracket = nu.Provide(ProcessPool, kwargs={"name": "nu-test-death"})
     ctx = nu.Context()
     async with bracket._aenter(ctx) as inner:

@@ -33,7 +33,7 @@ from nustd.pool.pools import threads
 
 pytestmark = pytest.mark.timeout(60)
 
-EX = threads.Pool()
+POOL = threads.Pool()
 VAR: contextvars.ContextVar[str] = contextvars.ContextVar("nustd_threads_test_var")
 
 
@@ -76,16 +76,16 @@ def test_runs_past_the_limit_queue_and_revoke(runner, tmp_path):
         grace=1.0,
         body=nu.let(
             lambda a, b: nu.Sequential(
-                keep(EX.status(a)),
-                keep(EX.status(b)),
-                keep(EX.revoke(b)),
-                keep(EX.revoke(b)),
-                EX.interrupt(a),
-                keep(EX.wait(a, 10)),
-                keep(EX.status(b)),
+                keep(POOL.status(a)),
+                keep(POOL.status(b)),
+                keep(POOL.revoke(b)),
+                keep(POOL.revoke(b)),
+                POOL.interrupt(a),
+                keep(POOL.wait(a, 10)),
+                keep(POOL.status(b)),
             ),
-            a=EX.dispatch(cooperative()),
-            b=EX.dispatch(Mark(str(ran), "ran")),
+            a=POOL.dispatch(cooperative()),
+            b=POOL.dispatch(Mark(str(ran), "ran")),
         ),
     )
     nu.run(tree) if runner == "sync" else nu.run_in_loop(tree)
@@ -99,16 +99,16 @@ def test_runs_past_the_limit_queue_and_revoke(runner, tmp_path):
     assert not ran.exists()
 
 
-def test_a_queued_task_runs_once_a_thread_frees_up(tmp_path):
+def test_a_queued_run_runs_once_a_thread_frees_up(tmp_path):
     out = tmp_path / "out"
     seen, keep = keeper()
     nu.run(
         threads.pool(
             limit=1,
             body=nu.let(
-                lambda a, b: nu.Sequential(keep(EX.wait(a, 10)), keep(EX.wait(b, 10))),
-                a=EX.dispatch(ok_body()),
-                b=EX.dispatch(Mark(str(out), "second")),
+                lambda a, b: nu.Sequential(keep(POOL.wait(a, 10)), keep(POOL.wait(b, 10))),
+                a=POOL.dispatch(ok_body()),
+                b=POOL.dispatch(Mark(str(out), "second")),
             ),
         )
     )
@@ -126,10 +126,10 @@ def test_the_limit_runs_that_many_at_once(tmp_path):
             name="wide",
             limit=3,
             body=nu.let(
-                lambda a, b, c: nu.Sequential(*(keep(EX.wait(h, 10)) for h in (a, b, c))),
-                a=EX.dispatch(nu.Sequential(nu.Delay(0.3), bodies[0])),
-                b=EX.dispatch(nu.Sequential(nu.Delay(0.3), bodies[1])),
-                c=EX.dispatch(nu.Sequential(nu.Delay(0.3), bodies[2])),
+                lambda a, b, c: nu.Sequential(*(keep(POOL.wait(h, 10)) for h in (a, b, c))),
+                a=POOL.dispatch(nu.Sequential(nu.Delay(0.3), bodies[0])),
+                b=POOL.dispatch(nu.Sequential(nu.Delay(0.3), bodies[1])),
+                c=POOL.dispatch(nu.Sequential(nu.Delay(0.3), bodies[2])),
             ),
         )
     )
@@ -150,8 +150,8 @@ def test_interrupt_ends_a_cooperative_body_under_both_runners(runner, body):
     seen, keep = keeper()
     tree = threads.pool(
         body=nu.let(
-            lambda h: nu.Sequential(nu.Delay(0.2), EX.interrupt(h), keep(EX.wait(h, 10))),
-            h=EX.dispatch(body()),
+            lambda h: nu.Sequential(nu.Delay(0.2), POOL.interrupt(h), keep(POOL.wait(h, 10))),
+            h=POOL.dispatch(body()),
         )
     )
     nu.run(tree) if runner == "sync" else nu.run_in_loop(tree)
@@ -160,17 +160,20 @@ def test_interrupt_ends_a_cooperative_body_under_both_runners(runner, body):
     assert status.interrupted_at is not None
 
 
-def test_interrupt_on_a_queued_task_is_seen_when_it_starts():
+def test_interrupt_on_a_queued_run_is_seen_when_it_starts():
     seen, keep = keeper()
     nu.run(
         threads.pool(
             limit=1,
             body=nu.let(
                 lambda a, b: nu.Sequential(
-                    EX.interrupt(b), EX.interrupt(a), keep(EX.wait(a, 10)), keep(EX.wait(b, 10))
+                    POOL.interrupt(b),
+                    POOL.interrupt(a),
+                    keep(POOL.wait(a, 10)),
+                    keep(POOL.wait(b, 10)),
                 ),
-                a=EX.dispatch(cooperative()),
-                b=EX.dispatch(cooperative()),
+                a=POOL.dispatch(cooperative()),
+                b=POOL.dispatch(cooperative()),
             ),
         )
     )
@@ -179,9 +182,11 @@ def test_interrupt_on_a_queued_task_is_seen_when_it_starts():
 
 def test_a_failing_body_is_kept_and_logged_never_raised(caplog):
     seen, keep = keeper()
-    with caplog.at_level("WARNING", logger="nustd.threads"):
+    with caplog.at_level("WARNING", logger="nustd.pool.pools.threads"):
         nu.run(
-            threads.pool(body=nu.let(lambda h: keep(EX.wait(h, 10)), h=EX.dispatch(nu.Div(1, 0))))
+            threads.pool(
+                body=nu.let(lambda h: keep(POOL.wait(h, 10)), h=POOL.dispatch(nu.Div(1, 0)))
+            )
         )
     (status,) = seen
     assert status.exit == "failed"
@@ -195,9 +200,9 @@ def test_a_failing_body_is_kept_and_logged_never_raised(caplog):
 def test_an_async_only_body_is_refused_at_dispatch():
     raced = nu.Race(threads.until_interrupted(), stubborn())
     with pytest.raises(Unsupported, match=r"async-only.*Race"):
-        nu.run_in_loop(threads.pool(body=EX.dispatch(raced)))
+        nu.run_in_loop(threads.pool(body=POOL.dispatch(raced)))
     with pytest.raises(Unsupported, match="async-only"):
-        nu.run(threads.pool(body=EX.dispatch(raced)))
+        nu.run(threads.pool(body=POOL.dispatch(raced)))
 
 
 # --- the loop is never blocked ----------------------------------------------------------
@@ -218,13 +223,13 @@ async def test_dispatch_never_blocks_the_loop():
             body=nu.let(
                 lambda spin: nu.Sequential(
                     keep(now()),
-                    *(EX.dispatch(ok_body()) for _ in range(10)),
+                    *(POOL.dispatch(ok_body()) for _ in range(10)),
                     keep(now()),
                     nu.Delay(0.05),
                     keep(now()),
-                    keep(EX.wait(spin, 10)),
+                    keep(POOL.wait(spin, 10)),
                 ),
-                spin=EX.dispatch(Spin(1.0)),
+                spin=POOL.dispatch(Spin(1.0)),
             ),
         )
     )
@@ -241,8 +246,8 @@ async def test_wait_under_the_async_runner_awaits_without_a_thread():
         threads.pool(
             limit=1,
             body=nu.let(
-                lambda h: nu.Sequential(nu.Delay(0.2), EX.interrupt(h), keep(EX.wait(h, 10))),
-                h=EX.dispatch(cooperative()),
+                lambda h: nu.Sequential(nu.Delay(0.2), POOL.interrupt(h), keep(POOL.wait(h, 10))),
+                h=POOL.dispatch(cooperative()),
             ),
         )
     )
@@ -260,7 +265,7 @@ def test_the_dispatchers_contextvars_are_visible_in_the_thread(tmp_path):
     try:
         nu.run(
             threads.pool(
-                body=nu.let(lambda h: EX.wait(h, 10), h=EX.dispatch(Mark(str(out), read_var())))
+                body=nu.let(lambda h: POOL.wait(h, 10), h=POOL.dispatch(Mark(str(out), read_var())))
             )
         )
     finally:
@@ -277,11 +282,11 @@ def test_the_base_context_is_the_provide_site_never_the_dispatchers(tmp_path):
         kwargs={"label": "outside"},
         body=threads.pool(
             body=nu.let(
-                lambda a, b: nu.Sequential(keep(EX.wait(a, 10)), keep(EX.wait(b, 10))),
-                a=EX.dispatch(Mark(str(outside), seen)),
+                lambda a, b: nu.Sequential(keep(POOL.wait(a, 10)), keep(POOL.wait(b, 10))),
+                a=POOL.dispatch(Mark(str(outside), seen)),
                 b=nu.Provide(
                     CallerOnly,
-                    body=EX.dispatch(Mark(str(inside), nu.FabricRef(CallerOnly).exists())),
+                    body=POOL.dispatch(Mark(str(inside), nu.FabricRef(CallerOnly).exists())),
                 ),
             ),
         ),
@@ -300,9 +305,9 @@ def test_the_pools_ctx_is_seen_by_every_body(runner, tmp_path):
     tree = threads.pool(
         ctx=ctx,
         body=nu.let(
-            lambda a, b: nu.Sequential(keep(EX.wait(a, 10)), keep(EX.wait(b, 10))),
-            a=EX.dispatch(Mark(str(paths[0]), nu.FabricRef(Marker).exists())),
-            b=EX.dispatch(Mark(str(paths[1]), nu.FabricRef(Marker).exists())),
+            lambda a, b: nu.Sequential(keep(POOL.wait(a, 10)), keep(POOL.wait(b, 10))),
+            a=POOL.dispatch(Mark(str(paths[0]), nu.FabricRef(Marker).exists())),
+            b=POOL.dispatch(Mark(str(paths[1]), nu.FabricRef(Marker).exists())),
         ),
     )
     nu.run(tree) if runner == "sync" else nu.run_in_loop(tree)
@@ -320,11 +325,11 @@ def test_a_held_carrier_runs_every_run_on_its_own_thread(runner):
         name="own",
         body=nu.let(
             lambda c: nu.Sequential(
-                keep(EX.teleport(thread_name(), c)),
-                keep(EX.teleport(thread_name(), c)),
-                keep(EX.teleport(thread_name())),
+                keep(POOL.teleport(thread_name(), c)),
+                keep(POOL.teleport(thread_name(), c)),
+                keep(POOL.teleport(thread_name())),
             ),
-            c=EX.launch(),
+            c=POOL.launch(),
         ),
     )
     nu.run(tree) if runner == "sync" else nu.run_in_loop(tree)
@@ -350,7 +355,7 @@ def test_a_ctx_that_fails_to_enter_fails_the_launch_init_failed():
     with pytest.raises(CarrierGone) as raised:
         nu.run(
             threads.pool(
-                body=nu.Sequential(keep(EX.at), EX.launch(nu.Provide(Broken))),
+                body=nu.Sequential(keep(POOL.at), POOL.launch(nu.Provide(Broken))),
             )
         )
     assert raised.value.cause == "init_failed"
@@ -365,13 +370,13 @@ def test_a_held_carrier_keeps_its_runs_errors_and_serves_on():
             body=nu.let(
                 lambda c: nu.let(
                     lambda h: nu.Sequential(
-                        keep(EX.wait(h, 10)),
-                        keep(EX.teleport(nu.Add(1, 1), c)),
-                        keep(EX.status(c)),
+                        keep(POOL.wait(h, 10)),
+                        keep(POOL.teleport(nu.Add(1, 1), c)),
+                        keep(POOL.status(c)),
                     ),
-                    h=EX.dispatch(boom(), c),
+                    h=POOL.dispatch(boom(), c),
                 ),
-                c=EX.launch(),
+                c=POOL.launch(),
             )
         )
     )
@@ -385,7 +390,7 @@ def test_a_held_carrier_keeps_its_runs_errors_and_serves_on():
 
 @pytest.mark.parametrize("runner", ["sync", "async"])
 def test_teleport_raises_what_the_body_raised(runner):
-    tree = threads.pool(body=EX.teleport(boom()))
+    tree = threads.pool(body=POOL.teleport(boom()))
     with pytest.raises(ZeroDivisionError):
         nu.run(tree) if runner == "sync" else nu.run_in_loop(tree)
 
@@ -398,13 +403,13 @@ def test_held_carriers_do_not_count_against_the_limit():
             body=nu.let(
                 lambda c: nu.let(
                     lambda h: nu.Sequential(
-                        keep(EX.teleport(nu.Add(1, 1))),
-                        EX.interrupt(h),
-                        keep(EX.wait(h, 10)),
+                        keep(POOL.teleport(nu.Add(1, 1))),
+                        POOL.interrupt(h),
+                        keep(POOL.wait(h, 10)),
                     ),
-                    h=EX.dispatch(cooperative(), c),
+                    h=POOL.dispatch(cooperative(), c),
                 ),
-                c=EX.launch(),
+                c=POOL.launch(),
             ),
         )
     )
@@ -425,11 +430,11 @@ def test_a_pool_placed_runs_carrier_ends_with_it():
         threads.pool(
             body=nu.let(
                 lambda h: nu.Sequential(
-                    keep(EX.wait(h, 10)),
-                    keep(EX.wait(carrier_handle(h), 10)),
-                    keep(nu.Collect(EX.carriers())),
+                    keep(POOL.wait(h, 10)),
+                    keep(POOL.wait(carrier_handle(h), 10)),
+                    keep(nu.Collect(POOL.carriers())),
                 ),
-                h=EX.dispatch(ok_body()),
+                h=POOL.dispatch(ok_body()),
             )
         )
     )
@@ -487,11 +492,11 @@ def _dead_pid() -> int:
 def test_strict_rejects_a_body_that_could_not_cross_a_process(tmp_path):
     out = tmp_path / "out"
     body = Mark(str(out), nu.Literal(threading.Lock()))
-    nu.run(threads.pool(body=nu.let(lambda h: EX.wait(h, 10), h=EX.dispatch(body))))
+    nu.run(threads.pool(body=nu.let(lambda h: POOL.wait(h, 10), h=POOL.dispatch(body))))
     assert out.exists()
     out.unlink()
     with pytest.raises(Exception, match=r"(?i)pickle|lock"):
-        nu.run(threads.pool(strict=True, body=EX.dispatch(body)))
+        nu.run(threads.pool(strict=True, body=POOL.dispatch(body)))
     assert not out.exists()
 
 
@@ -502,7 +507,7 @@ def test_strict_rejects_a_body_that_could_not_cross_a_process(tmp_path):
 def test_missing_verbs_raise_through_the_facade_and_the_module_ops(verb):
     handle = nu.Literal({"kind": "threads", "run": "threads:x:r0", "carrier": "threads:x:c0"})
     with pytest.raises(Unsupported):
-        getattr(EX, verb)(handle)
+        getattr(POOL, verb)(handle)
     with pytest.raises(Unsupported):
         getattr(threads, verb)(handle)
 
@@ -515,7 +520,7 @@ def test_capabilities():
 
 def test_facade_op_and_atom_build_equal_terms():
     body = nu.Add(1, 1)
-    assert nu.tree.equal(EX.dispatch(body), threads.dispatch(body))
+    assert nu.tree.equal(POOL.dispatch(body), threads.dispatch(body))
     inner = nu.tree.children(threads.dispatch(body))[0]
     assert nu.tree.equal(inner, threads.Dispatch(threads.ThreadPoolRef(), body))
     tagged = nu.tree.children(threads.Pool("io").revoke(1))[0]
@@ -570,7 +575,7 @@ _STUCK = textwrap.dedent(
     import nu
     from nustd.pool.pools import threads
     from _support.pool_bodies import Spin, cooperative
-    EX = threads.Pool()
+    POOL = threads.Pool()
     seen = []
 
     @nu.host(base=nu.lang.ScalarAction, mutates=frozenset({0}))
@@ -579,7 +584,7 @@ _STUCK = textwrap.dedent(
 
     start = time.monotonic()
     nu.run(threads.pool(grace=0.5, body=nu.Sequential(
-        keep(EX.at), keep(EX.dispatch(Spin(60))), keep(EX.dispatch(cooperative())), nu.Delay(0.2))))
+        keep(POOL.at), keep(POOL.dispatch(Spin(60))), keep(POOL.dispatch(cooperative())), nu.Delay(0.2))))
     closed = time.monotonic() - start
     pool, stuck, polite = seen
     print(json.dumps({

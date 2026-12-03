@@ -6,15 +6,15 @@ its state while it runs.
 
 Modes:
 
-- ``kill``: three workers, one idle, one holding its loop in a sync sleep, one
+- ``kill``: three carriers, one idle, one holding its loop in a sync sleep, one
   whose body started a ``sleep`` subprocess. Prints their pids and pgids and
   the subprocess's pid, then sleeps until killed. The test SIGKILLs it and
   checks nothing survives.
-- ``sigint``: two workers, one spinning in a sync busy loop, one idle. Prints
+- ``sigint``: two carriers, one spinning in a sync busy loop, one idle. Prints
   ``ready``, sleeps until a SIGINT lands on it, then reports whether the
-  workers were left alone (the spin still running, the idle one answering),
+  carriers were left alone (the spin still running, the idle one answering),
   cleans up in order and exits 0.
-- ``exit``: two workers, one holding its loop in a sync sleep, and no cleanup
+- ``exit``: two carriers, one holding its loop in a sync sleep, and no cleanup
   at all: the host just returns. Carriers are not daemon processes, so without
   the pool's own atexit hook the interpreter would join them forever.
 """
@@ -27,7 +27,7 @@ import sys
 import time
 
 import nu
-from _support.pool_workers import Block, Sleeper, Spin
+from _support.pool_carriers import Block, Sleeper, Spin
 from nustd.pool.pools.mp import ProcessPool
 
 
@@ -46,7 +46,7 @@ def _kill_mode() -> None:
     sleeper = pool.teleport(Sleeper(600), parent)
     _say(
         host=os.getpid(),
-        workers=[
+        carriers=[
             [w, pool.status(w).handle["pid"], pool.status(w).handle.get("pgid")]
             for w in (idle, blocked, parent)
         ],
@@ -69,14 +69,14 @@ def _sigint_mode() -> None:
     try:
         time.sleep(600)
     except KeyboardInterrupt:
-        time.sleep(0.3)  # had the SIGINT reached the spinning worker, its body would be over
+        time.sleep(0.3)  # had the SIGINT reached the spinning carrier, its body would be over
         _say(
             interrupted=True,
             spin_running=pool.status(spinning).run is not None,
             idle_answers=pool.teleport(nu.Add(1, 2), idle),
         )
         pool.cleanup()
-        _say(cleaned=True, workers=pool.carriers())
+        _say(cleaned=True, carriers=pool.carriers())
         return
     _say(interrupted=False)
 

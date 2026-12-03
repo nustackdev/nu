@@ -1,4 +1,4 @@
-"""``_pool_worker_main``: entry point running inside every pool worker process.
+"""``_pool_carrier_main``: entry point running inside every pool carrier process.
 
 The child is one carrier: it owns a Nu ``Context`` (its ``ctx`` bracket,
 handed over at spawn and entered once) and a duplex ``Pipe`` back to the
@@ -43,12 +43,12 @@ A cancel names a token the parent sent before it, so the task is always
 there to cancel, unless it already finished, and then the cancel is dropped.
 Cancelling runs the body's own cleanup where it stands; once the task is
 over the child says ``cancelled``, which closes the token like ``done``.
-Tasks cancelled because the worker is going away say nothing.
+Tasks cancelled because the carrier is going away say nothing.
 
 An ``interrupt`` is cooperative: every job runs with its own ``RunSignal``
 bound in its frame, and the frame only sets it (one job's, or every job's
 for None). The body reads it with ``interrupted()`` and decides; nothing
-is raised into it. SIGINT is the forced path (``Cancel`` on a worker).
+is raised into it. SIGINT is the forced path (``Cancel`` on a carrier).
 
 ``stop`` is the polite rung of the parent's ladder. The frame loop ends,
 every job is cancelled and given until ``deadline`` (wall clock) to unwind,
@@ -59,33 +59,33 @@ Whatever overruns is the parent's next rungs: SIGINT, SIGTERM, SIGKILL.
 
 Containment, in the order the child does it, before any user code runs:
 
-- ``setpgid(0, 0)``: the worker leads its own process group, so a terminal
-  Ctrl+C reaches the host alone and the parent can signal the worker and
+- ``setpgid(0, 0)``: the carrier leads its own process group, so a terminal
+  Ctrl+C reaches the host alone and the parent can signal the carrier and
   every subprocess its bodies start with one ``killpg``. The parent spawns
   it with SIGINT and SIGTERM masked, and the child unblocks them only once
   the group is set and its handlers are in.
 - every inherited descriptor above stdio is made non-inheritable, so a
-  shell child a body starts cannot hold the worker's pipe or its exit
-  sentinel open after the worker is gone.
+  shell child a body starts cannot hold the carrier's pipe or its exit
+  sentinel open after the carrier is gone.
 - a title, ``nu:{name}-{id}``, where the OS lets us set one.
 - signal handlers. SIGINT ends every job: ``KeyboardInterrupt`` into the
   body running on the main thread right now, which is how a sync body that
   never yields gets cancelled, and a cooperative cancel for the rest. The
-  worker goes on serving. SIGTERM, once: into a running body it raises
+  carrier goes on serving. SIGTERM, once: into a running body it raises
   ``SystemExit``, so the body's ``finally`` blocks run; anywhere else it
   cancels the serving task, so the loop winds down in order. Both end in
   the ctx bracket's teardown and exit code 143. A second SIGTERM is
   ignored, so it cannot cut the teardown the first one started; the rung
   after SIGTERM is SIGKILL anyway.
 - a parent watch: a daemon thread blocked on the spawn sentinel. When the
-  parent is gone, EOF, it sends SIGTERM to the worker's group, waits a
+  parent is gone, EOF, it sends SIGTERM to the carrier's group, waits a
   moment, then SIGKILL. No ``PR_SET_PDEATHSIG``: it would fire on the
   spawning *thread* exiting, and a SIGKILL there orphans the grandchildren.
 - the group is reported to the parent (``group``) before the ctx bracket
   runs, so a crash while it is entered still leaves a group the parent can sweep.
 
 The pipe is read on a daemon thread of its own that feeds the loop through
-``call_soon_threadsafe``, so the worker's exit never waits on a blocked
+``call_soon_threadsafe``, so the carrier's exit never waits on a blocked
 ``recv``. Side threads (the reader, the sends) keep SIGINT and SIGTERM
 blocked, so a signal is always taken on the main thread.
 """
@@ -117,7 +117,7 @@ if TYPE_CHECKING:
     from nu.lang.runtime import Context
 
 
-__all__ = ["_GUARD", "_pool_worker_main"]
+__all__ = ["_GUARD", "_pool_carrier_main"]
 
 
 # Masked from the spawn until the child has its group and its handlers.
@@ -240,7 +240,7 @@ def _set_title(title: str) -> None:
 
 
 def _install_signals() -> None:
-    """SIGINT ends every job and the worker serves on; SIGTERM, once, winds the worker down.
+    """SIGINT ends every job and the carrier serves on; SIGTERM, once, winds the carrier down.
 
     Installed with ``signal.signal``, not left to asyncio: ``asyncio.run`` on
     3.11+ only takes SIGINT over when the handler is still the default one,
@@ -307,8 +307,8 @@ def _interrupt_all(busy: asyncio.Task | None) -> None:
 def _shutdown() -> None:
     """The cooperative half of SIGTERM: cancel the serving task. Runs on the loop.
 
-    Cancelling it ends the frame loop or the init in progress, cancels the
-    jobs, and exits the init stack, so the teardown runs in order; the exit
+    Cancelling it ends the frame loop or the ctx entry in progress, cancels the
+    runs, and exits the ctx stack, so the teardown runs in order; the exit
     code waits in ``_serving.exitcode`` for the process to leave the loop.
     """
     main = _serving.main
@@ -331,7 +331,7 @@ def _watch_parent() -> None:
     Blocks on the spawn sentinel, which reads EOF when the parent process
     exits however it exits, SIGKILL included. Works while the loop is held
     by a sync body, since the GIL is released around the wait and inside
-    any Python loop. SIGTERM first, so the worker's own teardown runs, then
+    any Python loop. SIGTERM first, so the carrier's own teardown runs, then
     SIGKILL for whatever is still there.
     """
     parent = multiprocessing.parent_process()
@@ -350,10 +350,10 @@ def _watch_parent() -> None:
 # --- serving ---------------------------------------------------------------
 
 
-def _pool_worker_main(conn: Connection, init: bytes, title: str = "nu") -> None:
+def _pool_carrier_main(conn: Connection, bracket: bytes, title: str = "nu") -> None:
     """Child-process entry: contain, then build the Context, ack READY, serve the pipe.
 
-    ``init`` is the wire payload of the bracket the worker comes up holding.
+    ``bracket`` is the wire payload of the bracket the carrier comes up holding.
     The parent spawned us with SIGINT and SIGTERM masked; they are unblocked
     only once the group is set and the handlers are in place. The group is
     reported before the bracket runs, so even a crash in there leaves the
@@ -373,7 +373,7 @@ def _pool_worker_main(conn: Connection, init: bytes, title: str = "nu") -> None:
     signal.pthread_sigmask(signal.SIG_UNBLOCK, _GUARD)
     try:
         try:
-            asyncio.run(_run(conn, wire.loads(init)))
+            asyncio.run(_run(conn, wire.loads(bracket)))
         except asyncio.CancelledError:
             if _serving.exitcode is None:
                 raise
@@ -432,8 +432,8 @@ def _pump(conn: Connection, loop: asyncio.AbstractEventLoop, inbox: asyncio.Queu
             return
 
 
-async def _run(conn: Connection, init: Bracket | None) -> None:
-    """Build the Context from ``init``, then serve requests until stop/EOF."""
+async def _run(conn: Connection, bracket: Bracket | None) -> None:
+    """Build the Context from the carrier ctx ``bracket``, then serve requests until stop/EOF."""
     from nu.lang.runtime import Context
 
     loop = asyncio.get_running_loop()
@@ -450,8 +450,8 @@ async def _run(conn: Connection, init: Bracket | None) -> None:
         async with stack:
             ctx = Context()
             try:
-                if init is not None:
-                    ctx = await stack.enter_async_context(init._aenter(ctx))
+                if bracket is not None:
+                    ctx = await stack.enter_async_context(bracket._aenter(ctx))
             except (SystemExit, KeyboardInterrupt, asyncio.CancelledError):
                 raise  # going down; the parent reads the EOF as gone
             except BaseException as exc:
@@ -576,8 +576,8 @@ async def _run_one(
 
     The task is in ``bodies`` exactly while the body runs, which is where a
     SIGINT may raise ``KeyboardInterrupt``; that ends the job (a cancel, to
-    the parent) and the worker goes on. ``SystemExit`` (SIGTERM) is let through: the
-    worker is going down and the loop's shutdown runs the teardown.
+    the parent) and the carrier goes on. ``SystemExit`` (SIGTERM) is let through: the
+    carrier is going down and the loop's shutdown runs the teardown.
     """
     from nu.lang.helpers import compile as compile_term
     from nu.lang.helpers.evaluation import aeval

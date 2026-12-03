@@ -52,7 +52,7 @@ TICKER = nu.WhileDo(nu.Not(interrupted()), nu.DelayedDo(0.05, TICK))
 
 def demo() -> None:
     tree = mp.pool(
-        name="cells",  # ps shows each carrier as nu:cells-{wid}
+        name="cells",  # ps shows each carrier as nu:cells-{num}
         # Every carrier comes up holding its own Ticks frame, so every run
         # on one carrier sees the same one.
         ctx=nu.let(Ticks, None),

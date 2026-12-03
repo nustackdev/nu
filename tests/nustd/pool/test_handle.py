@@ -17,10 +17,10 @@ def test_ids_are_unique_per_instance_and_never_repeat():
 
 def test_a_carrier_handle():
     ids = new_ids()
-    c = ids.carrier("mp", pid=12, wid=3)
+    c = ids.carrier("mp", pid=12, num=3)
     assert c["kind"] == "mp" and c["carrier"].startswith(f"mp:{ids.owner}:c")
     assert c["owner"] == ids.owner and isinstance(c["owner_pid"], int) and c["host"]
-    assert c["pid"] == 12 and c["wid"] == 3
+    assert c["pid"] == 12 and c["num"] == 3
     assert json.loads(json.dumps(c)) == c
     assert is_carrier(c) and not is_run(c)
     assert not {"level", "job", "owns_worker", "id", "run"} & set(c)

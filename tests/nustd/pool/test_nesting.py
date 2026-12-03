@@ -81,12 +81,12 @@ def interrupt_one(module: object, fin: Path, out: Path) -> nu.Nu:
 
 
 @pytest.mark.slow
-async def test_tasks_in_an_mp_workers_init_then_the_outer_is_killed(tmp_path):
+async def test_tasks_in_an_mp_carriers_ctx_then_the_outer_is_killed(tmp_path):
     fin, out = tmp_path / "finally", tmp_path / "child"
     seen, keep = keeper()
     await nu.arun(
         mp.pool(
-            name="nest-tasks-init",
+            name="nest-tasks-ctx",
             grace=3.0,
             ctx=tasks.pool(name="inner", grace=0.5),
             body=nu.let(
@@ -100,13 +100,13 @@ async def test_tasks_in_an_mp_workers_init_then_the_outer_is_killed(tmp_path):
             ),
         )
     )
-    worker, ended = seen
+    carrier, ended = seen
     child = out.read_text()
     assert "'kind': 'tasks'" in child
     assert "'pool': 'inner'" in child
     assert "exit='interrupted'" in child
     assert ended.cause == "killed"
-    assert eventually(lambda: group_gone(worker["pgid"])), "the killed worker left processes"
+    assert eventually(lambda: group_gone(carrier["pgid"])), "the killed carrier left processes"
 
 
 @pytest.mark.slow
@@ -132,15 +132,15 @@ async def test_tasks_in_an_mp_body_then_the_outer_is_cancelled(tmp_path):
             ),
         )
     )
-    (worker,) = seen
+    (carrier,) = seen
     assert time.monotonic() - started < 30
     assert "exit='interrupted'" in out.read_text()
-    assert eventually(fin.exists), "cancelling the outer did not close the inner group"
-    assert eventually(lambda: group_gone(worker["pgid"])), "the pool's close left processes"
+    assert eventually(fin.exists), "cancelling the outer did not close the inner pool"
+    assert eventually(lambda: group_gone(carrier["pgid"])), "the pool's close left processes"
 
 
 @pytest.mark.slow
-async def test_an_interrupt_on_the_outer_task_does_not_reach_the_inner_tasks(tmp_path):
+async def test_an_interrupt_on_the_outer_run_does_not_reach_the_inner_runs(tmp_path):
     outer_done, inner_done = tmp_path / "outer", tmp_path / "inner"
     child = nu.Sequential(polling(), Mark(str(inner_done), "ended"))
     outer = nu.Sequential(
@@ -174,18 +174,18 @@ async def test_an_interrupt_on_the_outer_task_does_not_reach_the_inner_tasks(tmp
             ),
         )
     )
-    task, alone, worker = seen
+    task, alone, carrier = seen
     assert task.exit == "interrupted"
     assert alone, "the outer interrupt reached the inner task"
-    assert worker.cause == "stopped"
-    assert eventually(inner_done.exists), "the worker's stop did not close the inner group"
+    assert carrier.cause == "stopped"
+    assert eventually(inner_done.exists), "the carrier's stop did not close the inner pool"
 
 
 # --- threads inside mp -----------------------------------------------------------------
 
 
 @pytest.mark.slow
-async def test_threads_in_an_mp_workers_init_then_the_outer_is_stopped(tmp_path):
+async def test_threads_in_an_mp_carriers_ctx_then_the_outer_is_stopped(tmp_path):
     fin, out = tmp_path / "finally", tmp_path / "child"
     seen, keep = keeper()
     child = nu.let(
@@ -208,14 +208,14 @@ async def test_threads_in_an_mp_workers_init_then_the_outer_is_stopped(tmp_path)
             ),
         )
     )
-    worker, ended = seen
+    carrier, ended = seen
     status = out.read_text()
     assert "'kind': 'threads'" in status
     assert "'pool': 'inner'" in status
     assert "exit='interrupted'" in status
     assert ended.cause == "stopped"
     assert eventually(fin.exists)
-    assert eventually(lambda: group_gone(worker["pgid"])), "the stopped worker left processes"
+    assert eventually(lambda: group_gone(carrier["pgid"])), "the stopped carrier left processes"
 
 
 # --- inside a cluster actor ------------------------------------------------------------
@@ -233,7 +233,7 @@ def _ray() -> None:
 async def test_tasks_in_a_cluster_actor_then_the_outer_is_killed(tmp_path):
     _ray()
     fin, out = tmp_path / "finally", tmp_path / "child"
-    ex = cluster.Pool()
+    facade = cluster.Pool()
     inner = tasks.pool(name="inner", grace=0.5, body=interrupt_one(tasks, fin, out))
     seen, keep = keeper()
     await nu.arun(
@@ -243,27 +243,27 @@ async def test_tasks_in_a_cluster_actor_then_the_outer_is_killed(tmp_path):
             body=nu.let(
                 lambda w: nu.Sequential(
                     keep(w),
-                    ex.teleport(inner, w),
-                    ex.kill(w),
-                    keep(ex.wait(w, 20)),
+                    facade.teleport(inner, w),
+                    facade.kill(w),
+                    keep(facade.wait(w, 20)),
                 ),
-                w=ex.launch(),
+                w=facade.launch(),
             ),
         )
     )
-    worker, ended = seen
+    carrier, ended = seen
     assert "exit='interrupted'" in out.read_text()
-    assert eventually(fin.exists), "the inner group's close did not end its tasks"
+    assert eventually(fin.exists), "the inner pool's close did not end its runs"
     assert ended.cause == "killed"
-    assert cluster.ActorPool.probe(worker).state == "ended"
+    assert cluster.ActorPool.probe(carrier).state == "ended"
 
 
 @pytest.mark.ray
 @pytest.mark.slow
 async def test_an_mp_pool_in_a_cluster_actor_dies_with_the_actor(tmp_path):
     _ray()
-    spot = tmp_path / "worker"
-    ex = cluster.Pool()
+    spot = tmp_path / "carrier"
+    facade = cluster.Pool()
     nested = mp.pool(
         name="inray",
         grace=2.0,
@@ -272,7 +272,7 @@ async def test_an_mp_pool_in_a_cluster_actor_dies_with_the_actor(tmp_path):
     seen, keep = keeper()
 
     @nu.host(base=nu.lang.ScalarQuery)
-    def inner_worker(path: str) -> object:
+    def inner_carrier(path: str) -> object:
         assert eventually(lambda: spot.exists() and spot.read_text().startswith("{"), 60)
         return ast.literal_eval(spot.read_text())
 
@@ -283,13 +283,13 @@ async def test_an_mp_pool_in_a_cluster_actor_dies_with_the_actor(tmp_path):
             body=nu.let(
                 lambda w: nu.let(
                     lambda h: nu.Sequential(
-                        keep(inner_worker(str(spot))),
-                        ex.kill(w),
-                        keep(ex.wait(h, 20)),
+                        keep(inner_carrier(str(spot))),
+                        facade.kill(w),
+                        keep(facade.wait(h, 20)),
                     ),
-                    h=ex.dispatch(nested, w),
+                    h=facade.dispatch(nested, w),
                 ),
-                w=ex.launch(),
+                w=facade.launch(),
             ),
         )
     )
@@ -297,4 +297,4 @@ async def test_an_mp_pool_in_a_cluster_actor_dies_with_the_actor(tmp_path):
     assert task.exit == "killed"
     assert inner["kind"] == "mp"
     gone = await asyncio.to_thread(eventually, lambda: group_gone(inner["pgid"]), 30)
-    assert gone, "an mp worker outlived the actor that launched it"
+    assert gone, "an mp carrier outlived the actor that launched it"

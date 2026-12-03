@@ -1,8 +1,8 @@
 """Helpers for the mp pool tests that have to survive a ``spawn``.
 
-Under the default ``spawn`` start method a worker's ``init`` bracket is pickled
+Under the default ``spawn`` start method a carrier's ``ctx`` bracket is pickled
 into the child, and a class is pickled *by reference*. Anything a test wants a
-worker to come up holding therefore has to live in an importable module, not in
+carrier to come up holding therefore has to live in an importable module, not in
 the test file (which pytest imports by path under ``--import-mode=importlib``).
 
 Nu terms are different: they pickle by value, so a resident body or a teleported
@@ -53,15 +53,15 @@ __all__ = [
     "Spin",
     "Stubborn",
     "Touch",
-    "jobs",
-    "worker_handle",
+    "carrier_handle",
+    "runs_on",
 ]
 
 
 class Marker(nu.Fabric):
-    """A trivial fabric a worker can be brought up holding, to prove ``init`` ran.
+    """A trivial fabric a carrier can be brought up holding, to prove ``ctx`` was entered.
 
-    Bound on the child's Context by an ``init`` bracket; a teleported
+    Bound on the child's Context by a ``ctx`` bracket; a teleported
     ``FabricRef(Marker)`` read then sees it.
     """
 
@@ -73,22 +73,22 @@ class Marker(nu.Fabric):
 
 
 class IgnoreTerm(nu.Fabric):
-    """A fabric whose setup makes the worker ignore SIGTERM, so a kill has to escalate.
+    """A fabric whose setup makes the carrier ignore SIGTERM, so a kill has to escalate.
 
-    Brought up through ``init``: the worker's main thread runs the bracket,
+    Brought up through ``ctx``: the carrier's main thread runs the bracket,
     which is where a signal disposition can be set. A kill then spends its
     full grace in the SIGTERM wait before SIGKILL ends it.
     """
 
     def setup(self, ctx: object) -> None:
-        """Install SIG_IGN for SIGTERM in the worker."""
+        """Install SIG_IGN for SIGTERM in the carrier."""
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
 
 
 class Block(ScalarQuery):
     """Holds the loop it runs on for ``seconds``, so nothing else on it runs meanwhile.
 
-    Dispatched to a worker, it keeps the worker from reading its pipe, so
+    Dispatched to a carrier, it keeps the carrier from reading its pipe, so
     the ack for whatever is sent next is delayed by that long.
     """
 
@@ -110,7 +110,7 @@ class Block(ScalarQuery):
 
 
 class Spin(ScalarQuery):
-    """A sync busy loop for ``seconds``: never yields, never sleeps, holds the worker's loop.
+    """A sync busy loop for ``seconds``: never yields, never sleeps, holds the carrier's loop.
 
     The shape a cooperative cancel cannot reach; only a signal into the
     body ends it early. Yields how long it actually spun.
@@ -141,7 +141,7 @@ class Spin(ScalarQuery):
 
 
 class Touch(nu.Fabric):
-    """A fabric whose teardown writes ``path``: proof that init teardown ran in a worker."""
+    """A fabric whose teardown writes ``path``: proof that ctx teardown ran in a carrier."""
 
     def __init__(self, path: str) -> None:
         self.path = path
@@ -168,9 +168,9 @@ class SlowTouch(Touch):
 
 
 class CrashInInit(nu.Fabric):
-    """A fabric whose setup starts ``sleep`` in the worker's group, notes its pid, then exits hard.
+    """A fabric whose setup starts ``sleep`` in the carrier's group, notes its pid, then exits hard.
 
-    The worker dies before ``ready``: what the parent can still sweep then
+    The carrier dies before ``ready``: what the parent can still sweep then
     is the question.
     """
 
@@ -206,7 +206,7 @@ class Shell(ScalarQuery):
 
 
 class Die(ScalarQuery):
-    """``os._exit(code)`` from inside a body: the worker crashes, no teardown, no reply."""
+    """``os._exit(code)`` from inside a body: the carrier crashes, no teardown, no reply."""
 
     def __init__(self, code: int) -> None:
         super().__init__()
@@ -228,7 +228,7 @@ class Die(ScalarQuery):
 class Guarded(ScalarQuery):
     """Sleeps ``seconds`` inside a ``try``/``finally`` that writes ``path`` on the way out.
 
-    How a body's own ``finally`` is observed from outside the worker,
+    How a body's own ``finally`` is observed from outside the carrier,
     whatever ended the body: a cancel, an interrupt or a SIGTERM.
     """
 
@@ -257,10 +257,10 @@ class Guarded(ScalarQuery):
 
 
 class Sleeper(ScalarQuery):
-    """Starts ``sleep seconds`` as a subprocess of the worker and yields its pid.
+    """Starts ``sleep seconds`` as a subprocess of the carrier and yields its pid.
 
-    The subprocess is left running, in the worker's process group, which is
-    what the pool's ``killpg`` and the worker's parent watch are for.
+    The subprocess is left running, in the carrier's process group, which is
+    what the pool's ``killpg`` and the carrier's parent watch are for.
     """
 
     def __init__(self, seconds: float) -> None:
@@ -285,14 +285,14 @@ class Sleeper(ScalarQuery):
 
 
 def _grandchild(queue: object) -> None:
-    """What ``NestedSpawn`` runs in the worker's own child: report pid and pgid."""
+    """What ``NestedSpawn`` runs in the carrier's own child: report pid and pgid."""
     queue.put((os.getpid(), os.getpgrp()))  # type: ignore[attr-defined]
 
 
 class NestedSpawn(ScalarQuery):
     """A body that uses ``multiprocessing`` itself: spawn one child, yield its (pid, pgid).
 
-    Only possible because workers are not daemon processes.
+    Only possible because carriers are not daemon processes.
     """
 
     def _nest(self) -> tuple[int, int]:
@@ -319,7 +319,7 @@ class NestedSpawn(ScalarQuery):
 
 
 class SlowInit(nu.Fabric):
-    """A fabric whose setup takes ``seconds``: a worker that stays ``starting`` that long."""
+    """A fabric whose setup takes ``seconds``: a carrier that stays ``starting`` that long."""
 
     def __init__(self, seconds: float) -> None:
         self.seconds = seconds
@@ -333,7 +333,7 @@ class Stubborn(ScalarQuery):
     """A sync busy loop that swallows ``KeyboardInterrupt`` and keeps going, for ``seconds``.
 
     The body the SIGINT rung cannot end: only SIGTERM (``SystemExit``) or
-    SIGKILL do. Holds the worker's loop the whole time.
+    SIGKILL do. Holds the carrier's loop the whole time.
     """
 
     def __init__(self, seconds: float) -> None:
@@ -376,7 +376,7 @@ class AGuarded(ScalarQuery):
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         def thunk(rt: Runtime) -> object:
-            msg = "AGuarded is async only; pool workers run bodies async"
+            msg = "AGuarded is async only; pool carriers run bodies async"
             raise NotImplementedError(msg)
 
         return thunk
@@ -394,10 +394,10 @@ class AGuarded(ScalarQuery):
 class ForkSleeper(ScalarQuery):
     """A plain ``os.fork`` child that sleeps ``seconds``; yields its pid.
 
-    Unlike an exec'd child it keeps every descriptor the worker has,
-    inheritable or not: the worker's pipe and its exit sentinel stay open
-    for as long as it lives, so only a watch on the worker's pid sees the
-    worker go.
+    Unlike an exec'd child it keeps every descriptor the carrier has,
+    inheritable or not: the carrier's pipe and its exit sentinel stay open
+    for as long as it lives, so only a watch on the carrier's pid sees the
+    carrier go.
     """
 
     def __init__(self, seconds: float) -> None:
@@ -425,10 +425,10 @@ class ForkSleeper(ScalarQuery):
 
 
 class HoldAfterHangup(ScalarQuery):
-    """Hangs up the worker's pipe to the parent, then holds the loop for ``seconds``.
+    """Hangs up the carrier's pipe to the parent, then holds the loop for ``seconds``.
 
     The shape "the pipe closed but the process lingers": the parent reads EOF
-    while the worker is still very much there.
+    while the carrier is still very much there.
     """
 
     def __init__(self, seconds: float) -> None:
@@ -461,21 +461,21 @@ class HoldAfterHangup(ScalarQuery):
 RESIDENT = nu.ForeverDo(nu.Delay(0.005))
 
 
-def jobs(pool: object, target: object) -> tuple[str, ...]:
+def runs_on(pool: object, target: object) -> tuple[str, ...]:
     """The runs (dispatched or teleported) on an mp carrier now, current then queued, by id."""
-    handle, _ = pool._find(pool._wid_of(target))  # type: ignore[attr-defined]
+    handle, _ = pool._find(pool._num_of(target))  # type: ignore[attr-defined]
     if handle is None:
         return ()
     with handle._state:
         runs = ([handle.current] if handle.current is not None else []) + list(handle.queue)
-    return tuple(str(job.run["run"]) for job in runs)
+    return tuple(str(ticket.run["run"]) for ticket in runs)
 
 
-def worker_handle(pool: object, wid: int) -> dict[str, object]:
-    """The carrier handle ``pool`` issues for carrier ``wid``, whether it ever launched one or not.
+def carrier_handle(pool: object, num: int) -> dict[str, object]:
+    """The carrier handle ``pool`` issues for carrier ``num``, whether it ever launched one or not.
 
     For tests that reach a carrier by its id (one that failed before its
     handle came back) or need a handle the pool never issued.
     """
     ids = pool.ids  # type: ignore[attr-defined]
-    return ids.carrier("mp", wid, wid=wid)
+    return ids.carrier("mp", num, num=num)

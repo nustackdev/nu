@@ -1,20 +1,18 @@
 """``PoolRef``: the tagged fabric ref every pool ref subclasses.
 
-``ProcessPoolRef`` (mp), ``ActorPoolRef`` (cluster), ``ThreadPoolRef``
-(threads) and ``TaskPoolRef`` (tasks) are one-line subclasses naming their
-fabric::
+Each pool module's ref is a one-line subclass naming its fabric::
 
-    class ProcessPoolRef(PoolRef):
-        fabric = ProcessPool
+    class MyPoolRef(PoolRef):
+        fabric = MyPool
 
-``ProcessPoolRef()`` reads the untagged pool, ``ProcessPoolRef("gpu")`` the
+``MyPoolRef()`` reads the untagged pool, ``MyPoolRef("gpu")`` the
 one bound under that tag. The tag is a config child after the fabric type,
 so it can be computed.
 
 The base itself, ``PoolRef()``, names no pool and refuses to build: a pool
 is always named by its module's ref (or its ops and facade, which hold
 one). Status and kill by handle from a process that never opened the pool
-name the module too: ``nustd.pool.pools.cluster.status(handle)``.
+name the module too: ``<module>.status(handle)``.
 """
 
 from __future__ import annotations
@@ -65,7 +63,7 @@ class PoolRef(FabricRef):
         if type(self).fabric is PoolFabric:
             msg = (
                 "PoolRef() names no pool; use a pool module's ref or op, "
-                "e.g. nustd.pool.pools.mp.ProcessPoolRef() or nustd.pool.pools.cluster.status(handle)"
+                "e.g. <module>.Pool(), or <module>.status(handle) by handle"
             )
             raise TypeError(msg)
         # Children: [fabric, tag]; the tag is always present, Literal(UNSET) when omitted.

@@ -38,7 +38,7 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.timeout(60)
 
-EX = tasks.Pool()
+POOL = tasks.Pool()
 
 
 def keeper() -> tuple[list, Callable]:
@@ -87,16 +87,16 @@ async def test_limit_keeps_runs_pending_and_each_revocable(tmp_path):
             limit=1,
             body=nu.let(
                 lambda a, b, c: nu.Sequential(
-                    keep(EX.status(b)),
-                    keep(EX.status(c)),
-                    keep(EX.revoke(c)),
-                    keep(EX.wait(a, 5)),
-                    keep(EX.wait(b, 5)),
-                    keep(EX.status(c)),
+                    keep(POOL.status(b)),
+                    keep(POOL.status(c)),
+                    keep(POOL.revoke(c)),
+                    keep(POOL.wait(a, 5)),
+                    keep(POOL.wait(b, 5)),
+                    keep(POOL.status(c)),
                 ),
-                a=EX.dispatch(nu.Sequential(nu.Delay(0.1), Mark(str(marks[0]), "a"))),
-                b=EX.dispatch(Mark(str(marks[1]), "b")),
-                c=EX.dispatch(Mark(str(marks[2]), "c")),
+                a=POOL.dispatch(nu.Sequential(nu.Delay(0.1), Mark(str(marks[0]), "a"))),
+                b=POOL.dispatch(Mark(str(marks[1]), "b")),
+                c=POOL.dispatch(Mark(str(marks[2]), "c")),
             ),
         )
     )
@@ -116,11 +116,14 @@ async def test_cancel_and_stop_on_a_pending_run_end_it_before_it_starts(tmp_path
             limit=1,
             body=nu.let(
                 lambda blocker, b, c: nu.Sequential(
-                    EX.cancel(b), keep(EX.wait(b, 5)), keep(EX.stop(c, 1.0)), EX.interrupt(blocker)
+                    POOL.cancel(b),
+                    keep(POOL.wait(b, 5)),
+                    keep(POOL.stop(c, 1.0)),
+                    POOL.interrupt(blocker),
                 ),
-                blocker=EX.dispatch(cooperative()),
-                b=EX.dispatch(Mark(str(ran), "b")),
-                c=EX.dispatch(Mark(str(ran), "c")),
+                blocker=POOL.dispatch(cooperative()),
+                b=POOL.dispatch(Mark(str(ran), "b")),
+                c=POOL.dispatch(Mark(str(ran), "c")),
             ),
         )
     )
@@ -139,10 +142,13 @@ async def test_an_error_in_one_run_leaves_its_siblings_running():
         tasks.pool(
             body=nu.let(
                 lambda a, b: nu.Sequential(
-                    keep(EX.wait(b, 5)), keep(EX.status(a)), EX.interrupt(a), keep(EX.wait(a, 5))
+                    keep(POOL.wait(b, 5)),
+                    keep(POOL.status(a)),
+                    POOL.interrupt(a),
+                    keep(POOL.wait(a, 5)),
                 ),
-                a=EX.dispatch(cooperative()),
-                b=EX.dispatch(nu.Sequential(nu.Delay(0.05), nu.Div(1, 0))),
+                a=POOL.dispatch(cooperative()),
+                b=POOL.dispatch(nu.Sequential(nu.Delay(0.05), nu.Div(1, 0))),
             ),
         )
     )
@@ -160,9 +166,9 @@ async def test_a_body_that_blocks_the_loop_stalls_its_siblings():
     await nu.arun(
         tasks.pool(
             body=nu.let(
-                lambda spin, nap: nu.Sequential(keep(EX.wait(nap, 5)), keep(EX.wait(spin, 5))),
-                spin=EX.dispatch(Spin(0.5)),
-                nap=EX.dispatch(ok_body()),
+                lambda spin, nap: nu.Sequential(keep(POOL.wait(nap, 5)), keep(POOL.wait(spin, 5))),
+                spin=POOL.dispatch(Spin(0.5)),
+                nap=POOL.dispatch(ok_body()),
             ),
         )
     )
@@ -180,8 +186,10 @@ async def test_a_body_that_swallows_cancel_stays_stopping_and_the_close_records_
         tasks.pool(
             grace=0.5,
             body=nu.let(
-                lambda h: nu.Sequential(keep(EX.at), keep(h), nu.Delay(0.1), keep(EX.stop(h, 0.3))),
-                h=EX.dispatch(Deaf(2.0)),
+                lambda h: nu.Sequential(
+                    keep(POOL.at), keep(h), nu.Delay(0.1), keep(POOL.stop(h, 0.3))
+                ),
+                h=POOL.dispatch(Deaf(2.0)),
             ),
         )
     )
@@ -199,7 +207,7 @@ async def test_a_body_that_swallows_cancel_stays_stopping_and_the_close_records_
 async def test_strict_refuses_a_body_that_could_not_cross(tmp_path, strict):
     out = tmp_path / "out"
     body = Mark(str(out), nu.Literal(threading.Lock()))
-    tree = tasks.pool(strict=strict, body=nu.let(lambda h: EX.wait(h, 5), h=EX.dispatch(body)))
+    tree = tasks.pool(strict=strict, body=nu.let(lambda h: POOL.wait(h, 5), h=POOL.dispatch(body)))
     if strict:
         with pytest.raises(Exception, match=r"(?i)pickle|lock"):
             await nu.arun(tree)
@@ -223,7 +231,7 @@ async def test_runs_see_the_provide_site_context_never_the_dispatchers(tmp_path)
                 body=nu.Provide(
                     Marker,
                     kwargs={"label": "caller"},
-                    body=nu.let(lambda h: EX.wait(h, 5), h=EX.dispatch(probe)),
+                    body=nu.let(lambda h: POOL.wait(h, 5), h=POOL.dispatch(probe)),
                 )
             ),
         )
@@ -239,9 +247,9 @@ async def test_every_run_sees_what_its_carriers_ctx_bound(tmp_path):
         tasks.pool(
             ctx=own,
             body=nu.let(
-                lambda a, b: nu.Sequential(keep(EX.wait(a, 5)), keep(EX.wait(b, 5))),
-                a=EX.dispatch(Mark(str(outs[0]), nu.GetAttr(nu.FabricRef(Marker), "label"))),
-                b=EX.dispatch(Mark(str(outs[1]), nu.GetAttr(nu.FabricRef(Marker), "label"))),
+                lambda a, b: nu.Sequential(keep(POOL.wait(a, 5)), keep(POOL.wait(b, 5))),
+                a=POOL.dispatch(Mark(str(outs[0]), nu.GetAttr(nu.FabricRef(Marker), "label"))),
+                b=POOL.dispatch(Mark(str(outs[1]), nu.GetAttr(nu.FabricRef(Marker), "label"))),
             ),
         )
     )
@@ -253,8 +261,8 @@ async def test_a_run_does_not_see_the_pool_that_runs_it(tmp_path):
     await nu.arun(
         tasks.pool(
             body=nu.let(
-                lambda h: EX.wait(h, 5),
-                h=EX.dispatch(Mark(str(out), nu.FabricRef(TaskPool).exists())),
+                lambda h: POOL.wait(h, 5),
+                h=POOL.dispatch(Mark(str(out), nu.FabricRef(TaskPool).exists())),
             )
         )
     )
@@ -288,7 +296,7 @@ async def test_two_tagged_pools_are_addressed_apart():
 async def test_kill_it_lacks_raises_at_build_and_at_run():
     handle = nu.Literal({"kind": "tasks", "run": "tasks:x:r0", "carrier": "tasks:x:c0"})
     with pytest.raises(Unsupported):
-        EX.kill(handle)
+        POOL.kill(handle)
     with pytest.raises(Unsupported):
         protocol.Kill(TaskPoolRef(), handle)
     with pytest.raises(Unsupported):
@@ -348,7 +356,9 @@ async def test_a_ctx_that_fails_to_enter_refuses_the_launch():
 async def test_a_placed_runs_ctx_that_fails_ends_it_lost():
     seen, keep = keeper()
     await nu.arun(
-        tasks.pool(ctx=BROKEN, body=nu.let(lambda h: keep(EX.wait(h, 5)), h=EX.dispatch(ok_body())))
+        tasks.pool(
+            ctx=BROKEN, body=nu.let(lambda h: keep(POOL.wait(h, 5)), h=POOL.dispatch(ok_body()))
+        )
     )
     (status,) = seen
     assert status.exit == "lost"
@@ -411,8 +421,8 @@ async def test_limit_does_not_count_held_carriers():
         tasks.pool(
             limit=1,
             body=nu.let(
-                lambda c: nu.let(lambda h: keep(EX.wait(h, 5)), h=EX.dispatch(ok_body())),
-                c=EX.launch(),
+                lambda c: nu.let(lambda h: keep(POOL.wait(h, 5)), h=POOL.dispatch(ok_body())),
+                c=POOL.launch(),
             ),
         )
     )
@@ -426,11 +436,11 @@ async def test_stop_a_placed_runs_carrier_stops_the_run():
             body=nu.let(
                 lambda h: nu.Sequential(
                     nu.Delay(0.1),
-                    keep(nu.Collect(EX.carriers())),
-                    keep(EX.stop(_carrier(h), 1.0)),
-                    keep(EX.status(h)),
+                    keep(nu.Collect(POOL.carriers())),
+                    keep(POOL.stop(_carrier(h), 1.0)),
+                    keep(POOL.status(h)),
                 ),
-                h=EX.dispatch(cooperative()),
+                h=POOL.dispatch(cooperative()),
             )
         )
     )
@@ -467,9 +477,9 @@ async def test_a_deaf_run_on_a_held_carrier_is_lost_at_close_and_the_ctx_comes_d
             ctx=token("held", log),
             body=nu.let(
                 lambda c: nu.Sequential(
-                    keep(EX.at), keep(c), keep(EX.dispatch(Deaf(3.0), c)), nu.Delay(0.1)
+                    keep(POOL.at), keep(c), keep(POOL.dispatch(Deaf(3.0), c)), nu.Delay(0.1)
                 ),
-                c=EX.launch(),
+                c=POOL.launch(),
             ),
         )
     )
@@ -484,7 +494,7 @@ async def test_a_deaf_run_on_a_held_carrier_is_lost_at_close_and_the_ctx_comes_d
 
 
 def _dead_pid() -> int:
-    proc = subprocess.Popen([sys.executable, "-c", "pass"])  # noqa: S603 - this interpreter
+    proc = subprocess.Popen([sys.executable, "-c", "pass"])  # noqa: S603
     proc.wait()
     return proc.pid
 
@@ -494,6 +504,13 @@ def test_probe_reads_lost_when_the_owner_process_is_gone():
     handle = {**pool.ids.run(pool.ids.carrier("tasks")), "owner_pid": _dead_pid()}
     status = TaskPool.probe(handle)
     assert (status.state, status.exit) == ("ended", "lost")
+
+
+def test_probe_reads_a_carrier_parent_died_when_the_owner_process_is_gone():
+    pool = TaskPool()
+    handle = {**pool.ids.carrier("tasks"), "owner_pid": _dead_pid()}
+    status = TaskPool.probe(handle)
+    assert (status.state, status.cause) == ("ended", "parent_died")
 
 
 def test_probe_refuses_a_run_its_live_owner_holds():
@@ -509,8 +526,8 @@ async def test_status_by_handle_through_the_module_op():
     await nu.arun(
         tasks.pool(
             body=nu.let(
-                lambda h: nu.Sequential(keep(EX.wait(h, 5)), keep(tasks.status(h))),
-                h=EX.dispatch(ok_body()),
+                lambda h: nu.Sequential(keep(POOL.wait(h, 5)), keep(tasks.status(h))),
+                h=POOL.dispatch(ok_body()),
             )
         )
     )
@@ -553,7 +570,7 @@ async def test_a_tasks_pool_in_an_mp_carriers_ctx_serves_every_run_and_closes_wi
     quick = nu.let(lambda h: tasks.wait(h, 5), h=tasks.dispatch(Mark(str(ran), "ran")))
     await nu.arun(
         mp.pool(
-            name="nest-init",
+            name="nest-ctx",
             grace=3.0,
             ctx=tasks.pool(name="inner", grace=0.5),
             body=nu.let(

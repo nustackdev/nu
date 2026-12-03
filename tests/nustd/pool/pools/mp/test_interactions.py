@@ -15,7 +15,7 @@ import os
 import time
 
 import pytest
-from _support.pool_workers import RESIDENT
+from _support.pool_carriers import RESIDENT
 
 import nu
 from nustd.pool.pools import mp
@@ -39,7 +39,7 @@ pytestmark = pytest.mark.slow
 
 
 class Local(nu.Shape):
-    """The worker a tree launched, held for the rest of the tree."""
+    """The carrier a tree launched, held for the rest of the tree."""
 
     w = nu.mem.IntRef.slot()
 
@@ -102,14 +102,14 @@ async def test_provide_launch_teleport_round_trip_async():
     assert value == 42
 
 
-def test_provide_teardown_kills_the_worker_it_launched():
+def test_provide_teardown_kills_the_carrier_it_launched():
     seen: list[int] = []
 
     class _Spy(ProcessPool, nu.Fabric):
         def launch(self, ctx=None):
-            wid = super().launch(ctx)
-            seen.append(self._workers[wid["wid"]].proc.pid)
-            return wid
+            num = super().launch(ctx)
+            seen.append(self._carriers[num["num"]].proc.pid)
+            return num
 
     tree = nu.Provide(
         _Spy,
@@ -126,14 +126,14 @@ def test_provide_teardown_kills_the_worker_it_launched():
 # --- the no-payload requirement ---------------------------------------------
 
 
-def test_worker_id_flows_from_a_ref(ctx, pool):
+def test_carrier_id_flows_from_a_ref(ctx, pool):
     """The id reaches Teleport through a mem slot, i.e. it is a child, not payload."""
     tree = nu.mem.let(Local, Teleport(None, nu.Add(1, 2), W), w=Launch())
     value, _ = nu.run(tree, ctx)
     assert value == 3
 
 
-def test_worker_id_flows_from_a_computed_query(ctx, pool):
+def test_carrier_id_flows_from_a_computed_query(ctx, pool):
     """And through a query over that ref, which a payload target could never do."""
     tree = nu.mem.let(
         Local,
@@ -144,7 +144,7 @@ def test_worker_id_flows_from_a_computed_query(ctx, pool):
     assert value == 3
 
 
-def test_worker_id_flows_from_a_ref_into_dispatch_and_kill(ctx, pool):
+def test_carrier_id_flows_from_a_ref_into_dispatch_and_kill(ctx, pool):
     tree = nu.mem.let(
         Local,
         Dispatch(None, RESIDENT, W),
@@ -152,11 +152,11 @@ def test_worker_id_flows_from_a_ref_into_dispatch_and_kill(ctx, pool):
     )
     nu.run(tree, ctx)
 
-    wid = pool.carriers()[0]
-    pid = pool.status(wid).handle["pid"]
-    assert pool.status(wid).state == "running"
+    num = pool.carriers()[0]
+    pid = pool.status(num).handle["pid"]
+    assert pool.status(num).state == "running"
 
-    nu.run(nu.mem.let(Local, Kill(target=W), w=nu.Literal(wid)), ctx)
+    nu.run(nu.mem.let(Local, Kill(target=W), w=nu.Literal(num)), ctx)
     assert pool.carriers() == []
     assert not _pid_alive(pid)
 
@@ -180,33 +180,33 @@ def test_pool_can_be_addressed_by_an_explicit_ref():
 
 
 def test_the_facade_runs_the_same_as_the_constructors():
-    ex = mp.Pool()
+    facade = mp.Pool()
     tree = nu.Provide(
         ProcessPool,
         kwargs={"name": "nu-test-facade"},
-        body=nu.mem.let(Local, ex.teleport(nu.Add(20, 22), W), w=ex.launch()),
+        body=nu.mem.let(Local, facade.teleport(nu.Add(20, 22), W), w=facade.launch()),
     )
     value, _ = nu.run(tree)
     assert value == 42
 
 
 def test_the_facade_drives_a_whole_lifecycle(ctx, pool):
-    ex = mp.Pool()
+    facade = mp.Pool()
     nu.run(
         nu.mem.let(
             Local,
-            ex.dispatch(RESIDENT, W),
-            w=ex.launch(),
+            facade.dispatch(RESIDENT, W),
+            w=facade.launch(),
         ),
         ctx,
     )
-    wid = pool.carriers()[0]
-    status = nu.run(ex.status(nu.Literal(wid)), ctx)[0]
+    num = pool.carriers()[0]
+    status = nu.run(facade.status(nu.Literal(num)), ctx)[0]
     assert (status.state, status.run is not None) == ("running", True)
-    assert nu.run(nu.Collect(ex.carriers()), ctx)[0] == [wid]
+    assert nu.run(nu.Collect(facade.carriers()), ctx)[0] == [num]
 
-    nu.run(ex.kill(nu.Literal(wid)), ctx)
-    status = nu.run(ex.status(nu.Literal(wid)), ctx)[0]
+    nu.run(facade.kill(nu.Literal(num)), ctx)
+    status = nu.run(facade.status(nu.Literal(num)), ctx)[0]
     assert (status.state, status.cause, status.exitcode) == ("ended", "killed", -9)
     assert pool.carriers() == []
 
@@ -235,11 +235,11 @@ def test_dispatch_hands_its_args_to_the_body(ctx, pool):
         w=Launch(),
     )
     nu.run(tree, ctx)
-    wid = pool.carriers()[0]
-    # A body reading a slot with no frame on the worker would fail with a
+    num = pool.carriers()[0]
+    # A body reading a slot with no frame on the carrier would fail with a
     # LookupError, kept on the status; it completing clean means the value crossed.
-    assert _await_true(lambda: pool.status(wid).run is None)
-    assert pool.status(wid).errors == ()
+    assert _await_true(lambda: pool.status(num).run is None)
+    assert pool.status(num).errors == ()
 
 
 # --- teleport args ----------------------------------------------------------
@@ -264,8 +264,8 @@ def test_teleport_args_cross_as_values(ctx):
     assert nu.run(tree, ctx)[0] == [[1, 2, 3], {"k": "v"}]
 
 
-def test_a_teleported_ref_is_live_on_the_worker(ctx):
-    """The generated Shapes cross with the body; its refs and a nested binding's read on the worker."""
+def test_a_teleported_ref_is_live_on_the_carrier(ctx):
+    """The generated Shapes cross with the body; its refs and a nested binding's read on the carrier."""
     body = lambda n: nu.Collect(nu.Map(nu.Iter([1, 2]), lambda x: nu.Add(x, n)))  # noqa: E731
     tree = nu.mem.let(Local, Teleport(None, body, W, n=40), w=Launch())
     assert nu.run(tree, ctx)[0] == [41, 42]
@@ -290,10 +290,10 @@ def test_teleport_args_per_item_of_a_loop(ctx):
 
 
 def test_config_is_positional_so_a_parameter_can_take_its_name(ctx):
-    body = lambda pool, body, worker: nu.Add(pool, nu.Add(body, worker))  # noqa: E731
+    body = lambda pool, body, carrier: nu.Add(pool, nu.Add(body, carrier))  # noqa: E731
     tree = nu.mem.let(
         Local,
-        mp.Pool().teleport(body, W, pool=1, body=2, worker=3),
+        mp.Pool().teleport(body, W, pool=1, body=2, carrier=3),
         w=Launch(),
     )
     assert nu.run(tree, ctx)[0] == 6
@@ -327,40 +327,40 @@ def test_status_as_a_tree_query(ctx, pool):
         None,
     )
     assert status.handle["pid"] == status.handle.get("pgid")
-    assert status.handle["title"] == f"nu:{pool.name}-{status.handle['wid']}"
+    assert status.handle["title"] == f"nu:{pool.name}-{status.handle['num']}"
 
 
 async def test_status_as_a_tree_query_async(ctx, pool):
-    wid = pool.launch()
-    status, _ = await nu.arun(Status(target=nu.Literal(wid)), ctx)
+    num = pool.launch()
+    status, _ = await nu.arun(Status(target=nu.Literal(num)), ctx)
     assert status.state == "running"
 
 
 def test_status_reads_a_killed_id(ctx, pool):
-    wid = pool.launch()
-    pool.kill(wid)
-    value, _ = nu.run(Status(target=nu.Literal(wid)), ctx)
+    num = pool.launch()
+    pool.kill(num)
+    value, _ = nu.run(Status(target=nu.Literal(num)), ctx)
     assert (value.state, value.cause) == ("ended", "killed")
 
 
 def test_the_preset_stands_the_pool_up_and_stops_it():
-    ex = mp.Pool()
+    facade = mp.Pool()
     tree = pool_preset(
         name="nu-test-preset",
         grace=2.0,
-        body=nu.mem.let(Local, ex.teleport(nu.Add(1, 1), W), w=ex.launch()),
+        body=nu.mem.let(Local, facade.teleport(nu.Add(1, 1), W), w=facade.launch()),
     )
     assert nu.run(tree)[0] == 2
 
 
-def test_workers_streams_the_ids(ctx, pool):
+def test_carriers_streams_the_ids(ctx, pool):
     a = pool.launch()
     b = pool.launch()
     value, _ = nu.run(nu.Collect(Carriers()), ctx)
     assert value == [a, b]
 
 
-async def test_workers_streams_the_ids_async(ctx, pool):
+async def test_carriers_streams_the_ids_async(ctx, pool):
     a = pool.launch()
     value, _ = await nu.arun(nu.Collect(Carriers()), ctx)
     assert value == [a]
@@ -374,7 +374,7 @@ def test_unbound_pool_raises_a_named_error():
 # --- what crosses the pipe ---------------------------------------------------
 
 
-def test_a_tree_over_a_local_shape_runs_on_a_worker(ctx):
+def test_a_tree_over_a_local_shape_runs_on_a_carrier(ctx):
     class Tally(nu.Shape):
         n = nu.mem.IntRef.slot()
 
@@ -383,13 +383,13 @@ def test_a_tree_over_a_local_shape_runs_on_a_worker(ctx):
     assert nu.run(tree, ctx)[0] == 42
 
 
-async def test_a_let_runs_on_a_worker(ctx):
+async def test_a_let_runs_on_a_carrier(ctx):
     body = nu.mem.let(lambda n: nu.Add(n, 1), n=41)
     tree = nu.mem.let(Local, Teleport(None, body, W), w=Launch())
     assert (await nu.arun(tree, ctx))[0] == 42
 
 
-def test_an_init_holding_a_local_class_reaches_the_worker(ctx):
+def test_a_ctx_holding_a_local_class_reaches_the_carrier(ctx):
     class Greeter(nu.Fabric):
         pass
 
