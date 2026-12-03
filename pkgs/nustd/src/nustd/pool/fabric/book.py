@@ -25,15 +25,13 @@ which carrier, is the pool's business. ``data`` on a record is the pool's
 own per-run slot (a job token, an asyncio task, a queue item).
 
 Thread safe: one lock guards the books. ``wait`` blocks a thread on the
-record's event; ``await_`` waits on the running loop for a future the end
-resolves through that loop, so no thread is held.
+record's ``done`` flag; ``await_`` waits on the running loop for it, so no
+thread is held.
 """
 
 from __future__ import annotations
 
-import asyncio
 import collections
-import contextlib
 import itertools
 import threading
 import time
@@ -41,7 +39,7 @@ from typing import TYPE_CHECKING
 
 from .errors import UnknownHandle
 from .records import RunStatus, exit_of, stronger
-from .signal import RunSignal
+from .signal import Flag, RunSignal
 
 
 if TYPE_CHECKING:
@@ -70,6 +68,7 @@ class RunRecord:
         asked: the strongest verb asked so far.
         signal: the run's ``RunSignal``; bind it in the run's frame.
         data: the pool's own per-run slot.
+        done: set once it ended; a thread or a loop waits on it.
     """
 
     __slots__ = (
@@ -86,7 +85,6 @@ class RunRecord:
         "signal",
         "started_at",
         "state",
-        "waiters",
     )
 
     def __init__(
@@ -109,8 +107,7 @@ class RunRecord:
         self.exit: str | None = None
         self.error: BaseException | None = None
         self.signal = signal
-        self.done = threading.Event()
-        self.waiters: list[tuple[asyncio.AbstractEventLoop, asyncio.Future]] = []
+        self.done = Flag()
 
     @property
     def id(self) -> str:
@@ -142,11 +139,6 @@ def _id(target: Mapping[str, object] | str) -> str:
 
 def _carrier_id(carrier: Mapping[str, object] | str) -> str:
     return carrier if isinstance(carrier, str) else str(carrier["carrier"])
-
-
-def _resolve(fut: asyncio.Future) -> None:
-    if not fut.done():
-        fut.set_result(None)
 
 
 class RunBook:
@@ -245,9 +237,8 @@ class RunBook:
             record = self._end_locked(_id(target), error, failed, cause, exit)
             if record is None:
                 return None
-            waiters, record.waiters = record.waiters, []
             status = record.snapshot()
-        self._wake(record, waiters)
+        record.done.set()
         return status
 
     def revoke(self, target: Mapping[str, object] | str) -> bool:
@@ -257,23 +248,20 @@ class RunBook:
             if record is None or record.state != "pending":
                 return False
             self._end_locked(record.id, None, False, None, "revoked")
-            waiters, record.waiters = record.waiters, []
-        self._wake(record, waiters)
+        record.done.set()
         return True
 
     def revoke_queued(
         self, carrier: Mapping[str, object] | str | None = None, *, queue: str | None = None
     ) -> list[RunStatus]:
         """End every pending run matching ``carrier`` and ``queue`` as ``revoked``; their statuses."""
-        ended: list[tuple[RunRecord, list]] = []
         with self._lock:
-            for record in self._match(carrier, queue, pending=True):
+            ended = self._match(carrier, queue, pending=True)
+            for record in ended:
                 self._end_locked(record.id, None, False, None, "revoked")
-                waiters, record.waiters = record.waiters, []
-                ended.append((record, waiters))
-            statuses = [record.snapshot() for record, _ in ended]
-        for record, waiters in ended:
-            self._wake(record, waiters)
+            statuses = [record.snapshot() for record in ended]
+        for record in ended:
+            record.done.set()
         return statuses
 
     def end_carrier(
@@ -290,18 +278,16 @@ class RunBook:
         ``parent_died`` make it ``lost``). ``error`` is kept on the started
         ones.
         """
-        ended: list[tuple[RunRecord, list]] = []
         with self._lock:
-            for record in self._match(carrier, None, pending=None):
+            ended = self._match(carrier, None, pending=None)
+            for record in ended:
                 if record.state == "pending":
                     self._end_locked(record.id, None, False, None, "revoked")
                 else:
                     self._end_locked(record.id, error, False, cause, None)
-                waiters, record.waiters = record.waiters, []
-                ended.append((record, waiters))
-            statuses = [record.snapshot() for record, _ in ended]
-        for record, waiters in ended:
-            self._wake(record, waiters)
+            statuses = [record.snapshot() for record in ended]
+        for record in ended:
+            record.done.set()
         return statuses
 
     # --- reads ----------------------------------------------------------
@@ -373,18 +359,7 @@ class RunBook:
         record = self.find(target)
         if record is None:
             raise UnknownHandle(_id(target))
-        loop = asyncio.get_running_loop()
-        fut: asyncio.Future = loop.create_future()
-        with self._lock:
-            if record.state == "ended":
-                fut.set_result(None)
-            else:
-                record.waiters.append((loop, fut))
-        try:
-            await asyncio.wait({fut}, timeout=timeout)
-        finally:
-            with self._lock:
-                record.waiters = [w for w in record.waiters if w[1] is not fut]
+        await record.done.await_(timeout)
         return self.status(target)
 
     # --- internals ------------------------------------------------------
@@ -431,10 +406,3 @@ class RunBook:
         while len(self._ended) > self._kept:
             self._ended.popitem(last=False)
         return record
-
-    @staticmethod
-    def _wake(record: RunRecord, waiters: list) -> None:
-        record.done.set()
-        for loop, fut in waiters:
-            with contextlib.suppress(RuntimeError):  # that loop is closed already
-                loop.call_soon_threadsafe(_resolve, fut)

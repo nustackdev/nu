@@ -344,7 +344,7 @@ async def test_sigint_ends_the_run_cancelled_and_the_carrier_serves_on(pool):
     assert len(runs_on(pool, w)) == 1
 
     start = time.monotonic()
-    pool._carriers[w["num"]].sigint()  # SIGINT to the carrier's group, below the protocol
+    pool._carriers[w["num"]]._signal(signal.SIGINT)  # below the protocol: a rung, or a Ctrl+C
     with pytest.raises(Cancelled) as interrupted:
         await asyncio.wait_for(stuck, 2.0)
     assert interrupted.value.handle["num"] == w["num"]
@@ -360,7 +360,7 @@ async def test_sigint_ends_the_run_cancelled_and_the_carrier_serves_on(pool):
     )
     t.start()
     await asyncio.sleep(0.3)
-    pool._carriers[w["num"]].sigint()
+    pool._carriers[w["num"]]._signal(signal.SIGINT)
     t.join(timeout=2.0)
     assert isinstance(outcome[0], Cancelled)
     assert await pool.ateleport(nu.Add(2, 2), w) == 4
@@ -382,7 +382,7 @@ async def test_interrupt_reaches_a_sync_body_in_a_sub_task(pool):
     call = asyncio.create_task(pool.ateleport(PARALLEL_SPIN, w))
     await asyncio.sleep(0.5)
     start = time.monotonic()
-    pool._carriers[w["num"]].sigint()
+    pool._carriers[w["num"]]._signal(signal.SIGINT)
     with pytest.raises(Cancelled):
         await asyncio.wait_for(call, 3.0)
     assert time.monotonic() - start < 1.0

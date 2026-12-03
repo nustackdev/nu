@@ -6,9 +6,10 @@ ctx that runs what is sent to it, one at a time. The event loop is the
 ground carriers stand on, like the OS for processes.
 
 Implements the ``nustd.pool`` protocol with caps ``revoke``, ``interrupt``,
-``cancel`` and ``stop``. No ``kill`` and no isolation: runs share the host's
-process and loop, so a body that blocks the loop stalls every run, and a
-crash takes the host. Put such bodies on ``mp`` or ``cluster``.
+``cancel`` and ``stop``. Bodies must yield: one stuck in sync code blocks the
+loop itself, so nothing on it runs, ``cancel`` and ``stop`` included. No
+``kill`` and no isolation: runs share the host's process and loop, and a
+crash takes the host. Put blocking work on ``threads`` or ``mp``.
 
 Nesting: a carrier of another pool whose ctx opens ``tasks.pool`` gives the
 short runs sent to that carrier a pool of their own::

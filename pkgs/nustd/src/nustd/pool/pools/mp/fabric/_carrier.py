@@ -48,7 +48,8 @@ Tasks cancelled because the carrier is going away say nothing.
 An ``interrupt`` is cooperative: every job runs with its own ``RunSignal``
 bound in its frame, and the frame only sets it (one job's, or every job's
 for None). The body reads it with ``interrupted()`` and decides; nothing
-is raised into it. SIGINT is the forced path (``Cancel`` on a carrier).
+is raised into it. A ``cancel`` frame is the pool's ``cancel``; SIGINT is
+only a rung of the parent's stop ladder (or a Ctrl+C sent to the group).
 
 ``stop`` is the polite rung of the parent's ladder. The frame loop ends,
 every job is cancelled and given until ``deadline`` (wall clock) to unwind,

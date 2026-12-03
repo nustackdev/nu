@@ -72,9 +72,10 @@ pool has the same split. What lives here:
 - handles: two ``dict`` types, JSON-safe and picklable, a ``CarrierHandle``
   ``{"kind", "carrier", ...}`` and a ``RunHandle`` ``{"kind", "run", ...}``
   plus its carrier's keys (``Handle``, ``carrier_of``, ``as_handle`` for
-  plain data read back, ``new_ids``).
+  plain data read back, ``Ids`` for a pool's own).
 - ``RunSignal``: the cooperative interrupt flag bound per run.
-- ``RunBook``: in-process run records with both queues and exit waits.
+- ``RunBook``: in-process run records with both queues and exit waits;
+  ``CarrierBook``: the carrier records beside it.
 - ``PoolRef``: the tagged ref every pool ref subclasses; never used bare.
 - the interactions (``Launch``, ``Carriers``, ``Dispatch``, ``Teleport``,
   ``Revoke``, ``Interrupt``, ``Cancel``, ``Stop``, ``Kill``, ``Status``,
@@ -109,11 +110,12 @@ from .fabric import (
     QUEUES,
     REQUIRED,
     STATES,
-    VERB_CAP,
     VERB_EXITS,
     Cancelled,
+    CarrierBook,
     CarrierGone,
     CarrierHandle,
+    CarrierRecord,
     CarrierStatus,
     Handle,
     Ids,
@@ -133,7 +135,6 @@ from .fabric import (
     exit_of,
     has,
     let_go,
-    new_ids,
     require,
     signal_of,
     stronger,
@@ -167,12 +168,13 @@ __all__ = [
     "QUEUES",
     "REQUIRED",
     "STATES",
-    "VERB_CAP",
     "VERB_EXITS",
     "Cancel",
     "Cancelled",
+    "CarrierBook",
     "CarrierGone",
     "CarrierHandle",
+    "CarrierRecord",
     "CarrierStatus",
     "Carriers",
     "Dispatch",
@@ -207,7 +209,6 @@ __all__ = [
     "has",
     "interrupted",
     "let_go",
-    "new_ids",
     "ops",
     "require",
     "signal_of",

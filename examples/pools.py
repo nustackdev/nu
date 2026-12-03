@@ -14,8 +14,8 @@ A carrier runs one Nu at a time. Each pool then holds a carrier
 (``launch``), keeps it busy with one run and sends it a second: the second
 waits ``pending`` on that carrier until the first ends, and the carrier's
 status shows both. Stopping the carrier ends it with cause ``stopped`` in
-every pool (on threads cooperatively: what does not end within the grace is
-abandoned, recorded ``lost``).
+every pool (on threads cooperatively: a run that does not end within the
+grace stays ``stopping`` until it does).
 
 Every pool has the same structure, pool -> carrier -> run, and differs only
 in what it can do, declared as capabilities: mp and cluster have every verb

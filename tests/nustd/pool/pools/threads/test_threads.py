@@ -33,6 +33,7 @@ from nustd.pool import (
     CarrierGone,
     CarrierHandle,
     PoolClosed,
+    PoolError,
     RunHandle,
     UnknownHandle,
     Unsupported,
@@ -464,7 +465,7 @@ def test_dispatch_to_an_unknown_or_ended_carrier_is_refused():
             pool.dispatch(ok_body(), CarrierHandle({**carrier, "carrier": "threads:x:c9"}))
         placed = pool.dispatch(ok_body())
         pool.wait(placed, 10)
-        with pytest.raises(UnknownHandle):  # a pool-placed run's carrier is not held
+        with pytest.raises(PoolError, match="placed by the pool"):  # not held
             pool.dispatch(ok_body(), carrier_of(placed))
     finally:
         pool.cleanup()
@@ -514,7 +515,7 @@ def test_strict_rejects_a_body_that_could_not_cross_a_process(tmp_path):
 
 
 def _deaf(seconds: float) -> nu.Nu:
-    """Deaf to interrupts for ``seconds``, in sync code: a stop can only abandon it."""
+    """Deaf to interrupts for ``seconds``, in sync code: a stop can only wait for it."""
     return nu.Delay(seconds)
 
 
@@ -529,17 +530,22 @@ def test_stop_a_cooperative_run_ends_it_stopped():
         pool.cleanup()
 
 
-def test_stop_abandons_a_deaf_placed_run_as_lost_and_the_limit_places_the_next():
+def test_stop_returns_a_deaf_placed_run_still_stopping_and_never_says_ended_early():
+    """Nothing to escalate to: the run stays ``stopping`` until its body ends, and holds its slot."""
     pool = threads.ThreadPool(name="stop-deaf", limit=1)
     pool.setup(nu.lang.runtime.Context())
     try:
-        deaf = pool.dispatch(_deaf(3.0))
+        deaf = pool.dispatch(_deaf(1.5))
         time.sleep(0.2)
         nxt = pool.dispatch(ok_body())
         status = pool.stop(deaf, 0.3)
-        assert (status.state, status.exit) == ("ended", "lost")
-        assert pool.status(carrier_of(deaf)).cause == "stopped"
-        assert pool.wait(nxt, 5).exit == "ok"  # the abandoned thread left the count
+        assert (status.state, status.exit) == ("stopping", None)
+        assert pool.status(carrier_of(deaf)).state == "running"
+        assert pool.status(nxt).state == "pending"  # the stuck thread still counts
+        ended = pool.wait(deaf, 5)
+        assert (ended.state, ended.exit) == ("ended", "stopped")
+        assert ended.ended_at - ended.started_at >= 1.4  # ended when its body did
+        assert pool.wait(nxt, 5).exit == "ok"
     finally:
         pool.cleanup()
 
@@ -563,20 +569,34 @@ def test_stop_a_held_carrier_revokes_its_queue_and_tears_its_ctx_down():
         pool.cleanup()
 
 
-def test_stop_a_held_carrier_with_a_deaf_run_abandons_it_at_grace():
+def test_stop_a_held_carrier_with_a_deaf_run_keeps_it_stopping_until_the_run_ends():
     pool = threads.ThreadPool(name="stop-held-deaf")
     pool.setup(nu.lang.runtime.Context())
     try:
         c = pool.launch()
-        a = pool.dispatch(_deaf(3.0), c)
+        a = pool.dispatch(_deaf(1.5), c)
         time.sleep(0.2)
         start = time.monotonic()
         status = pool.stop(c, 0.3)
-        assert time.monotonic() - start < 2.0
-        assert (status.state, status.cause) == ("ended", "stopped")
-        assert pool.status(a).exit == "lost"
+        assert time.monotonic() - start < 1.0
+        assert (status.state, status.cause) == ("stopping", None)
+        assert pool.status(a).state == "stopping"
+        assert pool.carriers() == [c]  # still up: its thread still runs
+        assert pool.wait(c, 5).cause == "stopped"
+        assert pool.status(a).exit == "stopped"
     finally:
         pool.cleanup()
+
+
+def test_only_the_close_lets_go_of_a_run_still_going_as_lost(caplog):
+    pool = threads.ThreadPool(name="close-deaf", grace=0.3)
+    pool.setup(nu.lang.runtime.Context())
+    deaf = pool.dispatch(_deaf(3.0))
+    time.sleep(0.2)
+    assert pool.stop(deaf, 0.2).state == "stopping"
+    pool.cleanup()
+    assert pool.status(deaf).exit == "lost"
+    assert "abandoned" in caplog.text
 
 
 async def test_astop_waits_on_the_loop():

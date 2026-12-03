@@ -65,6 +65,7 @@ from nustd.pool import (
     EXITS,
     CarrierHandle,
     CarrierStatus,
+    PoolError,
     RunHandle,
     RunStatus,
     UnknownHandle,
@@ -628,21 +629,87 @@ async def test_cancel_raises_into_an_awaiting_body(case, tmp_path):
     ("body", "grace"), [(cooperative, 2.0), (stubborn, 1.0)], ids=["cooperative", "stubborn"]
 )
 async def test_stop_ends_a_run_within_grace(case, body, grace):
-    """Every pool stops a run. A deaf one: cancelled where the pool can, else left ``lost``."""
+    """Every pool stops a run. A deaf one: cancelled where the pool can, else still ``stopping``."""
     p = P(case)
     assert has(caps(case), "stop")
     reached = body is cooperative or has(caps(case), "cancel")
-    # Deaf and out of reach: it is abandoned, so it must end by itself, later.
-    run_body = body() if reached else nu.Delay(grace + 2)
+    # Deaf and out of reach: nothing to escalate to, so it ends by itself, later.
+    run_body = body() if reached else nu.Delay(grace + 1)
     seen, keep = keeper()
     await arun(
         case,
         nu.let(
-            lambda h: nu.Sequential(nu.Delay(0.3), keep(p.stop(h, grace))),
+            lambda h: nu.Sequential(nu.Delay(0.3), keep(p.stop(h, grace)), keep(p.wait(h, 20))),
             h=p.dispatch(run_body),
         ),
     )
-    ended(seen[0], "stopped" if reached else "lost")
+    stopped, final = seen
+    if reached:
+        ended(stopped, "stopped")
+    else:
+        assert stopped.state == "stopping", stopped
+        ended(final, "stopped")
+
+
+async def test_stop_ends_a_body_stuck_in_sync_code_as_far_as_the_pool_can(case):
+    """The ontology's stop promise for a body no cancel reaches.
+
+    With ``kill`` (mp, cluster): the cancel does nothing, the stop escalates
+    on the carrier; the run ends ``stopped``, the carrier is lost ``killed``.
+    Without ``cancel`` (threads): the stop returns the run still
+    ``stopping``, and it reads ``stopping`` until its body ends by itself.
+    tasks has neither: a body stuck in sync code blocks the loop, the stop
+    included, so there is nothing to test.
+    """
+    p = P(case)
+    fabric = caps(case)
+    seen, keep = keeper()
+    if has(fabric, "kill"):
+        await arun(
+            case,
+            nu.let(
+                lambda c: nu.let(
+                    lambda h: nu.Sequential(
+                        nu.Delay(0.3),
+                        p.cancel(h),
+                        keep(p.wait(h, 1.0)),
+                        keep(p.stop(h, 1.0)),
+                        keep(p.wait(c, 10)),
+                        keep(nu.Collect(p.carriers())),
+                    ),
+                    h=p.dispatch(Spin(60), c),
+                ),
+                c=p.launch(),
+            ),
+        )
+        after_cancel, stopped, carrier, live = seen
+        assert after_cancel.state == "running", after_cancel  # a cancel never reaches sync code
+        ended(stopped, "stopped")
+        carrier_ended(carrier, "killed")
+        assert carrier.id not in [x["carrier"] for x in live]
+    elif not has(fabric, "cancel"):
+        await arun(
+            case,
+            nu.let(
+                lambda c: nu.let(
+                    lambda h: nu.Sequential(
+                        nu.Delay(0.3),
+                        keep(p.stop(h, 0.5)),
+                        keep(p.status(h)),
+                        keep(p.status(c)),
+                        keep(p.wait(h, 20)),
+                    ),
+                    h=p.dispatch(Spin(2.0), c),
+                ),
+                c=p.launch(),
+            ),
+        )
+        stopped, again, carrier, final = seen
+        assert stopped.state == "stopping", stopped
+        assert again.state == "stopping", again
+        assert carrier.state == "running", carrier
+        ended(final, "stopped")
+        assert final.ended_at - final.started_at >= 1.9  # ended when the body did, not before
 
 
 async def test_kill_ends_a_body_stuck_in_sync_code(case):
@@ -900,6 +967,26 @@ async def test_carrier_refuses_a_run_handle(case):
         )
 
 
+@nu.host(base=nu.lang.ScalarQuery)
+def its_carrier(handle: object) -> object:
+    """The carrier a run handle names."""
+    return carrier_of(handle)  # type: ignore[arg-type]
+
+
+async def test_a_carrier_the_pool_placed_takes_no_runs_sent_to_it(case):
+    """Every pool says the same: a placed carrier is the pool's, ``launch`` one to send it runs."""
+    p = P(case)
+    with pytest.raises(PoolError, match="placed by the pool"):
+        await arun(
+            case,
+            nu.let(lambda h: p.dispatch(ok_body(), its_carrier(h)), h=p.dispatch(cooperative())),
+        )
+
+
+def test_an_unknown_handle_is_a_pool_error():
+    assert issubclass(UnknownHandle, protocol.PoolError)
+
+
 # --- close ----------------------------------------------------------------------------------
 
 
@@ -989,6 +1076,31 @@ def test_the_sync_runner(case):
 
 def test_a_bare_body_is_never_interrupted():
     assert nu.run(ops.interrupted())[0] is False
+
+
+# --- another pool's handle ---------------------------------------------------------------
+
+
+async def test_status_and_wait_answer_another_pools_handle_by_probe(case):
+    """Every pool answers a handle it did not issue the same way: ``probe``, never its books."""
+    p = P(case)
+    seen, keep = keeper()
+    await arun(case, nu.let(lambda c: nu.Sequential(keep(p.at), keep(c)), c=p.launch()))
+    fabric, c = seen
+    foreign = {**c, "owner": "elsewhere"}
+    for handle in (CarrierHandle(foreign), RunHandle(foreign, run=f"{case.kind}:elsewhere:r0")):
+        try:
+            expected = type(fabric).probe(handle)
+        except UnknownHandle:
+            with pytest.raises(UnknownHandle):
+                fabric.status(handle)
+            with pytest.raises(UnknownHandle):
+                await fabric.await_exit(handle, 5)
+            continue
+        assert fabric.status(handle) == expected
+        assert await fabric.await_exit(handle, 5) == expected
+        if has(fabric, "sync"):
+            assert fabric.wait(handle, 5) == expected
 
 
 # --- by handle, from another process -------------------------------------------------------

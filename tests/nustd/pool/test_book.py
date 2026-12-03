@@ -7,12 +7,12 @@ import threading
 
 import pytest
 
-from nustd.pool import RunBook, UnknownHandle, new_ids
+from nustd.pool import Ids, RunBook, UnknownHandle
 
 
 @pytest.fixture
 def ids():
-    return new_ids()
+    return Ids()
 
 
 def test_a_run_goes_pending_running_ended(ids):

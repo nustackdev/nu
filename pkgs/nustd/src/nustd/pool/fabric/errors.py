@@ -5,7 +5,7 @@
   shape of call. Raised before anything happens: at build when the pool is
   known statically, at run in the thunk before any effect.
 - ``UnknownHandle``: a handle this pool never issued, or whose record is
-  long gone. A ``KeyError``.
+  long gone.
 - ``CarrierGone``: the carrier a call targets is gone, or went while it
   waited. Always carries a ``cause``.
 - ``PoolClosed``: a launch or dispatch on a closed or closing pool.
@@ -61,7 +61,7 @@ class Unsupported(PoolError):  # noqa: N818 - a state, not an error kind
         return (type(self), (self.kind, self.verb, self.reason))
 
 
-class UnknownHandle(KeyError):  # noqa: N818 - a state, not an error kind
+class UnknownHandle(PoolError):  # noqa: N818 - a state, not an error kind
     """A handle this pool never issued, or whose record is long gone."""
 
 

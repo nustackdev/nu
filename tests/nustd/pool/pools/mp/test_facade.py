@@ -120,7 +120,7 @@ def test_a_run_handle_carries_its_carrier(pool):
     w = pool.launch()
     t = pool.dispatch(RESIDENT, w)
     assert set(t) - set(w) == {"run"}
-    assert not pool._ticket_of(t, "status").owns
+    assert not pool._ticket_of(t).owns
     assert carrier_of(t) == w
     assert pool.status(w).run == t
     assert isinstance(pool.status(t), RunStatus)
@@ -147,7 +147,7 @@ def test_a_handle_from_another_pool_is_unknown_to_its_verbs():
 
 def test_dispatch_with_no_carrier_owns_one_and_its_end_stops_it(pool):
     t = pool.dispatch(ok_body())
-    assert pool._ticket_of(t, "status").owns
+    assert pool._ticket_of(t).owns
     assert pool.wait(t, 10).exit == "ok"
     w = carrier_of(t)
     assert _until(lambda: pool.status(w).state == "ended")
@@ -155,10 +155,12 @@ def test_dispatch_with_no_carrier_owns_one_and_its_end_stops_it(pool):
     assert pool.carriers() == []
 
 
-def test_cancel_on_a_run_that_owns_its_carrier_reaches_sync_code(pool):
-    t = pool.dispatch(Spin(60))
+def test_cancel_never_reaches_a_body_stuck_in_sync_code(pool):
+    """Not even on a carrier the pool placed for it: the cancel waits for the body's next await."""
+    t = pool.dispatch(Spin(2))
     time.sleep(0.3)
     pool.cancel(t)
+    assert pool.wait(t, 0.5).state == "running"
     assert pool.wait(t, 10).exit == "cancelled"
 
 

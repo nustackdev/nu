@@ -9,7 +9,7 @@ import pytest
 
 import nu
 from nustd import pool as protocol
-from nustd.pool import CAPS, REQUIRED, PoolFabric, Unsupported, has, require
+from nustd.pool import CAPS, REQUIRED, Ids, PoolFabric, RunHandle, Unsupported, has, require
 
 
 TABLE = {
@@ -127,6 +127,13 @@ class _Bare(PoolFabric):
     kind = "bare"
     capabilities = frozenset({"interrupt"})
 
+    def __init__(self) -> None:
+        self.ids = Ids()
+
+    def run(self) -> RunHandle:
+        """A run handle this instance issued."""
+        return self.ids.run(self.ids.carrier(self.kind))
+
 
 @pytest.mark.parametrize(
     "call",
@@ -146,18 +153,24 @@ def test_a_verb_whose_cap_is_missing_raises_unsupported(call):
 
 @pytest.mark.parametrize("verb", ["status", "carriers"])
 def test_a_required_verb_not_built_raises_not_implemented(verb):
+    bare = _Bare()
     with pytest.raises(NotImplementedError):
-        getattr(_Bare(), verb)(*([{}] if verb == "status" else []))
+        getattr(bare, verb)(*([bare.run()] if verb == "status" else []))
 
 
 async def test_every_async_verb_on_the_base_raises():
     bare = _Bare()
     for name in ("arevoke", "acancel", "akill", "astop"):
         with pytest.raises(Unsupported):
-            await getattr(bare, name)({})
-    for name in ("alaunch", "adispatch", "ateleport", "ainterrupt"):
-        with pytest.raises((NotImplementedError, Unsupported)):
-            await getattr(bare, name)({})
+            await getattr(bare, name)(bare.run())
+    with pytest.raises(NotImplementedError):
+        await bare.alaunch()
+    for name in ("adispatch", "ateleport"):
+        with pytest.raises(NotImplementedError):
+            await getattr(bare, name)(nu.Add(1, 1))
+    for name in ("ainterrupt", "await_exit"):
+        with pytest.raises(NotImplementedError):
+            await getattr(bare, name)(bare.run())
 
 
 def test_has_and_require():

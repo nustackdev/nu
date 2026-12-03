@@ -51,7 +51,6 @@ __all__ = [
     "RunHandle",
     "as_handle",
     "carrier_of",
-    "new_ids",
 ]
 
 
@@ -176,8 +175,3 @@ class Ids:
         """A new run handle on ``carrier``: every key of the carrier's handle plus ``run``."""
         number = self.next() if n is None else n
         return RunHandle(carrier, run=f"{carrier['kind']}:{self.owner}:r{number}")
-
-
-def new_ids() -> Ids:
-    """A fresh identity for one pool instance: owner id plus a counter."""
-    return Ids()

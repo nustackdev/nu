@@ -13,9 +13,10 @@ sent to it in order; runs sent while it is busy wait on it. Implements the
 - ``interrupt``: sets the run's flag; the body polls ``interrupted()`` or
   blocks in ``until_interrupted()``.
 - ``stop``: cooperative. A run is interrupted and waited for ``grace``;
-  what is left is abandoned on its daemon thread, recorded ``lost``. A held
-  carrier takes no more runs, revokes its queue, stops its run that way and
-  tears its ctx down.
+  one still going is returned still ``stopping`` and stays so until its body
+  ends (a thread has nothing to escalate to). A held carrier takes no more
+  runs, revokes its queue, stops its run that way and tears its ctx down
+  once that run is over.
 - no ``cancel`` or ``kill``: Python cannot safely raise into another
   thread, and a thread cannot be killed. They raise ``Unsupported``.
 

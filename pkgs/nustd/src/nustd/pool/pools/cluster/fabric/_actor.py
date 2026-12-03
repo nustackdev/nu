@@ -21,7 +21,10 @@ Methods, called by the pool:
 - ``join(rid)``: waits for a dispatched run's end and returns
   ``("done", None)``, ``("err", exc)`` or ``("cancelled", None)``.
 - ``interrupt(rid | None)``: set one run's signal, or every run's.
-- ``cancel(rid | None)``: cancel one run's body, or every run's.
+- ``cancel(rid | None)``: cancel one run's body at its next await, or every
+  run's. Never lost to ordering: a cancel for a run not opened yet is kept
+  and the run ends ``cancelled`` without a step when it opens, and a run
+  cancelled before its first step ends the same way.
 - ``shutdown(deadline)``: cancel every run, wait for them until ``deadline``
   (wall clock), then tear the ctx bracket down.
 - ``watch()``: never returns. It fails with Ray's actor error once the actor
@@ -38,6 +41,7 @@ so importing this module never imports ray.
 from __future__ import annotations
 
 import asyncio
+import collections
 import contextlib
 import functools
 import os
@@ -54,6 +58,10 @@ if TYPE_CHECKING:
 
 
 __all__ = ["actor_class"]
+
+
+# How many cancels for runs not opened yet an actor keeps.
+_EARLY = 1024
 
 
 def _portable(exc: BaseException) -> BaseException:
@@ -79,6 +87,11 @@ class _Actor:
         self._signals: dict[int, RunSignal] = {}
         # Runs a ``cancel`` was asked for, so their end reads ``cancelled``.
         self._cancelled: set[int] = set()
+        # Runs whose body has taken its first step; before that a cancel is a flag.
+        self._started: set[int] = set()
+        # Cancels for runs not opened here yet, oldest first, bounded: a run
+        # id never repeats, so one that never comes only costs its slot.
+        self._early: collections.OrderedDict[int, None] = collections.OrderedDict()
         # Dispatched runs that ended before anyone joined them: their outcome.
         self._ends: dict[int, tuple[str, object]] = {}
         self._closing = False
@@ -120,14 +133,17 @@ class _Actor:
         from nu.lang.helpers import aeval
         from nu.lang.helpers import compile as compile_term
 
-        if detached:
-            # Let the dispatch call return, and its reply go out, before the
-            # body's first step: a body that holds the loop in sync code
-            # would otherwise hold the ack too.
-            await asyncio.sleep(0)
-            await asyncio.sleep(0.001)
+        self._started.add(rid)
         sig = self._signals[rid]
         try:
+            if rid in self._cancelled or self._closing:
+                return "cancelled", None
+            if detached:
+                # Let the dispatch call return, and its reply go out, before the
+                # body's first step: a body that holds the loop in sync code
+                # would otherwise hold the ack too.
+                await asyncio.sleep(0)
+                await asyncio.sleep(0.001)
             program = compile_term(term)
             value, _ = await aeval(program, bind_signal(self._ctx, sig))  # type: ignore[arg-type]
         except asyncio.CancelledError:
@@ -143,6 +159,8 @@ class _Actor:
             msg = "the actor is not started, or already shut down"
             raise RuntimeError(msg)
         self._signals[rid] = RunSignal()
+        if self._early.pop(rid, False) is not False:
+            self._cancelled.add(rid)  # its cancel came first: it ends without a step
         task = asyncio.get_running_loop().create_task(self._body(rid, term, detached=detached))
         self._runs[rid] = task
         task.add_done_callback(functools.partial(self._over, rid, detached=detached))
@@ -152,6 +170,7 @@ class _Actor:
         self._runs.pop(rid, None)
         self._signals.pop(rid, None)
         self._cancelled.discard(rid)
+        self._started.discard(rid)
         if not detached:
             return
         if task.cancelled():
@@ -204,20 +223,33 @@ class _Actor:
                 sig.set()
 
     async def cancel(self, rid: int | None) -> None:
-        """Cancel ``rid``'s body, or every run's; each ends ``cancelled``."""
+        """Cancel ``rid``'s body at its next await, or every run's; each ends ``cancelled``.
+
+        A run whose body has not taken its first step is only flagged: the
+        body sees the flag first thing and ends without running. A run not
+        opened yet (its ``dispatch`` or ``execute`` call has not reached
+        the actor) is remembered, and ends the same way once it opens.
+        """
+        if rid is not None and rid not in self._runs:
+            self._early[rid] = None
+            while len(self._early) > _EARLY:
+                self._early.popitem(last=False)
+            return
         rids = list(self._runs) if rid is None else [rid]
         for one in rids:
             task = self._runs.get(one)
             if task is not None:
                 self._cancelled.add(one)
-                task.cancel()
+                if one in self._started:
+                    task.cancel()
 
     async def shutdown(self, deadline: float) -> None:
         """Cancel every run, wait for them until ``deadline`` (wall clock), tear the ctx down."""
         self._closing = True
         tasks = list(self._runs.values())
-        for task in tasks:
-            task.cancel()
+        for rid, task in self._runs.items():
+            if rid in self._started:
+                task.cancel()  # one not started yet sees ``_closing`` first thing
         if tasks:
             await asyncio.wait(tasks, timeout=max(deadline - time.time(), 0.0))
         if self._stack is not None:

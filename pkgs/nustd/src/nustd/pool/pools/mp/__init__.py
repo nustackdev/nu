@@ -28,9 +28,11 @@ one process is nesting: hold a carrier whose ``ctx`` opens another pool
 (``tasks.pool``) and send it short runs that dispatch into that pool.
 
 The verbs, in the protocol's words: ``interrupt`` sets a run's
-``RunSignal`` (cooperative, nothing raised); ``cancel`` raises into the
-body (SIGINT to the group of a carrier the pool placed for the run, an
-asyncio cancel in a held carrier, which leaves its ctx alone); ``stop`` is graceful (the ladder on a carrier:
+``RunSignal`` (cooperative, nothing raised); ``cancel`` raises a cancel at
+the body's next await, sent as a frame behind the run so it never overtakes
+it, and leaves the carrier and its ctx alone (a body stuck in sync code does
+not see it); ``stop`` is graceful (on a run: interrupt, cancel, then the
+ladder's forced rungs on its carrier if it is still going; on a carrier:
 ``stop`` frame, SIGINT 60%, SIGTERM 80%, SIGKILL 95%); ``kill`` is SIGKILL
 to the group.
 

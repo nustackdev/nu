@@ -14,7 +14,8 @@ or dispatched.
 
 Setting is safe from any thread. A waiter on a loop is woken through that
 loop's ``call_soon_threadsafe``; a waiter on a thread through a
-``threading.Event``.
+``threading.Event``. Both come from ``Flag``, which a run's record also
+waits on for its end.
 """
 
 from __future__ import annotations
@@ -30,20 +31,20 @@ if TYPE_CHECKING:
     from nu.lang.runtime import Context
 
 
-__all__ = ["RunSignal", "bind_signal", "signal_of"]
+__all__ = ["Flag", "RunSignal", "bind_signal", "signal_of"]
 
 
-class RunSignal:
-    """One run's interrupt flag.
+class Flag:
+    """A one-way flag set from any thread, waited on by a thread or on any loop.
 
-    Attributes:
-        asked_at: wall clock time of the first interrupt, None until then.
+    A thread blocks on a ``threading.Event``; a waiter on a loop awaits a
+    future that ``set`` resolves through that loop's ``call_soon_threadsafe``.
+    The base of ``RunSignal``, and what a run's record waits on for its end.
     """
 
-    __slots__ = ("_event", "_lock", "_waiters", "asked_at")
+    __slots__ = ("_event", "_lock", "_waiters")
 
     def __init__(self) -> None:
-        self.asked_at: float | None = None
         self._event = threading.Event()
         self._lock = threading.Lock()
         # Futures on some loop, each resolved through that loop when set.
@@ -54,7 +55,7 @@ class RunSignal:
         with self._lock:
             if self._event.is_set():
                 return False
-            self.asked_at = time.time()
+            self._raised()
             self._event.set()
             waiters, self._waiters = self._waiters, []
         for loop, fut in waiters:
@@ -62,27 +63,51 @@ class RunSignal:
                 loop.call_soon_threadsafe(_resolve, fut)
         return True
 
+    def _raised(self) -> None:
+        """What a subclass notes the moment the flag goes up, under the lock."""
+
     def is_set(self) -> bool:
-        """Whether an interrupt was asked."""
+        """Whether it was set."""
         return self._event.is_set()
 
     def wait(self, timeout: float | None = None) -> bool:
         """Block the calling thread until set, at most ``timeout``; whether it is set."""
         return self._event.wait(timeout)
 
-    async def await_(self) -> None:
-        """Wait on the running loop until set. Cancelling the await just drops the waiter."""
+    async def await_(self, timeout: float | None = None) -> bool:
+        """Wait on the running loop until set, at most ``timeout``; whether it is set.
+
+        Cancelling the await just drops the waiter.
+        """
         loop = asyncio.get_running_loop()
         fut: asyncio.Future = loop.create_future()
         with self._lock:
             if self._event.is_set():
-                return
+                return True
             self._waiters.append((loop, fut))
         try:
-            await fut
+            await asyncio.wait({fut}, timeout=timeout)
         finally:
             with self._lock:
                 self._waiters = [w for w in self._waiters if w[1] is not fut]
+        return self._event.is_set()
+
+
+class RunSignal(Flag):
+    """One run's interrupt flag.
+
+    Attributes:
+        asked_at: wall clock time of the first interrupt, None until then.
+    """
+
+    __slots__ = ("asked_at",)
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.asked_at: float | None = None
+
+    def _raised(self) -> None:
+        self.asked_at = time.time()
 
 
 def _resolve(fut: asyncio.Future) -> None:

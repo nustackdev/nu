@@ -8,17 +8,17 @@ import pickle
 import cloudpickle
 import pytest
 
-from nustd.pool import CarrierHandle, Handle, RunHandle, as_handle, carrier_of, new_ids
+from nustd.pool import CarrierHandle, Handle, Ids, RunHandle, as_handle, carrier_of
 
 
 def test_ids_are_unique_per_instance_and_never_repeat():
-    a, b = new_ids(), new_ids()
+    a, b = Ids(), Ids()
     assert a.owner != b.owner
     assert [a.next() for _ in range(5)] == [0, 1, 2, 3, 4]
 
 
 def test_a_carrier_handle():
-    ids = new_ids()
+    ids = Ids()
     c = ids.carrier("mp", pid=12, num=3)
     assert type(c) is CarrierHandle and isinstance(c, dict)
     assert c["kind"] == "mp" and c["carrier"].startswith(f"mp:{ids.owner}:c")
@@ -30,7 +30,7 @@ def test_a_carrier_handle():
 
 
 def test_a_run_handle_carries_every_key_of_its_carrier():
-    ids = new_ids()
+    ids = Ids()
     c = ids.carrier("cluster", name="actor-1")
     r = ids.run(c)
     assert type(r) is RunHandle
@@ -45,7 +45,7 @@ def test_a_run_handle_carries_every_key_of_its_carrier():
     "dumps, loads", [(pickle.dumps, pickle.loads), (cloudpickle.dumps, cloudpickle.loads)]
 )
 def test_a_handle_keeps_its_type_across_pickle(dumps, loads):
-    ids = new_ids()
+    ids = Ids()
     c = ids.carrier("mp", pid=1)
     for h in (c, ids.run(c)):
         back = loads(dumps(h))

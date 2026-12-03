@@ -18,6 +18,7 @@ import time
 from types import SimpleNamespace
 
 import pytest
+from _support.pool_bodies import Mark
 from _support.pool_carriers import RESIDENT, IgnoreTerm, Stubborn
 
 import nu
@@ -358,6 +359,78 @@ async def test_a_cancel_landing_as_the_ack_resolves_still_cancels(spy, pool):
     assert await pool.ateleport(nu.Add(2, 3), w) == 5
     pool.cleanup()
     assert not _pid_alive(spy.pids[0])
+
+
+@contextlib.contextmanager
+def _held_outbox(monkeypatch, handle):
+    """Frames to ``handle``'s carrier wait in its outbox for the block: none is out yet."""
+    gate = threading.Event()
+    send = fabric.wire.send
+
+    def gated(conn, frame):
+        if conn is handle.conn:
+            gate.wait(10)
+        return send(conn, frame)
+
+    monkeypatch.setattr(fabric.wire, "send", gated)
+    try:
+        yield
+    finally:
+        gate.set()
+
+
+def _late_mark(path) -> nu.Nu:
+    """A body that writes ``path`` after a short sleep: proof it was not cancelled in time."""
+    return nu.Sequential(nu.Delay(0.5), Mark(str(path), "ran"))
+
+
+async def test_adispatch_cancelled_before_its_frame_is_out_cancels_the_body(
+    spy, pool, monkeypatch, tmp_path
+):
+    w = await pool.alaunch()
+    handle = pool._carriers[w["num"]]
+    ran = tmp_path / "ran"
+    with _held_outbox(monkeypatch, handle):
+        call = asyncio.create_task(pool.adispatch(_late_mark(ran), w))
+        await asyncio.sleep(0.1)
+        call.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await call
+
+    # The frame goes out now, its cancel right behind it.
+    assert await _until(lambda: handle._pending == {} and handle.current is None, timeout=5.0)
+    await asyncio.sleep(1.0)
+    assert not ran.exists()
+    assert await pool.ateleport(nu.Add(2, 2), w) == 4
+    pool.cleanup()
+    assert not _pid_alive(spy.pids[0])
+
+
+async def test_ateleport_cancelled_before_its_frame_is_out_on_a_placed_carrier_cancels_the_body(
+    spy, monkeypatch, tmp_path
+):
+    """The same window on a carrier the pool placed (a spare): the cancel still cannot overtake."""
+    pool = ProcessPool(name="nu-test-races-placed", spares=1)
+    pool.setup(None)
+    try:
+        assert await _until(lambda: bool(pool._shelf))
+        handle = pool._carriers[pool._shelf[0]]
+        ran = tmp_path / "ran"
+        with _held_outbox(monkeypatch, handle):
+            call = asyncio.create_task(pool.ateleport(_late_mark(ran)))
+            await asyncio.sleep(0.1)
+            assert handle.current is not None  # sent to the spare, not out yet
+            run = handle.current.run
+            call.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await call
+
+        status = await pool.await_exit(run, 5.0)
+        assert status.exit == "cancelled"
+        await asyncio.sleep(1.0)
+        assert not ran.exists()
+    finally:
+        await pool.acleanup()
 
 
 async def test_cancelled_akill_has_still_killed_the_carrier(spy):
