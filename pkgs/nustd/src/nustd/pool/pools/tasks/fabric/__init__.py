@@ -30,10 +30,11 @@ The verbs on a run handle:
   dropped and never starts; exit ``revoked``. Started or ended: False.
 - ``interrupt``: sets the run's signal. The body decides.
 - ``cancel``: ``task.cancel()`` on the run's task, a ``CancelledError`` at
-  the body's next await. A pending run never starts and ends ``cancelled``.
+  the body's next await. A pending run never starts and ends ``revoked``.
   A held carrier serves on.
 - ``stop``: interrupt, cancel at 60% of ``grace``, wait the rest. A body that
   swallows the cancel and keeps going stays ``stopping``; the status says so.
+  A pending run never starts and ends ``revoked``.
 
 On a carrier handle:
 
@@ -261,7 +262,7 @@ class TaskPool(PoolFabric):
         for record in self._book.live():
             tid = record.id
             if record.state == "pending":
-                self._drop(tid, "revoked")
+                self._drop(tid)
             elif not self._on_held(record):
                 self._book.ask(tid, "interrupted")
                 self._book.ask(tid, "stopped")
@@ -323,12 +324,8 @@ class TaskPool(PoolFabric):
         return handle.copy()
 
     def carriers(self) -> list[CarrierHandle]:
-        """The live carriers: every held one, and the task of every placed run now running."""
-        return [
-            c.handle.copy()
-            for c in self._carriers.values()
-            if c.held or c.state in ("running", "stopping")
-        ]
+        """The live held carriers. Carriers the pool placed for its own runs are never listed."""
+        return [c.handle.copy() for c in self._carriers.values() if c.held]
 
     async def _serve(self, carrier: _Carrier) -> None:
         """A held carrier's life: enter its ctx, run its queue one at a time, tear the ctx down."""
@@ -578,7 +575,7 @@ class TaskPool(PoolFabric):
         record = self._book.find(tid)
         if record is None or record.state != "pending":
             return False
-        return self._drop(tid, "revoked")
+        return self._drop(tid)
 
     async def ainterrupt(self, run: RunHandle) -> None:
         """Set the run's interrupt flag. Returns at once; no effect once ended."""
@@ -586,13 +583,13 @@ class TaskPool(PoolFabric):
         self._book.ask(tid, "interrupted")
 
     async def acancel(self, run: RunHandle) -> None:
-        """Raise ``CancelledError`` into the body at its next await; a pending run never starts."""
+        """Raise ``CancelledError`` into the body at its next await; a pending run ends ``revoked``."""
         tid = self._own(run, "cancel")
         record = self._book.ask(tid, "cancelled")
         if record is None:
             return
         if record.state == "pending":
-            self._drop(tid, None)
+            self._drop(tid)
         else:
             self._cancel_task(tid)
 
@@ -617,7 +614,7 @@ class TaskPool(PoolFabric):
             return self._book.status(tid)
         self._book.ask(tid, "stopped")
         if record.state == "pending":
-            self._drop(tid, None)
+            self._drop(tid)
             return self._book.status(tid)
         start = time.monotonic()
         try:
@@ -796,9 +793,9 @@ class TaskPool(PoolFabric):
         record = self._book.find(tid)
         return record is not None and record.state != "ended"
 
-    def _drop(self, tid: str, how: str | None) -> bool:
-        """End a pending run before it starts (exit ``how``, else the verb asked) and cancel its waiter."""
-        status = self._book.end(tid, exit=how) if how else self._book.end(tid)
+    def _drop(self, tid: str) -> bool:
+        """End a pending run ``revoked`` before it starts and cancel its waiter."""
+        status = self._book.end(tid, exit="revoked")
         task = self._tasks.get(tid)
         if task is not None:
             task.cancel()

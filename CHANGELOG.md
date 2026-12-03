@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- All pools agree: held carriers skip the limit, thread pools stop, pending runs revoke
 - Every pool shares one set of verb atoms, each always handed its pool's ref
 - Handles carry their type, run or carrier, instead of being told apart by keys
 - Pool code splits its Nu surface from the Python implementation underneath, in every pool

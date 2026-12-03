@@ -266,9 +266,10 @@ class ActorPool(PoolFabric):
         ctx: the bracket every actor keeps open for its life. Shipped to the
             actor, entered there, torn down when it stops; each actor holds
             its own. ``Launch`` can override it per carrier.
-        limit: the most actors up at once (held ones included); None for no
+        limit: the most actors the pool places itself at once; None for no
             limit. Runs the pool places itself wait in the pool queue over
-            it, and so does a ``Launch``.
+            it. Held actors (``Launch``) never count, and a launch never
+            waits on it.
         name: the pool's name, part of every actor's name.
         grace: the budget for ending a carrier, and for the close.
         ready_timeout: how long a launch waits for the actor to be placed
@@ -603,19 +604,14 @@ class ActorPool(PoolFabric):
     async def alaunch(self, ctx: Bracket | None = None) -> CarrierHandle:
         """Provision an actor, hold it, wait until it built its Context from ``ctx``; its handle.
 
-        ``ctx`` overrides the pool's. At ``limit`` it waits for a slot. An
-        actor that is not placed and ready within ``ready_timeout``, or whose
-        ``ctx`` raised, is killed and raises ``CarrierGone`` with cause
-        ``init_failed``. Cancelled midway, the actor is killed before the
-        cancellation goes on up.
+        ``ctx`` overrides the pool's. A held actor does not count toward
+        ``limit`` and never waits on it. An actor that is not placed and
+        ready within ``ready_timeout``, or whose ``ctx`` raised, is killed
+        and raises ``CarrierGone`` with cause ``init_failed``. Cancelled
+        midway, the actor is killed before the cancellation goes on up.
         """
         self._check_open()
         w = self._new_carrier(held=True)
-        try:
-            await self._acquire(w)
-        except BaseException:
-            self._kill_now(w, "stopped")
-            raise
         await self._provision(w, ctx)
         return w.handle.copy()
 
@@ -656,9 +652,11 @@ class ActorPool(PoolFabric):
             raise PoolClosed(msg, handle=handle, cause="stopped")
 
     def carriers(self) -> list[CarrierHandle]:
-        """The live carrier handles, held or the pool's own, in launch order."""
+        """The live held carrier handles, in launch order. Actors the pool placed itself are not."""
         return [
-            w.handle.copy() for w in self._carriers.values() if w.started and w.state != "ended"
+            w.handle.copy()
+            for w in self._carriers.values()
+            if w.held and w.started and w.state != "ended"
         ]
 
     # --- runs: one at a time on a carrier ------------------------------------------------

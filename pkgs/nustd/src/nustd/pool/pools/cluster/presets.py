@@ -59,9 +59,9 @@ def pool(
         ctx: the bracket each actor enters once, on the actor, and tears
             down when it stops; each actor holds its own. ``Launch`` can
             override it per carrier.
-        limit: the most actors up at once, held ones included; None for
-            no limit. Runs the pool places itself wait pending in the pool
-            queue over it.
+        limit: the most actors the pool places itself at once; None for no
+            limit. Runs the pool places itself wait pending in the pool
+            queue over it. Held actors (``launch``) never count.
         name: the pool's name, part of every actor's name.
         grace: the budget for ending an actor, and for the close.
         ready_timeout: how long a launch waits for an actor to be placed

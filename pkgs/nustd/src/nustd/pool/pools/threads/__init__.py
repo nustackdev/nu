@@ -6,14 +6,18 @@ pool places itself gets a carrier of its own on a pool thread, up to
 ``limit`` at once; past it, runs wait in the pool queue. ``launch`` holds a
 carrier: a dedicated thread that enters its ``ctx`` once and runs what is
 sent to it in order; runs sent while it is busy wait on it. Implements the
-``nustd.pool`` protocol with caps ``revoke``, ``interrupt`` and ``sync``:
+``nustd.pool`` protocol with caps ``revoke``, ``interrupt``, ``stop`` and
+``sync``:
 
 - ``revoke``: a pending run (in either queue) never starts.
 - ``interrupt``: sets the run's flag; the body polls ``interrupted()`` or
   blocks in ``until_interrupted()``.
-- no ``cancel``, ``stop`` or ``kill``: Python cannot safely raise into
-  another thread, and a thread cannot be killed. They raise
-  ``Unsupported``; a held carrier ends when the pool closes.
+- ``stop``: cooperative. A run is interrupted and waited for ``grace``;
+  what is left is abandoned on its daemon thread, recorded ``lost``. A held
+  carrier takes no more runs, revokes its queue, stops its run that way and
+  tears its ctx down.
+- no ``cancel`` or ``kill``: Python cannot safely raise into another
+  thread, and a thread cannot be killed. They raise ``Unsupported``.
 
 Held thread carriers serve what is not thread-safe or keeps a session (a
 sqlite connection, a GPU context, a blocking client): the ctx is private to

@@ -11,6 +11,7 @@ holding up the interpreter's exit.
 
 from __future__ import annotations
 
+import asyncio
 import contextvars
 import json
 import os
@@ -509,10 +510,92 @@ def test_strict_rejects_a_body_that_could_not_cross_a_process(tmp_path):
     assert not out.exists()
 
 
+# --- stop: cooperative ------------------------------------------------------------------
+
+
+def _deaf(seconds: float) -> nu.Nu:
+    """Deaf to interrupts for ``seconds``, in sync code: a stop can only abandon it."""
+    return nu.Delay(seconds)
+
+
+def test_stop_a_cooperative_run_ends_it_stopped():
+    pool = threads.ThreadPool(name="stop-run")
+    pool.setup(nu.lang.runtime.Context())
+    try:
+        run = pool.dispatch(cooperative())
+        time.sleep(0.2)
+        assert pool.stop(run, 2.0).exit == "stopped"
+    finally:
+        pool.cleanup()
+
+
+def test_stop_abandons_a_deaf_placed_run_as_lost_and_the_limit_places_the_next():
+    pool = threads.ThreadPool(name="stop-deaf", limit=1)
+    pool.setup(nu.lang.runtime.Context())
+    try:
+        deaf = pool.dispatch(_deaf(3.0))
+        time.sleep(0.2)
+        nxt = pool.dispatch(ok_body())
+        status = pool.stop(deaf, 0.3)
+        assert (status.state, status.exit) == ("ended", "lost")
+        assert pool.status(carrier_of(deaf)).cause == "stopped"
+        assert pool.wait(nxt, 5).exit == "ok"  # the abandoned thread left the count
+    finally:
+        pool.cleanup()
+
+
+def test_stop_a_held_carrier_revokes_its_queue_and_tears_its_ctx_down():
+    pool = threads.ThreadPool(name="stop-held")
+    pool.setup(nu.lang.runtime.Context())
+    try:
+        c = pool.launch()
+        a = pool.dispatch(cooperative(), c)
+        b = pool.dispatch(ok_body(), c)
+        time.sleep(0.2)
+        status = pool.stop(c, 2.0)
+        assert (status.state, status.cause) == ("ended", "stopped")
+        assert pool.status(a).exit == "stopped"
+        assert pool.status(b).exit == "revoked"
+        assert pool.carriers() == []
+        with pytest.raises(CarrierGone):
+            pool.dispatch(ok_body(), c)
+    finally:
+        pool.cleanup()
+
+
+def test_stop_a_held_carrier_with_a_deaf_run_abandons_it_at_grace():
+    pool = threads.ThreadPool(name="stop-held-deaf")
+    pool.setup(nu.lang.runtime.Context())
+    try:
+        c = pool.launch()
+        a = pool.dispatch(_deaf(3.0), c)
+        time.sleep(0.2)
+        start = time.monotonic()
+        status = pool.stop(c, 0.3)
+        assert time.monotonic() - start < 2.0
+        assert (status.state, status.cause) == ("ended", "stopped")
+        assert pool.status(a).exit == "lost"
+    finally:
+        pool.cleanup()
+
+
+async def test_astop_waits_on_the_loop():
+    pool = threads.ThreadPool(name="astop")
+    await pool.asetup(nu.lang.runtime.Context())
+    try:
+        c = await pool.alaunch()
+        run = await pool.adispatch(cooperative(), c)
+        await asyncio.sleep(0.2)
+        assert (await pool.astop(run, 2.0)).exit == "stopped"
+        assert (await pool.astop(c, 2.0)).cause == "stopped"
+    finally:
+        await pool.acleanup()
+
+
 # --- missing verbs ------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("verb", ["cancel", "stop", "kill"])
+@pytest.mark.parametrize("verb", ["cancel", "kill"])
 def test_missing_verbs_raise_through_the_facade_and_the_module_ops(verb):
     handle = nu.Literal({"kind": "threads", "run": "threads:x:r0", "carrier": "threads:x:c0"})
     with pytest.raises(Unsupported):
@@ -522,7 +605,7 @@ def test_missing_verbs_raise_through_the_facade_and_the_module_ops(verb):
 
 
 def test_capabilities():
-    assert threads.Pool.capabilities == frozenset({"revoke", "interrupt", "sync"})
+    assert threads.Pool.capabilities == frozenset({"revoke", "interrupt", "stop", "sync"})
     assert threads.Pool.kind == "threads"
     assert threads.Pool.fabric is threads.ThreadPool
 

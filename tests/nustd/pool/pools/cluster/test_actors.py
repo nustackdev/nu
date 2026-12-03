@@ -236,29 +236,33 @@ async def test_a_run_with_no_carrier_gets_one_of_the_pools_own_that_stops_when_i
     assert live == []
 
 
-async def test_limit_counts_held_carriers(tmp_path):
+async def test_limit_counts_only_the_actors_the_pool_places(tmp_path):
     ran = tmp_path / "ran"
     seen, keep = keeper()
     await arun(
         nu.let(
             lambda w: nu.let(
-                lambda h: nu.Sequential(
+                lambda a, b: nu.Sequential(
                     nu.Delay(0.5),
-                    keep(facade.status(h)),
-                    keep(facade.stop(w, 2.0)),
-                    keep(facade.wait(h, 30)),
+                    keep(facade.status(b)),
+                    facade.interrupt(a),
+                    keep(facade.wait(a, 30)),
+                    keep(facade.wait(b, 30)),
+                    keep(facade.status(w)),
                 ),
-                h=facade.dispatch(Mark(str(ran), "h")),
+                a=facade.dispatch(cooperative()),
+                b=facade.dispatch(Mark(str(ran), "b")),
             ),
             w=facade.launch(),
         ),
         limit=1,
     )
-    waiting, carrier, done = seen
-    assert waiting.state == "pending", waiting
-    assert (carrier.state, carrier.cause) == ("ended", "stopped")
-    assert done.exit == "ok", done
-    assert ran.read_text() == "h"
+    waiting, a_end, b_end, held = seen
+    assert waiting.state == "pending", waiting  # behind the placed run, not the held actor
+    assert a_end.exit == "interrupted", a_end
+    assert b_end.exit == "ok", b_end
+    assert ran.read_text() == "b"
+    assert held.state == "running"
 
 
 async def test_ctx_is_entered_on_the_actor_and_a_failing_one_is_init_failed():

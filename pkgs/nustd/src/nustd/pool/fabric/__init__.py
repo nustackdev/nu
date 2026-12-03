@@ -32,7 +32,7 @@ cap         means                                                  mp  cluster  
 revoke      a pending run can be dropped                           y   y        y        y
 interrupt   a running run's cooperative flag can be set            y   y        y        y
 cancel      an error can be raised into a running body             y   y        -        y
-stop        graceful end within a grace                            y   y        -        y
+stop        graceful end within a grace (threads: cooperative)     y   y        y        y
 kill        forced end from outside the carrier                    y   y        -        -
 reap        a carrier checked and killed by handle from elsewhere  y   y        -        -
 isolate     a run's crash cannot take the caller                   y   y        -        -

@@ -1854,9 +1854,9 @@ class ProcessPool(PoolFabric):
         handle, _ = self._find(ticket.num)
         return handle is not None and handle.unqueue(ticket)
 
-    def _end_unqueued(self, ticket: _Ticket, *, exit: str | None = None) -> RunStatus | None:
-        """End a run taken off its queue: by the verb asked, or ``exit``; its caller hears it."""
-        status = self._book.end(ticket.run, failed=False, exit=exit)
+    def _end_unqueued(self, ticket: _Ticket) -> RunStatus | None:
+        """End a run taken off its queue ``revoked``: it never started. Its caller hears it."""
+        status = self._book.end(ticket.run, exit="revoked")
         ticket.reply.set(
             "err",
             Cancelled(f"run {ticket.run['run']} ended before it started", run=ticket.run["run"]),
@@ -1872,7 +1872,7 @@ class ProcessPool(PoolFabric):
         ticket = self._ticket_of(run, "revoke")
         if not self._unqueue(ticket):
             return False
-        self._end_unqueued(ticket, exit="revoked")
+        self._end_unqueued(ticket)
         return True
 
     async def arevoke(self, run: RunHandle) -> bool:
@@ -1903,7 +1903,7 @@ class ProcessPool(PoolFabric):
         which also reaches a body stuck in sync code (``KeyboardInterrupt``)
         and whatever it started. On a held carrier: an asyncio cancel of the
         run in the child, which unwinds through its own ``finally`` blocks
-        and leaves the carrier's ctx alone. A run still queued ends there.
+        and leaves the carrier's ctx alone. A run still queued ends ``revoked`` there.
         It exits ``cancelled``; a ``Teleport`` raises ``Cancelled``. A no-op
         on an ended run.
         """
@@ -1941,7 +1941,7 @@ class ProcessPool(PoolFabric):
         run ends ``stopped``, its queued runs ``revoked``. Returns once it
         exited, and by ``grace`` either way.
 
-        A run: a queued one ends there; a running one is interrupted, then
+        A run: a queued one ends ``revoked`` there; a running one is interrupted, then
         cancelled at 60% of ``grace``, then waited for; a run on a carrier
         the pool placed for it then has that carrier's ladder.
 
@@ -2040,7 +2040,8 @@ class ProcessPool(PoolFabric):
 
         No teardown runs: this is the rung for a carrier that will not stop.
         Its run ends ``killed``, the runs queued on it ``revoked``. A run
-        still in the pool queue has no carrier yet and ends ``killed`` there.
+        that has not started (in the pool queue or on a busy held carrier)
+        ends ``revoked`` and its carrier is left alone.
         Idempotent, and a no-op on a carrier already gone. Callers waiting
         on it fail with ``CarrierGone`` (cause ``killed``). A handle another
         pool issued goes to ``reap``.
@@ -2073,11 +2074,7 @@ class ProcessPool(PoolFabric):
             ticket = self._ticket_of(target, "kill")
             if self._book.ask(target, "killed") is None:
                 return None
-            with self._lock:
-                queued = ticket in self._pool_queue
-                if queued:
-                    self._pool_queue.remove(ticket)
-            if queued:
+            if self._unqueue(ticket):  # not started: it ends revoked, its carrier is left alone
                 self._end_unqueued(ticket)
                 return None
         handle, _ = self._ending(self._num_of(target))

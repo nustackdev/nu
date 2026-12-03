@@ -91,12 +91,12 @@ def test_held_carriers_do_not_count_toward_the_limit(pool):
 
 
 @pytest.mark.parametrize("verb", ["cancel", "stop", "kill"])
-def test_ending_a_run_in_the_pool_queue_ends_it_there(pool, verb, tmp_path):
+def test_ending_a_run_in_the_pool_queue_revokes_it_there(pool, verb, tmp_path):
     busy = [pool.dispatch(cooperative()) for _ in range(2)]
     queued = pool.dispatch(ok_body())
     getattr(pool, verb)(queued)
     status = pool.wait(queued, 5)
-    assert status.exit == {"cancel": "cancelled", "stop": "stopped", "kill": "killed"}[verb]
+    assert status.exit == "revoked"
     assert status.started_at is None
     for run in busy:
         pool.interrupt(run)

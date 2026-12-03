@@ -434,6 +434,96 @@ async def test_limit_holds_pool_placed_runs_in_the_pool_queue(case, tmp_path):
     assert ran.read_text() == "b"
 
 
+async def test_held_carriers_never_count_toward_limit(case):
+    """``launch`` never waits on ``limit``, and a held carrier never holds a placed run back."""
+    p = P(case)
+    seen, keep = keeper()
+    await arun(
+        case,
+        nu.let(
+            lambda c1, c2: nu.let(
+                lambda h: nu.Sequential(
+                    keep(p.wait(h, 20)), keep(p.status(c1)), keep(p.status(c2))
+                ),
+                h=p.dispatch(ok_body()),
+            ),
+            c1=p.launch(),
+            c2=p.launch(),
+        ),
+        limit=1,
+    )
+    run, c1, c2 = seen
+    ended(run, "ok")
+    assert c1.state == "running" and c2.state == "running"
+
+
+async def test_carriers_lists_held_carriers_only(case):
+    p = P(case)
+    seen, keep = keeper()
+    await arun(
+        case,
+        nu.let(
+            lambda c: nu.let(
+                lambda h: nu.Sequential(
+                    nu.Delay(0.3),
+                    keep(c),
+                    keep(nu.Collect(p.carriers())),
+                    p.interrupt(h),
+                    keep(p.wait(h, 20)),
+                ),
+                h=p.dispatch(cooperative()),
+            ),
+            c=p.launch(),
+        ),
+    )
+    held, live, done = seen
+    ended(done, "interrupted")
+    assert [x["carrier"] for x in live] == [held["carrier"]]
+
+
+_ENDING = {
+    "cancel": lambda p, h: p.cancel(h),
+    "stop": lambda p, h: p.stop(h, 1.0),
+    "kill": lambda p, h: p.kill(h),
+}
+
+
+@pytest.mark.parametrize("verb", sorted(_ENDING))
+@pytest.mark.parametrize("where", ["pool", "carrier"])
+async def test_an_ending_verb_on_a_run_not_started_revokes_it(case, verb, where, tmp_path):
+    """``cancel``, ``stop`` and ``kill`` on a pending run end it ``revoked``; its carrier is left alone."""
+    p = P(case)
+    if not has(caps(case), verb):
+        return  # asserted by test_a_missing_verb_fails_at_build_and_at_run_before_any_effect
+    ran = tmp_path / "ran"
+    seen, keep = keeper()
+
+    def body(c: object) -> nu.Nu:
+        return nu.let(
+            lambda a, b: nu.Sequential(
+                nu.Delay(0.3),
+                keep(p.status(b)),
+                _ENDING[verb](p, b),
+                keep(p.wait(b, 10)),
+                p.interrupt(a),
+                keep(p.wait(a, 20)),
+            ),
+            a=p.dispatch(cooperative(), c),
+            b=p.dispatch(Mark(str(ran), "b"), c),
+        )
+
+    if where == "pool":
+        await arun(case, body(None), limit=1)
+    else:
+        await arun(case, nu.let(lambda c: body(c), c=p.launch()))
+    waiting, b_end, a_end = seen
+    assert waiting.state == "pending", waiting
+    ended(b_end, "revoked")
+    assert b_end.started_at is None
+    ended(a_end, "interrupted")
+    assert not ran.exists()
+
+
 async def test_revoke_a_run_in_the_pool_queue(case, tmp_path):
     p = P(case)
     ran = tmp_path / "ran"
@@ -531,20 +621,21 @@ async def test_cancel_raises_into_an_awaiting_body(case, tmp_path):
     ("body", "grace"), [(cooperative, 2.0), (stubborn, 1.0)], ids=["cooperative", "stubborn"]
 )
 async def test_stop_ends_a_run_within_grace(case, body, grace):
+    """Every pool stops a run. A deaf one: cancelled where the pool can, else left ``lost``."""
     p = P(case)
-    if not has(caps(case), "stop"):
-        with pytest.raises(Unsupported):
-            p.stop(nu.Literal({}))
-        return
+    assert has(caps(case), "stop")
+    reached = body is cooperative or has(caps(case), "cancel")
+    # Deaf and out of reach: it is abandoned, so it must end by itself, later.
+    run_body = body() if reached else nu.Delay(grace + 2)
     seen, keep = keeper()
     await arun(
         case,
         nu.let(
             lambda h: nu.Sequential(nu.Delay(0.3), keep(p.stop(h, grace))),
-            h=p.dispatch(body()),
+            h=p.dispatch(run_body),
         ),
     )
-    ended(seen[0], "stopped")
+    ended(seen[0], "stopped" if reached else "lost")
 
 
 async def test_kill_ends_a_body_stuck_in_sync_code(case):
@@ -591,10 +682,6 @@ async def test_kill_of_a_run_kills_its_carrier(case):
 
 async def test_stop_a_carrier_stops_its_run_and_revokes_its_queue(case, tmp_path):
     p = P(case)
-    if not has(caps(case), "stop"):
-        with pytest.raises(Unsupported):
-            p.stop(nu.Literal({"kind": case.kind, "carrier": "x"}))
-        return
     ran = tmp_path / "ran"
     seen, keep = keeper()
     await arun(

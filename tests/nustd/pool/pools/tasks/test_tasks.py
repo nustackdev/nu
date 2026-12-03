@@ -108,7 +108,7 @@ async def test_limit_keeps_runs_pending_and_each_revocable(tmp_path):
     assert [m.exists() for m in marks] == [True, True, False]
 
 
-async def test_cancel_and_stop_on_a_pending_run_end_it_before_it_starts(tmp_path):
+async def test_cancel_and_stop_on_a_pending_run_revoke_it(tmp_path):
     seen, keep = keeper()
     ran = tmp_path / "ran"
     await nu.arun(
@@ -128,8 +128,8 @@ async def test_cancel_and_stop_on_a_pending_run_end_it_before_it_starts(tmp_path
         )
     )
     cancelled, stopped = seen
-    assert (cancelled.exit, cancelled.started_at) == ("cancelled", None)
-    assert (stopped.exit, stopped.started_at) == ("stopped", None)
+    assert (cancelled.exit, cancelled.started_at) == ("revoked", None)
+    assert (stopped.exit, stopped.started_at) == ("revoked", None)
     assert not ran.exists()
 
 
@@ -445,7 +445,7 @@ async def test_stop_a_placed_runs_carrier_stops_the_run():
         )
     )
     live, carrier, run = seen
-    assert carrier.id in [c["carrier"] for c in live]
+    assert carrier.id not in [c["carrier"] for c in live]  # carriers() lists held ones only
     assert (carrier.state, carrier.cause) == ("ended", "stopped")
     assert run.exit == "stopped"
 

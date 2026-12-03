@@ -15,7 +15,7 @@ from nustd.pool import CAPS, REQUIRED, PoolFabric, Unsupported, has, require
 TABLE = {
     "mp": {"revoke", "interrupt", "cancel", "stop", "kill", "reap", "isolate", "sync"},
     "cluster": {"revoke", "interrupt", "cancel", "stop", "kill", "reap", "isolate"},
-    "threads": {"revoke", "interrupt", "sync"},
+    "threads": {"revoke", "interrupt", "stop", "sync"},
     "tasks": {"revoke", "interrupt", "cancel", "stop"},
 }
 NAMES = {

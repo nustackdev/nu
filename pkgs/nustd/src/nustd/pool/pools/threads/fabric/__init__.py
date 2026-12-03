@@ -16,12 +16,15 @@ the sync runner. Two kinds, as in every pool:
 Each run binds its own ``RunSignal`` on its carrier's Context and runs
 inside a copy of the dispatcher's Python contextvars.
 
-Verbs: ``revoke`` (a pending run never starts) and a cooperative
+Verbs: ``revoke`` (a pending run never starts), a cooperative
 ``interrupt`` (the body polls ``interrupted()`` or blocks in
-``until_interrupted()``). No ``cancel``, ``stop`` or ``kill``: Python cannot
-safely raise into another thread (an async exception lands at an arbitrary
-bytecode and skips the ``finally`` of C code), and a thread cannot be
-killed. So a held carrier ends only when the pool closes.
+``until_interrupted()``), and a cooperative ``stop``: interrupt, wait
+``grace``, abandon what is left on its daemon thread, recorded ``lost``,
+the way the close does. On a held carrier, ``stop`` also takes no more runs
+and revokes its queue; within ``grace`` its ctx comes down. No ``cancel`` or
+``kill``: Python cannot safely raise into another thread (an async
+exception lands at an arbitrary bytecode and skips the ``finally`` of C
+code), and a thread cannot be killed.
 
 Why not ``concurrent.futures.ThreadPoolExecutor``: its threads are joined at
 interpreter exit, so one stuck body would hang the host's exit, and a
@@ -104,6 +107,7 @@ class _Carrier:
         "cond",
         "ctx",
         "ended_at",
+        "ending",
         "errors",
         "gone",
         "handle",
@@ -112,6 +116,7 @@ class _Carrier:
         "ready",
         "started_at",
         "state",
+        "thread",
     )
 
     def __init__(
@@ -133,6 +138,8 @@ class _Carrier:
             maxlen=_ERRORS
         )
         self.queue: collections.deque[_Item] = collections.deque()  # held only
+        self.ending = False  # held only: asked to stop, takes no more runs
+        self.thread: threading.Thread | None = None  # the thread carrying it once up
         self.cond = threading.Condition(lock)
         self.ready: concurrent.futures.Future = concurrent.futures.Future()
         self.gone: concurrent.futures.Future = concurrent.futures.Future()
@@ -151,8 +158,9 @@ class ThreadPool(PoolFabric):
         limit: the most pool-placed runs (each on a carrier of its own)
             running at once. Runs past it wait in the pool queue, ``pending``
             and revocable. Held carriers do not count: each has its thread.
-        grace: how long the close waits for running runs after it
-            interrupts them; what is left is abandoned and recorded ``lost``.
+        grace: how long ``stop`` and the close wait for running runs after
+            they interrupt them; what is left is abandoned and recorded
+            ``lost``.
         ctx: a bracket every carrier enters for itself on the provide-site
             Context when it comes up and tears down when it ends: once per
             pool-placed run, once per held carrier. ``launch(ctx=...)``
@@ -179,7 +187,7 @@ class ThreadPool(PoolFabric):
     """
 
     kind: ClassVar[str] = "threads"
-    capabilities: ClassVar[frozenset[str]] = frozenset({"revoke", "interrupt", "sync"})
+    capabilities: ClassVar[frozenset[str]] = frozenset({"revoke", "interrupt", "stop", "sync"})
 
     def __init__(
         self,
@@ -293,12 +301,12 @@ class ThreadPool(PoolFabric):
         return carrier.handle.copy()
 
     def carriers(self) -> list[CarrierHandle]:
-        """The live carriers that are up: held ones, and those running a pool-placed run."""
+        """The live held carriers that are up. Carriers the pool placed for its own runs are never listed."""
         with self._lock:
             return [
                 c.handle.copy()
                 for c in self._carriers.values()
-                if c.state in ("running", "stopping")
+                if c.held and c.state in ("running", "stopping")
             ]
 
     def _provision(self, ctx: Bracket | None) -> _Carrier:
@@ -339,15 +347,16 @@ class ThreadPool(PoolFabric):
             self._end_carrier(carrier, "init_failed")
             return
         with self._lock:
-            carrier.state = "running"
+            carrier.state = "stopping" if carrier.ending else "running"
             carrier.started_at = time.time()
+            carrier.thread = threading.current_thread()
         _settle(carrier.ready)
         try:
             while True:
                 with self._lock:
-                    while not carrier.queue and not self._closed:
+                    while not carrier.queue and not self._closed and not carrier.ending:
                         carrier.cond.wait()
-                    if not carrier.queue:
+                    if not carrier.queue or carrier.ending:
                         break
                     item = carrier.queue.popleft()
                     # Under the same lock as revoke, so a run is either revoked or started.
@@ -543,6 +552,8 @@ class ThreadPool(PoolFabric):
             if started and carrier is not None:
                 item.vars.run(self._carry, carrier, item)
             with self._lock:
+                if me not in self._threads:
+                    return  # a stop abandoned its run; another thread took its place
                 self._idle += 1
 
     def _carry(self, carrier: _Carrier, item: _Item) -> None:
@@ -558,6 +569,7 @@ class ThreadPool(PoolFabric):
         with self._lock:
             carrier.state = "running"
             carrier.started_at = time.time()
+            carrier.thread = threading.current_thread()
         _settle(carrier.ready)
         try:
             self._run(carrier, item, base)
@@ -643,6 +655,110 @@ class ThreadPool(PoolFabric):
     async def ainterrupt(self, run: RunHandle) -> None:
         """Async ``interrupt``."""
         self.interrupt(run)
+
+    def stop(self, target: Handle, grace: float | None = None) -> RunStatus | CarrierStatus:
+        """End a run or a held carrier cooperatively within ``grace``; the status after.
+
+        A run: a pending one ends ``revoked``; a running one is interrupted
+        and waited for, and one still going at ``grace`` is abandoned on its
+        daemon thread, recorded ``lost``. A run that ends within ``grace``
+        exits ``stopped``. A held carrier: it takes no more runs, its queue
+        ends ``revoked``, its run is stopped as above and its ctx comes down
+        (cause ``stopped``); what is left at ``grace`` is abandoned the same
+        way.
+        """
+        budget = self.grace if grace is None else float(grace)
+        if isinstance(target, CarrierHandle):
+            carrier = self._begin_stop(self._carrier(target))
+            with contextlib.suppress(concurrent.futures.TimeoutError):
+                carrier.gone.result(budget)
+            self._let_go(carrier)
+            return self._carrier_status(carrier)
+        record = self._begin_stop_run(target)
+        if record is not None:
+            self._book.wait(record.handle, budget)
+            self._let_go_run(record)
+        return self._record(target, "stop").snapshot()
+
+    async def astop(self, target: Handle, grace: float | None = None) -> RunStatus | CarrierStatus:
+        """Async ``stop``: the waits are awaits on the loop, no thread held."""
+        budget = self.grace if grace is None else float(grace)
+        if isinstance(target, CarrierHandle):
+            carrier = self._begin_stop(self._carrier(target))
+            await asyncio.wait({asyncio.wrap_future(carrier.gone)}, timeout=budget)
+            self._let_go(carrier)
+            return self._carrier_status(carrier)
+        record = self._begin_stop_run(target)
+        if record is not None:
+            await self._book.await_(record.handle, budget)
+            self._let_go_run(record)
+        return self._record(target, "stop").snapshot()
+
+    def _begin_stop_run(self, run: Handle) -> RunRecord | None:
+        """Revoke a pending run, or interrupt a running one; its record when there is a wait."""
+        record = self._record(run, "stop")
+        if record.state == "ended" or self.revoke(record.handle):
+            return None
+        self._book.ask(record.handle, "interrupted")
+        self._book.ask(record.handle, "stopped")
+        return record
+
+    def _let_go_run(self, record: RunRecord) -> None:
+        """A run still going past its stop's grace: recorded ``lost``, left on its thread.
+
+        A carrier the pool placed for it ends with it and its thread leaves
+        the pool's count, so ``limit`` places another.
+        """
+        if self._book.end(record.handle, exit="lost") is None:
+            return
+        log.warning(
+            "%s: run %s outlived its stop; abandoned on its daemon thread", self.name, record.id
+        )
+        carrier = self._live(str(record.handle["carrier"]))
+        if carrier is None or carrier.held:
+            return
+        with self._lock:
+            self._threads.discard(carrier.thread)  # type: ignore[arg-type]
+            if self._queue and len(self._threads) < self.limit:
+                self._spawn()
+        self._end_carrier(carrier, "stopped")
+
+    def _begin_stop(self, carrier: _Carrier) -> _Carrier:
+        """A carrier asked to stop: a held one takes no more runs and revokes its queue; its run is stopped."""
+        if not carrier.held:
+            for record in self._book.on(carrier.handle):
+                self._begin_stop_run(record.handle)
+            return carrier
+        with self._lock:
+            if carrier.state != "ended":
+                carrier.ending = True
+                if carrier.state == "running":
+                    carrier.state = "stopping"
+                carrier.queue.clear()
+                carrier.cond.notify_all()
+        self._book.revoke_queued(carrier.handle)
+        for record in self._book.on(carrier.handle):
+            self._book.ask(record.handle, "interrupted")
+            self._book.ask(record.handle, "stopped")
+        return carrier
+
+    def _let_go(self, carrier: _Carrier) -> None:
+        """A carrier still up past its stop's grace: its run recorded ``lost``, the carrier ended."""
+        if carrier.state == "ended":
+            return
+        current = self._book.current(carrier.handle)
+        if current is not None:
+            self._let_go_run(current)
+        log.warning(
+            "%s: carrier %s outlived its stop; abandoned on its daemon thread",
+            self.name,
+            carrier.id,
+        )
+        self._end_carrier(carrier, "stopped")
+
+    def _live(self, cid: str) -> _Carrier | None:
+        with self._lock:
+            return self._carriers.get(cid)
 
     def status(self, target: Handle) -> RunStatus | CarrierStatus:
         """The run's or carrier's record, alive or ended. A handle another pool issued is answered by ``probe``."""
