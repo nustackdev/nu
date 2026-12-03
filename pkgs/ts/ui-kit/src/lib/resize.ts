@@ -89,7 +89,7 @@ export const SIDEBAR_WIDTH = { MIN: 200, DEFAULT: 260, MAX: 540 } as const;
  * rest, fading in on hover, full while pressed or while a drag is live
  * (`data-dragging`, which outlasts `:active` when the pointer leaves).
  */
-const resizeLine = [
+export const resizeLine = [
 	"after:absolute after:bg-accent after:opacity-0 after:transition-opacity after:duration-fast",
 	"hover:after:opacity-60 active:after:opacity-100 data-[dragging]:after:opacity-100",
 ].join(" ");

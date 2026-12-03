@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Floating windows over the main surface: tabbed stack, corner snap, kept alive, phone mini player
 - Floating window stacks get a tested model: stable tabs, front, cap, corner, size
 - Sideways scrolling rows share one helper that keeps the active item in view
 - Release ui-kit 0.5.1, nudle 0.2.1

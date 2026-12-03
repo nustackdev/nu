@@ -45,6 +45,12 @@ describe("swipeDismisses", () => {
 		expect(swipeDismisses("top", 0, 200, 0, 375)).toBe(false);
 	});
 
+	it("measures the distance on the caller's own, when given", () => {
+		expect(swipeDismisses("top", 0, -80, 0, 700)).toBe(false);
+		expect(swipeDismisses("top", 0, -80, 0, 700, 64)).toBe(true);
+		expect(swipeDismisses("top", 0, -40, 0, 700, 64)).toBe(false);
+	});
+
 	it("reads only its own axis", () => {
 		expect(swipeDismisses("left", 0, -300, 0, 375)).toBe(false);
 	});

@@ -603,6 +603,23 @@ body {
 	transition-duration: 280ms;
 }
 
+/* Float tabs (components/ui/float.tsx): a tab grows in from nothing and
+ * collapses out to nothing, on the base step; float.tsx sets the timing. */
+@keyframes nu-float-tab-in {
+	from {
+		max-width: 0;
+		min-width: 0;
+		opacity: 0;
+	}
+}
+@keyframes nu-float-tab-out {
+	to {
+		max-width: 0;
+		min-width: 0;
+		opacity: 0;
+	}
+}
+
 /* ============================== tables: the pinned column ================
  * A table wider than its frame scrolls sideways with its first column
  * pinned. Width, not touch: table.tsx marks the frame `data-pinned` while the

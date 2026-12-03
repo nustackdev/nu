@@ -16,7 +16,8 @@
 // starts along the other axis belongs to the scroller and is never this
 // one's. Along its axis the element follows the finger toward its edge (never
 // away from it), and on release either dismisses, past SWIPE_SHARE of its
-// size or on a flick faster than SWIPE_FLICK, or springs back. Bottom sheets
+// size (or a distance of the caller's, for a surface that only slides part
+// way) or on a flick faster than SWIPE_FLICK, or springs back. Bottom sheets
 // keep vaul's own drag; this is for surfaces vaul does not draw.
 
 import type * as React from "react";
@@ -64,7 +65,8 @@ export function swipeOffset(edge: SwipeEdge, dx: number, dy: number): number {
 /**
  * Whether a drag released at `dx`, `dy`, moving at `velocity` px per ms along
  * the edge's axis, dismisses a surface `size` px long on that axis: toward
- * the edge, and far enough or fast enough.
+ * the edge, and far enough (past `distance`, SWIPE_SHARE of the size unless
+ * given) or fast enough.
  */
 export function swipeDismisses(
 	edge: SwipeEdge,
@@ -72,10 +74,11 @@ export function swipeDismisses(
 	dy: number,
 	velocity: number,
 	size: number,
+	distance = size * SWIPE_SHARE,
 ): boolean {
 	const along = towardEdge(edge, axisOf(edge) === "x" ? dx : dy);
 	if (along <= 0) return false;
-	return along > size * SWIPE_SHARE || towardEdge(edge, velocity) > SWIPE_FLICK;
+	return along > distance || towardEdge(edge, velocity) > SWIPE_FLICK;
 }
 
 // -- Long-press ---------------------------------------------------------------
@@ -179,6 +182,17 @@ export type SwipeDismissOptions = {
 	enabled?: boolean;
 	/** The drag was released far or fast enough. */
 	onDismiss: () => void;
+	/**
+	 * What follows the finger and whose size the distance is measured on,
+	 * when that is not the element listened on: a sheet swiped by its handle.
+	 */
+	surface?: RefObject<HTMLElement | null>;
+	/**
+	 * How far, px, a released drag must have gone to dismiss, read on
+	 * release. Default SWIPE_SHARE of the surface's size; give it for a
+	 * surface that only slides part of its size, like a mini player.
+	 */
+	distance?: () => number;
 };
 
 /**
@@ -186,18 +200,22 @@ export type SwipeDismissOptions = {
  * that way, and on release either calls `onDismiss` or springs back. While
  * enabled the element's `touch-action` leaves only the other axis to the
  * browser, so its scroll still works and this axis comes here. A click that
- * ends a drag along the axis is swallowed.
+ * ends a drag along the axis is swallowed. With `surface`, the drag is heard
+ * on `ref` and moves `surface`.
  */
 export function useSwipeDismiss(
 	ref: RefObject<HTMLElement | null>,
-	{ edge, enabled = true, onDismiss }: SwipeDismissOptions,
+	{ edge, enabled = true, onDismiss, surface, distance }: SwipeDismissOptions,
 ): void {
 	const latest = useRef(onDismiss);
 	latest.current = onDismiss;
+	const far = useRef(distance);
+	far.current = distance;
 
 	useEffect(() => {
 		const el = ref.current;
-		if (!el || !enabled) return;
+		const moved = surface?.current ?? el;
+		if (!el || !moved || !enabled) return;
 		const axis = axisOf(edge);
 		const touchAction = el.style.touchAction;
 		el.style.touchAction = axis === "x" ? "pan-y" : "pan-x";
@@ -208,8 +226,8 @@ export function useSwipeDismiss(
 		let swallow = false;
 
 		const reset = () => {
-			el.style.transform = "";
-			el.style.transition = "";
+			moved.style.transform = "";
+			moved.style.transition = "";
 			from = null;
 			locked = null;
 		};
@@ -230,15 +248,15 @@ export function useSwipeDismiss(
 			const dt = e.timeStamp - last.t;
 			if (dt > 0) last = { at, t: e.timeStamp, v: (at - last.at) / dt };
 			const offset = swipeOffset(edge, dx, dy);
-			el.style.transition = "none";
-			el.style.transform = axis === "x" ? `translateX(${offset}px)` : `translateY(${offset}px)`;
+			moved.style.transition = "none";
+			moved.style.transform = axis === "x" ? `translateX(${offset}px)` : `translateY(${offset}px)`;
 		};
 		const up = (e: PointerEvent) => {
 			if (!from || e.pointerId !== from.id) return;
-			const size = axis === "x" ? el.offsetWidth : el.offsetHeight;
+			const size = axis === "x" ? moved.offsetWidth : moved.offsetHeight;
 			const dismiss =
 				locked === axis &&
-				swipeDismisses(edge, e.clientX - from.x, e.clientY - from.y, last.v, size);
+				swipeDismisses(edge, e.clientX - from.x, e.clientY - from.y, last.v, size, far.current?.());
 			reset();
 			if (dismiss) latest.current();
 		};
@@ -272,5 +290,5 @@ export function useSwipeDismiss(
 			el.removeEventListener("pointercancel", cancel);
 			el.removeEventListener("click", click, true);
 		};
-	}, [ref, edge, enabled]);
+	}, [ref, surface, edge, enabled]);
 }
