@@ -1436,7 +1436,15 @@ class ProcessPool(PoolFabric):
         if is_handle(target):
             if target.get("kind") != "mp" or not self.owns(target):  # type: ignore[union-attr]
                 raise UnknownHandle(target.get("run") or target["carrier"])  # type: ignore[union-attr]
-            return int(target["wid"])  # type: ignore[index]
+            wid = int(target["wid"])  # type: ignore[index]
+            # The keys must name one carrier: a carrier id this wid never had is not ours.
+            live, record = self._find(wid)
+            known = (
+                live.handle if live is not None else record.handle if record is not None else None
+            )
+            if known is not None and known.get("carrier") != target.get("carrier"):  # type: ignore[union-attr]
+                raise UnknownHandle(target.get("run") or target["carrier"])  # type: ignore[union-attr]
+            return wid
         msg = f"not an mp carrier or run handle: {target!r}"
         raise TypeError(msg)
 

@@ -72,7 +72,7 @@ def _sigint_mode() -> None:
         time.sleep(0.3)  # had the SIGINT reached the spinning worker, its body would be over
         _say(
             interrupted=True,
-            spin_running=bool(pool.status(spinning).jobs),
+            spin_running=pool.status(spinning).run is not None,
             idle_answers=pool.teleport(nu.Add(1, 2), idle),
         )
         pool.cleanup()
