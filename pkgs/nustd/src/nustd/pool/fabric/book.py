@@ -47,6 +47,8 @@ from .signal import RunSignal
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from .handle import RunHandle
+
 
 __all__ = ["QUEUES", "RunBook", "RunRecord"]
 
@@ -89,7 +91,7 @@ class RunRecord:
 
     def __init__(
         self,
-        handle: dict[str, object],
+        handle: RunHandle,
         state: str,
         signal: RunSignal,
         queue: str | None = None,
@@ -164,7 +166,7 @@ class RunBook:
 
     def add(
         self,
-        handle: dict[str, object],
+        handle: RunHandle,
         *,
         state: str = "pending",
         queue: str | None = None,
@@ -348,13 +350,13 @@ class RunBook:
 
     def carrier_view(
         self, carrier: Mapping[str, object] | str
-    ) -> tuple[dict[str, object] | None, tuple[dict[str, object], ...]]:
+    ) -> tuple[RunHandle | None, tuple[RunHandle, ...]]:
         """``(run, queued)`` for a ``CarrierStatus``: the current run's handle and the queued runs' handles."""
         with self._lock:
             started = self._match(carrier, None, pending=False)
             waiting = self._match(carrier, None, pending=True)
-        run = dict(started[0].handle) if started else None
-        return run, tuple(dict(r.handle) for r in waiting)
+        run = started[0].handle.copy() if started else None
+        return run, tuple(r.handle.copy() for r in waiting)
 
     def wait(self, target: Mapping[str, object] | str, timeout: float | None = None) -> RunStatus:
         """Block until the run ends, at most ``timeout``; its status then. Never raises on timeout."""

@@ -11,6 +11,7 @@ import pytest
 from _support.pool_carriers import RESIDENT, Marker, carrier_handle
 
 import nu
+from nustd.pool import RunHandle
 from nustd.pool.pools.mp import (
     CarrierGone,
     CarrierStatus,
@@ -357,7 +358,7 @@ def test_cancel_is_a_no_op_once_finished(pool):
     pool.cancel(token)
     assert pool.status(token).exit == "ok"
     with pytest.raises(UnknownHandle):
-        pool.cancel({**token, "run": f"{token['run']}-never-issued"})
+        pool.cancel(RunHandle(token, run=f"{token['run']}-never-issued"))
     with pytest.raises(Unsupported):
         pool.cancel(carrier_handle(pool, 9999))
     assert pool.teleport(nu.Add(1, 2), w) == 3

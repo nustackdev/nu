@@ -69,10 +69,10 @@ pool has the same split. What lives here:
   ``let_go``, and the exit rule ``exit_of``.
 - the errors: ``PoolError``, ``Unsupported``, ``UnknownHandle``,
   ``CarrierGone``, ``PoolClosed``, ``Cancelled``.
-- handles: plain JSON-safe dicts, a carrier handle ``{"kind", "carrier",
-  ...}`` and a run handle ``{"kind", "run", ...}`` plus its carrier's keys
-  (``Handle``, ``is_run``, ``is_carrier``, ``carrier_of``, ``id_of``,
-  ``kind_of``, ``new_ids``).
+- handles: two ``dict`` types, JSON-safe and picklable, a ``CarrierHandle``
+  ``{"kind", "carrier", ...}`` and a ``RunHandle`` ``{"kind", "run", ...}``
+  plus its carrier's keys (``Handle``, ``carrier_of``, ``as_handle`` for
+  plain data read back, ``new_ids``).
 - ``RunSignal``: the cooperative interrupt flag bound per run.
 - ``RunBook``: in-process run records with both queues and exit waits.
 - ``PoolRef``: the tagged ref every pool ref subclasses; never used bare.
@@ -110,15 +110,12 @@ from nustd.pool.fabric.errors import (
     Unsupported,
 )
 from nustd.pool.fabric.handle import (
-    RUN_KEYS,
+    CarrierHandle,
     Handle,
     Ids,
+    RunHandle,
+    as_handle,
     carrier_of,
-    id_of,
-    is_carrier,
-    is_handle,
-    is_run,
-    kind_of,
     new_ids,
 )
 from nustd.pool.fabric.records import (
@@ -165,13 +162,13 @@ __all__ = [
     "LOST_CAUSES",
     "QUEUES",
     "REQUIRED",
-    "RUN_KEYS",
     "STATES",
     "VERB_CAP",
     "VERB_EXITS",
     "Cancel",
     "Cancelled",
     "CarrierGone",
+    "CarrierHandle",
     "CarrierStatus",
     "Carriers",
     "Dispatch",
@@ -188,6 +185,7 @@ __all__ = [
     "PoolRef",
     "Revoke",
     "RunBook",
+    "RunHandle",
     "RunRecord",
     "RunSignal",
     "RunStatus",
@@ -198,16 +196,12 @@ __all__ = [
     "Unsupported",
     "UntilInterrupted",
     "Wait",
+    "as_handle",
     "bind_signal",
     "carrier_of",
     "exit_of",
     "has",
-    "id_of",
     "interrupted",
-    "is_carrier",
-    "is_handle",
-    "is_run",
-    "kind_of",
     "let_go",
     "new_ids",
     "ops",

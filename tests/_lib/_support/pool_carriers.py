@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from nu.lang.runtime import Runtime
+    from nustd.pool import CarrierHandle
 
 
 __all__ = [
@@ -471,7 +472,7 @@ def runs_on(pool: object, target: object) -> tuple[str, ...]:
     return tuple(str(ticket.run["run"]) for ticket in runs)
 
 
-def carrier_handle(pool: object, num: int) -> dict[str, object]:
+def carrier_handle(pool: object, num: int) -> CarrierHandle:
     """The carrier handle ``pool`` issues for carrier ``num``, whether it ever launched one or not.
 
     For tests that reach a carrier by its id (one that failed before its

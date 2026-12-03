@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    from .handle import Handle
+    from .handle import CarrierHandle, RunHandle
 
 
 __all__ = [
@@ -104,7 +104,7 @@ class RunStatus:
         interrupted_at: wall clock time an interrupt was asked.
     """
 
-    handle: Handle
+    handle: RunHandle
     state: str
     exit: str | None = None
     error: BaseException | None = None
@@ -140,12 +140,12 @@ class CarrierStatus:
         ended_at: wall clock time it ended.
     """
 
-    handle: Handle
+    handle: CarrierHandle
     state: str
     cause: str | None = None
     exitcode: int | None = None
-    run: Handle | None = None
-    queued: tuple[Handle, ...] = ()
+    run: RunHandle | None = None
+    queued: tuple[RunHandle, ...] = ()
     errors: tuple[tuple[str, BaseException], ...] = ()
     started_at: float | None = None
     ended_at: float | None = None

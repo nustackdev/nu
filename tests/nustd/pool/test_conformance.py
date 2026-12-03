@@ -63,14 +63,14 @@ import nu
 from nustd import pool as protocol
 from nustd.pool import (
     EXITS,
+    CarrierHandle,
     CarrierStatus,
+    RunHandle,
     RunStatus,
     UnknownHandle,
     Unsupported,
     carrier_of,
     has,
-    is_carrier,
-    is_run,
     ops,
 )
 
@@ -166,10 +166,10 @@ async def test_a_run_handle_carries_its_carriers_keys(case):
     assert json.loads(json.dumps(h)) == h
     assert all(isinstance(v, (str, int, float, bool)) for v in h.values())
     assert h["kind"] == case.kind
-    assert is_run(h) and not is_carrier(h)
+    assert type(h) is RunHandle
     assert not {"level", "job", "owns_worker", "id"} & set(h)
     carrier = carrier_of(h)
-    assert is_carrier(carrier)
+    assert type(carrier) is CarrierHandle
     assert carrier["carrier"] == h["carrier"]
     assert set(h) - set(carrier) == {"run"}
 
@@ -203,7 +203,7 @@ async def test_a_held_carrier_has_a_carrier_handle_and_its_runs_name_it(case):
     )
     c, h, run, carrier, live = seen
     assert json.loads(json.dumps(c)) == c
-    assert c["kind"] == case.kind and is_carrier(c)
+    assert c["kind"] == case.kind and type(c) is CarrierHandle
     assert not {"level", "job", "owns_worker", "id", "run"} & set(c)
     assert carrier_of(h) == c
     ended(run, "ok")
@@ -747,7 +747,7 @@ async def test_nesting_through_a_carriers_ctx(case, tmp_path):
         ),
     )
     handle, running, revoked, done = seen
-    assert handle["kind"] == case.nest and is_run(handle)
+    assert handle["kind"] == case.nest and type(handle) is RunHandle
     assert isinstance(running, RunStatus) and running.state == "running", running
     assert revoked is True  # h2 waited in the inner pool's queue
     ended(done, "interrupted")
@@ -786,7 +786,7 @@ async def test_a_missing_verb_fails_at_build_and_at_run_before_any_effect(case, 
 
 async def test_run_verbs_refuse_a_carrier_handle(case):
     p = P(case)
-    carrier = {"kind": case.kind, "carrier": f"{case.kind}:x:c0"}
+    carrier = CarrierHandle(kind=case.kind, carrier=f"{case.kind}:x:c0")
     for verb in ("revoke", "interrupt", "cancel"):
         with pytest.raises(Unsupported):
             getattr(p, verb)(carrier)
@@ -796,7 +796,7 @@ async def test_run_verbs_refuse_a_carrier_handle(case):
 
 async def test_carrier_refuses_a_run_handle(case):
     p = P(case)
-    run = {"kind": case.kind, "run": f"{case.kind}:x:r0", "carrier": f"{case.kind}:x:c0"}
+    run = RunHandle(kind=case.kind, run=f"{case.kind}:x:r0", carrier=f"{case.kind}:x:c0")
     with pytest.raises(Unsupported):
         p.dispatch(ok_body(), run)
     with pytest.raises(Unsupported):

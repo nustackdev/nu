@@ -72,14 +72,12 @@ from nu.lang import wire
 from nustd.pool.fabric import PoolFabric
 from nustd.pool.fabric.book import RunBook
 from nustd.pool.fabric.errors import Cancelled, CarrierGone, PoolClosed, UnknownHandle, Unsupported
-from nustd.pool.fabric.handle import carrier_of, is_carrier, is_handle, new_ids
+from nustd.pool.fabric.handle import CarrierHandle, RunHandle, carrier_of, new_ids
 from nustd.pool.fabric.records import CarrierStatus, RunStatus
 from nustd.pool.fabric.signal import bind_signal
 
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
-
     from nu.lang import Bracket
     from nu.lang.runtime import Context
     from nustd.pool.fabric.book import RunRecord
@@ -144,7 +142,7 @@ class _Carrier:
         "wake",
     )
 
-    def __init__(self, handle: dict[str, object], *, held: bool, ctx: Bracket | None) -> None:
+    def __init__(self, handle: CarrierHandle, *, held: bool, ctx: Bracket | None) -> None:
         self.handle = handle
         self.held = held
         self.ctx = ctx
@@ -300,7 +298,7 @@ class TaskPool(PoolFabric):
 
     # --- carriers --------------------------------------------------------
 
-    async def alaunch(self, ctx: Bracket | None = None) -> Handle:
+    async def alaunch(self, ctx: Bracket | None = None) -> CarrierHandle:
         """Provision a held carrier (a resident asyncio task) with its own ctx; its handle once up.
 
         ``ctx`` overrides the pool's. Returns once the ctx is entered.
@@ -322,12 +320,12 @@ class TaskPool(PoolFabric):
         if error is not None:
             msg = f"task pool {self.name}: carrier {carrier.id} failed to enter its ctx: {error!r}"
             raise CarrierGone(msg, handle=handle, cause="init_failed") from error
-        return dict(handle)  # type: ignore[return-value]
+        return handle.copy()
 
-    def carriers(self) -> list[Handle]:
+    def carriers(self) -> list[CarrierHandle]:
         """The live carriers: every held one, and the task of every placed run now running."""
         return [
-            dict(c.handle)  # type: ignore[misc]
+            c.handle.copy()
             for c in self._carriers.values()
             if c.held or c.state in ("running", "stopping")
         ]
@@ -443,7 +441,7 @@ class TaskPool(PoolFabric):
 
     # --- dispatch --------------------------------------------------------
 
-    async def adispatch(self, term: object, carrier: object = None) -> Handle:
+    async def adispatch(self, term: object, carrier: CarrierHandle | None = None) -> RunHandle:
         """Start a run of ``term``; its run handle at once (the run may still be pending).
 
         With ``carrier``, it runs on that held carrier after the runs queued
@@ -473,15 +471,15 @@ class TaskPool(PoolFabric):
         self._tasks[record.id] = task
         task.add_done_callback(functools.partial(self._forget, record.id))
         task.add_done_callback(functools.partial(self._carrier_done, placed, record))
-        return dict(handle)  # type: ignore[return-value]
+        return handle.copy()
 
-    def _dispatch_held(self, term: object, carrier: _Carrier) -> Handle:
+    def _dispatch_held(self, term: object, carrier: _Carrier) -> RunHandle:
         handle = self.ids.run(carrier.handle)
         self._book.add(handle, state="pending", queue="carrier", data=_Ticket(term))
         carrier.wake.set()
-        return dict(handle)  # type: ignore[return-value]
+        return handle.copy()
 
-    async def ateleport(self, term: object, carrier: object = None) -> object:
+    async def ateleport(self, term: object, carrier: CarrierHandle | None = None) -> object:
         """Start a run of ``term`` (on ``carrier`` when given) and yield its value.
 
         Cancelling the caller cancels the run.
@@ -492,12 +490,12 @@ class TaskPool(PoolFabric):
             Exception: whatever the body raised.
         """
         handle = await self.adispatch(term, carrier)
-        tid = str(handle["run"])
+        tid = handle.id
         record = self._book.find(tid)
         try:
             status = await self._book.await_(tid)
         except asyncio.CancelledError:
-            await self.acancel(tid)
+            await self.acancel(handle)
             raise
         ticket: _Ticket = record.data  # type: ignore[union-attr, assignment]
         if status.error is not None and status.exit != "cancelled":
@@ -574,7 +572,7 @@ class TaskPool(PoolFabric):
 
     # --- verbs -----------------------------------------------------------
 
-    async def arevoke(self, run: object) -> bool:
+    async def arevoke(self, run: RunHandle) -> bool:
         """Drop a pending run (pool queue or held carrier) so it never starts; False once started."""
         tid = self._own(run, "revoke")
         record = self._book.find(tid)
@@ -582,12 +580,12 @@ class TaskPool(PoolFabric):
             return False
         return self._drop(tid, "revoked")
 
-    async def ainterrupt(self, run: object) -> None:
+    async def ainterrupt(self, run: RunHandle) -> None:
         """Set the run's interrupt flag. Returns at once; no effect once ended."""
         tid = self._own(run, "interrupt")
         self._book.ask(tid, "interrupted")
 
-    async def acancel(self, run: object) -> None:
+    async def acancel(self, run: RunHandle) -> None:
         """Raise ``CancelledError`` into the body at its next await; a pending run never starts."""
         tid = self._own(run, "cancel")
         record = self._book.ask(tid, "cancelled")
@@ -598,7 +596,7 @@ class TaskPool(PoolFabric):
         else:
             self._cancel_task(tid)
 
-    async def astop(self, target: object, grace: float | None = None) -> RunStatus | CarrierStatus:
+    async def astop(self, target: Handle, grace: float | None = None) -> RunStatus | CarrierStatus:
         """End a run, or a carrier, gracefully within ``grace``; the status then.
 
         A run: interrupt, cancel at 60% of ``grace``, wait the rest; one that
@@ -608,7 +606,7 @@ class TaskPool(PoolFabric):
         when the caller is cancelled during the wait.
         """
         grace = self.grace if grace is None else float(grace)
-        if is_handle(target) and is_carrier(target):  # type: ignore[arg-type]
+        if isinstance(target, CarrierHandle):
             return await self._stop_carrier(self._carrier(target, "stop"), grace)
         tid = self._own(target, "stop")
         return await self._stop_run(tid, grace)
@@ -676,21 +674,21 @@ class TaskPool(PoolFabric):
         if task is not None and not task.done():
             task.cancel()
 
-    def status(self, target: object) -> RunStatus | CarrierStatus:
+    def status(self, target: Handle) -> RunStatus | CarrierStatus:
         """The run's or carrier's record, alive or ended; a handle another pool issued reads ``probe``."""
-        if is_handle(target) and not self.owns(target):  # type: ignore[arg-type]
-            return type(self).probe(target)  # type: ignore[arg-type]
-        if is_handle(target) and is_carrier(target):  # type: ignore[arg-type]
+        if not self.owns(target):
+            return type(self).probe(target)
+        if isinstance(target, CarrierHandle):
             return self._carrier_status(self._carrier(target, "status"))
         return self._book.status(self._own(target, "status"))
 
     async def await_exit(
-        self, target: object, timeout: float | None = None
+        self, target: Handle, timeout: float | None = None
     ) -> RunStatus | CarrierStatus:
         """Wait until the run or carrier ended, at most ``timeout``; its status then. Never raises on timeout."""
-        if is_handle(target) and not self.owns(target):  # type: ignore[arg-type]
-            return type(self).probe(target)  # type: ignore[arg-type]
-        if is_handle(target) and is_carrier(target):  # type: ignore[arg-type]
+        if not self.owns(target):
+            return type(self).probe(target)
+        if isinstance(target, CarrierHandle):
             carrier = self._carrier(target, "wait")
             if carrier.task is not None and not carrier.task.done():
                 await asyncio.wait({carrier.task}, timeout=timeout)
@@ -700,7 +698,7 @@ class TaskPool(PoolFabric):
     # --- by handle -------------------------------------------------------
 
     @classmethod
-    def probe(cls, handle: Mapping[str, object]) -> RunStatus | CarrierStatus:
+    def probe(cls, handle: Handle) -> RunStatus | CarrierStatus:
         """What can be said about a tasks handle from outside its pool.
 
         A carrier and its runs live in their owner's process. When that
@@ -712,18 +710,18 @@ class TaskPool(PoolFabric):
         pid = handle.get("owner_pid")
         if handle.get("host") == socket.gethostname() and isinstance(pid, int):
             if not _pid_alive(pid):
-                if is_carrier(handle):
+                if isinstance(handle, CarrierHandle):
                     return CarrierStatus(
-                        handle=dict(handle),  # type: ignore[arg-type]
+                        handle=handle.copy(),
                         state="ended",
                         cause="parent_died",
                     )
                 return RunStatus(
-                    handle=dict(handle),  # type: ignore[arg-type]
+                    handle=handle.copy(),
                     state="ended",
                     exit="lost",
                 )
-        msg = f"{handle.get('run') or handle.get('carrier')}: owned by a task pool elsewhere"
+        msg = f"{handle.id}: owned by a task pool elsewhere"
         raise UnknownHandle(msg)
 
     # --- internals -------------------------------------------------------
@@ -735,38 +733,36 @@ class TaskPool(PoolFabric):
             msg = f"task pool {self.name}: not set up; provide it with tasks.pool(...)"
             raise RuntimeError(msg)
 
-    def _own(self, target: object, verb: str) -> str:
-        """The run id of ``target``, a run handle this pool issued (or its id)."""
-        if isinstance(target, str):
-            return target
-        if not is_handle(target):
+    def _own(self, target: Handle, verb: str) -> str:
+        """The run id of ``target``, a run handle this pool issued."""
+        if isinstance(target, CarrierHandle):
+            raise Unsupported(self.kind, verb, f"{verb} takes a run handle, not a carrier handle")
+        if not isinstance(target, RunHandle):
             msg = f"{verb}: {target!r} is not a run handle"
             raise TypeError(msg)
-        if is_carrier(target):  # type: ignore[arg-type]
-            raise Unsupported(self.kind, verb, f"{verb} takes a run handle, not a carrier handle")
-        if not self.owns(target):  # type: ignore[arg-type]
-            msg = f"{target['run']}: not issued by this task pool"  # type: ignore[index]
+        if not self.owns(target):
+            msg = f"{target.id}: not issued by this task pool"
             raise UnknownHandle(msg)
-        return str(target["run"])  # type: ignore[index]
+        return target.id
 
     def _find_carrier(self, cid: str) -> _Carrier | None:
         return self._carriers.get(cid) or self._gone.get(cid)
 
-    def _carrier(self, target: object, verb: str) -> _Carrier:
+    def _carrier(self, target: CarrierHandle, verb: str) -> _Carrier:
         """The carrier a carrier handle of this pool names, live or ended."""
-        if not self.owns(target):  # type: ignore[arg-type]
-            msg = f"{target['carrier']}: not issued by this task pool"  # type: ignore[index]
+        if not self.owns(target):
+            msg = f"{target.id}: not issued by this task pool"
             raise UnknownHandle(msg)
-        cid = str(target["carrier"])  # type: ignore[index]
+        cid = target.id
         found = self._find_carrier(cid)
         if found is None:
             msg = f"{verb}: {cid} is not a carrier of task pool {self.name}"
             raise UnknownHandle(msg)
         return found
 
-    def _held(self, target: object, verb: str) -> _Carrier:
+    def _held(self, target: CarrierHandle, verb: str) -> _Carrier:
         """A live held carrier to send a run to."""
-        if not is_handle(target) or not is_carrier(target):  # type: ignore[arg-type]
+        if not isinstance(target, CarrierHandle):
             raise Unsupported(self.kind, verb, "carrier= takes a carrier handle, not a run handle")
         carrier = self._carrier(target, verb)
         if not carrier.held:
@@ -782,11 +778,11 @@ class TaskPool(PoolFabric):
     def _carrier_status(self, carrier: _Carrier) -> CarrierStatus:
         run, queued = self._book.carrier_view(carrier.handle)
         return CarrierStatus(
-            handle=dict(carrier.handle),  # type: ignore[arg-type]
+            handle=carrier.handle.copy(),
             state=carrier.state,
             cause=carrier.cause if carrier.state == "ended" else None,
-            run=run,  # type: ignore[arg-type]
-            queued=queued,  # type: ignore[arg-type]
+            run=run,
+            queued=queued,
             errors=tuple(carrier.errors),
             started_at=carrier.started_at,
             ended_at=carrier.ended_at,

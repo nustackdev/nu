@@ -12,7 +12,7 @@ Methods, by noun:
   ``ateleport(term, carrier)`` starts one and waits for its value,
   ``arevoke``, ``ainterrupt``, ``acancel`` act on a run.
 - either: ``astop``, ``akill``, ``status`` and ``await_exit`` take a run or
-  a carrier handle; the handle's shape says which.
+  a carrier handle; the handle's type says which.
 
 Plus two classmethods that need no instance: ``probe`` (what the OS or Ray
 says about a handle now) and ``reap`` (a forced end from any process, cap
@@ -53,11 +53,9 @@ from .errors import Unsupported
 
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
-
     from nu.lang import Bracket
 
-    from .handle import Handle, Ids
+    from .handle import CarrierHandle, Handle, Ids, RunHandle
     from .records import CarrierStatus, RunStatus
 
 
@@ -127,59 +125,59 @@ class PoolFabric(Fabric):
             return NotImplementedError(f"{type(self).__name__} does not implement {verb!r} yet")
         return Unsupported(self.kind, verb)
 
-    def owns(self, handle: Mapping[str, object]) -> bool:
+    def owns(self, handle: Handle) -> bool:
         """Whether this instance issued ``handle``."""
         ids = getattr(self, "ids", None)
         return ids is not None and handle.get("owner") == ids.owner
 
     # --- carriers ----------------------------------------------------------
 
-    async def alaunch(self, ctx: Bracket | None = None) -> Handle:
+    async def alaunch(self, ctx: Bracket | None = None) -> CarrierHandle:
         """Provision a carrier and hold it; its carrier handle. ``ctx`` overrides the pool's."""
         raise self._unsupported("launch")
 
-    def carriers(self) -> list[Handle]:
+    def carriers(self) -> list[CarrierHandle]:
         """The live carrier handles."""
         raise self._unsupported("carriers")
 
     # --- runs ----------------------------------------------------------------
 
-    async def adispatch(self, term: object, carrier: object = None) -> Handle:
+    async def adispatch(self, term: object, carrier: CarrierHandle | None = None) -> RunHandle:
         """Start a run of ``term`` (on ``carrier`` when given); its run handle."""
         raise self._unsupported("dispatch")
 
-    async def ateleport(self, term: object, carrier: object = None) -> object:
+    async def ateleport(self, term: object, carrier: CarrierHandle | None = None) -> object:
         """Start a run of ``term`` (on ``carrier`` when given) and wait for its value."""
         raise self._unsupported("teleport")
 
-    async def arevoke(self, run: object) -> bool:
+    async def arevoke(self, run: RunHandle) -> bool:
         """Drop a pending run so it never starts. False once started or ended."""
         raise self._unsupported("revoke")
 
-    async def ainterrupt(self, run: object) -> None:
+    async def ainterrupt(self, run: RunHandle) -> None:
         """Set the run's interrupt flag."""
         raise self._unsupported("interrupt")
 
-    async def acancel(self, run: object) -> None:
+    async def acancel(self, run: RunHandle) -> None:
         """Raise into the run's body."""
         raise self._unsupported("cancel")
 
     # --- either --------------------------------------------------------------
 
-    async def astop(self, target: object, grace: float | None = None) -> RunStatus | CarrierStatus:
+    async def astop(self, target: Handle, grace: float | None = None) -> RunStatus | CarrierStatus:
         """End a run or a carrier gracefully within ``grace``; the status after."""
         raise self._unsupported("stop")
 
-    async def akill(self, target: object) -> None:
+    async def akill(self, target: Handle) -> None:
         """End a run's carrier, or a carrier, by force, now."""
         raise self._unsupported("kill")
 
-    def status(self, target: object) -> RunStatus | CarrierStatus:
+    def status(self, target: Handle) -> RunStatus | CarrierStatus:
         """The record, alive or ended. Never blocks, never contacts a carrier."""
         raise self._unsupported("status")
 
     async def await_exit(
-        self, target: object, timeout: float | None = None
+        self, target: Handle, timeout: float | None = None
     ) -> RunStatus | CarrierStatus:
         """Wait until ended, at most ``timeout``; the status then. Never raises on timeout."""
         raise self._unsupported("wait")
@@ -189,50 +187,50 @@ class PoolFabric(Fabric):
     def _sync_unsupported(self, verb: str) -> Exception:
         return self._unsupported(verb if "sync" in self.capabilities else "sync")
 
-    def launch(self, ctx: Bracket | None = None) -> Handle:
+    def launch(self, ctx: Bracket | None = None) -> CarrierHandle:
         """Sync ``alaunch``."""
         raise self._sync_unsupported("launch")
 
-    def dispatch(self, term: object, carrier: object = None) -> Handle:
+    def dispatch(self, term: object, carrier: CarrierHandle | None = None) -> RunHandle:
         """Sync ``adispatch``."""
         raise self._sync_unsupported("dispatch")
 
-    def teleport(self, term: object, carrier: object = None) -> object:
+    def teleport(self, term: object, carrier: CarrierHandle | None = None) -> object:
         """Sync ``ateleport``."""
         raise self._sync_unsupported("teleport")
 
-    def revoke(self, run: object) -> bool:
+    def revoke(self, run: RunHandle) -> bool:
         """Sync ``arevoke``."""
         raise self._sync_unsupported("revoke")
 
-    def interrupt(self, run: object) -> None:
+    def interrupt(self, run: RunHandle) -> None:
         """Sync ``ainterrupt``."""
         raise self._sync_unsupported("interrupt")
 
-    def cancel(self, run: object) -> None:
+    def cancel(self, run: RunHandle) -> None:
         """Sync ``acancel``."""
         raise self._sync_unsupported("cancel")
 
-    def stop(self, target: object, grace: float | None = None) -> RunStatus | CarrierStatus:
+    def stop(self, target: Handle, grace: float | None = None) -> RunStatus | CarrierStatus:
         """Sync ``astop``."""
         raise self._sync_unsupported("stop")
 
-    def kill(self, target: object) -> None:
+    def kill(self, target: Handle) -> None:
         """Sync ``akill``."""
         raise self._sync_unsupported("kill")
 
-    def wait(self, target: object, timeout: float | None = None) -> RunStatus | CarrierStatus:
+    def wait(self, target: Handle, timeout: float | None = None) -> RunStatus | CarrierStatus:
         """Sync ``await_exit``."""
         raise self._sync_unsupported("wait")
 
     # --- by handle, no instance ------------------------------------------
 
     @classmethod
-    def probe(cls, handle: Mapping[str, object]) -> RunStatus | CarrierStatus:
+    def probe(cls, handle: Handle) -> RunStatus | CarrierStatus:
         """What the OS (or Ray) says about ``handle`` now, from any process."""
         raise Unsupported(cls.kind, "probe")
 
     @classmethod
-    def reap(cls, handle: Mapping[str, object]) -> None:
+    def reap(cls, handle: Handle) -> None:
         """End ``handle``'s carrier by force from any process (cap ``reap``)."""
         raise Unsupported(cls.kind, "reap")

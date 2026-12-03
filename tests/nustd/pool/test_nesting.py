@@ -25,7 +25,7 @@ import pytest
 from _support.pool_bodies import AGuarded, Mark, polling
 
 import nu
-from nustd.pool import ops
+from nustd.pool import as_handle, ops
 from nustd.pool.pools import cluster, mp, tasks, threads
 
 
@@ -274,7 +274,7 @@ async def test_an_mp_pool_in_a_cluster_actor_dies_with_the_actor(tmp_path):
     @nu.host(base=nu.lang.ScalarQuery)
     def inner_carrier(path: str) -> object:
         assert eventually(lambda: spot.exists() and spot.read_text().startswith("{"), 60)
-        return ast.literal_eval(spot.read_text())
+        return as_handle(ast.literal_eval(spot.read_text()))
 
     await nu.arun(
         cluster.pool(

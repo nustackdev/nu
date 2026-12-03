@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from .handle import CarrierHandle
 
 
 __all__ = [
@@ -81,12 +81,12 @@ class CarrierGone(PoolError):  # noqa: N818 - a state, not an error kind
         self,
         message: str = "the carrier is gone",
         *,
-        handle: Mapping[str, object] | None = None,
+        handle: CarrierHandle | None = None,
         cause: str | None = None,
         exitcode: int | None = None,
     ) -> None:
         super().__init__(message)
-        self.handle = dict(handle) if handle is not None else None
+        self.handle = handle.copy() if handle is not None else None
         self.cause = cause
         self.exitcode = exitcode
 
@@ -111,11 +111,11 @@ class Cancelled(PoolError):  # noqa: N818 - a state, not an error kind
         self,
         message: str = "cancelled",
         *,
-        handle: Mapping[str, object] | None = None,
+        handle: CarrierHandle | None = None,
         run: object = None,
     ) -> None:
         super().__init__(message)
-        self.handle = dict(handle) if handle is not None else None
+        self.handle = handle.copy() if handle is not None else None
         self.run = run
 
     def __reduce__(self) -> tuple:

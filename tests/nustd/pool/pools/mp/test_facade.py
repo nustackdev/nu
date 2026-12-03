@@ -16,7 +16,7 @@ from _support.pool_carriers import RESIDENT, AGuarded, Die
 
 import nu
 import nustd.pool as protocol
-from nustd.pool import Cancelled, PoolClosed, UnknownHandle, carrier_of
+from nustd.pool import Cancelled, CarrierHandle, PoolClosed, UnknownHandle, carrier_of
 from nustd.pool.pools import mp
 from nustd.pool.pools.mp import CarrierStatus, ProcessPool, ProcessPoolRef, RunStatus
 from nustd.pool.pools.mp.fabric import _proc_start
@@ -119,7 +119,7 @@ def test_a_run_handle_carries_its_carrier(pool):
     w = pool.launch()
     t = pool.dispatch(RESIDENT, w)
     assert set(t) - set(w) == {"run"}
-    assert not pool._ticket_of(t).owns
+    assert not pool._ticket_of(t, "status").owns
     assert carrier_of(t) == w
     assert pool.status(w).run == t
     assert isinstance(pool.status(t), RunStatus)
@@ -146,7 +146,7 @@ def test_a_handle_from_another_pool_is_unknown_to_its_verbs():
 
 def test_dispatch_with_no_carrier_owns_one_and_its_end_stops_it(pool):
     t = pool.dispatch(ok_body())
-    assert pool._ticket_of(t).owns
+    assert pool._ticket_of(t, "status").owns
     assert pool.wait(t, 10).exit == "ok"
     w = carrier_of(t)
     assert _until(lambda: pool.status(w).state == "ended")
@@ -248,14 +248,14 @@ def test_probe_and_reap_check_the_start_time_before_signalling():
     proc = _sleeper()
     try:
         assert _until(lambda: _proc_start(proc.pid) is not None)
-        real = {"kind": "mp", "carrier": "mp:x:c0", "pid": proc.pid, "pgid": proc.pid}
-        reused = {**real, "proc_start": "not its start time"}
+        real = CarrierHandle(kind="mp", carrier="mp:x:c0", pid=proc.pid, pgid=proc.pid)
+        reused = CarrierHandle(real, proc_start="not its start time")
         assert ProcessPool.probe(reused).state == "ended"
         ProcessPool.reap(reused)
         time.sleep(0.2)
         assert proc.poll() is None, "a pid with another start time is another process"
 
-        same = {**real, "proc_start": _proc_start(proc.pid)}
+        same = CarrierHandle(real, proc_start=_proc_start(proc.pid))
         assert ProcessPool.probe(same).state == "running"
         ProcessPool.reap(same)
         assert proc.wait(5) == -signal.SIGKILL

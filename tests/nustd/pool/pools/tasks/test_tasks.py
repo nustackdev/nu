@@ -24,7 +24,7 @@ from _support.pool_bodies import AGuarded, Mark, Marker, Spin, cooperative, ok_b
 import nu
 import nustd.pool as protocol
 from nu.lang import ScalarQuery
-from nustd.pool import CarrierGone, PoolClosed, UnknownHandle, Unsupported
+from nustd.pool import CarrierGone, CarrierHandle, PoolClosed, RunHandle, UnknownHandle, Unsupported
 from nustd.pool.pools import mp, tasks
 from nustd.pool.pools.tasks import TaskPool, TaskPoolRef
 
@@ -501,14 +501,14 @@ def _dead_pid() -> int:
 
 def test_probe_reads_lost_when_the_owner_process_is_gone():
     pool = TaskPool()
-    handle = {**pool.ids.run(pool.ids.carrier("tasks")), "owner_pid": _dead_pid()}
+    handle = RunHandle({**pool.ids.run(pool.ids.carrier("tasks")), "owner_pid": _dead_pid()})
     status = TaskPool.probe(handle)
     assert (status.state, status.exit) == ("ended", "lost")
 
 
 def test_probe_reads_a_carrier_parent_died_when_the_owner_process_is_gone():
     pool = TaskPool()
-    handle = {**pool.ids.carrier("tasks"), "owner_pid": _dead_pid()}
+    handle = CarrierHandle({**pool.ids.carrier("tasks"), "owner_pid": _dead_pid()})
     status = TaskPool.probe(handle)
     assert (status.state, status.cause) == ("ended", "parent_died")
 

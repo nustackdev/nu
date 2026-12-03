@@ -93,7 +93,7 @@ from nustd.pool.fabric.errors import (
     UnknownHandle,
     Unsupported,
 )
-from nustd.pool.fabric.handle import carrier_of, is_handle, is_run, new_ids
+from nustd.pool.fabric.handle import CarrierHandle, RunHandle, carrier_of, new_ids
 from nustd.pool.fabric.records import CarrierStatus, RunStatus
 
 from ._carrier import _GUARD, _pool_carrier_main
@@ -101,7 +101,7 @@ from ._exits import ExitWatch, cause_of
 
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Mapping
+    from collections.abc import Callable, Iterator
     from multiprocessing.connection import Connection
     from multiprocessing.context import BaseContext, Process
 
@@ -163,7 +163,7 @@ def _proc_start(pid: int) -> str | None:
     return text or None
 
 
-def _same_process(handle: Mapping[str, object]) -> bool:
+def _same_process(handle: CarrierHandle) -> bool:
     """Whether the process a carrier handle names is still that process, leading its group."""
     pid, pgid, start = handle.get("pid"), handle.get("pgid"), handle.get("proc_start")
     if not isinstance(pid, int) or not isinstance(pgid, int) or start is None:
@@ -252,7 +252,7 @@ class _Ticket:
         self.kind = kind
         self.payload = payload
         self.reply = reply
-        self.run: dict[str, object] = {}
+        self.run: RunHandle | None = None
         self.num: int | None = None
         self.owns = False
         self.token: int | None = None
@@ -337,7 +337,7 @@ class _Carrier:
         self.cause: str | None = None
         self._exit_waiters: list[tuple[asyncio.AbstractEventLoop, asyncio.Future]] = []
         self.proc_start: str | None = None
-        self.handle: dict[str, object] = self._make_handle()
+        self.handle: CarrierHandle = self._make_handle()
         self._watch = ExitWatch(self.pid, proc.sentinel)
         self._outbox: queue.SimpleQueue[tuple | None] = queue.SimpleQueue()
         self._sender = threading.Thread(
@@ -481,14 +481,18 @@ class _Carrier:
             try:
                 self._on_run_end(self, ticket, status)
             except Exception:
-                log.exception("carrier %s: ending run %s failed", self.num, ticket.run.get("run"))
+                log.exception(
+                    "carrier %s: ending run %s failed",
+                    self.num,
+                    ticket.run.id if ticket.run else None,
+                )
         self._next(ticket)
 
     def _end_ticket(
         self, ticket: _Ticket, kind: str, frame: tuple, reply: _Reply | None
     ) -> RunStatus | None:
         """A run's last frame: end its record, answer its caller."""
-        run_id = str(ticket.run["run"])
+        run_id = ticket.run.id
         if kind in ("ok", "done"):
             status = self._book.end(ticket.run)
             if reply is not None:
@@ -549,7 +553,7 @@ class _Carrier:
         if record is not None and record.interrupted_at is not None:
             self._post(("interrupt", token))
 
-    def _make_handle(self) -> dict[str, object]:
+    def _make_handle(self) -> CarrierHandle:
         """This carrier's handle: JSON-safe, the identity ``probe`` and ``reap`` check."""
         handle = self._ids.carrier(
             "mp", self.num, pool=self._pool_name, title=self.name, num=self.num, pid=self.pid
@@ -729,7 +733,7 @@ class _Carrier:
 
     # --- its runs ------------------------------------------------------------
 
-    def run_handle(self) -> dict[str, object]:
+    def run_handle(self) -> RunHandle:
         """A new run handle on this carrier: its keys plus ``run``."""
         return self._ids.run(self.handle)
 
@@ -1517,51 +1521,39 @@ class ProcessPool(PoolFabric):
 
     # --- targets -----------------------------------------------------------
 
-    def _num_of(self, target: object) -> int:
+    def _num_of(self, target: Handle) -> int:
         """The pool's own carrier id for ``target``: a carrier handle or a run handle.
 
         Raises:
             UnknownHandle: a handle another pool issued, or of another kind.
             TypeError: not a target at all.
         """
-        if is_handle(target):
-            if target.get("kind") != "mp" or not self.owns(target):  # type: ignore[union-attr]
-                raise UnknownHandle(target.get("run") or target["carrier"])  # type: ignore[union-attr]
-            num = int(target["num"])  # type: ignore[index]
-            # The keys must name one carrier: a carrier id this num never had is not ours.
-            live, record = self._find(num)
-            known = (
-                live.handle if live is not None else record.handle if record is not None else None
-            )
-            if known is not None and known.get("carrier") != target.get("carrier"):  # type: ignore[union-attr]
-                raise UnknownHandle(target.get("run") or target["carrier"])  # type: ignore[union-attr]
-            return num
-        msg = f"not an mp carrier or run handle: {target!r}"
-        raise TypeError(msg)
+        if not isinstance(target, (RunHandle, CarrierHandle)):
+            msg = f"not an mp carrier or run handle: {target!r}"
+            raise TypeError(msg)
+        if target.kind != "mp" or not self.owns(target):
+            raise UnknownHandle(target.id)
+        num = int(target["num"])
+        # The keys must name one carrier: a carrier id this num never had is not ours.
+        live, record = self._find(num)
+        known = live.handle if live is not None else record.handle if record is not None else None
+        if known is not None and known["carrier"] != target["carrier"]:
+            raise UnknownHandle(target.id)
+        return num
 
-    def _foreign(self, target: object) -> bool:
-        """Whether ``target`` is an mp handle another pool issued (status and kill go by handle)."""
-        return is_handle(target) and target.get("kind") == "mp" and not self.owns(target)  # type: ignore[union-attr]
-
-    @staticmethod
-    def _is_run(target: object) -> bool:
-        return is_handle(target) and is_run(target)  # type: ignore[arg-type]
-
-    def _ticket_of(self, run: object) -> _Ticket:
-        """The ``_Ticket`` behind a run handle this pool issued."""
+    def _ticket_of(self, run: Handle, verb: str) -> _Ticket:
+        """The ``_Ticket`` behind a run handle this pool issued; ``verb`` refuses a carrier handle."""
+        if not isinstance(run, RunHandle):
+            raise Unsupported("mp", verb, f"{verb} takes a run handle, not a carrier handle")
         self._num_of(run)
-        record = self._book.find(run)  # type: ignore[arg-type]
+        record = self._book.find(run)
         if record is None or not isinstance(record.data, _Ticket):
-            raise UnknownHandle(run["run"])  # type: ignore[index]
+            raise UnknownHandle(run.id)
         return record.data
 
-    def _runs_only(self, target: object, verb: str) -> None:
-        if not self._is_run(target):
-            raise Unsupported("mp", verb, f"{verb} takes a run handle, not a carrier handle")
-
-    def _held(self, carrier: object) -> _Carrier:
+    def _held(self, carrier: CarrierHandle) -> _Carrier:
         """The live carrier a ``carrier=`` names: one that was launched, not one the pool placed."""
-        if self._is_run(carrier):
+        if not isinstance(carrier, CarrierHandle):
             raise Unsupported("mp", "dispatch", "carrier= takes a carrier handle, not a run handle")
         handle = self._target(self._num_of(carrier))
         if handle.placed:
@@ -1576,14 +1568,14 @@ class ProcessPool(PoolFabric):
         """Carrier ``num``'s handle, live or from its record."""
         handle, record = self._find(num)
         if handle is not None:
-            return dict(handle.handle)
+            return handle.handle.copy()
         if record is not None:
-            return dict(record.handle)
+            return record.handle.copy()
         raise UnknownHandle(num)
 
     # --- launch ------------------------------------------------------------
 
-    def launch(self, ctx: Bracket | None = None) -> Handle:
+    def launch(self, ctx: Bracket | None = None) -> CarrierHandle:
         """A carrier held for the caller: a warm spare when there is one, else a fresh spawn.
 
         ``ctx`` overrides the pool's bracket for this carrier only, and a
@@ -1600,7 +1592,7 @@ class ProcessPool(PoolFabric):
                 return num
         return self._launch_cold(ctx)
 
-    async def alaunch(self, ctx: Bracket | None = None) -> Handle:
+    async def alaunch(self, ctx: Bracket | None = None) -> CarrierHandle:
         """Async ``launch``: a spare at once, else spawn + wait for READY off-thread.
 
         Cancelling the await does not stop the thread, so the launch runs
@@ -1743,7 +1735,7 @@ class ProcessPool(PoolFabric):
 
     # --- run work ----------------------------------------------------------
 
-    def dispatch(self, term: object, carrier: object = None) -> Handle:
+    def dispatch(self, term: object, carrier: CarrierHandle | None = None) -> RunHandle:
         """Start a run of ``term`` and return its run handle.
 
         On a held ``carrier`` it starts now when the carrier is idle, else it
@@ -1768,9 +1760,9 @@ class ProcessPool(PoolFabric):
             except BaseException:
                 self._abandon_run(ticket)
                 raise
-        return dict(ticket.run)  # type: ignore[return-value]
+        return ticket.run.copy()
 
-    async def adispatch(self, term: object, carrier: object = None) -> Handle:
+    async def adispatch(self, term: object, carrier: CarrierHandle | None = None) -> RunHandle:
         """Async ``dispatch``: the reader thread wakes it on the ack, no thread is held meanwhile.
 
         A caller cancelled before it has the handle could never reach the
@@ -1788,9 +1780,9 @@ class ProcessPool(PoolFabric):
             except BaseException:
                 self._abandon_run(ticket)
                 raise
-        return dict(ticket.run)  # type: ignore[return-value]
+        return ticket.run.copy()
 
-    def teleport(self, term: object, carrier: object = None) -> object:
+    def teleport(self, term: object, carrier: CarrierHandle | None = None) -> object:
         """Run ``term`` and block for its value.
 
         On a held ``carrier`` it waits its turn behind the runs already
@@ -1811,7 +1803,7 @@ class ProcessPool(PoolFabric):
             self._abandon_run(ticket)
             raise
 
-    async def ateleport(self, term: object, carrier: object = None) -> object:
+    async def ateleport(self, term: object, carrier: CarrierHandle | None = None) -> object:
         """Async ``teleport``: the reader thread wakes it, no thread is held meanwhile.
 
         Cancelling the await cancels the run: dropped from its queue, or
@@ -1871,24 +1863,23 @@ class ProcessPool(PoolFabric):
         )
         return status
 
-    def revoke(self, run: object) -> bool:
+    def revoke(self, run: RunHandle) -> bool:
         """Drop a pending run so it never starts; False once it was sent to its carrier.
 
         A run waits pending in the pool queue (past ``limit``) or on a busy
         held carrier.
         """
-        self._runs_only(run, "revoke")
-        ticket = self._ticket_of(run)
+        ticket = self._ticket_of(run, "revoke")
         if not self._unqueue(ticket):
             return False
         self._end_unqueued(ticket, exit="revoked")
         return True
 
-    async def arevoke(self, run: object) -> bool:
+    async def arevoke(self, run: RunHandle) -> bool:
         """Async ``revoke``; it never waits."""
         return self.revoke(run)
 
-    def interrupt(self, run: object) -> None:
+    def interrupt(self, run: RunHandle) -> None:
         """Set a run's interrupt flag. Cooperative; never blocks.
 
         The body reads it with ``interrupted()`` and decides; a run that
@@ -1896,17 +1887,16 @@ class ProcessPool(PoolFabric):
         is ``cancel``. A run still queued gets the flag set when it starts.
         A no-op on an ended run.
         """
-        self._runs_only(run, "interrupt")
-        ticket = self._ticket_of(run)
-        if self._book.ask(run, "interrupted") is None:  # type: ignore[arg-type]
+        ticket = self._ticket_of(run, "interrupt")
+        if self._book.ask(run, "interrupted") is None:
             return
         self._carrier_of_job(ticket, lambda handle: handle.interrupt_run(ticket))
 
-    async def ainterrupt(self, run: object) -> None:
+    async def ainterrupt(self, run: RunHandle) -> None:
         """Async ``interrupt``; it never waits."""
         self.interrupt(run)
 
-    def cancel(self, run: object) -> None:
+    def cancel(self, run: RunHandle) -> None:
         """Raise into a run's body. Fire and forget; never blocks.
 
         On a carrier the pool placed for it: SIGINT to that carrier's group,
@@ -1917,13 +1907,12 @@ class ProcessPool(PoolFabric):
         It exits ``cancelled``; a ``Teleport`` raises ``Cancelled``. A no-op
         on an ended run.
         """
-        self._runs_only(run, "cancel")
-        ticket = self._ticket_of(run)
-        if self._book.ask(run, "cancelled") is None:  # type: ignore[arg-type]
+        ticket = self._ticket_of(run, "cancel")
+        if self._book.ask(run, "cancelled") is None:
             return
         self._cancel_job(ticket)
 
-    async def acancel(self, run: object) -> None:
+    async def acancel(self, run: RunHandle) -> None:
         """Async ``cancel``; it never waits."""
         self.cancel(run)
 
@@ -1943,7 +1932,7 @@ class ProcessPool(PoolFabric):
 
     # --- end carriers and runs ------------------------------------------------
 
-    def stop(self, target: object, grace: float | None = None) -> RunStatus | CarrierStatus:
+    def stop(self, target: Handle, grace: float | None = None) -> RunStatus | CarrierStatus:
         """End gracefully within ``grace`` (the pool's by default); the status after.
 
         A carrier: the ladder, the ``stop`` frame (its run is cancelled,
@@ -1962,7 +1951,7 @@ class ProcessPool(PoolFabric):
         goes on up.
         """
         budget = self.grace if grace is None else grace
-        if self._is_run(target):
+        if isinstance(target, RunHandle):
             return self._stop_run(target, budget)
         return self._stop_carrier(self._num_of(target), budget)
 
@@ -1979,28 +1968,28 @@ class ProcessPool(PoolFabric):
             raise
         return handle.status()
 
-    def _stop_run(self, run: object, grace: float) -> RunStatus:
+    def _stop_run(self, run: RunHandle, grace: float) -> RunStatus:
         end = time.monotonic() + grace
-        ticket = self._ticket_of(run)
-        if self._book.ask(run, "stopped") is None:  # type: ignore[arg-type]
-            return self._book.status(run)  # type: ignore[arg-type]
+        ticket = self._ticket_of(run, "stop")
+        if self._book.ask(run, "stopped") is None:
+            return self._book.status(run)
         if self._unqueue(ticket):
-            return self._end_unqueued(ticket) or self._book.status(run)  # type: ignore[arg-type]
+            return self._end_unqueued(ticket) or self._book.status(run)
         try:
-            self._book.ask(run, "interrupted")  # type: ignore[arg-type]
+            self._book.ask(run, "interrupted")
             self._carrier_of_job(ticket, lambda handle: handle.interrupt_run(ticket))
-            self._book.wait(run, _POLITE * grace)  # type: ignore[arg-type]
-            if self._book.status(run).alive:  # type: ignore[arg-type]
+            self._book.wait(run, _POLITE * grace)
+            if self._book.status(run).alive:
                 self._cancel_job(ticket)
-                self._book.wait(run, max(end - time.monotonic(), 0.0))  # type: ignore[arg-type]
+                self._book.wait(run, max(end - time.monotonic(), 0.0))
         except BaseException:
             self._cancel_job(ticket)
             raise
         if ticket.owns and ticket.num is not None:
             self._stop_carrier(ticket.num, max(end - time.monotonic(), _MIN_LADDER))
-        return self._book.status(run)  # type: ignore[arg-type]
+        return self._book.status(run)
 
-    async def astop(self, target: object, grace: float | None = None) -> RunStatus | CarrierStatus:
+    async def astop(self, target: Handle, grace: float | None = None) -> RunStatus | CarrierStatus:
         """Async ``stop``: the same steps, awaited on the loop.
 
         Cancelled midway, a carrier gets SIGKILL and a run a cancel before
@@ -2008,7 +1997,7 @@ class ProcessPool(PoolFabric):
         half-stopped.
         """
         budget = self.grace if grace is None else grace
-        if self._is_run(target):
+        if isinstance(target, RunHandle):
             return await self._astop_run(target, budget)
         return await self._astop_carrier(self._num_of(target), budget)
 
@@ -2025,28 +2014,28 @@ class ProcessPool(PoolFabric):
             raise
         return handle.status()
 
-    async def _astop_run(self, run: object, grace: float) -> RunStatus:
+    async def _astop_run(self, run: RunHandle, grace: float) -> RunStatus:
         end = time.monotonic() + grace
-        ticket = self._ticket_of(run)
-        if self._book.ask(run, "stopped") is None:  # type: ignore[arg-type]
-            return self._book.status(run)  # type: ignore[arg-type]
+        ticket = self._ticket_of(run, "stop")
+        if self._book.ask(run, "stopped") is None:
+            return self._book.status(run)
         if self._unqueue(ticket):
-            return self._end_unqueued(ticket) or self._book.status(run)  # type: ignore[arg-type]
+            return self._end_unqueued(ticket) or self._book.status(run)
         try:
-            self._book.ask(run, "interrupted")  # type: ignore[arg-type]
+            self._book.ask(run, "interrupted")
             self._carrier_of_job(ticket, lambda handle: handle.interrupt_run(ticket))
-            await self._book.await_(run, _POLITE * grace)  # type: ignore[arg-type]
-            if self._book.status(run).alive:  # type: ignore[arg-type]
+            await self._book.await_(run, _POLITE * grace)
+            if self._book.status(run).alive:
                 self._cancel_job(ticket)
-                await self._book.await_(run, max(end - time.monotonic(), 0.0))  # type: ignore[arg-type]
+                await self._book.await_(run, max(end - time.monotonic(), 0.0))
         except BaseException:
             self._cancel_job(ticket)
             raise
         if ticket.owns and ticket.num is not None:
             await self._astop_carrier(ticket.num, max(end - time.monotonic(), _MIN_LADDER))
-        return self._book.status(run)  # type: ignore[arg-type]
+        return self._book.status(run)
 
-    def kill(self, target: object) -> None:
+    def kill(self, target: Handle) -> None:
         """SIGKILL a carrier's group now (a run's carrier, held or placed), and wait for the reap.
 
         No teardown runs: this is the rung for a carrier that will not stop.
@@ -2056,33 +2045,33 @@ class ProcessPool(PoolFabric):
         on it fail with ``CarrierGone`` (cause ``killed``). A handle another
         pool issued goes to ``reap``.
         """
-        if self._foreign(target):
-            type(self).reap(target)  # type: ignore[arg-type]
+        if not self.owns(target):
+            type(self).reap(target)
             return
         handle = self._kill_target(target)
         if handle is not None:
             handle.kill_now()
             handle.wait_exit(self.grace)
 
-    async def akill(self, target: object) -> None:
+    async def akill(self, target: Handle) -> None:
         """Async ``kill``: SIGKILL now, then await the reap (up to ``grace``) on the loop.
 
         The signal is out before the first await, so a cancelled ``akill``
         has still killed the carrier; the reader thread records it.
         """
-        if self._foreign(target):
-            await asyncio.to_thread(type(self).reap, target)  # type: ignore[arg-type]
+        if not self.owns(target):
+            await asyncio.to_thread(type(self).reap, target)
             return
         handle = self._kill_target(target)
         if handle is not None:
             handle.kill_now()
             await handle.await_exit(self.grace)
 
-    def _kill_target(self, target: object) -> _Carrier | None:
+    def _kill_target(self, target: Handle) -> _Carrier | None:
         """Take the carrier ``target`` names off the live books for a kill; its handle, if live."""
-        if self._is_run(target):
-            ticket = self._ticket_of(target)
-            if self._book.ask(target, "killed") is None:  # type: ignore[arg-type]
+        if isinstance(target, RunHandle):
+            ticket = self._ticket_of(target, "kill")
+            if self._book.ask(target, "killed") is None:
                 return None
             with self._lock:
                 queued = ticket in self._pool_queue
@@ -2103,18 +2092,18 @@ class ProcessPool(PoolFabric):
 
     # --- reads -------------------------------------------------------------
 
-    def status(self, target: object) -> RunStatus | CarrierStatus:
+    def status(self, target: Handle) -> RunStatus | CarrierStatus:
         """What the pool knows of a run or carrier, alive or gone. Never blocks.
 
         Readable for the last ``_KEPT_EXITED`` ended ones too. An id never
         issued here (or whose record was dropped) raises ``UnknownHandle``;
         a handle another pool issued is answered by ``probe``.
         """
-        if self._foreign(target):
-            return type(self).probe(target)  # type: ignore[arg-type]
-        if self._is_run(target):
+        if not self.owns(target):
+            return type(self).probe(target)
+        if isinstance(target, RunHandle):
             self._num_of(target)
-            return self._book.status(target)  # type: ignore[arg-type]
+            return self._book.status(target)
         num = self._num_of(target)
         handle, record = self._find(num)
         if handle is not None:
@@ -2123,7 +2112,7 @@ class ProcessPool(PoolFabric):
             return record
         raise UnknownHandle(num)
 
-    def wait(self, target: object, timeout: float | None = None) -> RunStatus | CarrierStatus:
+    def wait(self, target: Handle, timeout: float | None = None) -> RunStatus | CarrierStatus:
         """Block until a run or carrier has ended, at most ``timeout``; its status then.
 
         A carrier's exit is seen through the process itself, so a pipe a
@@ -2131,9 +2120,9 @@ class ProcessPool(PoolFabric):
         the status is returned as it stands. An unknown id raises
         ``UnknownHandle``.
         """
-        if self._is_run(target):
+        if isinstance(target, RunHandle):
             self._num_of(target)
-            return self._book.wait(target, timeout)  # type: ignore[arg-type]
+            return self._book.wait(target, timeout)
         num = self._num_of(target)
         handle, record = self._find(num)
         if handle is None:
@@ -2144,16 +2133,16 @@ class ProcessPool(PoolFabric):
         return handle.status()
 
     async def await_exit(
-        self, target: object, timeout: float | None = None
+        self, target: Handle, timeout: float | None = None
     ) -> RunStatus | CarrierStatus:
         """Async ``wait``: no thread is held, the reader thread wakes it.
 
         Named apart from the sync one only because ``await`` is a keyword.
         Cancelling it just drops the waiter.
         """
-        if self._is_run(target):
+        if isinstance(target, RunHandle):
             self._num_of(target)
-            return await self._book.await_(target, timeout)  # type: ignore[arg-type]
+            return await self._book.await_(target, timeout)
         num = self._num_of(target)
         handle, record = self._find(num)
         if handle is None:
@@ -2163,7 +2152,7 @@ class ProcessPool(PoolFabric):
         await handle.await_exit(timeout)
         return handle.status()
 
-    def carriers(self) -> list[Handle]:
+    def carriers(self) -> list[CarrierHandle]:
         """The live held carriers, in launch order. Spares, placed and gone ones are not."""
         with self._lock:
             spares = {*self._shelf, *self._warming}
@@ -2172,12 +2161,12 @@ class ProcessPool(PoolFabric):
                 for num, handle in self._carriers.items()
                 if num not in spares and not handle.placed
             )
-            return [dict(self._carriers[num].handle) for num in live]  # type: ignore[misc]
+            return [self._carriers[num].handle.copy() for num in live]
 
     # --- by handle, from any process -------------------------------------------
 
     @classmethod
-    def probe(cls, handle: Mapping[str, object]) -> RunStatus | CarrierStatus:
+    def probe(cls, handle: Handle) -> RunStatus | CarrierStatus:
         """What the OS says about an mp handle now, from any process.
 
         Alive when its pid exists, still has the start time the handle
@@ -2188,19 +2177,16 @@ class ProcessPool(PoolFabric):
         """
         carrier = carrier_of(handle)
         alive = _same_process(carrier)
-        if is_run(handle):
+        if isinstance(handle, RunHandle):
             return RunStatus(
-                handle=dict(handle),  # type: ignore[arg-type]
+                handle=handle.copy(),
                 state="running" if alive else "ended",
                 exit=None if alive else "lost",
             )
-        return CarrierStatus(
-            handle=carrier,  # type: ignore[arg-type]
-            state="running" if alive else "ended",
-        )
+        return CarrierStatus(handle=carrier, state="running" if alive else "ended")
 
     @classmethod
-    def reap(cls, handle: Mapping[str, object]) -> None:
+    def reap(cls, handle: Handle) -> None:
         """SIGKILL an mp handle's carrier group from any process, only if ``probe`` says it is that process."""
         carrier = carrier_of(handle)
         if _same_process(carrier):

@@ -27,7 +27,15 @@ import pytest
 from _support.pool_bodies import Mark, Marker, Spin, cooperative, ok_body, polling, stubborn
 
 import nu
-from nustd.pool import CarrierGone, PoolClosed, UnknownHandle, Unsupported, carrier_of
+from nustd.pool import (
+    CarrierGone,
+    CarrierHandle,
+    PoolClosed,
+    RunHandle,
+    UnknownHandle,
+    Unsupported,
+    carrier_of,
+)
 from nustd.pool.pools import threads
 
 
@@ -451,11 +459,11 @@ def test_dispatch_to_an_unknown_or_ended_carrier_is_refused():
     try:
         carrier = pool.launch()
         with pytest.raises(UnknownHandle):
-            pool.dispatch(ok_body(), {**carrier, "carrier": "threads:x:c9"})
+            pool.dispatch(ok_body(), CarrierHandle({**carrier, "carrier": "threads:x:c9"}))
         placed = pool.dispatch(ok_body())
         pool.wait(placed, 10)
         with pytest.raises(UnknownHandle):  # a pool-placed run's carrier is not held
-            pool.dispatch(ok_body(), {k: v for k, v in placed.items() if k != "run"})
+            pool.dispatch(ok_body(), carrier_of(placed))
     finally:
         pool.cleanup()
     assert pool.status(carrier).state == "ended"
@@ -465,12 +473,12 @@ def test_dispatch_to_an_unknown_or_ended_carrier_is_refused():
 
 
 def test_probe_reads_a_carrier_parent_died_when_the_owner_process_is_gone():
-    handle = {
-        "kind": "threads",
-        "carrier": "threads:x:c0",
-        "host": socket.gethostname(),
-        "owner_pid": _dead_pid(),
-    }
+    handle = CarrierHandle(
+        kind="threads",
+        carrier="threads:x:c0",
+        host=socket.gethostname(),
+        owner_pid=_dead_pid(),
+    )
     status = threads.ThreadPool.probe(handle)
     assert (status.state, status.cause) == ("ended", "parent_died")
 
@@ -558,7 +566,7 @@ def test_probe_reads_lost_when_the_owner_process_is_gone():
     pool = threads.ThreadPool()
     pool.setup(nu.lang.runtime.Context())
     try:
-        handle = {**pool.dispatch(ok_body()), "owner": "gone", "owner_pid": _dead_pid()}
+        handle = RunHandle({**pool.dispatch(ok_body()), "owner": "gone", "owner_pid": _dead_pid()})
         status = threads.ThreadPool.probe(handle)
         assert (status.state, status.exit) == ("ended", "lost")
         assert pool.status(handle).exit == "lost"

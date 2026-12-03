@@ -25,6 +25,7 @@ from _support.pool_bodies import cooperative
 from _support.pool_cases.case_cluster import Hostname, ensure_ray, runtime_env
 
 import nu
+from nustd.pool import CarrierHandle, as_handle
 from nustd.pool.pools import cluster
 from nustd.pool.pools.cluster import ActorPool
 
@@ -133,7 +134,7 @@ _DRIVER = textwrap.dedent(
 )
 
 
-def _launch_once(detached: bool) -> dict | None:
+def _launch_once(detached: bool) -> CarrierHandle | None:
     proc = subprocess.Popen(  # noqa: S603 - this interpreter, a fixed script
         [
             sys.executable,
@@ -153,13 +154,13 @@ def _launch_once(detached: bool) -> dict | None:
             line = proc.stdout.readline()  # type: ignore[union-attr]
             if not line:
                 return None
-        return json.loads(line)
+        return as_handle(json.loads(line))
     finally:
         os.killpg(proc.pid, signal.SIGKILL)
         proc.wait(30)
 
 
-def _driver_launches(detached: bool) -> dict:
+def _driver_launches(detached: bool) -> CarrierHandle:
     """A separate Ray Client driver launches an actor on blue, prints its handle, is SIGKILLed.
 
     Tried twice: the cluster's client server now and then fails to start a

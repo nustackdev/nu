@@ -27,7 +27,7 @@ from _support.pool_bodies import AGuarded, Mark, Marker, Spin, cooperative, ok_b
 from _support.pool_cases.case_cluster import ensure_ray
 
 import nu
-from nustd.pool import carrier_of, ops
+from nustd.pool import as_handle, carrier_of, ops
 from nustd.pool.pools import cluster
 from nustd.pool.pools.cluster import ActorPool, Cancelled, CarrierGone
 
@@ -362,7 +362,7 @@ def _driver_launches(detached: bool) -> dict:
             if not line:
                 msg = "the driver ended before printing a handle"
                 raise RuntimeError(msg)
-        handle = json.loads(line)
+        handle = as_handle(json.loads(line))
     finally:
         os.killpg(proc.pid, signal.SIGKILL)
         proc.wait(30)
@@ -421,7 +421,7 @@ async def test_an_actor_launched_by_an_actor_shares_its_fate(tmp_path):
     @nu.host(base=nu.lang.ScalarQuery)
     def child_handle(path: str) -> object:
         assert eventually(lambda: spot.exists() and spot.read_text().startswith("{"), 60)
-        return ast.literal_eval(spot.read_text())
+        return as_handle(ast.literal_eval(spot.read_text()))
 
     @nu.host(base=nu.lang.ScalarQuery)
     def probe(handle: object) -> object:

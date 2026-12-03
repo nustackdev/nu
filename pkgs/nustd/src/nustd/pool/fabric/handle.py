@@ -1,17 +1,21 @@
-"""Handles: what a pool hands out for a carrier or a run, as a plain dict.
+"""Handles: what a pool hands out for a carrier or a run, typed.
 
-A handle is JSON-safe (str, int, float and bool values only), so a record can
-store it as is and another process can read it back. Two shapes, told apart
-by their keys:
+Two types, both ``dict`` subclasses so a handle stays JSON-safe (str, int,
+float and bool values only) and picklable, and crosses to another process
+(mp, Ray) with its type:
 
-- carrier handle: ``{"kind", "carrier", ...}``. ``carrier`` is the carrier's
-  id; the rest belongs to the pool (pid, pgid, actor name, ...).
-- run handle: ``{"kind", "run", ...}`` plus every key of its carrier's
+- ``CarrierHandle``: ``{"kind", "carrier", ...}``. ``carrier`` is the
+  carrier's id; the rest belongs to the pool (pid, pgid, actor name, ...).
+- ``RunHandle``: ``{"kind", "run", ...}`` plus every key of its carrier's
   handle. ``run`` is the run's id.
 
-So the carrier of a run is read from its keys (``carrier_of``), never parsed
-out of an id. ``kind`` is the pool's kind (``mp``, ``cluster``, ``threads``,
-``tasks``), the same word as its module.
+What a handle is comes from its type, set where the pool makes it (``Ids``):
+code checks ``isinstance``, never which keys are present. A handle read back
+as plain data (a stored record, JSON) is typed again once, at that boundary,
+by ``as_handle``, the only code here that looks at keys. The carrier of a run
+is read from its keys (``carrier_of``), never parsed out of an id. ``kind``
+is the pool's kind (``mp``, ``cluster``, ``threads``, ``tasks``), the same
+word as its module.
 
 Common keys every pool sets on the carrier handle (and so on its runs'):
 
@@ -32,40 +36,99 @@ import os
 import secrets
 import socket
 import threading
-from typing import TYPE_CHECKING, TypedDict
+from collections.abc import Mapping
+from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from typing_extensions import Self
 
 
 __all__ = [
-    "RUN_KEYS",
+    "CarrierHandle",
     "Handle",
     "Ids",
+    "RunHandle",
+    "as_handle",
     "carrier_of",
-    "id_of",
-    "is_carrier",
-    "is_handle",
-    "is_run",
-    "kind_of",
     "new_ids",
 ]
 
 
-class Handle(TypedDict, total=False):
-    """The keys every handle may carry, for type checkers. Pools add their own."""
+class Handle(dict):
+    """The base of both handle types: a plain dict with a type. Never made bare."""
 
-    kind: str
-    carrier: str
-    run: str
-    owner: str
-    host: str
-    owner_pid: int
+    __slots__ = ()
+
+    def copy(self) -> Self:
+        """A shallow copy of the same type."""
+        return type(self)(self)
+
+    @property
+    def kind(self) -> str:
+        """The pool kind it belongs to."""
+        return str(self["kind"])
+
+    @property
+    def id(self) -> str:
+        """The id of what it names."""
+        raise NotImplementedError
 
 
-# The keys a run handle adds over its carrier's.
-RUN_KEYS = ("run",)
+class CarrierHandle(Handle):
+    """A carrier's handle: ``{"kind", "carrier", ...}`` plus the pool's own keys."""
+
+    __slots__ = ()
+
+    @property
+    def id(self) -> str:
+        """The carrier's id."""
+        return str(self["carrier"])
+
+
+class RunHandle(Handle):
+    """A run's handle: ``{"kind", "run", ...}`` plus every key of its carrier's handle."""
+
+    __slots__ = ()
+
+    @property
+    def id(self) -> str:
+        """The run's id."""
+        return str(self["run"])
+
+
+def as_handle(data: object) -> Handle:
+    """``data`` as a typed handle: a handle as is, a plain mapping typed by its keys.
+
+    The one boundary for handles read back as plain data (a stored record,
+    JSON, a dict built by hand).
+
+    Raises:
+        TypeError: ``data`` is not a handle.
+    """
+    if isinstance(data, Handle):
+        return data
+    if isinstance(data, Mapping) and "kind" in data:
+        if "run" in data and "carrier" in data:
+            return RunHandle(data)
+        if "carrier" in data:
+            return CarrierHandle(data)
+    msg = f"not a pool handle: {data!r}"
+    raise TypeError(msg)
+
+
+def carrier_of(handle: Handle) -> CarrierHandle:
+    """The carrier handle a run handle's keys name. A carrier handle comes back as a copy.
+
+    Raises:
+        TypeError: ``handle`` is not a handle.
+    """
+    if isinstance(handle, CarrierHandle):
+        return handle.copy()
+    if isinstance(handle, RunHandle):
+        return CarrierHandle({k: v for k, v in handle.items() if k != "run"})
+    msg = f"not a pool handle: {handle!r}"
+    raise TypeError(msg)
 
 
 class Ids:
@@ -91,7 +154,7 @@ class Ids:
         with self._lock:
             return next(self._counter)
 
-    def carrier(self, kind: str, n: int | None = None, **keys: object) -> dict[str, object]:
+    def carrier(self, kind: str, n: int | None = None, **keys: object) -> CarrierHandle:
         """A new carrier handle of ``kind``: the common keys, its id, and the pool's own ``keys``.
 
         Args:
@@ -100,71 +163,21 @@ class Ids:
             **keys: the pool's own keys (JSON-safe values).
         """
         number = self.next() if n is None else n
-        return {
-            "kind": kind,
-            "carrier": f"{kind}:{self.owner}:c{number}",
-            "owner": self.owner,
-            "host": self.host,
-            "owner_pid": self.pid,
+        return CarrierHandle(
+            kind=kind,
+            carrier=f"{kind}:{self.owner}:c{number}",
+            owner=self.owner,
+            host=self.host,
+            owner_pid=self.pid,
             **keys,
-        }
+        )
 
-    def run(self, carrier: Mapping[str, object], n: int | None = None) -> dict[str, object]:
+    def run(self, carrier: CarrierHandle, n: int | None = None) -> RunHandle:
         """A new run handle on ``carrier``: every key of the carrier's handle plus ``run``."""
         number = self.next() if n is None else n
-        return {**carrier, "run": f"{carrier['kind']}:{self.owner}:r{number}"}
+        return RunHandle(carrier, run=f"{carrier['kind']}:{self.owner}:r{number}")
 
 
 def new_ids() -> Ids:
     """A fresh identity for one pool instance: owner id plus a counter."""
     return Ids()
-
-
-def is_handle(value: object) -> bool:
-    """Whether ``value`` looks like a handle: a dict with ``kind`` and ``carrier`` or ``run``."""
-    return isinstance(value, dict) and "kind" in value and ("carrier" in value or "run" in value)
-
-
-def is_run(handle: Mapping[str, object]) -> bool:
-    """Whether ``handle`` is a run handle."""
-    return is_handle(handle) and "run" in handle
-
-
-def is_carrier(handle: Mapping[str, object]) -> bool:
-    """Whether ``handle`` is a carrier handle."""
-    return is_handle(handle) and "run" not in handle
-
-
-def kind_of(handle: Mapping[str, object]) -> str:
-    """The pool kind a handle belongs to.
-
-    Raises:
-        TypeError: ``handle`` is not a handle.
-    """
-    if not is_handle(handle):
-        msg = f"not a pool handle: {handle!r}"
-        raise TypeError(msg)
-    return str(handle["kind"])
-
-
-def id_of(handle: Mapping[str, object]) -> str:
-    """The id of what ``handle`` names: the run's for a run handle, else the carrier's."""
-    if not is_handle(handle):
-        msg = f"not a pool handle: {handle!r}"
-        raise TypeError(msg)
-    return str(handle["run"] if "run" in handle else handle["carrier"])
-
-
-def carrier_of(handle: Mapping[str, object]) -> dict[str, object]:
-    """The carrier handle a run handle's keys name. A carrier handle comes back as a copy.
-
-    Raises:
-        TypeError: not a handle, or a run handle with no carrier keys.
-    """
-    if not is_handle(handle):
-        msg = f"not a pool handle: {handle!r}"
-        raise TypeError(msg)
-    if "carrier" not in handle:
-        msg = f"a {handle.get('kind')} run handle with no carrier keys: {handle!r}"
-        raise TypeError(msg)
-    return {k: v for k, v in handle.items() if k not in RUN_KEYS}

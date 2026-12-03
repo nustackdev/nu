@@ -163,8 +163,8 @@ def test_shapes_are_refused_at_build():
     class BareRef(protocol.PoolRef):
         fabric = _Bare
 
-    carrier = {"kind": "bare", "carrier": "bare:x:c0"}
-    run = {**carrier, "run": "bare:x:r0"}
+    carrier = protocol.CarrierHandle(kind="bare", carrier="bare:x:c0")
+    run = protocol.RunHandle(carrier, run="bare:x:r0")
     with pytest.raises(Unsupported, match="run handle"):
         protocol.Interrupt(BareRef(), carrier)
     with pytest.raises(Unsupported, match="carrier handle"):
@@ -216,7 +216,7 @@ SHARED = (
     "ops",
     "presets",
 )
-RUN = {"kind": "x", "carrier": "x:0:c0", "run": "x:0:r0", "owner": "0"}
+RUN = protocol.RunHandle(kind="x", carrier="x:0:c0", run="x:0:r0", owner="0")
 
 
 def _public(obj: object) -> set[str]:

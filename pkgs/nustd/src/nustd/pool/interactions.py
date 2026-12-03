@@ -76,7 +76,7 @@ from nu.lang.null import is_null
 from nustd._shipped import shipped
 from nustd.pool.fabric import PoolFabric, has, require
 from nustd.pool.fabric.errors import UnknownHandle, Unsupported
-from nustd.pool.fabric.handle import is_carrier, is_handle, is_run
+from nustd.pool.fabric.handle import CarrierHandle, Handle, RunHandle, as_handle
 from nustd.pool.fabric.signal import signal_of
 
 from .refs import PoolRef
@@ -183,6 +183,11 @@ def _optional(value: object) -> object:
     return None if is_null(value) else value
 
 
+def _handle(value: object) -> Handle | None:
+    """A handle child's value, typed at this boundary (``as_handle``); NULL and None read as None."""
+    return None if value is None or is_null(value) else as_handle(value)
+
+
 def _pool(
     value: object, verb: str, target: object = None, fabric: type[PoolFabric] | None = None
 ) -> object:
@@ -192,7 +197,7 @@ def _pool(
     handle with nothing bound, slot 0's fabric class (``fabric``).
     """
     if is_null(value) or value is None:
-        if fabric is not None and verb in _BY_HANDLE_VERBS and is_handle(target):
+        if fabric is not None and verb in _BY_HANDLE_VERBS and isinstance(target, Handle):
             return _by_handle(fabric, verb, target)  # type: ignore[arg-type]
         msg = f"{verb}: no pool is bound on the Context; wrap the tree in its preset"
         raise RuntimeError(msg)
@@ -220,13 +225,13 @@ def _slot_fabric(atom: Nu) -> type[PoolFabric] | None:
 
 def _run_only(kind: str, verb: str, target: object) -> None:
     """A run verb refuses a carrier handle."""
-    if is_handle(target) and is_carrier(target):  # type: ignore[arg-type]
+    if isinstance(target, CarrierHandle):
         raise Unsupported(kind, verb, f"{verb} takes a run handle, not a carrier handle")
 
 
 def _carrier_only(kind: str, verb: str, carrier: object) -> None:
     """``carrier=`` refuses a run handle."""
-    if is_handle(carrier) and is_run(carrier):  # type: ignore[arg-type]
+    if isinstance(carrier, RunHandle):
         raise Unsupported(kind, verb, "carrier= takes a carrier handle, not a run handle")
 
 
@@ -369,7 +374,7 @@ class Teleport(_Atom, Policy):
         def thunk(rt: Runtime) -> object:
             pool = _pool(children[1](rt), "teleport")
             _sync(pool, "teleport")
-            carrier = _optional(children[2](rt))
+            carrier = _handle(children[2](rt))
             _carrier_only(pool.kind, "teleport", carrier)  # type: ignore[union-attr]
             values = [arg(rt) for arg in args]
             result = pool.teleport(shipped(binding, values, body_term), carrier)  # type: ignore[union-attr]
@@ -385,7 +390,7 @@ class Teleport(_Atom, Policy):
 
         async def athunk(rt: Runtime) -> object:
             pool = _pool(await children[1](rt), "teleport")
-            carrier = _optional(await children[2](rt))
+            carrier = _handle(await children[2](rt))
             _carrier_only(pool.kind, "teleport", carrier)  # type: ignore[union-attr]
             values = [await arg(rt) for arg in args]
             result = await pool.ateleport(shipped(binding, values, body_term), carrier)  # type: ignore[union-attr]
@@ -454,7 +459,7 @@ class Dispatch(_Atom, ScalarAction):
         def thunk(rt: Runtime) -> object:
             pool = _pool(children[0](rt), "dispatch")
             _sync(pool, "dispatch")
-            carrier = _optional(children[1](rt))
+            carrier = _handle(children[1](rt))
             _carrier_only(pool.kind, "dispatch", carrier)  # type: ignore[union-attr]
             body_term = children[2](rt)
             values = [arg(rt) for arg in args]
@@ -468,7 +473,7 @@ class Dispatch(_Atom, ScalarAction):
 
         async def athunk(rt: Runtime) -> object:
             pool = _pool(await children[0](rt), "dispatch")
-            carrier = _optional(await children[1](rt))
+            carrier = _handle(await children[1](rt))
             _carrier_only(pool.kind, "dispatch", carrier)  # type: ignore[union-attr]
             body_term = await children[2](rt)
             values = [await arg(rt) for arg in args]
@@ -501,7 +506,7 @@ class Revoke(_Atom, ScalarAction):
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         def thunk(rt: Runtime) -> object:
-            run = children[1](rt)
+            run = _handle(children[1](rt))
             pool = _pool(children[0](rt), "revoke", run)
             _sync(pool, "revoke")
             _run_only(pool.kind, "revoke", run)  # type: ignore[union-attr]
@@ -511,7 +516,7 @@ class Revoke(_Atom, ScalarAction):
 
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         async def athunk(rt: Runtime) -> object:
-            run = await children[1](rt)
+            run = _handle(await children[1](rt))
             pool = _pool(await children[0](rt), "revoke", run)
             _run_only(pool.kind, "revoke", run)  # type: ignore[union-attr]
             return await pool.arevoke(run)  # type: ignore[union-attr]
@@ -540,7 +545,7 @@ class _TargetCommand(_Atom, Command):
         runs_only = self._runs_only
 
         def thunk(rt: Runtime) -> None:
-            target = children[1](rt)
+            target = _handle(children[1](rt))
             pool = _pool(children[0](rt), verb, target, fabric)
             if isinstance(pool, type):
                 pool.reap(target)  # type: ignore[union-attr]
@@ -557,7 +562,7 @@ class _TargetCommand(_Atom, Command):
         runs_only = self._runs_only
 
         async def athunk(rt: Runtime) -> None:
-            target = await children[1](rt)
+            target = _handle(await children[1](rt))
             pool = _pool(await children[0](rt), verb, target, fabric)
             if isinstance(pool, type):
                 await asyncio.to_thread(pool.reap, target)  # type: ignore[union-attr]
@@ -645,7 +650,7 @@ class Stop(_Atom, ScalarAction):
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         def thunk(rt: Runtime) -> object:
-            target = children[1](rt)
+            target = _handle(children[1](rt))
             pool = _pool(children[0](rt), "stop", target)
             _sync(pool, "stop")
             return pool.stop(target, _optional(children[2](rt)))  # type: ignore[union-attr]
@@ -654,7 +659,7 @@ class Stop(_Atom, ScalarAction):
 
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         async def athunk(rt: Runtime) -> object:
-            target = await children[1](rt)
+            target = _handle(await children[1](rt))
             pool = _pool(await children[0](rt), "stop", target)
             return await pool.astop(target, _optional(await children[2](rt)))  # type: ignore[union-attr]
 
@@ -686,7 +691,7 @@ class Status(_Atom, ScalarQuery):
         fabric = _slot_fabric(self)
 
         def thunk(rt: Runtime) -> object:
-            target = children[1](rt)
+            target = _handle(children[1](rt))
             return _status(_pool(children[0](rt), "status", target, fabric), target)
 
         return thunk
@@ -695,7 +700,7 @@ class Status(_Atom, ScalarQuery):
         fabric = _slot_fabric(self)
 
         async def athunk(rt: Runtime) -> object:
-            target = await children[1](rt)
+            target = _handle(await children[1](rt))
             pool = _pool(await children[0](rt), "status", target, fabric)
             if isinstance(pool, type):
                 return await asyncio.to_thread(pool.probe, target)  # type: ignore[union-attr]
@@ -729,7 +734,7 @@ class Wait(_Atom, ScalarQuery):
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         def thunk(rt: Runtime) -> object:
-            target = children[1](rt)
+            target = _handle(children[1](rt))
             pool = _pool(children[0](rt), "wait", target)
             _sync(pool, "wait")
             return pool.wait(target, _optional(children[2](rt)))  # type: ignore[union-attr]
@@ -738,7 +743,7 @@ class Wait(_Atom, ScalarQuery):
 
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         async def athunk(rt: Runtime) -> object:
-            target = await children[1](rt)
+            target = _handle(await children[1](rt))
             pool = _pool(await children[0](rt), "wait", target)
             return await pool.await_exit(target, _optional(await children[2](rt)))  # type: ignore[union-attr]
 
