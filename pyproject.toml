@@ -153,6 +153,8 @@ markers = [
     "inmemory: storage-backend parametrization — in-memory tkv",
     "rocksdb: storage-backend parametrization — rocksdb tkv",
     "lmdb: storage-backend parametrization — lmdb tkv",
+    "ray: needs a Ray runtime (NU_TEST_RAY=local or cluster); tier A, a private local Ray",
+    "ray_cluster: needs the live Ray cluster on red and blue (NU_TEST_RAY=cluster); tier B",
 ]
 
 [tool.coverage.run]
