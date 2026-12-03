@@ -430,12 +430,12 @@ def test_a_bare_body_is_never_interrupted():
 
 _BY_HANDLE = textwrap.dedent(
     """
-    import json, sys
+    import importlib, json, sys
     import nu
-    from nustd.executor import ops
+    ex = importlib.import_module(f"nustd.{sys.argv[2]}")
     handle = json.loads(sys.argv[1])
-    before = nu.run(ops.status(None, nu.Literal(handle)))[0]
-    nu.run(ops.kill(None, nu.Literal(handle)))
+    before = nu.run(ex.status(nu.Literal(handle)))[0]
+    nu.run(ex.kill(nu.Literal(handle)))
     print(json.dumps({"state": before.state, "level": before.level}))
     """
 )
@@ -451,7 +451,7 @@ async def test_status_and_kill_by_handle_from_another_process(case):
     @nu.host(base=nu.lang.ScalarQuery)
     def outside(handle: object) -> object:
         done = subprocess.run(  # noqa: S603 - this interpreter, a fixed script
-            [sys.executable, "-c", _BY_HANDLE, json.dumps(handle)],
+            [sys.executable, "-c", _BY_HANDLE, json.dumps(handle), case.kind],
             capture_output=True,
             text=True,
             timeout=60,

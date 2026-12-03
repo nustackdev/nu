@@ -8,7 +8,11 @@ import pytest
 
 import nu
 from nustd import executor
-from nustd.executor import CAPS, ExecutorFabric, Unsupported, has, kinds, require
+from nustd.cluster.fabric import ActorPool
+from nustd.executor import CAPS, ExecutorFabric, Unsupported, has, require
+from nustd.mp.resources import WorkerPool
+from nustd.tasks.fabric import TaskGroup
+from nustd.threads.fabric import ThreadPool
 
 
 TABLE = {
@@ -19,31 +23,29 @@ TABLE = {
 }
 
 
-def _fabric(kind: str) -> type[ExecutorFabric]:
-    try:
-        return kinds.fabric_of(kind)
-    except (ImportError, AttributeError) as exc:
-        pytest.skip(f"{kind} is not built on this branch yet ({exc})")
+FABRICS: dict[str, type[ExecutorFabric]] = {
+    fabric.kind: fabric for fabric in (WorkerPool, ActorPool, TaskGroup, ThreadPool)
+}
+
+
+def test_the_four_fabrics_are_the_table():
+    assert set(FABRICS) == set(TABLE)
 
 
 @pytest.mark.parametrize("kind", sorted(TABLE))
 def test_the_table_matches_the_class(kind):
-    fabric = _fabric(kind)
+    fabric = FABRICS[kind]
     assert fabric.kind == kind
     assert set(fabric.capabilities) == TABLE[kind]
 
 
 @pytest.mark.parametrize("kind", sorted(TABLE))
 def test_every_kind_has_a_facade_with_the_same_caps(kind):
-    fabric = _fabric(kind)
+    fabric = FABRICS[kind]
     module = importlib.import_module(f"nustd.{kind}")
     assert module.Executor.fabric is fabric
     assert module.Executor.capabilities == fabric.capabilities
     assert module.Executor.kind == kind
-
-
-def test_the_registry_lists_all_four():
-    assert set(kinds.KINDS) == set(TABLE)
 
 
 def test_a_class_with_an_unknown_cap_is_refused():

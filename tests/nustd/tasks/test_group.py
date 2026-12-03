@@ -23,7 +23,7 @@ from _support.executor_bodies import AGuarded, Mark, Marker, Spin, cooperative, 
 import nu
 from nu.lang import ScalarQuery
 from nustd import executor, mp, tasks
-from nustd.executor import ExecutorClosed, UnknownHandle, Unsupported, kinds
+from nustd.executor import ExecutorClosed, UnknownHandle, Unsupported
 from nustd.tasks import TaskGroup, TaskGroupRef
 
 
@@ -341,7 +341,7 @@ def _dead_pid() -> int:
 def test_probe_reads_lost_when_the_owner_process_is_gone():
     group = TaskGroup()
     handle = {**group.ids.base("tasks", "task"), "id": "tasks:dead:t0", "owner_pid": _dead_pid()}
-    status = kinds.fabric_of("tasks").probe(handle)
+    status = TaskGroup.probe(handle)
     assert (status.state, status.exit, status.cause) == ("ended", "lost", "crashed")
 
 
@@ -353,12 +353,12 @@ def test_probe_refuses_a_task_its_live_owner_holds():
         TaskGroup.probe(handle)
 
 
-async def test_status_by_handle_with_no_executor_named():
+async def test_status_by_handle_through_the_module_op():
     seen, keep = keeper()
     await nu.arun(
         tasks.group(
             body=nu.let(
-                lambda h: nu.Sequential(keep(EX.wait(h, 5)), keep(executor.ops.status(None, h))),
+                lambda h: nu.Sequential(keep(EX.wait(h, 5)), keep(tasks.status(h))),
                 h=EX.dispatch(ok_body()),
             )
         )

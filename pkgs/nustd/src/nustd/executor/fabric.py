@@ -17,7 +17,7 @@ Every method exists on the base and raises ``Unsupported(kind, verb)``, so
 a missing verb can never fall through to a half-built path. A subclass
 declares what it has in ``capabilities`` and overrides those methods.
 
-Capabilities:
+Capabilities, with the executors nustd ships as examples:
 
 ==========  ===================================================  ==  =======  =====  =======
 cap         means                                                mp  cluster  tasks  threads
@@ -93,7 +93,7 @@ class ExecutorFabric(Fabric):
     """The base of every executor fabric. Subclasses set ``kind`` and ``capabilities``.
 
     Attributes:
-        kind: ``"mp"``, ``"cluster"``, ``"tasks"`` or ``"threads"``.
+        kind: the executor kind, e.g. ``"mp"`` or ``"tasks"``.
         capabilities: the caps from the table above this class has.
         ids: the instance's identity (``handle.new_ids()``); a subclass sets
             it in ``__init__``. Handles it issues carry ``ids.owner``.

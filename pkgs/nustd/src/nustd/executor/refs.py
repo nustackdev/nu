@@ -10,12 +10,10 @@
 that tag. The tag is a config child after the fabric type, so it can be
 computed.
 
-The base itself, ``ExecutorRef()``, names no fabric. It yields ``BY_HANDLE``,
-and ``Status`` / ``Kill`` holding it resolve the executor from the handle's
-kind (``kinds.resolve``): the bound executor of that kind when it issued the
-handle, else the kind's class, whose ``probe`` / ``reap`` answer from any
-process. This is how a caller that never opened an executor reads or kills
-a leftover by handle.
+The base itself, ``ExecutorRef()``, names no executor and refuses to build:
+an executor is always named by its module's ref (or its ops and facade,
+which hold one). Status and kill by handle from a process that never opened
+the executor name the module too: ``nustd.cluster.status(handle)``.
 """
 
 from __future__ import annotations
@@ -35,26 +33,11 @@ if TYPE_CHECKING:
     from nu.lang.runtime import Runtime
 
 
-__all__ = ["BY_HANDLE", "ByHandle", "ExecutorRef"]
-
-
-class ByHandle:
-    """What ``ExecutorRef()`` yields: resolve the executor from the handle's kind."""
-
-    __slots__ = ("tags",)
-
-    def __init__(self, tags: tuple[object, ...] = ()) -> None:
-        self.tags = tags
-
-    def __repr__(self) -> str:
-        return "BY_HANDLE"
-
-
-BY_HANDLE = ByHandle()
+__all__ = ["ExecutorRef"]
 
 
 class ExecutorRef(FabricRef):
-    """The executor bound on the Context at ``tag``; the base form resolves by handle.
+    """The executor bound on the Context at ``tag``. Subclassed per executor, never used bare.
 
     Args:
         tag: the tag the executor was bound under, or a term yielding it.
@@ -69,13 +52,21 @@ class ExecutorRef(FabricRef):
           inside a dispatched body reads the worker's own Context.
 
     Yields:
-        The bound executor, NULL when none is bound at that tag, or
-        ``BY_HANDLE`` for the base class.
+        The bound executor, or NULL when none is bound at that tag.
+
+    Raises:
+        TypeError: built bare, with no fabric named.
     """
 
     fabric = ExecutorFabric
 
     def __init__(self, tag: object = UNSET) -> None:
+        if type(self).fabric is ExecutorFabric:
+            msg = (
+                "ExecutorRef() names no executor; use an executor module's ref or op, "
+                "e.g. nustd.mp.PoolRef() or nustd.cluster.status(handle)"
+            )
+            raise TypeError(msg)
         # Children: [fabric, tag]; the tag is always present, Literal(UNSET) when omitted.
         super().__init__(None, tag)
 
@@ -98,8 +89,6 @@ class ExecutorRef(FabricRef):
 
 def _lookup(rt: Runtime, fabric: type, raw: object) -> object:
     tags = () if raw is UNSET else (raw,)
-    if fabric is ExecutorFabric:
-        return ByHandle(tags) if tags else BY_HANDLE
     if rt.ctx.has(fabric, *tags):
         return rt.ctx.get(fabric, *tags)
     return Null(fabric.__qualname__)

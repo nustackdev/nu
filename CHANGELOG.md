@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Executor protocol no longer knows its executors; by-handle status and kill name the module
 - Executor modules import shared protocol pieces by absolute path, not parent hops
 - Nested executors proven: task groups and thread pools inside process workers and actors
 - Every executor module now offers the same verbs, exports and handle errors

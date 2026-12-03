@@ -136,5 +136,5 @@ def test_the_preset_builds_without_ray():
     assert isinstance(term, nu.Provide)
 
 
-def test_the_kind_registry_finds_the_pool():
-    assert executor.kinds.fabric_of("cluster") is ActorPool
+def test_the_module_ref_names_the_pool():
+    assert cluster.ActorPoolRef.fabric is ActorPool

@@ -7,7 +7,7 @@ issued it.
 
 Common keys:
 
-- ``kind``: ``"mp"``, ``"cluster"``, ``"tasks"`` or ``"threads"``
+- ``kind``: the executor kind, e.g. ``"mp"`` or ``"tasks"``
 - ``level``: ``"worker"`` or ``"task"``
 - ``id``: unique, never reused (``"<kind>:<owner>:..."``)
 - ``owner``: the issuing executor instance's random id

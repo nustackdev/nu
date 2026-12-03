@@ -12,6 +12,12 @@ Tagged use goes through the facade (``mp.Executor("gpu").dispatch(...)``), so
 no op needs a ``tag`` keyword that could collide with a body lambda's
 parameter names.
 
+Given no ref (``ex=None``) an op builds the generic atom, whose bare
+``ExecutorRef()`` refuses to build: the executor module's ops are the API.
+Status and kill by handle with nothing bound go through the module too
+(``nustd.cluster.status(handle)``): its ref names the fabric class whose
+``probe`` / ``reap`` answer.
+
 ``interrupted()`` and ``until_interrupted()`` read the running task's own
 signal and take no executor.
 """
@@ -87,12 +93,12 @@ def stop(ex: Nu | None, target: object, grace: object = None) -> nu.Object:
 
 
 def kill(ex: Nu | None, target: object) -> Nu:
-    """End by force, now (cap ``kill``). ``ex=None`` resolves by the handle's kind."""
+    """End by force, now (cap ``kill``). Nothing bound: the ref's fabric ``reap`` ends a handle of its kind."""
     return atom_for("Kill", ex)(ex, target)
 
 
 def status(ex: Nu | None, target: object) -> nu.Object:
-    """The task's or worker's Status. ``ex=None`` resolves by the handle's kind."""
+    """The task's or worker's Status. Nothing bound: the ref's fabric ``probe`` reads a handle of its kind."""
     return nu.Object(atom_for("Status", ex)(ex, target))
 
 

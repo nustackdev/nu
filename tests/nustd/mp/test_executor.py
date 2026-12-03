@@ -231,10 +231,10 @@ _FROM_OUTSIDE = textwrap.dedent(
     """
     import json, sys
     import nu
-    from nustd.executor import ops
+    from nustd import mp
     handle = json.loads(sys.argv[1])
-    before = nu.run(ops.status(None, nu.Literal(handle)))[0]
-    nu.run(ops.kill(None, nu.Literal(handle)))
+    before = nu.run(mp.status(nu.Literal(handle)))[0]
+    nu.run(mp.kill(nu.Literal(handle)))
     print(json.dumps(before.state))
     """
 )

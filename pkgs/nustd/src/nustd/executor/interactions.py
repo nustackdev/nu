@@ -33,10 +33,16 @@ A missing verb fails loudly, never by degrading: at build when slot 0 is a
 ref whose fabric is known (``Unsupported`` from the constructor), at run in
 the thunk before any effect when the executor is computed.
 
-``Status`` and ``Kill`` (and the other target verbs) also take
-``ExecutorRef()`` in slot 0, the default of the base classes here: the
-executor is then resolved from the handle's kind, the bound one when it
-issued the handle, else the kind's class (``probe`` / ``reap``).
+The generic atoms here are bases: their default ref, the bare
+``ExecutorRef()``, names no executor and refuses to build. Use an executor
+module's atom or op (``nustd.mp.status(handle)``).
+
+``Status`` and ``Kill`` work by handle from a process that never opened the
+executor: when the typed ref in slot 0 yields NULL (nothing bound) and the
+target is a handle, the ref's fabric class answers through its classmethods
+``probe`` and ``reap`` (``kill`` needs cap ``reap``). A handle of another
+kind raises ``UnknownHandle``. A bound executor that did not issue the
+handle falls back to the same classmethods itself.
 
 ``Dispatch`` keeps its body as a ``Literal`` (a resident body is usually a
 Flow, which does not compose in an Interaction's slots), so no pass over the
@@ -68,11 +74,10 @@ from nu.lang.binding import Binding
 from nu.lang.null import is_null
 from nustd._shipped import shipped
 
-from . import kinds
-from .errors import Unsupported
+from .errors import UnknownHandle, Unsupported
 from .fabric import ExecutorFabric, has, require
 from .handle import is_handle, is_task
-from .refs import ByHandle, ExecutorRef
+from .refs import ExecutorRef
 from .signal import signal_of
 
 
@@ -99,7 +104,7 @@ __all__ = [
 ]
 
 
-# Verbs that may run against a handle another process issued (the kind's class).
+# Verbs the fabric class answers by handle when nothing is bound (``probe`` / ``reap``).
 _BY_HANDLE_VERBS = frozenset({"status", "kill"})
 
 
@@ -172,25 +177,17 @@ def _optional(value: object) -> object:
     return None if is_null(value) else value
 
 
-def _executor(value: object, verb: str, target: object = None, rt: Runtime | None = None) -> object:
+def _executor(
+    value: object, verb: str, target: object = None, fabric: type[ExecutorFabric] | None = None
+) -> object:
     """Slot 0's value as the executor that answers ``verb``, gated before any effect.
 
-    Returns an ``ExecutorFabric`` instance, or its class when the handle was
-    issued elsewhere (``status`` and ``kill`` only).
+    Returns an ``ExecutorFabric`` instance, or, for ``status`` and ``kill``
+    on a handle with nothing bound, slot 0's fabric class (``fabric``).
     """
-    if isinstance(value, ByHandle):
-        if not is_handle(target):
-            msg = f"{verb}: ExecutorRef() resolves by handle, and {target!r} is not one"
-            raise TypeError(msg)
-        found = kinds.resolve(target, None if rt is None else rt.ctx, *value.tags)  # type: ignore[arg-type]
-        if isinstance(found, type):
-            if verb not in _BY_HANDLE_VERBS:
-                reason = "only status and kill work on a handle no bound executor issued"
-                raise Unsupported(found.kind, verb, reason)
-            require(found, "reap" if verb == "kill" else verb)
-            return found
-        value = found
     if is_null(value) or value is None:
+        if fabric is not None and verb in _BY_HANDLE_VERBS and is_handle(target):
+            return _by_handle(fabric, verb, target)  # type: ignore[arg-type]
         msg = f"{verb}: no executor is bound on the Context; wrap the tree in its preset"
         raise RuntimeError(msg)
     if not isinstance(value, ExecutorFabric):
@@ -198,6 +195,21 @@ def _executor(value: object, verb: str, target: object = None, rt: Runtime | Non
         raise TypeError(msg)
     require(value, verb)
     return value
+
+
+def _by_handle(fabric: type[ExecutorFabric], verb: str, handle: dict) -> type[ExecutorFabric]:
+    """The fabric class answering ``verb`` for ``handle`` with no executor bound."""
+    kind = handle.get("kind")
+    if kind != fabric.kind:
+        msg = f"{verb}: a {kind!r} handle given to the {fabric.kind!r} executor"
+        raise UnknownHandle(msg)
+    require(fabric, "reap" if verb == "kill" else verb)
+    return fabric
+
+
+def _slot_fabric(atom: Nu) -> type[ExecutorFabric] | None:
+    """The fabric class slot 0 of ``atom`` names statically, for the by-handle fallback."""
+    return static_fabric(atom._children[0])
 
 
 def _check_dispatch(ex: ExecutorFabric, worker: object) -> None:
@@ -481,7 +493,7 @@ class Revoke(_Atom, ScalarAction):
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         def thunk(rt: Runtime) -> object:
             task = children[1](rt)
-            ex = _executor(children[0](rt), "revoke", task, rt)
+            ex = _executor(children[0](rt), "revoke", task)
             _sync(ex, "revoke")
             _check_revoke(ex, task)  # type: ignore[arg-type]
             return ex.revoke(task)  # type: ignore[union-attr]
@@ -491,7 +503,7 @@ class Revoke(_Atom, ScalarAction):
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         async def athunk(rt: Runtime) -> object:
             task = await children[1](rt)
-            ex = _executor(await children[0](rt), "revoke", task, rt)
+            ex = _executor(await children[0](rt), "revoke", task)
             _check_revoke(ex, task)  # type: ignore[arg-type]
             return await ex.arevoke(task)  # type: ignore[union-attr]
 
@@ -512,11 +524,11 @@ class _TargetCommand(_Atom, Command):
         super().__init__(node, target)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        verb, method = self._verb, self._sync_method
+        verb, method, fabric = self._verb, self._sync_method, _slot_fabric(self)
 
         def thunk(rt: Runtime) -> None:
             target = children[1](rt)
-            ex = _executor(children[0](rt), verb, target, rt)
+            ex = _executor(children[0](rt), verb, target, fabric)
             if isinstance(ex, type):
                 ex.reap(target)  # type: ignore[union-attr]
                 return
@@ -526,11 +538,11 @@ class _TargetCommand(_Atom, Command):
         return thunk
 
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        verb, method = self._verb, self._async_method
+        verb, method, fabric = self._verb, self._async_method, _slot_fabric(self)
 
         async def athunk(rt: Runtime) -> None:
             target = await children[1](rt)
-            ex = _executor(await children[0](rt), verb, target, rt)
+            ex = _executor(await children[0](rt), verb, target, fabric)
             if isinstance(ex, type):
                 await asyncio.to_thread(ex.reap, target)  # type: ignore[union-attr]
                 return
@@ -575,9 +587,9 @@ class Cancel(_TargetCommand):
 class Kill(_TargetCommand):
     """Ends by force, now: the worker (and so every task on it) or the task's worker.
 
-    No teardown runs. Idempotent. With ``ExecutorRef()`` in slot 0 and a
-    handle no bound executor issued, the kind's ``reap`` ends it from this
-    process (cap ``reap``).
+    No teardown runs. Idempotent. With nothing bound, a handle of slot 0's
+    kind is ended from this process by the fabric class's ``reap`` (cap
+    ``reap``).
 
     Args:
         ex: the node yielding the executor.
@@ -614,7 +626,7 @@ class Stop(_Atom, ScalarAction):
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         def thunk(rt: Runtime) -> object:
             target = children[1](rt)
-            ex = _executor(children[0](rt), "stop", target, rt)
+            ex = _executor(children[0](rt), "stop", target)
             _sync(ex, "stop")
             return ex.stop(target, _optional(children[2](rt)))  # type: ignore[union-attr]
 
@@ -623,7 +635,7 @@ class Stop(_Atom, ScalarAction):
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         async def athunk(rt: Runtime) -> object:
             target = await children[1](rt)
-            ex = _executor(await children[0](rt), "stop", target, rt)
+            ex = _executor(await children[0](rt), "stop", target)
             return await ex.astop(target, _optional(await children[2](rt)))  # type: ignore[union-attr]
 
         return athunk
@@ -636,8 +648,8 @@ class Status(_Atom, ScalarQuery):
     """Everything the executor knows about a task or worker, alive or ended.
 
     A read of the executor's books: never blocks, never contacts a worker.
-    With ``ExecutorRef()`` in slot 0, resolved by the handle's kind; a
-    handle no bound executor issued is answered by the kind's ``probe``.
+    With nothing bound, a handle of slot 0's kind is answered by the fabric
+    class's ``probe``, from any process.
 
     Args:
         ex: the node yielding the executor.
@@ -651,16 +663,20 @@ class Status(_Atom, ScalarQuery):
         super().__init__(_ex_node(type(self), ex), target)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        fabric = _slot_fabric(self)
+
         def thunk(rt: Runtime) -> object:
             target = children[1](rt)
-            return _status(_executor(children[0](rt), "status", target, rt), target)
+            return _status(_executor(children[0](rt), "status", target, fabric), target)
 
         return thunk
 
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        fabric = _slot_fabric(self)
+
         async def athunk(rt: Runtime) -> object:
             target = await children[1](rt)
-            ex = _executor(await children[0](rt), "status", target, rt)
+            ex = _executor(await children[0](rt), "status", target, fabric)
             if isinstance(ex, type):
                 return await asyncio.to_thread(ex.probe, target)  # type: ignore[union-attr]
             return ex.status(target)  # type: ignore[union-attr]
@@ -694,7 +710,7 @@ class Wait(_Atom, ScalarQuery):
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         def thunk(rt: Runtime) -> object:
             target = children[1](rt)
-            ex = _executor(children[0](rt), "wait", target, rt)
+            ex = _executor(children[0](rt), "wait", target)
             _sync(ex, "wait")
             return ex.wait(target, _optional(children[2](rt)))  # type: ignore[union-attr]
 
@@ -703,7 +719,7 @@ class Wait(_Atom, ScalarQuery):
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         async def athunk(rt: Runtime) -> object:
             target = await children[1](rt)
-            ex = _executor(await children[0](rt), "wait", target, rt)
+            ex = _executor(await children[0](rt), "wait", target)
             return await ex.await_exit(target, _optional(await children[2](rt)))  # type: ignore[union-attr]
 
         return athunk

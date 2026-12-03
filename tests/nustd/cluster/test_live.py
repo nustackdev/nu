@@ -203,9 +203,9 @@ _REAP = textwrap.dedent(
     """
     import json, sys
     import nu
-    from nustd.executor import ops
+    from nustd import cluster
     handle = json.loads(sys.argv[1])
-    nu.run(ops.kill(None, nu.Literal(handle)))
+    nu.run(cluster.kill(nu.Literal(handle)))
     """
 )
 

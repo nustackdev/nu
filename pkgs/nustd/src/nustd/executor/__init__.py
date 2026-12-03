@@ -1,7 +1,8 @@
 """nustd.executor - the executor protocol: one interface over every place a body can run.
 
-An executor runs bodies somewhere and hands out handles for them. Four
-implement this protocol:
+An executor runs bodies somewhere and hands out handles for them. Executors
+live in their own modules and depend on this one, never the reverse. For
+example:
 
 - ``nustd.mp``: worker processes (the reference)
 - ``nustd.cluster``: Ray actors
@@ -21,14 +22,14 @@ This module holds no implementation, only what they share:
 - handles: plain JSON-safe dicts carrying ``kind``, ``level`` and ``id``
   (``Handle``, ``kind_of``, ``is_task``, ``worker_of``, ``new_ids``).
 - ``TaskSignal``: the cooperative interrupt flag bound per task.
-- ``ExecutorRef``: the tagged ref every executor ref subclasses; the base
-  form resolves the executor from a handle's kind.
+- ``ExecutorRef``: the tagged ref every executor ref subclasses; never
+  used bare.
 - the generic interactions (``Launch``, ``Workers``, ``Teleport``,
   ``Dispatch``, ``Revoke``, ``Interrupt``, ``Cancel``, ``Stop``, ``Kill``,
   ``Status``, ``Wait``, ``IsInterrupted``, ``UntilInterrupted``) and their
-  ops (``ops.launch()`` ... ``ops.until_interrupted()``).
+  ops (``ops.launch()`` ... ``ops.until_interrupted()``), bases each
+  executor module subclasses with its own ref.
 - ``Facade``: the base of every module's ``Executor`` class.
-- ``kinds``: kind to fabric class, for status and kill by handle.
 - ``TaskBook``: in-process task records with exit waits.
 
 Two kinds of handle. A worker handle (mp, cluster) is a place: a process or
@@ -65,7 +66,7 @@ bracket. A prog that wants to forward an interrupt composes
 
 from __future__ import annotations
 
-from . import kinds, ops
+from . import ops
 from ._book import TaskBook, TaskRecord
 from .errors import (
     Cancelled,
@@ -94,7 +95,7 @@ from .interactions import (
     Workers,
 )
 from .ops import interrupted, until_interrupted
-from .refs import BY_HANDLE, ExecutorRef
+from .refs import ExecutorRef
 from .signal import TaskSignal, bind_signal, signal_of
 from .status import (
     CAUSES,
@@ -112,7 +113,6 @@ from .status import Status as StatusRecord
 
 
 __all__ = [
-    "BY_HANDLE",
     "CAPS",
     "CAUSES",
     "EXITS",
@@ -158,7 +158,6 @@ __all__ = [
     "is_handle",
     "is_task",
     "kind_of",
-    "kinds",
     "let_go",
     "new_ids",
     "ops",

@@ -43,7 +43,7 @@ class Unsupported(ExecutorError):  # noqa: N818 - a state, not an error kind
     """The executor has no such verb, or not for this shape of call.
 
     Args:
-        kind: the executor kind (``"mp"``, ``"cluster"``, ``"tasks"``, ``"threads"``).
+        kind: the executor kind, e.g. ``"mp"`` or ``"tasks"``.
         verb: the verb or capability asked for.
         reason: why, when there is more to say than "it has none".
     """
