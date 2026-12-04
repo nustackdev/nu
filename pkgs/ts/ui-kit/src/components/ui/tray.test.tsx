@@ -1,11 +1,11 @@
-// The float stack in a DOM. On a desktop: one bar (an item per float, a
+// The tray stack in a DOM. On a desktop: one bar (an item per tray, a
 // layout menu, a close all) whose items open and shut windows laid out by
-// the mode; every float stays mounted whatever opens, shuts or switches
+// the mode; every tray stays mounted whatever opens, shuts or switches
 // mode; focus follows; Esc does nothing; the windows resize and free ones
 // move, live and stored on release; the side panel reports its inset. On
 // touch: the sheet with its tabs and the mini player, as before. jsdom lays
 // nothing out, so sizes are the stored ones or the defaults; the arithmetic
-// is the model's (./float-stack-model.test.ts).
+// is the model's (./tray-stack-model.test.ts).
 
 import { act, useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -17,28 +17,28 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "./dropdown-menu";
-import {
-	Float,
-	FloatActions,
-	type FloatChange,
-	FloatClose,
-	FloatContent,
-	FloatHeader,
-	FloatMenu,
-	FloatMinimize,
-	FloatStack,
-	useFloatStack,
-} from "./float";
-import {
-	FLOAT_BAR,
-	FLOAT_GAP,
-	FLOAT_MARGIN,
-	FLOAT_SIDE_GUTTER,
-	FLOAT_SIDE_WIDTH,
-	floatStackState,
-	type FloatStackState,
-} from "./float-stack-model";
 import { TooltipProvider } from "./tooltip";
+import {
+	Tray,
+	TrayActions,
+	type TrayChange,
+	TrayClose,
+	TrayContent,
+	TrayHeader,
+	TrayMenu,
+	TrayMinimize,
+	TrayStack,
+	useTrayStack,
+} from "./tray";
+import {
+	TRAY_BAR,
+	TRAY_GAP,
+	TRAY_MARGIN,
+	TRAY_SIDE_GUTTER,
+	TRAY_SIDE_WIDTH,
+	type TrayStackState,
+	trayStackState,
+} from "./tray-stack-model";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -61,7 +61,7 @@ afterEach(() => {
 
 const mounts: Record<string, number> = {};
 
-// A float body with state of its own: a count, and how often it mounted.
+// A tray body with state of its own: a count, and how often it mounted.
 function Body({ id }: { id: string }) {
 	const [count, setCount] = useState(0);
 	useEffect(() => {
@@ -74,23 +74,23 @@ function Body({ id }: { id: string }) {
 	);
 }
 
-type Seen = { state: FloatStackState; change: FloatChange }[];
+type Seen = { state: TrayStackState; change: TrayChange }[];
 
 type HarnessProps = {
-	initial: Partial<FloatStackState>;
+	initial: Partial<TrayStackState>;
 	ids?: string[];
 	max?: number;
 	seen?: Seen;
-	/** Draw a child only while its float is in the stack, as most apps will. */
+	/** Draw a child only while its tray is in the stack, as most apps will. */
 	onlyOpen?: boolean;
 	touch?: boolean;
-	/** Each float inside a component of the app's. */
+	/** Each tray inside a component of the app's. */
 	wrapped?: boolean;
-	/** Headers with no FloatMinimize of their own. */
+	/** Headers with no TrayMinimize of their own. */
 	noMinimize?: boolean;
 	/** Headers whose more menu has items of the app's. */
 	appItems?: boolean;
-	/** Floats the app locks, with their reasons. */
+	/** Trays the app locks, with their reasons. */
 	locked?: Record<string, boolean | string>;
 	/** Items of the app's in the bar's layout menu. */
 	barItems?: boolean;
@@ -98,11 +98,11 @@ type HarnessProps = {
 	noModes?: boolean;
 	offset?: number | { x?: number; y?: number };
 	/** Changes the app turns down: the state stays as it was. */
-	reject?: (change: FloatChange) => boolean;
+	reject?: (change: TrayChange) => boolean;
 	/** An app menu outside the stack whose item opens "c". */
 	menu?: boolean;
 	onInset?: (inset: number) => void;
-	expose?: (floats: ReturnType<typeof useFloatStack>[2]) => void;
+	expose?: (trays: ReturnType<typeof useTrayStack>[2]) => void;
 };
 
 function Harness({
@@ -124,8 +124,8 @@ function Harness({
 	onInset,
 	expose,
 }: HarnessProps) {
-	const [state, setState, floats] = useFloatStack({ initial, max });
-	expose?.(floats);
+	const [state, setState, trays] = useTrayStack({ initial, max });
+	expose?.(trays);
 	const drawn = onlyOpen ? ids.filter((id) => state.order.includes(id)) : ids;
 	return (
 		<TouchProvider value={touch}>
@@ -137,13 +137,13 @@ function Harness({
 					<DropdownMenu>
 						<DropdownMenuTrigger data-app-menu>Open</DropdownMenuTrigger>
 						<DropdownMenuContent>
-							<DropdownMenuItem data-open-c onSelect={() => floats.open("c")}>
+							<DropdownMenuItem data-open-c onSelect={() => trays.open("c")}>
 								Open c
 							</DropdownMenuItem>
 						</DropdownMenuContent>
 					</DropdownMenu>
 				)}
-				<FloatStack
+				<TrayStack
 					state={state}
 					menu={barItems ? <DropdownMenuItem data-bar-item>Settings</DropdownMenuItem> : undefined}
 					modes={!noModes}
@@ -157,10 +157,10 @@ function Harness({
 					{drawn.map((id) =>
 						wrapped ? (
 							<section key={id} data-app-wrapper>
-								<TestFloat id={id} />
+								<TestTray id={id} />
 							</section>
 						) : (
-							<TestFloat
+							<TestTray
 								key={id}
 								id={id}
 								noMinimize={noMinimize}
@@ -169,13 +169,13 @@ function Harness({
 							/>
 						),
 					)}
-				</FloatStack>
+				</TrayStack>
 			</TooltipProvider>
 		</TouchProvider>
 	);
 }
 
-function TestFloat({
+function TestTray({
 	id,
 	noMinimize = false,
 	appItems = false,
@@ -187,23 +187,23 @@ function TestFloat({
 	locked?: boolean | string;
 }) {
 	return (
-		<Float id={id} title={`Float ${id}`} locked={locked}>
-			<FloatHeader>
-				<FloatActions>
+		<Tray id={id} title={`Tray ${id}`} locked={locked}>
+			<TrayHeader>
+				<TrayActions>
 					<Toggle id={id} />
 					{appItems && (
-						<FloatMenu>
+						<TrayMenu>
 							<DropdownMenuItem data-app-item>Open to the side</DropdownMenuItem>
-						</FloatMenu>
+						</TrayMenu>
 					)}
-					{noMinimize ? null : <FloatMinimize />}
-					<FloatClose />
-				</FloatActions>
-			</FloatHeader>
-			<FloatContent>
+					{noMinimize ? null : <TrayMinimize />}
+					<TrayClose />
+				</TrayActions>
+			</TrayHeader>
+			<TrayContent>
 				<Body id={id} />
-			</FloatContent>
-		</Float>
+			</TrayContent>
+		</Tray>
 	);
 }
 
@@ -241,8 +241,8 @@ function mount(props: HarnessProps) {
 }
 
 const q = <T extends Element = HTMLElement>(sel: string) => document.querySelector<T>(sel);
-const float = (id: string) => q(`[data-slot=float][data-float-id="${id}"]`);
-const inFloat = (id: string, sel: string) => float(id)?.querySelector<HTMLElement>(sel) ?? null;
+const tray = (id: string) => q(`[data-slot=tray][data-tray-id="${id}"]`);
+const inTray = (id: string, sel: string) => tray(id)?.querySelector<HTMLElement>(sel) ?? null;
 const key = (el: Element | null, k: string) =>
 	act(() => {
 		el?.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
@@ -265,54 +265,52 @@ const pointer = (el: Element | null, type: string, x: number, y: number) =>
 	});
 
 // The desktop bar.
-const bar = () => q("[data-slot=float-bar]");
-const item = (id: string) => q(`[data-slot=float-item][data-float-item="${id}"]`);
+const bar = () => q("[data-slot=tray-bar]");
+const item = (id: string) => q(`[data-slot=tray-item][data-tray-item="${id}"]`);
 const itemButton = (id: string) =>
-	item(id)?.querySelector<HTMLButtonElement>("[data-slot=float-item-button]") ?? null;
+	item(id)?.querySelector<HTMLButtonElement>("[data-slot=tray-item-button]") ?? null;
 const items = () =>
-	[...document.querySelectorAll<HTMLElement>("[data-slot=float-item]")].map(
-		(el) => el.dataset.floatItem,
+	[...document.querySelectorAll<HTMLElement>("[data-slot=tray-item]")].map(
+		(el) => el.dataset.trayItem,
 	);
-const layoutMenu = () => q("[data-slot=float-bar-menu]");
-const closeAll = () => q("[data-slot=float-bar-close-all]");
-const open = (id: string) => float(id)?.dataset.state === "open";
-// A float's header action: in its open bar item (bottom) or its window's header.
+const layoutMenu = () => q("[data-slot=tray-bar-menu]");
+const closeAll = () => q("[data-slot=tray-bar-close-all]");
+const open = (id: string) => tray(id)?.dataset.state === "open";
+// A tray's header action: in its open bar item (bottom) or its window's header.
 const actionOf = (id: string, slot: string) =>
 	item(id)?.querySelector<HTMLElement>(`[data-slot=${slot}]`) ??
-	float(id)?.querySelector<HTMLElement>(`[data-slot=float-header] [data-slot=${slot}]`) ??
+	tray(id)?.querySelector<HTMLElement>(`[data-slot=tray-header] [data-slot=${slot}]`) ??
 	null;
 
 // The touch sheet.
-const LIVE_TAB = "[data-slot=float-tab]:not([data-leaving])";
+const LIVE_TAB = "[data-slot=tray-tab]:not([data-leaving])";
 const tabs = () =>
-	[...document.querySelectorAll<HTMLElement>(LIVE_TAB)].map((t) => t.dataset.floatTab);
+	[...document.querySelectorAll<HTMLElement>(LIVE_TAB)].map((t) => t.dataset.trayTab);
 const tabButton = (id: string) =>
-	q<HTMLButtonElement>(`${LIVE_TAB}[data-float-tab="${id}"] [data-slot=float-tab-button]`);
-const header = () => q("[data-slot=float-header]");
-const FRONT_PART = "[data-slot=float-header-part][data-state=front]";
+	q<HTMLButtonElement>(`${LIVE_TAB}[data-tray-tab="${id}"] [data-slot=tray-tab-button]`);
+const header = () => q("[data-slot=tray-header]");
+const FRONT_PART = "[data-slot=tray-header-part][data-state=front]";
 const action = (slot: string) =>
 	header()?.querySelector<HTMLElement>(`${FRONT_PART} [data-slot=${slot}]`) ??
-	header()?.querySelector<HTMLElement>(
-		`[data-slot=${slot}]:not([data-slot=float-header-part] *)`,
-	) ??
+	header()?.querySelector<HTMLElement>(`[data-slot=${slot}]:not([data-slot=tray-header-part] *)`) ??
 	null;
 
-describe("FloatStack bar", () => {
-	it("is one toolbar: an item per float in order, a divider, the layout menu, close all", () => {
+describe("TrayStack bar", () => {
+	it("is one toolbar: an item per tray in order, a divider, the layout menu, close all", () => {
 		mount({ initial: { order: ["a", "b", "c"], open: ["c"] } });
-		expect(document.querySelectorAll("[data-slot=float-bar]")).toHaveLength(1);
+		expect(document.querySelectorAll("[data-slot=tray-bar]")).toHaveLength(1);
 		expect(bar()?.getAttribute("role")).toBe("toolbar");
 		expect(bar()?.getAttribute("aria-label")).toBe("Floating windows");
 		expect(items()).toEqual(["a", "b", "c"]);
 		const kids = [...(bar()?.children ?? [])].map(
 			(el) => (el as HTMLElement).dataset.slot ?? el.getAttribute("role"),
 		);
-		expect(kids).toEqual(["float-bar-items", "separator", "float-bar-menu", "float-bar-close-all"]);
+		expect(kids).toEqual(["tray-bar-items", "separator", "tray-bar-menu", "tray-bar-close-all"]);
 		expect(layoutMenu()?.getAttribute("aria-label")).toBe("Layout");
 		expect(closeAll()?.getAttribute("aria-label")).toBe("Close all");
 	});
 
-	it("puts shut floats first and open ones last, next to the menu", () => {
+	it("puts shut trays first and open ones last, next to the menu", () => {
 		mount({ initial: { order: ["a", "b", "c"], open: ["a"] } });
 		expect(items()).toEqual(["b", "c", "a"]);
 	});
@@ -346,21 +344,21 @@ describe("FloatStack bar", () => {
 	it("runs sideways with titles in bottom, upright with icons and named items in side and free", () => {
 		mount({ initial: { order: ["a", "b"] } });
 		expect(bar()?.getAttribute("aria-orientation")).toBe("horizontal");
-		expect(itemButton("a")?.querySelector(".truncate")?.textContent).toBe("Float a");
+		expect(itemButton("a")?.querySelector(".truncate")?.textContent).toBe("Tray a");
 		remount({ initial: { mode: "free", order: ["a", "b"] } });
 		expect(bar()?.getAttribute("aria-orientation")).toBe("vertical");
 		expect(bar()?.className).toContain("flex-col");
-		expect(itemButton("a")?.querySelector(".sr-only")?.textContent).toBe("Float a");
-		expect(itemButton("a")?.getAttribute("aria-label")).toBe("Float a");
+		expect(itemButton("a")?.querySelector(".sr-only")?.textContent).toBe("Tray a");
+		expect(itemButton("a")?.getAttribute("aria-label")).toBe("Tray a");
 	});
 
-	it("hides with the last float and shows again with the next", () => {
-		let floats: ReturnType<typeof useFloatStack>[2] | null = null;
-		mount({ initial: {}, expose: (f) => (floats = f) });
+	it("hides with the last tray and shows again with the next", () => {
+		let trays: ReturnType<typeof useTrayStack>[2] | null = null;
+		mount({ initial: {}, expose: (f) => (trays = f) });
 		expect(bar()?.dataset.state).toBe("closed");
 		expect(bar()?.hasAttribute("inert")).toBe(true);
 		act(() => {
-			floats?.open("a");
+			trays?.open("a");
 		});
 		expect(bar()?.dataset.state).toBe("open");
 		expect(bar()?.hasAttribute("inert")).toBe(false);
@@ -370,20 +368,20 @@ describe("FloatStack bar", () => {
 		mount({ initial: { order: ["a", "b"], open: ["b"] } });
 		expect(itemButton("a")?.getAttribute("aria-expanded")).toBe("false");
 		expect(itemButton("b")?.getAttribute("aria-expanded")).toBe("true");
-		expect(itemButton("b")?.getAttribute("aria-controls")).toBe(float("b")?.id);
+		expect(itemButton("b")?.getAttribute("aria-controls")).toBe(tray("b")?.id);
 		expect(item("b")?.dataset.state).toBe("open");
 		expect(item("b")?.className.split(/\s+/)).toContain("bg-bg-press");
 		expect(item("a")?.className.split(/\s+/)).toEqual(
 			expect.arrayContaining([
 				"hover:bg-bg-hover",
-				"has-[[data-slot=float-item-button]:active]:bg-bg-press",
+				"has-[[data-slot=tray-item-button]:active]:bg-bg-press",
 			]),
 		);
 		expect(itemButton("a")?.className).toContain("text-text-secondary");
 		expect(itemButton("b")?.className).toContain("text-text-primary");
 	});
 
-	it("opens and shuts a window from its item, the float kept in the stack", () => {
+	it("opens and shuts a window from its item, the tray kept in the stack", () => {
 		const seen: Seen = [];
 		mount({ initial: { order: ["a", "b"] }, seen });
 		click(itemButton("a"));
@@ -416,7 +414,7 @@ describe("FloatStack bar", () => {
 		]);
 	});
 
-	it("closes every float from close all, reported with their ids", () => {
+	it("closes every tray from close all, reported with their ids", () => {
 		const seen: Seen = [];
 		mount({ initial: { order: ["a", "b", "c"], open: ["a"] }, seen });
 		click(closeAll());
@@ -469,7 +467,7 @@ describe("FloatStack bar", () => {
 		expect(item("a")?.hasAttribute("data-locked")).toBe(true);
 		expect(item("a")?.className).toContain("opacity-50");
 		expect(itemButton("a")?.getAttribute("aria-disabled")).toBe("true");
-		expect(itemButton("a")?.getAttribute("aria-label")).toBe("Float a, Open in main");
+		expect(itemButton("a")?.getAttribute("aria-label")).toBe("Tray a, Open in main");
 		// Open in the state, held shut by the lock.
 		expect(open("a")).toBe(false);
 		expect(itemButton("a")?.getAttribute("aria-expanded")).toBe("false");
@@ -479,12 +477,12 @@ describe("FloatStack bar", () => {
 		expect(mounts).toEqual({ a: 1, b: 1, c: 1 });
 	});
 
-	it("is one tab stop: the arrows along it, Delete closes an item's float", () => {
+	it("is one tab stop: the arrows along it, Delete closes an item's tray", () => {
 		const seen: Seen = [];
 		mount({ initial: { order: ["a", "b", "c"] }, seen });
 		const stops = () =>
 			[...(bar()?.querySelectorAll<HTMLElement>("[tabindex='0']") ?? [])].filter(
-				(el) => el.closest("[data-slot=float-bar]") === bar(),
+				(el) => el.closest("[data-slot=tray-bar]") === bar(),
 			);
 		expect(stops()).toEqual([itemButton("a")]);
 		act(() => itemButton("a")?.focus());
@@ -511,42 +509,42 @@ describe("FloatStack bar", () => {
 	});
 });
 
-describe("FloatStack windows", () => {
-	it("draws each float as a named non-modal dialog, only the open ones live", () => {
+describe("TrayStack windows", () => {
+	it("draws each tray as a named non-modal dialog, only the open ones live", () => {
 		mount({ initial: { order: ["a", "b"], open: ["b"] } });
 		for (const id of ["a", "b", "c"]) {
-			const el = float(id);
+			const el = tray(id);
 			expect(el?.getAttribute("role")).toBe("dialog");
 			expect(el?.getAttribute("aria-modal")).toBe("false");
-			expect(el?.getAttribute("aria-label")).toBe(`Float ${id}`);
+			expect(el?.getAttribute("aria-label")).toBe(`Tray ${id}`);
 		}
-		expect(float("b")?.dataset.state).toBe("open");
-		expect(float("b")?.hasAttribute("inert")).toBe(false);
-		expect(float("a")?.dataset.state).toBe("closed");
-		expect(float("a")?.hasAttribute("inert")).toBe(true);
-		expect(float("c")?.dataset.state).toBe("closed");
+		expect(tray("b")?.dataset.state).toBe("open");
+		expect(tray("b")?.hasAttribute("inert")).toBe(false);
+		expect(tray("a")?.dataset.state).toBe("closed");
+		expect(tray("a")?.hasAttribute("inert")).toBe(true);
+		expect(tray("c")?.dataset.state).toBe("closed");
 	});
 
-	it("keeps every float mounted across opens, shuts and mode switches, state and node", () => {
-		let floats: ReturnType<typeof useFloatStack>[2] | null = null;
-		mount({ initial: { order: ["a", "b"], open: ["a", "b"] }, expose: (f) => (floats = f) });
-		const node = float("a");
-		click(inFloat("a", "[data-count]"));
+	it("keeps every tray mounted across opens, shuts and mode switches, state and node", () => {
+		let trays: ReturnType<typeof useTrayStack>[2] | null = null;
+		mount({ initial: { order: ["a", "b"], open: ["a", "b"] }, expose: (f) => (trays = f) });
+		const node = tray("a");
+		click(inTray("a", "[data-count]"));
 		click(itemButton("a"));
 		click(itemButton("a"));
 		for (const mode of ["side", "free", "bottom"] as const) {
-			act(() => floats?.setMode(mode));
+			act(() => trays?.setMode(mode));
 		}
-		expect(float("a")).toBe(node);
-		expect(inFloat("a", "[data-count]")?.textContent).toBe("a 1");
+		expect(tray("a")).toBe(node);
+		expect(inTray("a", "[data-count]")?.textContent).toBe("a 1");
 		expect(mounts).toEqual({ a: 1, b: 1, c: 1 });
 	});
 
-	it("keeps the floats where the app put them in the DOM, whatever opens", () => {
+	it("keeps the trays where the app put them in the DOM, whatever opens", () => {
 		mount({ initial: { mode: "free", order: ["a", "b", "c"], open: ["c", "a", "b"] } });
 		const order = () =>
-			[...document.querySelectorAll<HTMLElement>("[data-slot=float]")].map(
-				(el) => el.dataset.floatId,
+			[...document.querySelectorAll<HTMLElement>("[data-slot=tray]")].map(
+				(el) => el.dataset.trayId,
 			);
 		expect(order()).toEqual(["a", "b", "c"]);
 		click(itemButton("a"));
@@ -554,7 +552,7 @@ describe("FloatStack windows", () => {
 		expect(order()).toEqual(["a", "b", "c"]);
 	});
 
-	it("finds floats inside the app's own wrappers", () => {
+	it("finds trays inside the app's own wrappers", () => {
 		mount({ initial: { order: ["a", "b", "c"], open: ["c"] }, wrapped: true });
 		expect(items()).toEqual(["a", "b", "c"]);
 		expect(open("c")).toBe(true);
@@ -562,9 +560,9 @@ describe("FloatStack windows", () => {
 		expect(open("a")).toBe(true);
 	});
 
-	it("draws nothing for FloatMinimize on a desktop", () => {
+	it("draws nothing for TrayMinimize on a desktop", () => {
 		mount({ initial: { order: ["a"], open: ["a"] } });
-		expect(q("[data-slot=float-minimize]")).toBeNull();
+		expect(q("[data-slot=tray-minimize]")).toBeNull();
 	});
 
 	it("binds no keys outside its own bar", () => {
@@ -580,7 +578,7 @@ describe("FloatStack windows", () => {
 	it("does nothing on Esc", () => {
 		const seen: Seen = [];
 		mount({ initial: { order: ["a"], open: ["a"] }, seen });
-		const target = inFloat("a", "[data-count]");
+		const target = inTray("a", "[data-count]");
 		act(() => {
 			target?.focus();
 			target?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -589,50 +587,50 @@ describe("FloatStack windows", () => {
 		expect(open("a")).toBe(true);
 	});
 
-	it("shows every float the app draws: the cap is the opener's alone", () => {
+	it("shows every tray the app draws: the cap is the opener's alone", () => {
 		mount({ initial: { order: ["a", "b", "c"] }, max: 1 });
 		expect(items()).toEqual(["a", "b", "c"]);
 	});
 
-	it("evicts past the cap where floats open, reported to the caller", () => {
-		let floats: ReturnType<typeof useFloatStack>[2] | null = null;
+	it("evicts past the cap where trays open, reported to the caller", () => {
+		let trays: ReturnType<typeof useTrayStack>[2] | null = null;
 		let evicted: string[] = [];
 		mount({
 			initial: { order: ["a", "b"], open: ["b"] },
 			ids: ["a", "b", "c"],
 			max: 2,
-			expose: (f) => (floats = f),
+			expose: (f) => (trays = f),
 		});
 		act(() => {
-			evicted = floats?.open("c") ?? [];
+			evicted = trays?.open("c") ?? [];
 		});
 		expect(evicted).toEqual(["a"]);
 		expect(items()).toEqual(["b", "c"]);
 	});
 });
 
-describe("FloatStack in bottom", () => {
+describe("TrayStack in bottom", () => {
 	it("stands each open window on its item, as wide, with no header of its own", () => {
 		mount({
 			initial: { order: ["a", "b"], open: ["a"], sizes: { a: { width: 400, height: 300 } } },
 		});
-		expect(float("a")?.querySelector("[data-slot=float-header]")).toBeNull();
-		expect(float("a")?.style.width).toBe("400px");
-		expect(float("a")?.style.height).toBe("300px");
+		expect(tray("a")?.querySelector("[data-slot=tray-header]")).toBeNull();
+		expect(tray("a")?.style.width).toBe("400px");
+		expect(tray("a")?.style.height).toBe("300px");
 		expect(item("a")?.style.width).toBe("400px");
 		// A shut item keeps its own width.
 		expect(item("b")?.style.width).toBe("");
-		expect(float("a")?.className).toContain("rounded-lg");
-		expect(float("a")?.className).toContain("shadow-floating");
+		expect(tray("a")?.className).toContain("rounded-lg");
+		expect(tray("a")?.className).toContain("shadow-floating");
 	});
 
 	it("puts the window's actions in its open item, nowhere while it is shut", () => {
 		const seen: Seen = [];
 		mount({ initial: { order: ["a", "b"], open: ["a"] }, seen, appItems: true });
-		expect(actionOf("a", "float-close")?.closest("[data-slot=float-item]")).toBe(item("a"));
-		expect(actionOf("a", "float-menu")).not.toBeNull();
-		expect(item("b")?.querySelector("[data-slot=float-close]")).toBeNull();
-		click(actionOf("a", "float-close"));
+		expect(actionOf("a", "tray-close")?.closest("[data-slot=tray-item]")).toBe(item("a"));
+		expect(actionOf("a", "tray-menu")).not.toBeNull();
+		expect(item("b")?.querySelector("[data-slot=tray-close]")).toBeNull();
+		click(actionOf("a", "tray-close"));
 		expect(seen.map((s) => s.change)).toEqual([{ kind: "close", id: "a" }]);
 		expect(items()).toEqual(["b"]);
 	});
@@ -641,8 +639,8 @@ describe("FloatStack in bottom", () => {
 		mount({ initial: { order: ["a", "b", "c"], open: ["a", "c"] } });
 		expect(open("a")).toBe(true);
 		expect(open("c")).toBe(true);
-		expect(item("a")?.querySelector("[data-slot=float-item-actions]")).not.toBeNull();
-		expect(item("c")?.querySelector("[data-slot=float-item-actions]")).not.toBeNull();
+		expect(item("a")?.querySelector("[data-slot=tray-item-actions]")).not.toBeNull();
+		expect(item("c")?.querySelector("[data-slot=tray-item-actions]")).not.toBeNull();
 	});
 
 	it("resizes from its left and top edges and the corner between, live then stored", async () => {
@@ -651,7 +649,7 @@ describe("FloatStack in bottom", () => {
 			initial: { order: ["a"], open: ["a"], sizes: { a: { width: 400, height: 300 } } },
 			seen,
 		});
-		const edges = [...(float("a")?.querySelectorAll<HTMLElement>("[role=separator]") ?? [])];
+		const edges = [...(tray("a")?.querySelectorAll<HTMLElement>("[role=separator]") ?? [])];
 		expect(edges.map((e) => e.dataset.edge)).toEqual(["left", "top", "top-left"]);
 		const left = edges[0];
 		expect(left.getAttribute("aria-label")).toBe("Resize width");
@@ -660,9 +658,9 @@ describe("FloatStack in bottom", () => {
 		pointer(left, "pointerdown", 100, 100);
 		pointer(document.body, "pointermove", 60, 80);
 		await frame();
-		expect(float("a")?.style.width).toBe("440px");
+		expect(tray("a")?.style.width).toBe("440px");
 		expect(item("a")?.style.width).toBe("440px");
-		expect(float("a")?.style.height).toBe("300px");
+		expect(tray("a")?.style.height).toBe("300px");
 		expect(left.hasAttribute("data-dragging")).toBe(true);
 		expect(document.body.style.cursor).toBe("ew-resize");
 		pointer(document.body, "pointerup", 60, 80);
@@ -676,7 +674,7 @@ describe("FloatStack in bottom", () => {
 		pointer(top, "pointerdown", 100, 100);
 		pointer(document.body, "pointermove", 60, 80);
 		await frame();
-		expect(float("a")?.style.height).toBe("320px");
+		expect(tray("a")?.style.height).toBe("320px");
 		pointer(document.body, "pointerup", 60, 80);
 		expect(seen.at(-1)?.change).toEqual({
 			kind: "resize",
@@ -714,46 +712,46 @@ describe("FloatStack in bottom", () => {
 
 	it("draws no handles on a shut window", () => {
 		mount({ initial: { order: ["a"] } });
-		expect(float("a")?.querySelector("[role=separator]")).toBeNull();
+		expect(tray("a")?.querySelector("[role=separator]")).toBeNull();
 	});
 });
 
-describe("FloatStack in side", () => {
+describe("TrayStack in side", () => {
 	it("draws one window at the right as a floating card, clear of the bar, its slim header on it", () => {
 		mount({ initial: { mode: "side", order: ["a", "b"], side: "a" } });
-		expect(q("[data-slot=float-side]")).toBeNull();
-		expect(float("a")?.style.right).toBe(`${FLOAT_MARGIN + FLOAT_BAR + FLOAT_GAP}px`);
-		expect(float("a")?.style.top).toBe(`${FLOAT_MARGIN}px`);
-		expect(float("a")?.style.bottom).toBe(`${FLOAT_MARGIN}px`);
-		expect(float("a")?.style.width).toBe(`${FLOAT_SIDE_WIDTH}px`);
-		const head = float("a")?.querySelector("[data-slot=float-header]");
-		expect(head?.textContent).toContain("Float a");
-		expect(actionOf("a", "float-close")?.closest("[data-slot=float-header]")).toBe(head);
+		expect(q("[data-slot=tray-side]")).toBeNull();
+		expect(tray("a")?.style.right).toBe(`${TRAY_MARGIN + TRAY_BAR + TRAY_GAP}px`);
+		expect(tray("a")?.style.top).toBe(`${TRAY_MARGIN}px`);
+		expect(tray("a")?.style.bottom).toBe(`${TRAY_MARGIN}px`);
+		expect(tray("a")?.style.width).toBe(`${TRAY_SIDE_WIDTH}px`);
+		const head = tray("a")?.querySelector("[data-slot=tray-header]");
+		expect(head?.textContent).toContain("Tray a");
+		expect(actionOf("a", "tray-close")?.closest("[data-slot=tray-header]")).toBe(head);
 		// The same card as every other window: its own surface and shadow.
-		expect(float("a")?.className).toContain("shadow-floating");
+		expect(tray("a")?.className).toContain("shadow-floating");
 	});
 
 	it("follows the bar's offset", () => {
 		mount({ initial: { mode: "side", order: ["a"], side: "a" }, offset: { x: 32, y: 16 } });
-		expect(float("a")?.style.right).toBe(`${32 + FLOAT_BAR + FLOAT_GAP}px`);
-		expect(float("a")?.style.top).toBe("16px");
+		expect(tray("a")?.style.right).toBe(`${32 + TRAY_BAR + TRAY_GAP}px`);
+		expect(tray("a")?.style.top).toBe("16px");
 	});
 
 	it("asks the app to pad its body by the panel's width and gutter while open", () => {
 		const insets: number[] = [];
-		let floats: ReturnType<typeof useFloatStack>[2] | null = null;
+		let trays: ReturnType<typeof useTrayStack>[2] | null = null;
 		mount({
 			initial: { order: ["a"], open: ["a"] },
 			onInset: (n) => insets.push(n),
-			expose: (f) => (floats = f),
+			expose: (f) => (trays = f),
 		});
 		expect(insets).toEqual([]);
-		act(() => floats?.setMode("side"));
-		expect(insets).toEqual([FLOAT_SIDE_WIDTH + FLOAT_SIDE_GUTTER]);
+		act(() => trays?.setMode("side"));
+		expect(insets).toEqual([TRAY_SIDE_WIDTH + TRAY_SIDE_GUTTER]);
 		click(itemButton("a"));
 		expect(insets.at(-1)).toBe(0);
 		click(itemButton("a"));
-		act(() => floats?.setMode("free"));
+		act(() => trays?.setMode("free"));
 		expect(insets.at(-1)).toBe(0);
 	});
 
@@ -765,13 +763,13 @@ describe("FloatStack in side", () => {
 			seen,
 			onInset: (n) => insets.push(n),
 		});
-		const edge = q("[data-slot=float-side-resize]");
+		const edge = q("[data-slot=tray-side-resize]");
 		expect(edge?.getAttribute("aria-label")).toBe("Resize panel");
 		pointer(edge, "pointerdown", 500, 100);
 		pointer(document.body, "pointermove", 450, 100);
 		await frame();
-		expect(float("a")?.style.width).toBe("450px");
-		expect(insets.at(-1)).toBe(450 + FLOAT_SIDE_GUTTER);
+		expect(tray("a")?.style.width).toBe("450px");
+		expect(insets.at(-1)).toBe(450 + TRAY_SIDE_GUTTER);
 		pointer(document.body, "pointerup", 450, 100);
 		expect(seen.at(-1)?.change).toEqual({ kind: "sideWidth", width: 450 });
 		key(edge, "ArrowLeft");
@@ -783,7 +781,7 @@ describe("FloatStack in side", () => {
 	});
 });
 
-describe("FloatStack in free", () => {
+describe("TrayStack in free", () => {
 	const state = {
 		mode: "free" as const,
 		order: ["a", "b"],
@@ -794,20 +792,20 @@ describe("FloatStack in free", () => {
 
 	it("draws each open window where it was put, with a slim header, in raise order", () => {
 		mount({ initial: state });
-		expect(float("a")?.style.left).toBe("100px");
-		expect(float("a")?.style.top).toBe("50px");
-		expect(float("a")?.querySelector("[data-slot=float-header]")?.textContent).toContain("Float a");
-		expect(Number(float("b")?.style.zIndex)).toBeGreaterThan(Number(float("a")?.style.zIndex));
+		expect(tray("a")?.style.left).toBe("100px");
+		expect(tray("a")?.style.top).toBe("50px");
+		expect(tray("a")?.querySelector("[data-slot=tray-header]")?.textContent).toContain("Tray a");
+		expect(Number(tray("b")?.style.zIndex)).toBeGreaterThan(Number(tray("a")?.style.zIndex));
 	});
 
 	it("brings a window to the top from a press anywhere on it", () => {
 		const seen: Seen = [];
 		mount({ initial: state, seen });
-		pointer(inFloat("a", "[data-count]"), "pointerdown", 0, 0);
+		pointer(inTray("a", "[data-count]"), "pointerdown", 0, 0);
 		pointer(document.body, "pointerup", 0, 0);
 		expect(seen.map((s) => s.change)).toEqual([{ kind: "focus", id: "a" }]);
-		expect(Number(float("a")?.style.zIndex)).toBeGreaterThan(Number(float("b")?.style.zIndex));
-		pointer(inFloat("a", "[data-count]"), "pointerdown", 0, 0);
+		expect(Number(tray("a")?.style.zIndex)).toBeGreaterThan(Number(tray("b")?.style.zIndex));
+		pointer(inTray("a", "[data-count]"), "pointerdown", 0, 0);
 		pointer(document.body, "pointerup", 0, 0);
 		expect(seen).toHaveLength(1);
 	});
@@ -815,24 +813,24 @@ describe("FloatStack in free", () => {
 	it("moves by its header, lifted while carried, stored where it is let go", async () => {
 		const seen: Seen = [];
 		mount({ initial: state, seen });
-		const head = float("a")?.querySelector<HTMLElement>("[data-slot=float-header]") ?? null;
+		const head = tray("a")?.querySelector<HTMLElement>("[data-slot=tray-header]") ?? null;
 		expect(head?.className).toContain("cursor-grab");
 		pointer(head, "pointerdown", 10, 10);
 		pointer(document.body, "pointermove", 60, 30);
 		await frame();
-		expect(float("a")?.style.left).toBe("150px");
-		expect(float("a")?.style.top).toBe("70px");
-		expect(float("a")?.hasAttribute("data-dragging")).toBe(true);
+		expect(tray("a")?.style.left).toBe("150px");
+		expect(tray("a")?.style.top).toBe("70px");
+		expect(tray("a")?.hasAttribute("data-dragging")).toBe(true);
 		expect(document.body.style.cursor).toBe("grabbing");
 		pointer(document.body, "pointerup", 60, 30);
 		expect(seen.at(-1)?.change).toEqual({ kind: "move", id: "a", point: { x: 150, y: 70 } });
-		expect(float("a")?.hasAttribute("data-dragging")).toBe(false);
+		expect(tray("a")?.hasAttribute("data-dragging")).toBe(false);
 	});
 
 	it("is a press, not a move, under the slop, and never moves from a header button", async () => {
 		const seen: Seen = [];
 		mount({ initial: state, seen });
-		const head = float("b")?.querySelector<HTMLElement>("[data-slot=float-header]") ?? null;
+		const head = tray("b")?.querySelector<HTMLElement>("[data-slot=tray-header]") ?? null;
 		pointer(head, "pointerdown", 10, 10);
 		pointer(document.body, "pointermove", 11, 11);
 		await frame();
@@ -847,13 +845,13 @@ describe("FloatStack in free", () => {
 	it("resizes from its right and bottom edges and the corner between", async () => {
 		const seen: Seen = [];
 		mount({ initial: state, seen });
-		const edges = [...(float("a")?.querySelectorAll<HTMLElement>("[role=separator]") ?? [])];
+		const edges = [...(tray("a")?.querySelectorAll<HTMLElement>("[role=separator]") ?? [])];
 		expect(edges.map((e) => e.dataset.edge)).toEqual(["right", "bottom", "bottom-right"]);
 		pointer(edges[2], "pointerdown", 100, 100);
 		pointer(document.body, "pointermove", 140, 130);
 		await frame();
-		expect(float("a")?.style.width).toBe("340px");
-		expect(float("a")?.style.height).toBe("230px");
+		expect(tray("a")?.style.width).toBe("340px");
+		expect(tray("a")?.style.height).toBe("230px");
 		expect(document.body.style.cursor).toBe("nwse-resize");
 		pointer(document.body, "pointerup", 140, 130);
 		expect(seen.at(-1)?.change).toEqual({
@@ -865,17 +863,17 @@ describe("FloatStack in free", () => {
 
 	it("drops a move whose window shuts mid-gesture, and the next one works", async () => {
 		const seen: Seen = [];
-		let floats: ReturnType<typeof useFloatStack>[2] | null = null;
-		mount({ initial: state, seen, expose: (f) => (floats = f) });
-		const head = () => float("a")?.querySelector<HTMLElement>("[data-slot=float-header]") ?? null;
+		let trays: ReturnType<typeof useTrayStack>[2] | null = null;
+		mount({ initial: state, seen, expose: (f) => (trays = f) });
+		const head = () => tray("a")?.querySelector<HTMLElement>("[data-slot=tray-header]") ?? null;
 		pointer(head(), "pointerdown", 10, 10);
 		pointer(document.body, "pointermove", 60, 30);
 		await frame();
-		act(() => floats?.toggle("a"));
+		act(() => trays?.toggle("a"));
 		pointer(document.body, "pointerup", 60, 30);
 		expect(seen.filter((s) => s.change.kind === "move")).toEqual([]);
 		expect(document.body.style.cursor).toBe("");
-		act(() => floats?.toggle("a"));
+		act(() => trays?.toggle("a"));
 		pointer(head(), "pointerdown", 10, 10);
 		pointer(document.body, "pointermove", 20, 10);
 		await frame();
@@ -884,71 +882,71 @@ describe("FloatStack in free", () => {
 	});
 });
 
-describe("FloatStack focus", () => {
+describe("TrayStack focus", () => {
 	it("moves focus into a window that opens, but not when a saved stack mounts", () => {
-		let floats: ReturnType<typeof useFloatStack>[2] | null = null;
-		mount({ initial: { order: ["a"], open: ["a"] }, expose: (f) => (floats = f) });
+		let trays: ReturnType<typeof useTrayStack>[2] | null = null;
+		mount({ initial: { order: ["a"], open: ["a"] }, expose: (f) => (trays = f) });
 		expect(document.activeElement).toBe(document.body);
 		const outside = q<HTMLButtonElement>("[data-outside]");
 		act(() => outside?.focus());
 		act(() => {
-			floats?.open("b");
+			trays?.open("b");
 		});
-		expect(document.activeElement).toBe(float("b"));
+		expect(document.activeElement).toBe(tray("b"));
 	});
 
-	it("moves focus into a float the app draws only once it opens", () => {
-		let floats: ReturnType<typeof useFloatStack>[2] | null = null;
-		mount({ initial: { order: ["a"] }, onlyOpen: true, expose: (f) => (floats = f) });
+	it("moves focus into a tray the app draws only once it opens", () => {
+		let trays: ReturnType<typeof useTrayStack>[2] | null = null;
+		mount({ initial: { order: ["a"] }, onlyOpen: true, expose: (f) => (trays = f) });
 		act(() => {
-			floats?.open("b");
+			trays?.open("b");
 		});
 		expect(open("b")).toBe(true);
-		expect(document.activeElement).toBe(float("b"));
+		expect(document.activeElement).toBe(tray("b"));
 	});
 
 	it("hands focus to the item of a window that shut under it", () => {
-		let floats: ReturnType<typeof useFloatStack>[2] | null = null;
-		mount({ initial: { order: ["a", "b"], open: ["a"] }, expose: (f) => (floats = f) });
-		act(() => inFloat("a", "[data-count]")?.focus());
-		act(() => floats?.toggle("a"));
+		let trays: ReturnType<typeof useTrayStack>[2] | null = null;
+		mount({ initial: { order: ["a", "b"], open: ["a"] }, expose: (f) => (trays = f) });
+		act(() => inTray("a", "[data-count]")?.focus());
+		act(() => trays?.toggle("a"));
 		expect(document.activeElement).toBe(itemButton("a"));
 	});
 
-	it("hands focus to the window in front when its float closes", () => {
-		let floats: ReturnType<typeof useFloatStack>[2] | null = null;
-		mount({ initial: { mode: "free", order: [] }, onlyOpen: true, expose: (f) => (floats = f) });
+	it("hands focus to the window in front when its tray closes", () => {
+		let trays: ReturnType<typeof useTrayStack>[2] | null = null;
+		mount({ initial: { mode: "free", order: [] }, onlyOpen: true, expose: (f) => (trays = f) });
 		act(() => {
-			floats?.open("a");
+			trays?.open("a");
 		});
 		act(() => {
-			floats?.open("b");
+			trays?.open("b");
 		});
-		expect(document.activeElement).toBe(float("b"));
-		click(actionOf("b", "float-close"));
-		expect(document.activeElement).toBe(float("a"));
+		expect(document.activeElement).toBe(tray("b"));
+		click(actionOf("b", "tray-close"));
+		expect(document.activeElement).toBe(tray("a"));
 	});
 
-	it("gives focus back where it came from when the last float closes", () => {
-		let floats: ReturnType<typeof useFloatStack>[2] | null = null;
-		mount({ initial: { mode: "free", order: [] }, onlyOpen: true, expose: (f) => (floats = f) });
+	it("gives focus back where it came from when the last tray closes", () => {
+		let trays: ReturnType<typeof useTrayStack>[2] | null = null;
+		mount({ initial: { mode: "free", order: [] }, onlyOpen: true, expose: (f) => (trays = f) });
 		const outside = q<HTMLButtonElement>("[data-outside]");
 		act(() => outside?.focus());
 		act(() => {
-			floats?.open("a");
+			trays?.open("a");
 		});
-		expect(document.activeElement).toBe(float("a"));
-		click(actionOf("a", "float-close"));
+		expect(document.activeElement).toBe(tray("a"));
+		click(actionOf("a", "tray-close"));
 		expect(document.activeElement).toBe(outside);
 	});
 
 	it("sends focus back from close all", () => {
-		let floats: ReturnType<typeof useFloatStack>[2] | null = null;
-		mount({ initial: {}, expose: (f) => (floats = f) });
+		let trays: ReturnType<typeof useTrayStack>[2] | null = null;
+		mount({ initial: {}, expose: (f) => (trays = f) });
 		const outside = q<HTMLButtonElement>("[data-outside]");
 		act(() => outside?.focus());
 		act(() => {
-			floats?.open("a");
+			trays?.open("a");
 		});
 		act(() => closeAll()?.focus());
 		click(closeAll());
@@ -956,12 +954,12 @@ describe("FloatStack focus", () => {
 	});
 
 	it("drops a focus move still waiting once focus goes elsewhere", () => {
-		let floats: ReturnType<typeof useFloatStack>[2] | null = null;
-		const props: HarnessProps = { initial: { order: ["a"] }, expose: (f) => (floats = f) };
+		let trays: ReturnType<typeof useTrayStack>[2] | null = null;
+		const props: HarnessProps = { initial: { order: ["a"] }, expose: (f) => (trays = f) };
 		mount(props);
 		// "z" is opened before the app draws it: the move into it waits.
 		act(() => {
-			floats?.open("z");
+			trays?.open("z");
 		});
 		const outside = q<HTMLButtonElement>("[data-outside]");
 		act(() => outside?.focus());
@@ -970,7 +968,7 @@ describe("FloatStack focus", () => {
 		expect(document.activeElement).toBe(outside);
 	});
 
-	it("moves focus into a float opened from an app menu item, not back to its trigger", async () => {
+	it("moves focus into a tray opened from an app menu item, not back to its trigger", async () => {
 		mount({ initial: { order: ["a"] }, menu: true });
 		const trigger = q<HTMLButtonElement>("[data-app-menu]");
 		act(() => {
@@ -985,7 +983,7 @@ describe("FloatStack focus", () => {
 		expect(open("c")).toBe(true);
 		// The menu gives focus back to its trigger a macrotask later.
 		await act(() => new Promise<void>((r) => setTimeout(r, 20)));
-		expect(float("c")?.contains(document.activeElement)).toBe(true);
+		expect(tray("c")?.contains(document.activeElement)).toBe(true);
 		// The user's own move out is never taken back.
 		act(() => {
 			document.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
@@ -994,7 +992,7 @@ describe("FloatStack focus", () => {
 		expect(document.activeElement).toBe(trigger);
 	});
 
-	it("keeps each float's header actions' state across a switch of the panel", () => {
+	it("keeps each tray's header actions' state across a switch of the panel", () => {
 		mount({ initial: { mode: "side", order: ["a", "b"], side: "a" } });
 		click(actionOf("a", "test-toggle"));
 		expect(actionOf("a", "test-toggle")?.getAttribute("aria-pressed")).toBe("true");
@@ -1005,40 +1003,40 @@ describe("FloatStack focus", () => {
 	});
 });
 
-describe("FloatStack on touch", () => {
+describe("TrayStack on touch", () => {
 	it("is a sheet with the tab bar as its header: no bar, no modes, no handles", () => {
 		mount({ initial: { mode: "free", order: ["a", "b"], open: ["a", "b"] }, touch: true });
-		const sheet = q("[data-slot=float-sheet]");
+		const sheet = q("[data-slot=tray-sheet]");
 		expect(sheet?.dataset.state).toBe("open");
-		expect(sheet?.querySelector("[data-slot=float-header] [data-slot=float-tabs]")).not.toBeNull();
+		expect(sheet?.querySelector("[data-slot=tray-header] [data-slot=tray-tabs]")).not.toBeNull();
 		for (const slot of [
-			"float-bar",
-			"float-side",
-			"float-resize",
-			"float-resize-x",
-			"float-resize-y",
-			"float-menu",
+			"tray-bar",
+			"tray-side",
+			"tray-resize",
+			"tray-resize-x",
+			"tray-resize-y",
+			"tray-menu",
 		]) {
 			expect(q(`[data-slot=${slot}]`)).toBeNull();
 		}
 		expect(tabs()).toEqual(["a", "b"]);
-		expect(action("float-minimize")).not.toBeNull();
-		expect(action("float-close")).not.toBeNull();
+		expect(action("tray-minimize")).not.toBeNull();
+		expect(action("tray-close")).not.toBeNull();
 	});
 
-	it("shades to its header and back from a tab, every float mounted", () => {
+	it("shades to its header and back from a tab, every tray mounted", () => {
 		mount({ initial: { order: ["a", "b"] }, touch: true });
-		click(inFloat("b", "[data-count]"));
-		click(action("float-minimize"));
-		const sheet = q("[data-slot=float-sheet]");
+		click(inTray("b", "[data-count]"));
+		click(action("tray-minimize"));
+		const sheet = q("[data-slot=tray-sheet]");
 		expect(sheet?.dataset.state).toBe("minimized");
 		expect(sheet?.hasAttribute("inert")).toBe(false);
-		expect(q("[data-slot=float-body]")?.hasAttribute("inert")).toBe(true);
+		expect(q("[data-slot=tray-body]")?.hasAttribute("inert")).toBe(true);
 		expect(tabs()).toEqual(["a", "b"]);
 		click(tabButton("a"));
 		expect(sheet?.dataset.state).toBe("open");
-		expect(float("a")?.dataset.state).toBe("front");
-		expect(inFloat("b", "[data-count]")?.textContent).toBe("b 1");
+		expect(tray("a")?.dataset.state).toBe("front");
+		expect(inTray("b", "[data-count]")?.textContent).toBe("b 1");
 		expect(mounts).toEqual({ a: 1, b: 1, c: 1 });
 	});
 
@@ -1046,22 +1044,22 @@ describe("FloatStack on touch", () => {
 		mount({ initial: { order: ["a", "b", "c"] }, touch: true });
 		expect(header()?.className).toContain("h-13");
 		for (const id of ["a", "b"]) {
-			expect(tabButton(id)?.querySelector(".sr-only")?.textContent).toBe(`Float ${id}`);
+			expect(tabButton(id)?.querySelector(".sr-only")?.textContent).toBe(`Tray ${id}`);
 			expect(tabButton(id)?.getAttribute("aria-selected")).toBe("false");
 		}
 		const front = tabButton("c");
 		expect(front?.getAttribute("aria-selected")).toBe("true");
-		expect(front?.querySelector(".truncate")?.textContent).toBe("Float c");
+		expect(front?.querySelector(".truncate")?.textContent).toBe("Tray c");
 		expect(front?.className).toContain("text-lg");
 		click(tabButton("a"));
-		expect(tabButton("a")?.querySelector(".truncate")?.textContent).toBe("Float a");
-		expect(float("a")?.dataset.state).toBe("front");
+		expect(tabButton("a")?.querySelector(".truncate")?.textContent).toBe("Tray a");
+		expect(tray("a")?.dataset.state).toBe("front");
 	});
 
 	it("dims a locked tab, which brings nothing forward", () => {
 		const seen: Seen = [];
 		mount({ initial: { order: ["a", "b"] }, touch: true, seen, locked: { a: "Open in main" } });
-		expect(q(`${LIVE_TAB}[data-float-tab="a"]`)?.className).toContain("opacity-50");
+		expect(q(`${LIVE_TAB}[data-tray-tab="a"]`)?.className).toContain("opacity-50");
 		expect(tabButton("a")?.getAttribute("aria-disabled")).toBe("true");
 		click(tabButton("a"));
 		expect(seen).toEqual([]);
@@ -1084,28 +1082,28 @@ describe("FloatStack on touch", () => {
 
 	it("shows the more menu only with the app's items", () => {
 		mount({ initial: { order: ["a", "b"] }, touch: true, appItems: true });
-		const trigger = action("float-menu");
+		const trigger = action("tray-menu");
 		expect(trigger).not.toBeNull();
 		expect(trigger?.className).toContain("size-11");
 	});
 });
 
-describe("FloatStack on touch, the mini player", () => {
-	const sheet = () => q("[data-slot=float-sheet]");
-	const handle = () => q("[data-slot=float-sheet-handle]");
+describe("TrayStack on touch, the mini player", () => {
+	const sheet = () => q("[data-slot=tray-sheet]");
+	const handle = () => q("[data-slot=tray-sheet-handle]");
 
 	it("minimizes from its button and restores from it, the body kept", () => {
 		const seen: Seen = [];
 		mount({ initial: { order: ["a", "b"] }, touch: true, seen });
-		click(inFloat("b", "[data-count]"));
-		expect(action("float-minimize")?.getAttribute("aria-label")).toBe("Minimize");
-		click(action("float-minimize"));
+		click(inTray("b", "[data-count]"));
+		expect(action("tray-minimize")?.getAttribute("aria-label")).toBe("Minimize");
+		click(action("tray-minimize"));
 		expect(sheet()?.dataset.state).toBe("minimized");
-		expect(action("float-minimize")?.getAttribute("aria-label")).toBe("Restore");
-		click(action("float-minimize"));
+		expect(action("tray-minimize")?.getAttribute("aria-label")).toBe("Restore");
+		click(action("tray-minimize"));
 		expect(sheet()?.dataset.state).toBe("open");
 		expect(seen.map((x) => x.change)).toEqual([{ kind: "minimize" }, { kind: "restore", id: "b" }]);
-		expect(inFloat("b", "[data-count]")?.textContent).toBe("b 1");
+		expect(inTray("b", "[data-count]")?.textContent).toBe("b 1");
 		expect(mounts).toEqual({ a: 1, b: 1, c: 1 });
 	});
 
@@ -1114,7 +1112,7 @@ describe("FloatStack on touch, the mini player", () => {
 		mount({ initial: { order: ["a", "b"] }, touch: true, seen });
 		click(handle());
 		expect(seen).toEqual([]);
-		click(action("float-minimize"));
+		click(action("tray-minimize"));
 		click(handle());
 		expect(sheet()?.dataset.state).toBe("open");
 		expect(seen.map((x) => x.change)).toEqual([{ kind: "minimize" }, { kind: "restore", id: "b" }]);
@@ -1125,68 +1123,68 @@ describe("FloatStack on touch, the mini player", () => {
 		expect(sheet()?.dataset.state).toBe("minimized");
 		click(tabButton("a"));
 		expect(sheet()?.dataset.state).toBe("open");
-		expect(float("a")?.dataset.state).toBe("front");
-		expect(float("a")?.hasAttribute("inert")).toBe(false);
+		expect(tray("a")?.dataset.state).toBe("front");
+		expect(tray("a")?.hasAttribute("inert")).toBe(false);
 	});
 
-	it("draws its own minimize when the front float's header has none", () => {
+	it("draws its own minimize when the front tray's header has none", () => {
 		const seen: Seen = [];
 		mount({ initial: { order: ["a", "b"] }, touch: true, seen, noMinimize: true });
-		const own = action("float-minimize");
+		const own = action("tray-minimize");
 		expect(own?.hasAttribute("data-default")).toBe(true);
 		click(own);
 		expect(sheet()?.dataset.state).toBe("minimized");
-		click(action("float-minimize"));
+		click(action("tray-minimize"));
 		expect(seen.map((x) => x.change)).toEqual([{ kind: "minimize" }, { kind: "restore", id: "b" }]);
 	});
 
 	it("hands focus to the front tab on a minimize from inside", () => {
 		mount({ initial: { order: ["a", "b"] }, touch: true });
-		act(() => action("float-minimize")?.focus());
-		click(action("float-minimize"));
+		act(() => action("tray-minimize")?.focus());
+		click(action("tray-minimize"));
 		expect(document.activeElement).toBe(tabButton("b"));
 	});
 
 	it("stands on the frame's bottom edge, the mini player showing the bar alone", () => {
 		mount({ initial: { order: ["a"] }, touch: true });
 		expect(sheet()?.className).toContain("var(--frame-bottom,env(safe-area-inset-bottom))");
-		click(action("float-minimize"));
-		expect(sheet()?.className).toContain("translate-y-[calc(100%-var(--float-bar))]");
-		expect(sheet()?.style.getPropertyValue("--float-bar")).toBe("64px");
+		click(action("tray-minimize"));
+		expect(sheet()?.className).toContain("translate-y-[calc(100%-var(--tray-bar))]");
+		expect(sheet()?.style.getPropertyValue("--tray-bar")).toBe("64px");
 	});
 
 	it("takes the swipe on the handle and the header, never the body", () => {
 		mount({ initial: { order: ["a"] }, touch: true });
-		const grip = q("[data-slot=float-sheet-grip]");
+		const grip = q("[data-slot=tray-sheet-grip]");
 		expect(grip?.contains(handle())).toBe(true);
 		expect(grip?.contains(header())).toBe(true);
-		expect(grip?.contains(q("[data-slot=float-body]"))).toBe(false);
+		expect(grip?.contains(q("[data-slot=tray-body]"))).toBe(false);
 	});
 
-	it("keeps the last float drawn until the sheet's own slide ends", async () => {
+	it("keeps the last tray drawn until the sheet's own slide ends", async () => {
 		mount({ initial: { order: ["a"] }, touch: true, onlyOpen: true });
 		const el = sheet();
 		if (el) el.style.transitionDuration = "280ms";
-		click(action("float-close"));
+		click(action("tray-close"));
 		expect(el?.dataset.state).toBe("closed");
 		await act(() => new Promise((r) => setTimeout(r, 100)));
-		expect(float("a")?.dataset.state).toBe("front");
+		expect(tray("a")?.dataset.state).toBe("front");
 		act(() => {
 			el?.dispatchEvent(new Event("transitionend"));
 		});
-		expect(float("a")).toBeNull();
+		expect(tray("a")).toBeNull();
 	});
 });
 
-describe("useFloatStack", () => {
+describe("useTrayStack", () => {
 	it("starts from the initial state it is given, made whole", () => {
-		let seen: FloatStackState | null = null;
+		let seen: TrayStackState | null = null;
 		function Probe() {
-			const [state] = useFloatStack({ initial: { mode: "free", order: ["a"], open: ["a", "z"] } });
+			const [state] = useTrayStack({ initial: { mode: "free", order: ["a"], open: ["a", "z"] } });
 			seen = state;
 			return null;
 		}
 		act(() => root.render(<Probe />));
-		expect(seen).toEqual(floatStackState({ mode: "free", order: ["a"], open: ["a"] }));
+		expect(seen).toEqual(trayStackState({ mode: "free", order: ["a"], open: ["a"] }));
 	});
 });

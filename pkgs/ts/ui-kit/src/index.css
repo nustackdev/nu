@@ -603,16 +603,16 @@ body {
 	transition-duration: 280ms;
 }
 
-/* Float tabs (components/ui/float.tsx): a tab grows in from nothing and
- * collapses out to nothing, on the base step; float.tsx sets the timing. */
-@keyframes nu-float-tab-in {
+/* Tray tabs (components/ui/tray.tsx): a tab grows in from nothing and
+ * collapses out to nothing, on the base step; tray.tsx sets the timing. */
+@keyframes nu-tray-tab-in {
 	from {
 		max-width: 0;
 		min-width: 0;
 		opacity: 0;
 	}
 }
-@keyframes nu-float-tab-out {
+@keyframes nu-tray-tab-out {
 	to {
 		max-width: 0;
 		min-width: 0;
