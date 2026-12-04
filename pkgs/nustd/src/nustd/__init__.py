@@ -59,6 +59,7 @@ from . import (
     math,
     pathlib,
     random,
+    sys,
     time,
     uuid,
 )
@@ -151,6 +152,7 @@ __all__ = sorted(
         "math",
         "pathlib",
         "random",
+        "sys",
         "time",
         "uuid",
         *_LAZY,
