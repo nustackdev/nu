@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Descendant watches now reach through ordered and log dicts, hearing logical paths
 - Programs can list installed entry points live and load their targets as effects
 - Floating window stacks are now called trays, matching the nuspace vocabulary
 - Pools keep one honest promise for cancel and stop, checked the same everywhere
