@@ -59,6 +59,7 @@
 		"date-fns": "^4.4.0",
 		"echarts": "^6.1.0",
 		"immer": "^11.1.8",
+		"jdenticon": "^3.3.0",
 		"lucide-react": "^0.564.0",
 		"perfect-freehand": "^1.2.3",
 		"prosemirror-commands": "^1.7.2",

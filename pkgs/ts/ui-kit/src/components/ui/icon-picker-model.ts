@@ -5,11 +5,13 @@
 //
 //   "lucide:<name>"   any lucide glyph, by lucide's own kebab name
 //   "emoji:<char>"    an emoji, drawn as text
+//   "gricon:<seed>"   a generated mark drawn from the seed (./gricon.tsx)
 //   "" or absent      no icon
 //
 // A bare name, no prefix, is a lucide one, the way a node names its icon on
 // the wire. A name lucide does not have, or any other prefix, reads as no
-// icon, so the caller falls back to whatever it shows by default.
+// icon, so the caller falls back to whatever it shows by default. The picker
+// offers lucide and emoji only; a gricon is stored by whoever makes one.
 //
 // The emoji are `unicode-emoji-json`'s by-group file: every fully qualified
 // emoji with its Unicode name and group, bundled, never fetched from anywhere
@@ -31,9 +33,13 @@ import type { IconPackGroup } from "./icon-pack";
 
 export const LUCIDE_PREFIX = "lucide:";
 export const EMOJI_PREFIX = "emoji:";
+export const GRICON_PREFIX = "gricon:";
 
-/** An icon, read: a lucide glyph by name or an emoji by its character. */
-export type IconValue = { kind: "lucide"; name: string } | { kind: "emoji"; char: string };
+/** An icon, read: a lucide glyph by name, an emoji by its character, or a gricon by its seed. */
+export type IconValue =
+	| { kind: "lucide"; name: string }
+	| { kind: "emoji"; char: string }
+	| { kind: "gricon"; seed: string };
 
 /** `FileText`, `fileText` and `file-text` are one name; so are `Gamepad2` and `gamepad-2`. */
 function kebab(name: string): string {
@@ -53,6 +59,10 @@ export function parseIcon(raw: unknown): IconValue | null {
 		const char = value.slice(EMOJI_PREFIX.length).trim();
 		return char ? { kind: "emoji", char } : null;
 	}
+	if (value.startsWith(GRICON_PREFIX)) {
+		const seed = value.slice(GRICON_PREFIX.length).trim();
+		return seed ? { kind: "gricon", seed } : null;
+	}
 	let name = value;
 	if (value.startsWith(LUCIDE_PREFIX)) name = value.slice(LUCIDE_PREFIX.length);
 	else if (value.includes(":")) return null;
@@ -63,7 +73,9 @@ export function parseIcon(raw: unknown): IconValue | null {
 /** The stored spelling of an icon, "" for none. */
 export function formatIcon(icon: IconValue | null): string {
 	if (!icon) return "";
-	return icon.kind === "emoji" ? `${EMOJI_PREFIX}${icon.char}` : `${LUCIDE_PREFIX}${icon.name}`;
+	if (icon.kind === "emoji") return `${EMOJI_PREFIX}${icon.char}`;
+	if (icon.kind === "gricon") return `${GRICON_PREFIX}${icon.seed}`;
+	return `${LUCIDE_PREFIX}${icon.name}`;
 }
 
 /** A stored value in its one spelling: "FileText" reads "lucide:file-text", junk reads "". */
@@ -219,7 +231,8 @@ export function sectionsFor(all: IconSection[], recent: string[], query: string)
 	return mine.length > 0 ? [{ label: "Recent", cells: mine }, ...all] : all;
 }
 
-/** The kind of a stored value, null for none. */
+/** The picker tab a stored value belongs on, null for none (a gricon has no tab). */
 export function iconKind(value: string): IconKind | null {
-	return parseIcon(value)?.kind ?? null;
+	const kind = parseIcon(value)?.kind;
+	return kind === "emoji" || kind === "lucide" ? kind : null;
 }

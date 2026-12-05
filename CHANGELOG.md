@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Add Gricon, a generated icon from a seed, drawn by the kit's icon mark
 - Descendant watches now reach through ordered and log dicts, hearing logical paths
 - Programs can list installed entry points live and load their targets as effects
 - Floating window stacks are now called trays, matching the nuspace vocabulary

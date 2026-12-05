@@ -28,6 +28,13 @@ describe("the stored spelling", () => {
 		expect(parseIcon("emoji:🌱")).toEqual({ kind: "emoji", char: "🌱" });
 	});
 
+	it("reads a gricon by its seed", () => {
+		expect(parseIcon("gricon:k3Xa9P")).toEqual({ kind: "gricon", seed: "k3Xa9P" });
+		expect(formatIcon({ kind: "gricon", seed: "k3Xa9P" })).toBe("gricon:k3Xa9P");
+		expect(parseIcon("gricon:")).toBeNull();
+		expect(iconKind("gricon:k3Xa9P")).toBeNull();
+	});
+
 	it("reads junk as none", () => {
 		for (const raw of ["", "  ", "emoji:", "lucide:no-such-icon", "mdi:home", 7, null, undefined]) {
 			expect(parseIcon(raw)).toBeNull();

@@ -248,6 +248,7 @@ export {
 	fileInputVariants,
 } from "./components/ui/file-input";
 export { Gauge, gaugeVariants } from "./components/ui/gauge";
+export { GRICON_CONFIG, Gricon, type GriconProps, griconSvg } from "./components/ui/gricon";
 export {
 	Grid,
 	type GridProps,
@@ -284,6 +285,7 @@ export {
 	type Emoji,
 	type EmojiGroup,
 	formatIcon,
+	GRICON_PREFIX,
 	type IconKind,
 	type IconValue,
 	LUCIDE_PREFIX,
