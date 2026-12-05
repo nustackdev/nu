@@ -1,4 +1,12 @@
-"""Nu surface for what the running Python process has installed: entry points.
+"""Nu surface for Python's ``sys``: the standard streams and what the process has installed.
+
+The streams, as Python's ``sys`` names them: ``stdout``, ``stderr`` and
+``stdin`` are the stream Refs ``nu.print`` and ``nu.input`` hold, reading as
+the stream ``sys`` holds at that moment. To point one elsewhere for a span,
+``nustd.contextlib.redirect_stdout``; to catch a body's output apart from
+other bodies', ``nustd.capture``.
+
+The entry points:
 
 Two interactions, no fabric to bind:
 
@@ -22,6 +30,10 @@ Listing order is the installed order, as ``importlib.metadata`` gives it.
 
 from __future__ import annotations
 
+from nu.core.io import STDERR as stderr  # noqa: N811 - mirrors sys.stderr
+from nu.core.io import STDIN as stdin  # noqa: N811 - mirrors sys.stdin
+from nu.core.io import STDOUT as stdout  # noqa: N811 - mirrors sys.stdout
+
 from .functions import entry_points, load_entry_point
 from .interactions import EntryPoints, LoadEntryPoint
 from .refs import PROCESS, ProcessRef
@@ -34,4 +46,7 @@ __all__ = [
     "ProcessRef",
     "entry_points",
     "load_entry_point",
+    "stderr",
+    "stdin",
+    "stdout",
 ]

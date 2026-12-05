@@ -1,10 +1,9 @@
-"""Tests for the IO core atoms (nu.core.io) - the stdio fabric.
+"""Tests for the IO core atoms (nu.core.io): Python's print and input over the std streams.
 
-The stdio fabric is wired: ``print`` writes through the stdout Ref, ``input``
-reads through the stdin Ref. Tests bind a ``StdioBackend`` on the Context to
-capture / script the streams, so nothing touches the real console. We check
-both the structure the language assigns (sort, cardinality, the slot-0 fabric
-WRITE) and real execution, sync and async.
+``Print`` and ``Input`` call Python's own ``print`` / ``input``, so the tests
+redirect ``sys.stdout`` / ``sys.stderr`` and patch ``sys.stdin`` the way any
+Python code would. We check both the structure the language assigns (sort,
+cardinality, the slot-0 stream WRITE) and real execution, sync and async.
 
 Logging lives at ``nustd.logging`` -- see ``tests/nustd/test_logging.py``.
 """
@@ -13,15 +12,17 @@ from __future__ import annotations
 
 import asyncio
 import io as _io
+from contextlib import redirect_stderr, redirect_stdout
 
-from nu import Context, arun, run
+import pytest
+
+from nu import arun, run
 from nu.core.io import (
     STDERR,
     STDIN,
     STDOUT,
     Input,
     Print,
-    StdioBackend,
     StdioRef,
 )
 from nu.core.io import input as nu_input
@@ -70,43 +71,56 @@ def test_input_declares_a_write_through_its_fabric_ref() -> None:
     assert (StdioRef, Effect.WRITE) in effects
 
 
-# --- functional: execution through a captured backend --------------------
+# --- functional: execution over redirected streams -----------------------
 
 
 def test_print_writes_to_stdout() -> None:
     buf = _io.StringIO()
-    ctx = Context().bind(StdioBackend, StdioBackend(stdout=buf))
-    value, _ = run(nu_print("hello", 42), ctx)
+    with redirect_stdout(buf):
+        value, _ = run(nu_print("hello", 42))
     assert value is None  # a Command yields nothing
     assert buf.getvalue() == "hello 42\n"
 
 
 def test_print_no_args_is_a_blank_line() -> None:
     buf = _io.StringIO()
-    ctx = Context().bind(StdioBackend, StdioBackend(stdout=buf))
-    run(nu_print(), ctx)
+    with redirect_stdout(buf):
+        run(nu_print())
     assert buf.getvalue() == "\n"
 
 
-def test_input_reads_a_line() -> None:
-    inbuf = _io.StringIO("first line\nsecond line\n")
-    ctx = Context().bind(StdioBackend, StdioBackend(stdin=inbuf))
-    line, _ = run(nu_input(), ctx)
+def test_input_reads_a_line(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("sys.stdin", _io.StringIO("first line\nsecond line\n"))
+    line, _ = run(nu_input())
     assert line == "first line"  # newline stripped
 
 
 def test_print_runs_on_async_path() -> None:
     buf = _io.StringIO()
-    ctx = Context().bind(StdioBackend, StdioBackend(stdout=buf))
-    asyncio.run(arun(nu_print("async", "world"), ctx))
+    with redirect_stdout(buf):
+        asyncio.run(arun(nu_print("async", "world")))
     assert buf.getvalue() == "async world\n"
 
 
-def test_input_runs_on_async_path() -> None:
-    inbuf = _io.StringIO("typed\n")
-    ctx = Context().bind(StdioBackend, StdioBackend(stdin=inbuf))
-    line, _ = asyncio.run(arun(nu_input(), ctx))
+def test_input_runs_on_async_path(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("sys.stdin", _io.StringIO("typed\n"))
+    line, _ = asyncio.run(arun(nu_input()))
     assert line == "typed"
+
+
+def test_input_raises_eof_at_the_end_of_input(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("sys.stdin", _io.StringIO(""))
+    with pytest.raises(EOFError):
+        run(nu_input())
+
+
+def test_print_follows_a_redirect_made_after_the_tree_was_built() -> None:
+    # The Ref names the stream; the stream is looked up when the atom runs.
+    program = nu_print("late")
+    buf = _io.StringIO()
+    with redirect_stdout(buf):
+        run(program)
+    assert buf.getvalue() == "late\n"
 
 
 # --- Python-identical print kwargs (sep, end, file, flush) ---------------
@@ -114,29 +128,29 @@ def test_input_runs_on_async_path() -> None:
 
 def test_print_honors_sep_kwarg() -> None:
     buf = _io.StringIO()
-    ctx = Context().bind(StdioBackend, StdioBackend(stdout=buf))
-    run(nu_print("a", "b", "c", sep=", "), ctx)
+    with redirect_stdout(buf):
+        run(nu_print("a", "b", "c", sep=", "))
     assert buf.getvalue() == "a, b, c\n"
 
 
 def test_print_honors_end_kwarg() -> None:
     buf = _io.StringIO()
-    ctx = Context().bind(StdioBackend, StdioBackend(stdout=buf))
-    run(nu_print("no newline", end=""), ctx)
+    with redirect_stdout(buf):
+        run(nu_print("no newline", end=""))
     assert buf.getvalue() == "no newline"
 
 
 def test_print_empty_sep_and_end() -> None:
     buf = _io.StringIO()
-    ctx = Context().bind(StdioBackend, StdioBackend(stdout=buf))
-    run(nu_print("a", "b", "c", sep="", end=""), ctx)
+    with redirect_stdout(buf):
+        run(nu_print("a", "b", "c", sep="", end=""))
     assert buf.getvalue() == "abc"
 
 
 def test_print_to_stderr_via_file_kwarg() -> None:
     err = _io.StringIO()
-    ctx = Context().bind(StdioBackend, StdioBackend(stderr=err))
-    run(nu_print("to stderr", file=STDERR), ctx)
+    with redirect_stderr(err):
+        run(nu_print("to stderr", file=STDERR))
     assert err.getvalue() == "to stderr\n"
 
 
@@ -150,8 +164,8 @@ def test_print_flush_calls_stream_flush() -> None:
             self.flushed += 1
 
     buf = _Recording()
-    ctx = Context().bind(StdioBackend, StdioBackend(stdout=buf))
-    run(nu_print("x", flush=True), ctx)
+    with redirect_stdout(buf):
+        run(nu_print("x", flush=True))
     assert buf.flushed == 1
 
 
@@ -165,8 +179,8 @@ def test_print_no_flush_by_default() -> None:
             self.flushed += 1
 
     buf = _Recording()
-    ctx = Context().bind(StdioBackend, StdioBackend(stdout=buf))
-    run(nu_print("x"), ctx)
+    with redirect_stdout(buf):
+        run(nu_print("x"))
     assert buf.flushed == 0
 
 

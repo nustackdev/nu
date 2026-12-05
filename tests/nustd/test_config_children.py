@@ -7,13 +7,14 @@ from __future__ import annotations
 
 import io
 import logging as pylogging
+from contextlib import redirect_stdout
 
 import pytest
 from _support.brackets import config
 
 import nu
 import nustd
-from nu.core.io import STDOUT, Print, StdioBackend
+from nu.core.io import STDOUT, Print
 from nu.lang.helpers import arun
 from nu.lang.sentinels import UNSET
 from nustd.acp.fabric import AcpFabric
@@ -40,8 +41,8 @@ def test_print_options_are_its_last_three_children() -> None:
 
 def test_a_print_separator_can_be_read_from_the_tree() -> None:
     out = io.StringIO()
-    ctx = nu.Context().bind(StdioBackend, StdioBackend(stdout=out))
-    nu.run(nu.let(Opts, Print(STDOUT, "a", "b", sep=Opts.sep), sep="+"), ctx)
+    with redirect_stdout(out):
+        nu.run(nu.let(Opts, Print(STDOUT, "a", "b", sep=Opts.sep), sep="+"))
     assert out.getvalue() == "a+b\n"
 
 

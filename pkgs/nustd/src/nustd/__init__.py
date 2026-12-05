@@ -11,7 +11,7 @@ One import, then dot-access::
 
 Two kinds of thing live here, side by side.
 
-**Fabrics** (``kv``, ``blob``, ``fs``, ``queue``, ``ui``, ``ws_server``, ``service``,
+**Fabrics** (``kv``, ``blob``, ``fs``, ``capture``, ``queue``, ``ui``, ``ws_server``, ``service``,
 ``llm``, ``acp``, ``http``, ``proxy``, ``pool``, ``valkey``, ``webbrowser``) back a
 Shape with somewhere real to live: a store, a blob store, a browser, a pool
 of processes or actors, a model, a private notification server. Each
@@ -48,6 +48,7 @@ del _version, PackageNotFoundError
 from . import (
     asyncio,
     cmath,
+    contextlib,
     datetime,
     decimal,
     fin,
@@ -74,6 +75,7 @@ if TYPE_CHECKING:
     from . import (
         acp,
         blob,
+        capture,
         fs,
         http,
         kv,
@@ -95,6 +97,7 @@ _LAZY = {
     # raises naming the extra when it opens.
     "acp": "acp",
     "blob": "blob",
+    "capture": None,
     "fs": None,
     "http": "http",
     "kv": "kv",
