@@ -68,7 +68,6 @@ import {
 	EllipsisVertical,
 	GripHorizontal,
 	GripVertical,
-	type LucideIcon,
 	Pencil,
 	Shapes,
 	Trash2,
@@ -107,6 +106,7 @@ import {
 	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
 } from "./dropdown-menu";
+import { Icon, type IconSource } from "./icon";
 import { IconButton } from "./icon-button";
 import {
 	MenuSheet,
@@ -127,7 +127,7 @@ export type TableMenuItem =
 			type: "item";
 			id: string;
 			label: string;
-			icon?: LucideIcon;
+			icon?: IconSource;
 			danger?: boolean;
 			disabled?: boolean;
 			onSelect: () => void;
@@ -139,7 +139,7 @@ export type TableMenuItem =
 			options: readonly { value: string; label: string }[];
 			onValueChange: (value: string) => void;
 	  }
-	| { type: "sub"; id: string; label: string; icon?: LucideIcon; items: readonly TableMenuItem[] }
+	| { type: "sub"; id: string; label: string; icon?: IconSource; items: readonly TableMenuItem[] }
 	| { type: "separator"; id: string };
 
 /** An action a host offers: a callback, or one that is there but greyed out. */
@@ -225,7 +225,7 @@ export function tableMenuKey(e: {
 function act(
 	id: string,
 	label: string,
-	icon: LucideIcon | undefined,
+	icon: IconSource | undefined,
 	a: TableAction | undefined,
 	danger = false,
 ): TableMenuItem | null {
@@ -429,11 +429,10 @@ function renderItems(P: Parts, items: readonly TableMenuItem[]): React.ReactNode
 					</P.RadioGroup>
 				);
 			case "sub": {
-				const Icon = item.icon;
 				return (
 					<P.Sub key={item.id}>
 						<P.SubTrigger>
-							{Icon ? <Icon /> : null}
+							<Icon icon={item.icon} />
 							{item.label}
 						</P.SubTrigger>
 						<P.SubContent className="min-w-40">{renderItems(P, item.items)}</P.SubContent>
@@ -441,7 +440,6 @@ function renderItems(P: Parts, items: readonly TableMenuItem[]): React.ReactNode
 				);
 			}
 			default: {
-				const Icon = item.icon;
 				return (
 					<P.Item
 						key={item.id}
@@ -449,7 +447,7 @@ function renderItems(P: Parts, items: readonly TableMenuItem[]): React.ReactNode
 						variant={item.danger ? "danger" : "default"}
 						onSelect={item.onSelect}
 					>
-						{Icon ? <Icon /> : null}
+						<Icon icon={item.icon} />
 						{item.label}
 					</P.Item>
 				);

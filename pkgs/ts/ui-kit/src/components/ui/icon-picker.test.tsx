@@ -7,7 +7,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { controlSize } from "../../lib/recipes";
 import { TouchProvider } from "../../lib/touch";
-import { IconMark } from "./icon-mark";
 import { IconPicker, IconPickerField, type IconPickerProps } from "./icon-picker";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -221,7 +220,7 @@ describe("IconPickerField", () => {
 		toIcons();
 		act(() => cell("folder")?.click());
 		expect(changed).toHaveBeenCalledWith("lucide:folder");
-		expect(trigger()?.querySelector('[data-slot="icon-mark"]')?.getAttribute("data-kind")).toBe(
+		expect(trigger()?.querySelector('[data-slot="icon"]')?.getAttribute("data-kind")).toBe(
 			"lucide",
 		);
 		expect(document.querySelector('[data-slot="icon-picker"]')).toBeNull();
@@ -239,28 +238,6 @@ describe("IconPickerField", () => {
 		act(() => button("Remove")?.click());
 		expect(changed).toHaveBeenCalledWith("");
 		expect(trigger()?.textContent).toBe("No icon");
-	});
-});
-
-describe("IconMark", () => {
-	it("draws a glyph, an emoji, or the fallback, and nothing for junk alone", () => {
-		act(() =>
-			root.render(
-				<>
-					<IconMark icon="lucide:folder" />
-					<IconMark icon="emoji:🌱" size="lg" label="Seedling" />
-					<IconMark icon="nope:x" fallback="emoji:🐱" />
-					<IconMark icon="nope:x" />
-				</>,
-			),
-		);
-		const marks = [...host.querySelectorAll('[data-slot="icon-mark"]')];
-		expect(marks.map((m) => m.getAttribute("data-kind"))).toEqual(["lucide", "emoji", "emoji"]);
-		expect(marks[0].getAttribute("aria-hidden")).toBe("true");
-		expect(marks[1].getAttribute("role")).toBe("img");
-		expect(marks[1].getAttribute("aria-label")).toBe("Seedling");
-		expect(marks[1].className).toContain("leading-none");
-		expect(marks[2].textContent).toBe("🐱");
 	});
 });
 

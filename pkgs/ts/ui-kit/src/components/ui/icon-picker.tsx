@@ -39,13 +39,12 @@
 
 import type * as React from "react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-
-import { useTouch } from "../../lib/touch";
 import { controlSize } from "../../lib/recipes";
+import { useTouch } from "../../lib/touch";
 import { cn } from "../../lib/utils";
 import { Button } from "./button";
 import { EmptyState } from "./empty-state";
-import { IconMark } from "./icon-mark";
+import { Icon } from "./icon";
 import { ICON_PACK, type IconPackGroup } from "./icon-pack";
 import {
 	type EmojiGroup,
@@ -54,13 +53,13 @@ import {
 	type IconKind,
 	iconKind,
 	loadEmoji,
-	normalizeIcon,
 	packSections,
 	pushRecent,
 	RECENT_ICONS_KEY,
 	readRecent,
 	sectionsFor,
 } from "./icon-picker-model";
+import { normalizeIcon } from "./icon-value";
 import { Input } from "./input";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 import { selectTriggerVariants } from "./select";
@@ -313,7 +312,7 @@ function IconPicker({
 												onFocus={() => setActive(i)}
 												onClick={() => pick(cell)}
 											>
-												<IconMark icon={cell.icon} size="md" />
+												<Icon icon={cell.value} size="lg" />
 											</button>
 										);
 									})}
@@ -424,7 +423,7 @@ function IconPickerContent({
 type Size = "sm" | "md" | "lg";
 type Variant = "default" | "ghost" | "filled";
 
-const markSizes = { sm: "sm", md: "sm", lg: "md" } as const;
+const markSizes = { sm: "md", md: "md", lg: "lg" } as const;
 
 export interface IconPickerFieldProps
 	extends Pick<IconPickerProps, "kinds" | "pack" | "recentKey" | "removeLabel"> {
@@ -497,7 +496,7 @@ function IconPickerField({
 			>
 				{/* A box of its own: the trigger truncates a span and sizes an svg, the mark is neither's. */}
 				<span className="flex items-center">
-					{value ? <IconMark icon={value} size={markSizes[size]} /> : placeholder}
+					{value ? <Icon icon={value} size={markSizes[size]} /> : placeholder}
 				</span>
 			</PopoverTrigger>
 			<IconPickerContent

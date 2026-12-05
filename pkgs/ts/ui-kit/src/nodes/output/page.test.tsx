@@ -1,6 +1,6 @@
-// IconRef and PageLinkRef over the real tree store: a glyph by name on the
+// IconRef and PageLinkRef over the real tree store: an icon by name on the
 // size and tone ladders, inline in a Line, and a page link that is a real
-// anchor with an icon or an emoji for its mark.
+// anchor with any icon (lucide, emoji, gricon) or a text mark.
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -60,6 +60,15 @@ describe("IconRef", () => {
 		expect(q("[data-slot=icon]")?.getAttribute("class")).toContain("size-[1em]");
 	});
 
+	it("draws a stored emoji or gricon by name too", () => {
+		draw(["i", "IconRef", { name: "gricon:k3Xa9P", size: "lg" }]);
+		expect(q("[data-slot=icon]")?.dataset.kind).toBe("gricon");
+		expect(q("[data-slot=icon]")?.getAttribute("viewBox")).toBe("0 0 20 20");
+		draw(["e", "IconRef", { name: "emoji:🌱" }]);
+		expect(q("[data-slot=icon]")?.dataset.kind).toBe("emoji");
+		expect(q("[data-slot=icon]")?.textContent).toBe("🌱");
+	});
+
 	it("draws nothing for an unknown name, and warns", () => {
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 		draw(["i", "IconRef", { name: "no-such-glyph" }]);
@@ -106,6 +115,31 @@ describe("PageLinkRef", () => {
 		expect(mark?.className).not.toContain("bg-bg-sunken");
 		expect(q("[data-slot=page-link]")?.className).toContain("cursor-default");
 		expect(q("[data-slot=page-link]")?.className).toContain("focus-ring");
+	});
+
+	it("draws a gricon, a lucide value, an emoji value and a bare name through Icon, framed", () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		const cases = [
+			["gricon:k3Xa9P", "gricon"],
+			["lucide:book-open", "lucide"],
+			["emoji:🌱", "emoji"],
+			["book-open", "lucide"],
+		] as const;
+		for (const [icon, kind] of cases) {
+			draw([kind + icon, "PageLinkRef", { href: "/n", title: "Notes", icon }]);
+			const mark = q("[data-slot=page-link-mark]");
+			expect(
+				mark?.querySelector("[data-slot=icon-frame] [data-slot=icon]")?.getAttribute("data-kind"),
+			).toBe(kind);
+		}
+		draw([
+			"g",
+			"PageLinkRef",
+			{ href: "/n", title: "Notes", icon: "gricon:k3Xa9P", variant: "inline" },
+		]);
+		expect(q("[data-slot=icon-frame]")).toBeNull();
+		expect(q("[data-slot=icon]")?.getAttribute("class")).toContain("size-[1em]");
+		expect(warn).not.toHaveBeenCalled();
 	});
 
 	it("hides a text mark from screen readers, the title naming the link", () => {

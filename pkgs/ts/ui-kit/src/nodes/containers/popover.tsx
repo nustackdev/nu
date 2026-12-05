@@ -33,6 +33,7 @@
 
 import { useCallback, useId } from "react";
 import { Button } from "../../components/ui/button";
+import { Icon, wireIcon } from "../../components/ui/icon";
 import { IconButton } from "../../components/ui/icon-button";
 import {
 	PopoverContent,
@@ -46,7 +47,6 @@ import {
 	TooltipTrigger,
 } from "../../components/ui/tooltip";
 import { BUTTON_SIZES, kitVariant } from "../../lib/button-look";
-import { iconFor } from "../../lib/icons";
 import { cn } from "../../lib/utils";
 import {
 	EVENTS,
@@ -100,8 +100,8 @@ function PopoverView({ path }: NodeProps) {
 		[setProps, emit],
 	);
 
-	const Icon = iconFor(iconName);
-	const iconOnly = Boolean(Icon) && label === "";
+	const icon = wireIcon(iconName);
+	const iconOnly = Boolean(icon) && label === "";
 	const name = title || tooltip || label || iconName || "Open";
 	const trigger = hasTrigger ? (
 		<Button
@@ -123,11 +123,11 @@ function PopoverView({ path }: NodeProps) {
 			aria-label={name}
 			type="button"
 		>
-			{Icon && <Icon aria-hidden />}
+			<Icon icon={icon} />
 		</IconButton>
 	) : (
 		<Button className="shrink-0" variant={variant} size={size} disabled={disabled} type="button">
-			{Icon && <Icon aria-hidden />}
+			{icon && <Icon icon={icon} />}
 			{label === "" ? name : label}
 		</Button>
 	);

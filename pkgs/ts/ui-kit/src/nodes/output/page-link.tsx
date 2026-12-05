@@ -8,8 +8,9 @@
 // the browser's own link handling (open in new tab,
 // copy link) is untouched.
 //
-// `icon` is either a lucide name or anything else, drawn as text: an emoji,
-// a letter. A name is looked up quietly, so an emoji never warns as an
+// `icon` is any value the kit Icon reads ("lucide:<name>", "emoji:<char>",
+// "gricon:<seed>", a bare lucide name), or anything else, drawn as text: a
+// bare emoji, a letter. It is read quietly, so an emoji never warns as an
 // unknown icon. With no icon there is no mark.
 // A title-less link shows its href, so it stays findable.
 //
@@ -20,9 +21,9 @@
 // The props are plain on purpose: a host that knows its pages (a plane of
 // cells, a docs tree) fills title and icon from there and writes them here.
 
+import { hasIcon } from "../../components/ui/icon";
 import { PageLink } from "../../components/ui/page-link";
 import { anchorProps } from "../../lib/anchor";
-import { iconFor, isIconName } from "../../lib/icons";
 import { type NodeEntry, type NodeProps, useEnumProp, useStringProp } from "../../tree";
 
 const VARIANTS = ["row", "tile", "inline"] as const;
@@ -35,13 +36,13 @@ function PageLinkView({ path }: NodeProps) {
 	const meta = useStringProp(path, "meta");
 	const variant = useEnumProp(path, "variant", VARIANTS, "row");
 	const target = useStringProp(path, "target", "_self");
-	const glyph = isIconName(icon) ? (iconFor(icon) ?? undefined) : undefined;
+	const reads = hasIcon(icon);
 	return (
 		<PageLink
 			{...anchorProps(href, target)}
 			variant={variant}
-			icon={glyph}
-			mark={glyph ? undefined : icon || undefined}
+			icon={reads ? icon : undefined}
+			mark={reads ? undefined : icon || undefined}
 			title={title || href}
 			description={description || undefined}
 			meta={meta || undefined}

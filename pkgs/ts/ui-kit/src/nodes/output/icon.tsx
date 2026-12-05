@@ -1,8 +1,8 @@
-// IconRef -- one lucide glyph by name.
+// IconRef -- one icon by name.
 //
-// Server-owned, plain props merged by the default store `write`: `name` (a
-// lucide name in kebab case, resolved through ../../lib/icons), `size` (xs, sm,
-// md, lg, xl), `tone` (inherit, the text tiers, accent and the status hues),
+// Server-owned, plain props merged by the default store `write`: `name` (any
+// value the kit Icon reads: "lucide:<name>", "emoji:<char>", "gricon:<seed>"
+// or a bare lucide name in kebab case), `size` (xs, sm, md, lg, xl, 2xl), `tone` (inherit, the text tiers, accent and the status hues),
 // `framed` (set in a soft tinted square) and `label` (the accessible name;
 // unset, the icon is decorative). Composes the kit Icon primitive. An
 // unknown name draws nothing and warns once, as a button's icon does.
@@ -12,8 +12,7 @@
 // mark between two words reads as part of the line. Anywhere else it keeps
 // its own size.
 
-import { ICON_SIZES, ICON_TONES, Icon } from "../../components/ui/icon";
-import { iconFor } from "../../lib/icons";
+import { ICON_SIZES, ICON_TONES, Icon, wireIcon } from "../../components/ui/icon";
 import {
 	type NodeEntry,
 	type NodeProps,
@@ -30,11 +29,11 @@ function IconView({ path }: NodeProps) {
 	const framed = useBoolProp(path, "framed");
 	const label = useStringProp(path, "label");
 	const inline = useFlow() === "inline";
-	const glyph = iconFor(name);
-	if (!glyph) return null;
+	const icon = wireIcon(name);
+	if (!icon) return null;
 	return (
 		<Icon
-			icon={glyph}
+			icon={icon}
 			size={size}
 			tone={tone}
 			inline={inline && !framed}

@@ -4,17 +4,15 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
 	emojiSections,
-	formatIcon,
 	iconKind,
-	normalizeIcon,
 	packSections,
-	parseIcon,
 	pushRecent,
 	RECENT_MAX,
 	readRecent,
 	sectionsFor,
 	shapeEmoji,
 } from "./icon-picker-model";
+import { formatIcon, normalizeIcon, parseIcon } from "./icon-value";
 
 describe("the stored spelling", () => {
 	it("reads a lucide name with or without the prefix, in any case", () => {

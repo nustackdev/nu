@@ -16,8 +16,8 @@
 
 import { Button } from "../../components/ui/button";
 import { EmptyState } from "../../components/ui/empty-state";
+import { Icon, wireIcon } from "../../components/ui/icon";
 import { anchorProps } from "../../lib/anchor";
-import { iconFor } from "../../lib/icons";
 import {
 	EVENTS,
 	type NodeEntry,
@@ -33,7 +33,7 @@ function EmptyStateView({ path }: NodeProps) {
 	const label = useStringProp(path, "label");
 	const description = useStringProp(path, "description");
 	const size = useEnumProp(path, "size", SIZES, "md");
-	const Icon = iconFor(useStringProp(path, "icon"));
+	const icon = wireIcon(useStringProp(path, "icon"));
 	const action = useStringProp(path, "action");
 	const actionHref = useStringProp(path, "action_href");
 	const actionTarget = useStringProp(path, "action_target", "_self");
@@ -53,7 +53,7 @@ function EmptyStateView({ path }: NodeProps) {
 	return (
 		<EmptyState
 			size={size}
-			icon={Icon ? <Icon aria-hidden /> : undefined}
+			icon={icon ? <Icon icon={icon} size={size === "sm" ? "md" : "lg"} /> : undefined}
 			description={description || undefined}
 			action={button}
 		>

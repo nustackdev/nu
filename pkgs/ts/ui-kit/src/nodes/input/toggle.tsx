@@ -11,8 +11,8 @@
 // and like a button it keeps its size in a Row. With no label the icon name
 // is the accessible name.
 
+import { Icon, wireIcon } from "../../components/ui/icon";
 import { Toggle } from "../../components/ui/toggle";
-import { iconFor } from "../../lib/icons";
 import { type NodeEntry, type NodeProps, useBoolProp, useStringProp } from "../../tree";
 import { asBool, resetHandler, useCommit, useControl, valueWrite } from "./control";
 
@@ -22,8 +22,8 @@ function ToggleView({ path }: NodeProps) {
 	const c = useControl(path);
 	const label = useStringProp(path, "label");
 	const { pick } = useCommit(path);
-	const Icon = iconFor(iconName);
-	const text = label === "" && !Icon ? path.join(" / ") : label;
+	const icon = wireIcon(iconName);
+	const text = label === "" && !icon ? path.join(" / ") : label;
 	return (
 		<Toggle
 			{...c.aria}
@@ -33,13 +33,13 @@ function ToggleView({ path }: NodeProps) {
 			disabled={c.disabled}
 			autoFocus={c.autoFocus}
 			aria-readonly={c.readOnly || undefined}
-			aria-label={label === "" && Icon ? iconName : undefined}
+			aria-label={label === "" && icon ? iconName : undefined}
 			onPressedChange={(next) => {
 				if (c.readOnly) return;
 				pick(next);
 			}}
 		>
-			{Icon && <Icon aria-hidden />}
+			{icon && <Icon icon={icon} />}
 			{text}
 		</Toggle>
 	);

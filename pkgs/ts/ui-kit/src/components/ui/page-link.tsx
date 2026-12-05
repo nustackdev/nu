@@ -13,20 +13,20 @@
 //
 // Always a real <a href>: a host shell routes same-origin clicks on anchors,
 // and middle click, copy link and open in new tab work for free. The mark is
-// a lucide glyph (`icon`) or a text node (`mark`: an emoji, a letter); in a
-// row or a tile it sits in the Icon frame, a fixed square, so a list of
-// pages lines up whatever each mark is. Description clamps to one line in a
+// an icon the kit Icon draws (`icon`: a lucide glyph, a stored "lucide:",
+// "emoji:" or "gricon:" value) or a text node (`mark`: a letter, a bare
+// emoji); in a row or a tile it sits in the Icon frame, a fixed square, so a
+// list of pages lines up whatever each mark is. Description clamps to one line in a
 // row and two in a tile; title truncates. Inline drops the frame, the
 // description and the meta, and underlines the title quietly (a hairline,
 // not the accent of a text link): it is a page, not a sentence's link.
 
 import { cva, type VariantProps } from "class-variance-authority";
-import type { LucideIcon } from "lucide-react";
 import type * as React from "react";
 
 import { control } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
-import { frameVariants, Icon } from "./icon";
+import { frameVariants, hasIcon, Icon, type IconSource } from "./icon";
 
 const pageLinkVariants = cva(
 	[
@@ -72,9 +72,9 @@ export interface PageLinkProps
 	extends Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "title">,
 		VariantProps<typeof pageLinkVariants> {
 	title: React.ReactNode;
-	/** The page's glyph, drawn as its mark. Wins over `mark`. */
-	icon?: LucideIcon;
-	/** A text mark: an emoji or a letter. None (and no icon) leaves no square. */
+	/** The page's icon (./icon.tsx), drawn as its mark. Wins over `mark` when it reads. */
+	icon?: IconSource;
+	/** A text mark: a letter or a bare emoji. None (and no icon) leaves no square. */
 	mark?: React.ReactNode;
 	/** A line about the page. Not drawn inline. */
 	description?: React.ReactNode;
@@ -88,7 +88,7 @@ function Mark({
 	mark,
 }: {
 	variant: PageLinkVariant;
-	icon?: LucideIcon;
+	icon?: IconSource;
 	mark?: React.ReactNode;
 }) {
 	if (variant === "inline") {
@@ -132,7 +132,8 @@ export function PageLink({
 	...props
 }: PageLinkProps) {
 	const variant: PageLinkVariant = variantProp ?? "row";
-	const markEl = icon || mark ? <Mark variant={variant} icon={icon} mark={mark} /> : null;
+	const glyph = hasIcon(icon) ? icon : undefined;
+	const markEl = glyph || mark ? <Mark variant={variant} icon={glyph} mark={mark} /> : null;
 	if (variant === "inline") {
 		return (
 			<a

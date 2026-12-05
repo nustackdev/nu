@@ -28,6 +28,7 @@
 
 import type * as React from "react";
 import { Button } from "../../components/ui/button";
+import { Icon, wireIcon } from "../../components/ui/icon";
 import { IconButton } from "../../components/ui/icon-button";
 import {
 	Tooltip,
@@ -37,7 +38,6 @@ import {
 } from "../../components/ui/tooltip";
 import { anchorProps } from "../../lib/anchor";
 import { BUTTON_SIZES, kitVariant } from "../../lib/button-look";
-import { iconFor } from "../../lib/icons";
 import {
 	type NodeEntry,
 	type NodeProps,
@@ -65,17 +65,17 @@ function ButtonView({ path }: NodeProps) {
 	const href = useStringProp(path, "href");
 	const target = useStringProp(path, "target", "_self");
 	const emit = useEmit(path);
-	const Icon = iconFor(iconName);
+	const icon = wireIcon(iconName);
 	const onClick = () => {
 		if (disabled || loading) return;
 		emit(EVENTS.click);
 	};
-	const iconOnly = Boolean(Icon) && label === "";
+	const iconOnly = Boolean(icon) && label === "";
 	const content = iconOnly ? (
-		Icon && <Icon aria-hidden />
+		<Icon icon={icon} />
 	) : (
 		<>
-			{Icon && <Icon aria-hidden />}
+			{icon && <Icon icon={icon} />}
 			{label === "" ? path.join(" / ") : label}
 		</>
 	);

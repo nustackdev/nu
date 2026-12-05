@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { Icon } from "./icon";
 import { IconButton } from "./icon-button";
-import { IconMark } from "./icon-mark";
 import { IconPicker, IconPickerContent, IconPickerField } from "./icon-picker";
 import { Popover, PopoverTrigger } from "./popover";
 
 const SIZES = ["sm", "md", "lg"] as const;
+const MARK_SIZE = { sm: "md", md: "lg", lg: "2xl" } as const;
 const MARKS = ["lucide:rocket", "emoji:🌱", "FileText", "nope"] as const;
 
 export const Default: StoryObj = {
@@ -59,7 +60,7 @@ export const Matrix: StoryObj = {
 				{SIZES.map((s) => (
 					<div key={s} className="mb-2 flex items-center gap-3 text-text-secondary">
 						{MARKS.map((m) => (
-							<IconMark key={m} icon={m} fallback="lucide:file-text" size={s} />
+							<Icon key={m} icon={m} fallback="lucide:file-text" size={MARK_SIZE[s]} />
 						))}
 					</div>
 				))}
@@ -76,7 +77,7 @@ function OwnTrigger() {
 		<Popover open={open} onOpenChange={setOpen}>
 			<PopoverTrigger asChild>
 				<IconButton variant="ghost" size="lg" aria-label="Change icon">
-					<IconMark icon={icon} fallback="lucide:file-text" size="md" />
+					<Icon icon={icon} fallback="lucide:file-text" size="lg" />
 				</IconButton>
 			</PopoverTrigger>
 			<IconPickerContent

@@ -11,17 +11,12 @@
 // (neutral). Consumers can override via the `icon` prop.
 
 import { cva, type VariantProps } from "class-variance-authority";
+import { AlertTriangle, Check, Circle, Info, type LucideIcon } from "lucide-react";
 import { Slot as SlotPrimitive } from "radix-ui";
-import {
-	AlertTriangle,
-	Check,
-	Circle,
-	Info,
-	type LucideIcon,
-} from "lucide-react";
 import type * as React from "react";
 
 import { cn } from "../../lib/utils";
+import { Icon, type IconSource } from "./icon";
 
 const statusPillVariants = cva(
 	[
@@ -33,8 +28,7 @@ const statusPillVariants = cva(
 	{
 		variants: {
 			tone: {
-				neutral:
-					"bg-bg-elevated text-text-secondary border-border-default [&>svg]:text-text-muted",
+				neutral: "bg-bg-elevated text-text-secondary border-border-default [&>svg]:text-text-muted",
 				info: "bg-status-info-wash text-status-info border-status-info-line [&>svg]:text-status-info",
 				ok: "bg-status-ok-wash text-status-ok border-status-ok-line [&>svg]:text-status-ok",
 				warn: "bg-status-warn-wash text-status-warn border-status-warn-line [&>svg]:text-status-warn",
@@ -67,7 +61,8 @@ export interface StatusPillProps
 	extends React.HTMLAttributes<HTMLSpanElement>,
 		VariantProps<typeof statusPillVariants> {
 	asChild?: boolean;
-	icon?: LucideIcon;
+	/** Any icon the kit Icon draws; unset, the tone's own. */
+	icon?: IconSource;
 }
 
 export function StatusPill({
@@ -81,7 +76,6 @@ export function StatusPill({
 }: StatusPillProps) {
 	const Comp = asChild ? SlotPrimitive.Root : "span";
 	const effectiveTone: Tone = tone ?? "neutral";
-	const Icon = icon ?? ICON_MAP[effectiveTone];
 	return (
 		<Comp
 			data-slot="status-pill"
@@ -89,7 +83,7 @@ export function StatusPill({
 			className={cn(statusPillVariants({ tone: effectiveTone, size }), className)}
 			{...props}
 		>
-			<Icon aria-hidden="true" />
+			<Icon icon={icon} fallback={ICON_MAP[effectiveTone]} size={size === "sm" ? "xs" : "sm"} />
 			{children}
 		</Comp>
 	);

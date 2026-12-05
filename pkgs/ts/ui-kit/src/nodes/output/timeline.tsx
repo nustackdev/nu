@@ -24,6 +24,7 @@
 
 import { ArrowRight } from "lucide-react";
 import { Button } from "../../components/ui/button";
+import { hasIcon } from "../../components/ui/icon";
 import {
 	TIMELINE_TONES,
 	Timeline,
@@ -32,7 +33,6 @@ import {
 	type TimelineTone,
 } from "../../components/ui/timeline";
 import { anchorProps, normTarget } from "../../lib/anchor";
-import { iconFor, isIconName } from "../../lib/icons";
 import {
 	type NodeEntry,
 	type NodeProps,
@@ -87,14 +87,14 @@ export function readLane(raw: unknown, index: number): TimelineLane | null {
 		}
 	}
 	const icon = str("icon");
-	const glyph = isIconName(icon) ? (iconFor(icon) ?? undefined) : undefined;
+	const reads = hasIcon(icon);
 	const href = str("href");
 	const count = num(o.count);
 	return {
 		id: str("id") || String(index),
 		title: str("title") || href,
-		icon: glyph,
-		mark: glyph ? undefined : icon || undefined,
+		icon: reads ? icon : undefined,
+		mark: reads ? undefined : icon || undefined,
 		href: href || undefined,
 		target: normTarget(str("target")),
 		items,

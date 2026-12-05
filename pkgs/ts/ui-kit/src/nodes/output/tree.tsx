@@ -29,6 +29,7 @@ import { useCallback, useMemo } from "react";
 import { Badge } from "../../components/ui/badge";
 import { ContextMenuItem } from "../../components/ui/context-menu";
 import { EmptyState } from "../../components/ui/empty-state";
+import { hasIcon, Icon } from "../../components/ui/icon";
 import { Tree, TreeItem } from "../../components/ui/tree";
 import type { TreeMove, TreeSource } from "../../components/ui/tree-model";
 import {
@@ -150,7 +151,13 @@ function TreeView({ path }: NodeProps) {
 					<TreeItem
 						item={item}
 						title={title}
-						icon={node?.icon ? <span aria-hidden="true">{node.icon}</span> : undefined}
+						icon={
+							!node?.icon ? undefined : hasIcon(node.icon) ? (
+								<Icon icon={node.icon} />
+							) : (
+								<span aria-hidden="true">{node.icon}</span>
+							)
+						}
 						label={
 							node?.badge ? (
 								<span className="flex min-w-0 flex-1 items-center gap-2">

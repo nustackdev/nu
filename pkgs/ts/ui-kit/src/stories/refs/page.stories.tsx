@@ -316,6 +316,49 @@ export const PageLinkInline: Story = {
 	},
 };
 
+// Planes with no icon of their own: a gricon from the id, next to the
+// other schemes, so the marks line up whatever kind each is.
+const PLANES = [
+	["gricon:k3Xa9P", "Quiet breeze", "A plane drawn from its id"],
+	["gricon:b8Rt", "Sharp river", "Another seed, another mark"],
+	["gricon:7f2a", "Night shift", "Same seed, same mark everywhere"],
+	["emoji:🌱", "Seedling", "An emoji value"],
+	["lucide:folder", "Archive", "A lucide value"],
+] as const;
+
+function planeLink(i: number, variant: "row" | "tile" | "inline"): ChainStep[] {
+	const [icon, title, description] = PLANES[i];
+	return [step(`g${i}`, "PageLinkRef", { href: `#g${i}`, title, icon, description, variant })];
+}
+
+export const PageLinkGricons: Story = {
+	render: () => {
+		const root = "page-links-gricons";
+		const col = [step(root, "Column", { gap: 4 })];
+		const rows = [...col, step("rows", "Column", { gap: 0 })];
+		const tiles = [...col, step("tiles", "Grid", { max_columns: 5, min_cell_width: 140, gap: 3 })];
+		const line = [...col, step("line", "Line")];
+		const run = (seg: string, value: string): ChainStep[] => [step(seg, "TextRef", { value })];
+		return (
+			<NodeStage
+				root={root}
+				label="PageLinkRef with gricon marks: rows, tiles and inline, beside emoji and lucide"
+				chains={[
+					...under(rows, ...PLANES.map((_, i) => planeLink(i, "row"))),
+					...under(tiles, ...PLANES.map((_, i) => planeLink(i, "tile"))),
+					...under(
+						line,
+						run("a", "Pick up in"),
+						planeLink(0, "inline"),
+						run("b", "then move to"),
+						planeLink(1, "inline"),
+					),
+				]}
+			/>
+		);
+	},
+};
+
 export const CenteredPage: Story = {
 	render: () => {
 		const root = "page-centered";

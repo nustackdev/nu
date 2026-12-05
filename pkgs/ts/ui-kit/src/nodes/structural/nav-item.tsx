@@ -20,9 +20,9 @@
 // is a full width row with its label at the start; in a row flow (a
 // horizontal NavList, a Row) it keeps its own width.
 
+import { Icon, wireIcon } from "../../components/ui/icon";
 import { NavLink } from "../../components/ui/nav-link";
 import { anchorProps } from "../../lib/anchor";
-import { iconFor } from "../../lib/icons";
 import { cn } from "../../lib/utils";
 import {
 	matchesPath,
@@ -44,7 +44,7 @@ function NavItemView({ path }: NodeProps) {
 	const exact = useProp<unknown>(path, "exact", false) === true;
 	const pathname = usePathname();
 	const block = useFlow() === "block";
-	const Icon = iconFor(iconName);
+	const icon = wireIcon(iconName);
 	const isActive =
 		active === true || (active !== false && active == null && matchesPath(href, pathname, exact));
 	return (
@@ -53,7 +53,7 @@ function NavItemView({ path }: NodeProps) {
 			active={isActive}
 			className={cn(block ? "w-full justify-start" : "shrink-0")}
 		>
-			{Icon ? <Icon aria-hidden /> : null}
+			{icon ? <Icon icon={icon} /> : null}
 			<span className="min-w-0 truncate">{label === "" ? href : label}</span>
 			{meta !== "" ? (
 				<span data-slot="nav-item-meta" className="ms-auto ps-2 text-xs text-text-muted">

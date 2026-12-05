@@ -43,14 +43,13 @@
 // the axis and tooltip format). The window is any span, seconds to weeks;
 // the axis words its ticks to fit ("15m", "2h 30m", "3d ago").
 
-import type { LucideIcon } from "lucide-react";
 import * as React from "react";
 
 import { formatCount, formatFullCount } from "../../lib/count";
 import { useTouch } from "../../lib/touch";
 import { cn } from "../../lib/utils";
 import { AnchorTip, useTapAway } from "./anchor-tip";
-import { Icon } from "./icon";
+import { hasIcon, Icon, type IconSource } from "./icon";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tooltip";
 
 export const TIMELINE_TONES = ["neutral", "info", "ok", "warn", "danger"] as const;
@@ -70,8 +69,8 @@ export interface TimelineLane {
 	/** Stable key; falls back to the lane's index. */
 	id?: string;
 	title: React.ReactNode;
-	/** The lane's glyph. Wins over `mark`. */
-	icon?: LucideIcon;
+	/** The lane's icon (./icon.tsx). Wins over `mark` when it reads. */
+	icon?: IconSource;
 	/** A text mark: an emoji or a letter. */
 	mark?: React.ReactNode;
 	/** Where the label goes. No href draws the label as plain text. */
@@ -454,7 +453,7 @@ function Track({
 
 function LaneLabel({ lane }: { lane: TimelineLane }) {
 	if (lane.label !== undefined) return <>{lane.label}</>;
-	const mark = lane.icon ? (
+	const mark = hasIcon(lane.icon) ? (
 		<Icon icon={lane.icon} size="sm" className="text-text-muted" />
 	) : lane.mark ? (
 		<span aria-hidden="true" className="w-3.5 shrink-0 text-center leading-none">

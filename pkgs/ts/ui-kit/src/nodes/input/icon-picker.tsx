@@ -16,7 +16,8 @@
 import type { NodeHandler } from "@nustackdev/ui-core";
 import { useId } from "react";
 import { IconPickerField } from "../../components/ui/icon-picker";
-import { type IconKind, normalizeIcon } from "../../components/ui/icon-picker-model";
+import type { IconKind } from "../../components/ui/icon-picker-model";
+import { normalizeIcon } from "../../components/ui/icon-value";
 import { Text } from "../../components/ui/text";
 import { type NodeEntry, type NodeProps, useListProp, useProp, useStringProp } from "../../tree";
 import { resetHandler, useCommit, useControl } from "./control";

@@ -5,16 +5,17 @@
 
 import { cva, type VariantProps } from "class-variance-authority";
 import {
+	AlertCircle,
 	AlertTriangle,
+	Bell,
 	CheckCircle2,
 	Info,
-	AlertCircle,
-	Bell,
 	type LucideIcon,
 } from "lucide-react";
 import * as React from "react";
 
 import { cn } from "../../lib/utils";
+import { Icon, type IconSource } from "./icon";
 
 const alertVariants = cva(
 	[
@@ -86,12 +87,12 @@ function Alert({ className, tone, children, ...props }: AlertProps) {
 }
 
 export interface AlertIconProps extends React.HTMLAttributes<HTMLSpanElement> {
-	icon?: LucideIcon;
+	/** Any icon the kit Icon draws; unset, the tone's own. */
+	icon?: IconSource;
 }
 
 function AlertIcon({ className, icon, ...props }: AlertIconProps) {
 	const { tone } = React.useContext(AlertContext);
-	const Icon = icon ?? ICON_MAP[tone];
 	return (
 		<span
 			data-slot="alert-icon"
@@ -99,7 +100,7 @@ function AlertIcon({ className, icon, ...props }: AlertIconProps) {
 			className={cn("shrink-0 mt-0.5", ICON_TONE_CLASS[tone], className)}
 			{...props}
 		>
-			<Icon className="size-4" />
+			<Icon icon={icon} fallback={ICON_MAP[tone]} />
 		</span>
 	);
 }
@@ -124,4 +125,4 @@ function AlertDescription({ className, ...props }: React.HTMLAttributes<HTMLDivE
 	);
 }
 
-export { Alert, AlertIcon, AlertTitle, AlertDescription, alertVariants };
+export { Alert, AlertDescription, AlertIcon, AlertTitle, alertVariants };

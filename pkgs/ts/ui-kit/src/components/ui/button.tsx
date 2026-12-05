@@ -104,9 +104,9 @@ export function Button({
 }
 
 // While loading the spinner takes the place of a leading icon: an svg child
-// would sit beside it, so the button hides its own svgs and keeps the label.
+// would sit beside it, so the button hides its own svgs and icons and keeps the label.
 function Slottable({ children }: { children: React.ReactNode }) {
-	return <span className="contents [&>svg]:hidden">{children}</span>;
+	return <span className="contents [&>[data-slot=icon]]:hidden [&>svg]:hidden">{children}</span>;
 }
 
 export { buttonVariants };

@@ -248,7 +248,6 @@ export {
 	fileInputVariants,
 } from "./components/ui/file-input";
 export { Gauge, gaugeVariants } from "./components/ui/gauge";
-export { GRICON_CONFIG, Gricon, type GriconProps, griconSvg } from "./components/ui/gricon";
 export {
 	Grid,
 	type GridProps,
@@ -260,16 +259,15 @@ export { Heading, headingVariants } from "./components/ui/heading";
 export { Html, type HtmlProps } from "./components/ui/html";
 export {
 	frameVariants as iconFrameVariants,
+	hasIcon,
 	Icon,
 	type IconProps,
+	type IconSize,
+	type IconSource,
+	type IconTone,
 	iconVariants,
 } from "./components/ui/icon";
 export { IconButton, iconButtonVariants } from "./components/ui/icon-button";
-export {
-	IconMark,
-	type IconMarkProps,
-	type IconMarkSize,
-} from "./components/ui/icon-mark";
 export { ICON_PACK, type IconPackEntry, type IconPackGroup } from "./components/ui/icon-pack";
 export {
 	ICON_PICKER_COLUMNS,
@@ -281,19 +279,21 @@ export {
 	type IconPickerProps,
 } from "./components/ui/icon-picker";
 export {
-	EMOJI_PREFIX,
 	type Emoji,
 	type EmojiGroup,
-	formatIcon,
-	GRICON_PREFIX,
 	type IconKind,
-	type IconValue,
-	LUCIDE_PREFIX,
 	loadEmoji,
-	normalizeIcon,
-	parseIcon,
 	RECENT_ICONS_KEY,
 } from "./components/ui/icon-picker-model";
+export {
+	EMOJI_PREFIX,
+	formatIcon,
+	GRICON_PREFIX,
+	type IconValue,
+	LUCIDE_PREFIX,
+	normalizeIcon,
+	parseIcon,
+} from "./components/ui/icon-value";
 export { Image } from "./components/ui/image";
 export { ImageViewer, type ImageViewerProps } from "./components/ui/image-viewer";
 export { InlineEdit, type InlineEditProps } from "./components/ui/inline-edit";
@@ -666,6 +666,7 @@ export {
 	useLongPress,
 	useSwipeDismiss,
 } from "./lib/gestures";
+export { GRICON_CONFIG, griconSvg } from "./lib/gricon";
 export { ICON_NAMES, iconFor, isIconName } from "./lib/icons";
 export type { KeyBindings, KeyScope } from "./lib/keyboard";
 export { useKeyScope } from "./lib/keyboard";

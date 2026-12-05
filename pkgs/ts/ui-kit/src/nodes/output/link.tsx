@@ -24,8 +24,8 @@
 // the last word.
 
 import { ArrowRight, ExternalLink } from "lucide-react";
+import { Icon, wireIcon } from "../../components/ui/icon";
 import { anchorProps, crossHost, normTarget } from "../../lib/anchor";
-import { iconFor } from "../../lib/icons";
 import { cn } from "../../lib/utils";
 import {
 	type NodeEntry,
@@ -60,7 +60,7 @@ function LinkView({ path }: NodeProps) {
 	const text = label !== "" ? label : href;
 	const anchor = anchorProps(href, target);
 	const inline = useFlow() === "inline";
-	const Icon = iconFor(iconName);
+	const icon = wireIcon(iconName);
 	const glyph = cn("size-3.5 shrink-0", inline && "inline align-[-0.125em]");
 	return (
 		<a
@@ -76,7 +76,7 @@ function LinkView({ path }: NodeProps) {
 				"focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg-canvas",
 			)}
 		>
-			{Icon ? <Icon aria-hidden="true" className={cn(glyph, inline && "me-1")} /> : null}
+			{icon ? <Icon icon={icon} size="sm" className={cn(glyph, inline && "me-1")} /> : null}
 			<span>{text}</span>
 			{arrow ? <ArrowRight aria-hidden="true" className={cn(glyph, inline && "ms-1")} /> : null}
 			{showExternal ? (
