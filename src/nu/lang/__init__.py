@@ -12,6 +12,7 @@
 - ``sentinels``  - ``UNSET``, the internal argument marker.
 - ``attributes`` - the attribute concerns (sort, cardinality, effects, execution).
 - ``laws``       - ``LAWS`` and the predicate library.
+- ``transform``  - ``Transform``, the ``Nu -> Nu`` callable a tree rewrite is.
 - ``runtime``    - ``Runtime``, ``Context``, ``Budget``, lifecycle helpers.
 - ``helpers``    - top-level user-facing entries (``run``, ``eval``, ``astream``, ...).
 - ``wire``       - how a tree crosses a process boundary: cloudpickle both ways.
@@ -94,6 +95,7 @@ from .sentinels import (
     is_sentinel,
 )
 from .surface import Surface
+from .transform import Transform
 from .typeinfo import TypeInfo, value_type_for
 
 
@@ -154,6 +156,7 @@ __all__ = [
     "StreamAction",
     "StreamQuery",
     "Surface",
+    "Transform",
     "TupleArg",
     "TypeInfo",
     "Unset",
@@ -182,7 +185,9 @@ __all__ = [
     "value_type_for",
 ]
 
-# The Nu schema, built and finalized once at import.
+# The Nu schema, built and finalized once at import. Published, so a compiled
+# Program pickles with a reference to it and recompiles against this same
+# object on the other side.
 SCHEMA: Schema = build_schema()
 
 # Re-export the helper entries (compile/validate/run/eval/...) so callers can

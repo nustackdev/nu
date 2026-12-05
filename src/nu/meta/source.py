@@ -23,7 +23,7 @@ happens to be in scope::
         return nu.Str(path)
 
 Only plain data is bound into an entry point. Construction may happen in
-another interpreter (see :mod:`nu.prog.brace`), where a live object from
+another interpreter (see :mod:`nu.meta.brace`), where a live object from
 the caller does not exist, so the contract is uniform across braces: the
 snippet imports what it needs, and takes values.
 

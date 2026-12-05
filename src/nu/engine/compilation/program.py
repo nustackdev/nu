@@ -43,6 +43,12 @@ avoid allocating during the inner loop.
 Truly private: ``_term`` and ``_schema``, used by ``attr`` for declared
 resolution and by ``__repr__``.
 
+Crossing a process
+------------------
+
+The thunk columns are per-node closures, so a Program lives in one process
+and refuses to pickle. What crosses is the term; the other side compiles it.
+
 Other conventions
 -----------------
 
@@ -206,6 +212,14 @@ class Program:
 
     def __repr__(self) -> str:
         return f"Program({self._term!r})"
+
+    def __reduce__(self) -> tuple[object, ...]:
+        """Refuse: a program's thunks are closures and live in one process."""
+        msg = (
+            "A compiled Program lives in one process: its thunks are per-node "
+            "closures. Ship its term (nu.MNu) and compile it on the other side."
+        )
+        raise TypeError(msg)
 
 
 class UnknownAttributeError(KeyError):

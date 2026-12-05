@@ -6,7 +6,7 @@ missing, it raises, or it returns something that is not a Nu. All of them
 land here as one flat record.
 
 Why a record and not the exception. The construction happens inside a
-*brace* (see :mod:`nu.prog.brace`), which may be another interpreter in
+*brace* (see :mod:`nu.meta.brace`), which may be another interpreter in
 another venv. Only two things cross that boundary: a constructed Nu, or
 one of these. An arbitrary live exception is not reliably transportable
 and its traceback object is not transportable at all, so the failure is
@@ -87,11 +87,12 @@ class ConstructionError(Exception):
             so a bare ``print`` of the error already reads correctly.
 
     Notes:
-        - ``LoadNu`` raises this rather than yielding the record, so nothing
-          downstream has to re-check every value for a Diagnostic.
-        - It is the error type ``Program.run(on_error=...)`` filters on, so
-          a catch lambda over the error gets exactly
-          construction failures and not whatever the program itself raised.
+        - ``MConstruct`` raises this rather than yielding the record, so
+          nothing downstream has to re-check every value for a Diagnostic.
+        - It is one of the two error types ``.run(on_error=...)`` filters on
+          (with ``ValidationError``), so a catch lambda over the error gets
+          construction and validation failures and not whatever the program
+          itself raised.
     """
 
     def __init__(self, diagnostic: Diagnostic) -> None:

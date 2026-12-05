@@ -7,7 +7,7 @@ in but plain data - no live Navigator, no open connection, no session state.
 
 Two braces, same protocol:
 
-- :class:`InProcess` - calls :func:`nu.prog.source.construct` directly. No
+- :class:`InProcess` - calls :func:`nu.meta.source.construct` directly. No
   serialization, no subprocess, no cloudpickle. The default, and right for
   almost everything.
 - :class:`Venv` - constructs inside a *different* interpreter, so a program
@@ -80,7 +80,7 @@ __all__ = ["BraceError", "Constructor", "InProcess", "Venv"]
 
 _HEADER = struct.Struct(">I")
 
-_WORKER_MODULE = "nu.prog._construct_worker"
+_WORKER_MODULE = "nu.meta._construct_worker"
 
 
 class BraceError(RuntimeError):
@@ -121,7 +121,7 @@ class Constructor(Protocol):
 class InProcess:
     """Construct here, in this interpreter.
 
-    A direct call to :func:`nu.prog.source.construct`. No transport means no
+    A direct call to :func:`nu.meta.source.construct`. No transport means no
     serialization step, so the term the snippet built is the exact object the
     caller gets, identity and all.
 
@@ -186,7 +186,7 @@ class Venv:
     which case ``bin/python`` under it is used. On Windows the venv layout
     differs and only the direct interpreter path is accepted.
 
-    The child is ``<python> -m nu.prog._construct_worker``, started once and
+    The child is ``<python> -m nu.meta._construct_worker``, started once and
     reused across every ``construct`` call. Starting a fresh interpreter per
     snippet would cost more than the construction, and there is nothing to
     isolate between calls that a fresh exec namespace does not already

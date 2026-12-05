@@ -1,28 +1,28 @@
-"""Generic tree rewrites -- structural Term-to-Term operations.
+"""Generic tree transforms -- structural Term-to-Term operations.
 
-Transforms are ``Nu -> Nu`` functions that change tree shape. All
-operations are non-mutating (return new trees) and domain-free -- they
-touch only ``._children`` and ``.evolve``, so they apply to any
-Term tree. Child reconstruction goes through ``evolve``, so
-there is no type dispatch.
+A :data:`~nu.lang.Transform` is a ``Nu -> Nu`` function that changes tree
+shape; this module builds and composes them. All operations are
+non-mutating (return new trees) and domain-free -- they touch only
+``._children`` and ``.evolve``, so they apply to any Term tree. Child
+reconstruction goes through ``evolve``, so there is no type dispatch.
+
+``Transform`` itself is core: ``nu.lang.Transform``, also ``nu.Transform``.
+Nothing in this toolkit is an interaction: the one bridge from a
+transform into a running tree is :class:`~nu.meta.MTransform`.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Literal, TypeAlias
+from typing import TYPE_CHECKING, Literal
 
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from nu.lang import Nu
+    from nu.lang import Nu, Transform
 
-
-Transform: TypeAlias = "Callable[[Nu], Nu]"
-"""A tree transform: takes a node tree and returns a new node tree."""
 
 __all__ = [
-    "Transform",
     "apply",
     "compose",
     "conditional_wrap",

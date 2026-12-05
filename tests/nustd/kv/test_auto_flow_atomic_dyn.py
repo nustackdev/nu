@@ -1,9 +1,9 @@
-"""auto_flow_atomic: Eval branches are opaque and left unwrapped.
+"""auto_flow_atomic: MEval branches are opaque and left unwrapped.
 
-A Eval subtree's effect surface is not visible at compile time. The
+An MEval subtree's effect surface is not visible at compile time. The
 flow-based bottom-up wrapper skips any branch whose effective root
-(through Spans) is a Eval: no Snapshot / Transaction wraps around it.
-Non-Eval siblings are still wrapped normally.
+(through Spans) is an MEval: no Snapshot / Transaction wraps around it.
+Non-MEval siblings are still wrapped normally.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import nu
 from nu.core.flows import Sequential as Seq
 from nu.domains.shape import Shape
 from nu.lang import Bracket
-from nu.prog import Eval
+from nu.meta import MEval
 from nustd.kv import (
     IntRef,
     Snapshot,
@@ -46,30 +46,30 @@ def _collect(tree, cls):
 
 def test_dyn_branch_is_not_wrapped() -> None:
     ref = Account.balance
-    tree = Seq(_write_cmd(ref), Eval(ConstCarrier(Q())))
+    tree = Seq(_write_cmd(ref), MEval(ConstCarrier(Q())))
 
     out = auto_flow_atomic(tree)
 
-    # The Cmd branch is wrapped; the Eval branch is untouched.
+    # The Cmd branch is wrapped; the MEval branch is untouched.
     assert len(_collect(out, Transaction)) == 1
-    assert isinstance(nu.tree.children(out)[1], Eval)
+    assert isinstance(nu.tree.children(out)[1], MEval)
 
 
 def test_bracket_over_dyn_is_still_skipped_via_span_lookthrough() -> None:
     ref = Account.balance
-    tree = Seq(_write_cmd(ref), Bracket(Eval(ConstCarrier(Q()))))
+    tree = Seq(_write_cmd(ref), Bracket(MEval(ConstCarrier(Q()))))
 
     out = auto_flow_atomic(tree)
 
-    # The Cmd branch is wrapped; the Bracket-wrapped-Eval branch is untouched.
+    # The Cmd branch is wrapped; the Bracket-wrapped-MEval branch is untouched.
     assert len(_collect(out, Transaction)) == 1
     assert isinstance(nu.tree.children(out)[1], Bracket)
-    assert isinstance(nu.tree.children(nu.tree.children(out)[1])[0], Eval)
+    assert isinstance(nu.tree.children(nu.tree.children(out)[1])[0], MEval)
     assert len(_collect(out, Snapshot)) == 0
 
 
 def test_iter_uncovered_stops_at_dyn_boundary() -> None:
-    """Eval opacity: iter_uncovered must not descend into a Eval carrier.
+    """MEval opacity: iter_uncovered must not descend into an MEval carrier.
 
     Refs sitting inside the carrier subtree are hidden from the wrap
     decision. Sibling branches still see their own refs normally.
@@ -78,29 +78,29 @@ def test_iter_uncovered_stops_at_dyn_boundary() -> None:
 
     ref = Account.balance
     # Bracket(ref) puts the ref in _children so a naive descent would find
-    # it. Wrapped in Eval, the walker must stop at the Eval boundary.
-    dyn_branch = Eval(Bracket(ref))
+    # it. Wrapped in MEval, the walker must stop at the MEval boundary.
+    dyn_branch = MEval(Bracket(ref))
     sibling = _write_cmd(ref)
     tree = Seq(dyn_branch, sibling)
 
-    # Direct check: Eval is opaque, no refs leak out.
+    # Direct check: MEval is opaque, no refs leak out.
     assert list(iter_uncovered(dyn_branch, None, ())) == []
 
     # Sibling still visible; wrap decision fires only on the sibling branch.
     out = auto_flow_atomic(tree)
-    assert isinstance(nu.tree.children(out)[0], Eval)
+    assert isinstance(nu.tree.children(out)[0], MEval)
     assert len(_collect(out, Transaction)) == 1
 
 
 def test_dyn_inside_inner_sequential_does_not_block_outer_wrap() -> None:
     ref = Account.balance
-    inner = Seq(_write_cmd(ref), Eval(ConstCarrier(Q())))
+    inner = Seq(_write_cmd(ref), MEval(ConstCarrier(Q())))
     tree = Seq(_write_cmd(ref), inner)
 
     out = auto_flow_atomic(tree)
 
     # Outer Cmd gets wrapped. The inner Flow child is left as-is at outer
     # level (Flow-child rule), but its own Cmd gets wrapped by the recursive
-    # walk. The inner Eval branch stays untouched.
+    # walk. The inner MEval branch stays untouched.
     txns = _collect(out, Transaction)
     assert len(txns) == 2

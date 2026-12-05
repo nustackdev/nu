@@ -134,7 +134,7 @@ def test_no_nu_subclass_overrides_the_display_dunders() -> None:
         "nu.context",
         "nu.domains.shape",
         "nu.domains.service",
-        "nu.prog",
+        "nu.meta",
         "nustd",
         "nu.mem",
         "nustd.kv",

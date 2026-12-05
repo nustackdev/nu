@@ -12,6 +12,8 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Programs become values in the tree: construct, transform, compile, validate, run them
+- Program, LoadNu and Eval become MSource, MConstruct and MEval under nu.meta
 - One Icon draws lucide, emoji and gricon values everywhere a kit icon goes
 - Add Gricon, a generated icon from a seed, drawn by the kit's icon mark
 - Descendant watches now reach through ordered and log dicts, hearing logical paths

@@ -28,7 +28,7 @@ The one hard trick is that the address arrives at runtime:
   be a runtime value. The callable is fixed at class definition time, which is
   the sanctioned escape -- the callable is code, not data. Its children are the
   shape and the prefix (both addresses), the cursor and the cap.
-- :func:`columns` hands ``LensColumns`` to :class:`nu.Eval`, which compiles the
+- :func:`columns` hands ``LensColumns`` to :class:`nu.MEval`, which compiles the
   produced term against the running program and drives it in the same ctx.
 
 Dispatch is on the kernel Ref families, never on anything a storage layer
@@ -43,7 +43,7 @@ its single pass in, a ``nu.let``. Building the term needs no Navigator; only
 running it touches one. So the storage boundary
 belongs to whoever runs the term: :func:`nustd.ui.lens.browse` places it for
 you, and a caller wiring the arm by hand writes the ``nustd.kv.Snapshot(...)``
-itself. An ``Eval`` is opaque to the static effect walk, so that bracket can
+itself. An ``MEval`` is opaque to the static effect walk, so that bracket can
 never be inferred from the tree.
 """
 
@@ -411,19 +411,19 @@ def columns(
 ) -> nu.Nu:
     """The columns for a cursor nobody knew at compile time.
 
-    ``Eval`` compiles what :data:`LensColumns` built against the running
+    ``MEval`` compiles what :data:`LensColumns` built against the running
     program and drives it in the same ctx, so the reads see the same store and
     the same fabrics as everything else in the arm. The storage boundary is the
-    caller's to place: an ``Eval`` is opaque to the static effect walk, so
+    caller's to place: an ``MEval`` is opaque to the static effect walk, so
     nothing infers one for these reads.
 
     Guarded, and not as a second copy of the caller's guard: a read that raises
-    inside the ``Eval`` would leave the arm with nothing to write and the
+    inside the ``MEval`` would leave the arm with nothing to write and the
     browser waiting on a frame that never comes. A cascade always comes back,
     even if all it says is what went wrong.
     """
     return nu.TryCatch(
-        nu.Eval(
+        nu.MEval(
             LensColumns(shape, cursor, prefix=nu.Literal(prefix), max_rows=max_rows),
             promise={"cardinality": Cardinality.SCALAR},
         ),

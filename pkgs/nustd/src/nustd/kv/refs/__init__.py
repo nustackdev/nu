@@ -24,8 +24,8 @@ from .primitives import (
     PrimitiveSetRef,
     PrimitiveTupleRef,
 )
-from .prog import ProgramRef
 from .ring import RingRef
+from .source import MSourceRef
 
 
 __all__ = [
@@ -39,6 +39,7 @@ __all__ = [
     "Kh57Ref",
     "ListRef",
     "LogDictRef",
+    "MSourceRef",
     "ObjectRef",
     "OrderedDictRef",
     "PrimitiveDictRef",
@@ -47,7 +48,6 @@ __all__ = [
     "PrimitiveRef",
     "PrimitiveSetRef",
     "PrimitiveTupleRef",
-    "ProgramRef",
     "RingRef",
     "SetRef",
     "ShapeRef",

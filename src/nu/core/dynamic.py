@@ -9,7 +9,7 @@ Sorts: both ScalarQuery (Q), zero children.
 
 Python's meta-evaluation builtins that *interpret Nu-authored source*
 (``eval`` / ``compile`` / ``exec``) are deliberately absent here: dynamic
-evaluation of programs happens through ``nu.Eval`` (the ``nu.prog`` fabric),
+evaluation of programs happens through ``nu.MEval`` (the ``nu.meta`` level),
 not by running Python source strings inside a Nu term.
 
 Each atom defines ``compile`` (sync hot path) and ``acompile`` (async hot

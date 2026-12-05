@@ -23,8 +23,8 @@ from pathlib import Path
 import pytest
 
 import nu
-from nu.prog.constructors import BraceError, Constructor, InProcess, Venv
-from nu.prog.diagnostics import Diagnostic
+from nu.meta.constructors import BraceError, Constructor, InProcess, Venv
+from nu.meta.diagnostics import Diagnostic
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -111,7 +111,7 @@ def test_in_process_snippet_loading_a_snippet_does_not_wait_on_itself():
     inner = "import nu\n\nout = nu.Str('inner')\n"
     outer = src(f"""
         import nu
-        from nu.prog.constructors import InProcess
+        from nu.meta.constructors import InProcess
 
         out = InProcess().construct({inner!r})
     """)

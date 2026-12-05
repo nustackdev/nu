@@ -1,4 +1,4 @@
-"""Tests for nu.tree.rewrite: generic structural Nu -> Nu transforms.
+"""Tests for nu.tree.transform: generic structural Nu -> Nu transforms.
 
 compose, apply, map_children, map_nodes, replace, wrap, unwrap, graft,
 prune, conditional_wrap. Pure structural -- built on Sequential branches +

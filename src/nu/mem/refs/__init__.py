@@ -14,7 +14,7 @@ live with their library (``nustd.<lib>.mem``), and ``JQueueRef`` lives in
 from .base import RefBase
 from .containers import DictRef, ListRef, SetRef, ShapeRef
 from .items import BoolRef, BytesRef, FloatRef, IntRef, ItemRef, ObjectRef, StrRef
-from .prog import ProgramRef
+from .source import MSourceRef
 
 
 __all__ = [
@@ -25,8 +25,8 @@ __all__ = [
     "IntRef",
     "ItemRef",
     "ListRef",
+    "MSourceRef",
     "ObjectRef",
-    "ProgramRef",
     "RefBase",
     "SetRef",
     "ShapeRef",

@@ -8,8 +8,8 @@ result home.
 from __future__ import annotations
 
 import nu
-from nu.prog.diagnostics import Diagnostic
-from nu.prog.source import construct
+from nu.meta.diagnostics import Diagnostic
+from nu.meta.source import construct
 
 
 # -- happy path --------------------------------------------------------------

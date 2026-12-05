@@ -10,8 +10,8 @@ from __future__ import annotations
 import sys
 
 import nu
-from nu.prog.brace import PyBrace
-from nu.prog.constructors import InProcess, Venv
+from nu.meta.brace import PyBrace
+from nu.meta.constructors import InProcess, Venv
 
 
 HELLO = "import nu\n\ndef out():\n    return nu.Str('hi')\n"

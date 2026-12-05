@@ -152,7 +152,7 @@ class StructuredRef(Ref):
             TypeError: ``parent`` is not a shape ref.
             ValueError: this chain was already placed.
         """
-        from .rewrite import with_parent
+        from .transform import with_parent
 
         return with_parent(self, parent)
 

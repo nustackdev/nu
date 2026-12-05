@@ -1,9 +1,9 @@
-"""Functional tests for ``ProgramRef`` on the dict substrate.
+"""Functional tests for ``MSourceRef`` on the dict substrate.
 
-A stored program is source text in a slot plus the ``Program`` verbs on the
+A stored program is source text in a slot plus the ``MSource`` verbs on the
 ref, so these drive the whole loop through a dict-backed context: write
 source into a slot, read it back, then run what it constructs. The Form's own
-surface is covered in ``tests/nu/prog/test_forms``.
+surface is covered in ``tests/nu/meta/test_forms``.
 
 The MRO pin at the bottom is the one test here that guards a silent failure
 rather than a loud one.
@@ -19,9 +19,9 @@ import pytest
 import nu
 from nu import Context, Shape, arun, run
 from nu.lang import Form, Sort
-from nu.mem import ProgramRef
+from nu.mem import MSourceRef
 from nu.mem.refs.base import RefBase
-from nu.prog import ConstructionError, PyBrace
+from nu.meta import ConstructionError, PyBrace
 
 
 def src(text: str) -> str:
@@ -51,7 +51,7 @@ OTHER = src("""
 
 
 class App(Shape):
-    job = ProgramRef.slot()
+    job = MSourceRef.slot()
 
 
 @pytest.fixture
@@ -70,37 +70,37 @@ def test_source_stores_and_reads_back_verbatim(app_ctx: Context) -> None:
 
 def test_a_stored_program_runs(app_ctx: Context) -> None:
     run(App.job.set(ADDER), app_ctx)
-    assert run(App.job.run(), app_ctx)[0] == 3
+    assert run(App.job.construct().run(), app_ctx)[0] == 3
 
 
 async def test_a_stored_program_runs_async(app_ctx: Context) -> None:
     run(App.job.set(ADDER), app_ctx)
-    value, _ = await arun(App.job.run(), app_ctx)
+    value, _ = await arun(App.job.construct().run(), app_ctx)
     assert value == 3
 
 
-def test_a_stored_program_loads_without_running(app_ctx: Context) -> None:
+def test_a_stored_program_constructs_without_running(app_ctx: Context) -> None:
     run(App.job.set(ADDER), app_ctx)
-    term, _ = run(App.job.load(), app_ctx)
+    term, _ = run(App.job.construct(), app_ctx)
     assert isinstance(term, nu.Nu)
     assert run(term)[0] == 3
 
 
 def test_scope_reaches_a_stored_program(app_ctx: Context) -> None:
     run(App.job.set(ADDER), app_ctx)
-    assert run(App.job.run(scope={"left": 10, "right": 5}), app_ctx)[0] == 15
+    assert run(App.job.construct(scope={"left": 10, "right": 5}).run(), app_ctx)[0] == 15
 
 
 def test_replacing_the_source_replaces_the_program(app_ctx: Context) -> None:
     run(App.job.set(ADDER), app_ctx)
-    assert run(App.job.run(), app_ctx)[0] == 3
+    assert run(App.job.construct().run(), app_ctx)[0] == 3
     run(App.job.set(OTHER), app_ctx)
-    assert run(App.job.run(), app_ctx)[0] == "other"
+    assert run(App.job.construct().run(), app_ctx)[0] == "other"
 
 
 def test_a_stored_program_runs_in_a_venv_brace(app_ctx: Context) -> None:
     run(App.job.set(ADDER), app_ctx)
-    tree = nu.Provide(PyBrace, kwargs={"python": sys.executable}, body=App.job.run())
+    tree = nu.Provide(PyBrace, kwargs={"python": sys.executable}, body=App.job.construct().run())
     assert run(tree, app_ctx)[0] == 3
 
 
@@ -110,12 +110,12 @@ def test_a_stored_program_runs_in_a_venv_brace(app_ctx: Context) -> None:
 def test_a_broken_stored_program_raises(app_ctx: Context) -> None:
     run(App.job.set(BROKEN), app_ctx)
     with pytest.raises(ConstructionError):
-        run(App.job.run(), app_ctx)
+        run(App.job.construct().run(), app_ctx)
 
 
 def test_on_error_catches_a_broken_stored_program(app_ctx: Context) -> None:
     run(App.job.set(BROKEN), app_ctx)
-    assert run(App.job.run(on_error=nu.Literal("caught")), app_ctx)[0] == "caught"
+    assert run(App.job.construct().run(on_error=nu.Literal("caught")), app_ctx)[0] == "caught"
 
 
 def test_on_error_can_read_the_diagnostic_line(app_ctx: Context) -> None:
@@ -124,15 +124,15 @@ def test_on_error_can_read_the_diagnostic_line(app_ctx: Context) -> None:
     def lineno(error: nu.Nu) -> nu.Nu:
         return nu.GetAttr(nu.GetAttr(nu.GetAttr(error, "exception"), "diagnostic"), "lineno")
 
-    assert run(App.job.run(on_error=lineno), app_ctx)[0] == 4
+    assert run(App.job.construct().run(on_error=lineno), app_ctx)[0] == 4
 
 
 # --- MRO pin ------------------------------------------------------------
 
 
-def test_the_ref_carries_the_program_surface_not_the_form() -> None:
-    # The ref mixes in the Program surface only, never the Form node, so it
+def test_the_ref_carries_the_source_surface_not_the_form() -> None:
+    # The ref mixes in the MSource surface only, never the Form node, so it
     # stays a fabric read: no passthrough over child 0 to shadow.
-    assert not issubclass(ProgramRef, Form)
-    assert ProgramRef._attributes["sort"].value is Sort.REF
-    assert ProgramRef._compile is RefBase._compile
+    assert not issubclass(MSourceRef, Form)
+    assert MSourceRef._attributes["sort"].value is Sort.REF
+    assert MSourceRef._compile is RefBase._compile

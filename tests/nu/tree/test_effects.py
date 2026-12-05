@@ -86,7 +86,7 @@ def test_node_effects_skips_a_structural_slot():
 
 
 def test_is_dynamic():
-    from nu.prog import Eval
+    from nu.meta import MEval
 
-    assert is_dynamic(Eval(Literal(1)))
+    assert is_dynamic(MEval(Literal(1)))
     assert not is_dynamic(Sequential(Literal(1)))

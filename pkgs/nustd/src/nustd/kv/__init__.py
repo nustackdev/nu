@@ -64,6 +64,7 @@ from nustd.kv.refs import (
     Kh57Ref,
     ListRef,
     LogDictRef,
+    MSourceRef,
     ObjectRef,
     OrderedDictRef,
     PrimitiveDictRef,
@@ -71,7 +72,6 @@ from nustd.kv.refs import (
     PrimitiveListRef,
     PrimitiveSetRef,
     PrimitiveTupleRef,
-    ProgramRef,
     RingRef,
     SetRef,
     ShapeRef,
@@ -164,5 +164,5 @@ __all__ = [  # noqa: RUF022
     "PrimitiveSetRef",
     "PrimitiveTupleRef",
     # Refs: stored Nu programs (prog)
-    "ProgramRef",
+    "MSourceRef",
 ]

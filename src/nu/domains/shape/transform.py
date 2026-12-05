@@ -10,9 +10,10 @@ A snippet author writes slots without knowing where they live::
 
 ``Section.inp`` is a chain root, so it resolves bare, at ``("inp",)``. The
 host that owns the snippet knows where it belongs and says so afterwards, by
-rewriting the term between constructing it and evaluating it: every chain
-root gets the host's parent ref spliced in where its :data:`~nu.domains.shape.base.ANCHOR`
-was, so the whole chain resolves one level deeper.
+transforming the term between constructing it and evaluating it
+(``.construct().transform(rerooter(...))``): every chain root gets the host's
+parent ref spliced in where its :data:`~nu.domains.shape.base.ANCHOR` was, so
+the whole chain resolves one level deeper.
 
 This works because a ref's parent is ``children[0]`` of an immutable term,
 not an attribute on a live object. Addressing walks that link at run time, so
@@ -56,8 +57,7 @@ from .base import StructuredRef
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from nu.lang import Nu
-    from nu.tree import Transform
+    from nu.lang import Nu, Transform
 
 
 __all__ = ["reroot", "rerooter", "with_parent"]
@@ -144,8 +144,8 @@ def rerooter(
 ) -> Transform:
     """:func:`reroot` with its policy fixed, as a plain ``Nu -> Nu`` transform.
 
-    The form a rewrite slot takes: bind the parent and the exemption once,
-    hand the result to whatever produces the term.
+    The form ``.transform()`` takes: bind the parent and the exemption once,
+    hand the result to the term that should land there.
 
     Args:
         under: the ref bare chains are spliced under.
@@ -155,7 +155,16 @@ def rerooter(
         A transform that re-roots any tree handed to it.
 
     Example:
-        nu.LoadNu(src, rewrite=rerooter(Page.sections[name]))
+        >>> class Section(nu.Shape):
+        ...     inp = nu.IntRef.slot()
+        >>> class Page(nu.Shape):
+        ...     sections = nu.DictRef.slot(Section)
+        >>> store = {}
+        >>> ctx = nu.Context().bind(dict, store, Page)
+        >>> moved = nu.MNu.of(Section.inp.set(7)).transform(rerooter(Page.sections["form"]))
+        >>> nu.run(moved.run(), ctx)[0]
+        >>> store
+        {'sections': {'form': {'inp': 7}}}
     """
 
     def transform(root: Nu) -> Nu:

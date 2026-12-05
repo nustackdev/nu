@@ -1,8 +1,8 @@
-"""Eval promise: declared expectations on an inner tree's attributes.
+"""MEval promise: declared expectations on an inner tree's attributes.
 
-An Eval's carrier resolves to a Nu term whose shape is unknown at outer
+An MEval's carrier resolves to a Nu term whose shape is unknown at outer
 compile time. A *promise* pins any subset of ``{sort, cardinality,
-has_async_only_atom, has_sync_only_atom}`` in the Eval's fields; the runtime
+has_async_only_atom, has_sync_only_atom}`` in the MEval's fields; the runtime
 validates the inner tree's actual attributes against each pinned field
 and raises :class:`EvalPromiseError` on mismatch.
 """
@@ -21,9 +21,9 @@ if TYPE_CHECKING:
 __all__ = ["PROMISE_FIELDS", "PROMISE_KEY", "EvalPromiseError", "check_promise"]
 
 
-# Field holding the promise dict on an Eval term. The name is shared
+# Field holding the promise dict on an MEval term. The name is shared
 # vocabulary with ``nu.lang.attributes.cardinality`` (which reads the promise's
-# cardinality field to refine CHILD_CARDINALITY without importing Eval).
+# cardinality field to refine CHILD_CARDINALITY without importing MEval).
 PROMISE_KEY = "dyn_promise"
 
 
@@ -32,12 +32,12 @@ PROMISE_FIELDS = frozenset({"sort", "cardinality", "has_async_only_atom", "has_s
 
 
 class EvalPromiseError(RuntimeError):
-    """Raised when an Eval's resolved inner tree contradicts its declared promise.
+    """Raised when an MEval's resolved inner tree contradicts its declared promise.
 
     Notes:
-        - Also raised when the carrier yields something that is not a Nu term
-          at all, which is the promise every Eval makes whether or not it
-          pins any field.
+        - Also raised when the carrier yields neither a Nu term nor a
+          compiled Program, or a Program compiled against another schema:
+          the promise every MEval makes whether or not it pins any field.
         - Fires per axis, so the message names the field that disagreed and
           both values, not just that something did.
     """
@@ -62,7 +62,7 @@ def check_promise(inner_program: Program, promise: dict[str, Any]) -> None:
         from nu.lang.attributes.sort import subsort
 
         if not subsort(actual, expected):
-            msg = f"Eval promise mismatch on sort: expected {expected!r}, inner tree is {actual!r}"
+            msg = f"MEval promise mismatch on sort: expected {expected!r}, inner tree is {actual!r}"
             raise EvalPromiseError(msg)
 
     if "cardinality" in promise:
@@ -70,7 +70,7 @@ def check_promise(inner_program: Program, promise: dict[str, Any]) -> None:
         expected = promise["cardinality"]
         if actual is not expected:
             msg = (
-                f"Eval promise mismatch on cardinality: expected {expected!r}, "
+                f"MEval promise mismatch on cardinality: expected {expected!r}, "
                 f"inner tree resolves to {actual!r}"
             )
             raise EvalPromiseError(msg)
@@ -80,7 +80,7 @@ def check_promise(inner_program: Program, promise: dict[str, Any]) -> None:
         expected = bool(promise["has_async_only_atom"])
         if actual != expected:
             msg = (
-                f"Eval promise mismatch on has_async_only_atom: expected "
+                f"MEval promise mismatch on has_async_only_atom: expected "
                 f"{expected}, inner tree is {actual}"
             )
             raise EvalPromiseError(msg)
@@ -90,7 +90,7 @@ def check_promise(inner_program: Program, promise: dict[str, Any]) -> None:
         expected = bool(promise["has_sync_only_atom"])
         if actual != expected:
             msg = (
-                f"Eval promise mismatch on has_sync_only_atom: expected "
+                f"MEval promise mismatch on has_sync_only_atom: expected "
                 f"{expected}, inner tree is {actual}"
             )
             raise EvalPromiseError(msg)

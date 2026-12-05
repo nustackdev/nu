@@ -1,8 +1,8 @@
-"""Child-side of a :class:`~nu.prog.constructors.Venv` brace.
+"""Child-side of a :class:`~nu.meta.constructors.Venv` brace.
 
-Run as ``python -m nu.prog._construct_worker`` by a *foreign* interpreter -
+Run as ``python -m nu.meta._construct_worker`` by a *foreign* interpreter -
 one with its own ``nu`` install. It reads request frames from stdin, calls
-:func:`nu.prog.source.construct`, and writes response frames to stdout. One
+:func:`nu.meta.source.construct`, and writes response frames to stdout. One
 request at a time, no interleave: construction is a short CPU-bound call and
 a brace is not a throughput device.
 
@@ -35,7 +35,7 @@ Frames::
 
 The ``ready`` frame exists so a parent can tell "this venv has no usable
 ``nu``" from "this snippet is slow". A worker that cannot import ``nu``, or
-has no ``nu.prog`` to run, never sends it and exits non-zero; the parent sees
+has no ``nu.meta`` to run, never sends it and exits non-zero; the parent sees
 EOF instead of hanging.
 """
 
@@ -114,8 +114,8 @@ def _claim_stdout() -> BinaryIO:
 
 def _handle(frame: tuple) -> tuple:
     """Turn one ``construct`` request into its response frame."""
-    from nu.prog.diagnostics import Diagnostic
-    from nu.prog.source import construct
+    from nu.meta.diagnostics import Diagnostic
+    from nu.meta.source import construct
 
     _, source, entry, scope, filename = frame
     scope_map: Mapping[str, object] | None = scope
@@ -133,7 +133,7 @@ def main() -> int:
     # Import before the ready frame on purpose: an unusable ``nu`` in this
     # venv is a *parent* problem, and the parent detects it as a missing
     # handshake rather than as a failure of some later snippet.
-    import nu.prog.source  # noqa: F401
+    import nu.meta.source  # noqa: F401
 
     _send(wire, ("ready",))
 

@@ -1,4 +1,4 @@
-"""Nu tree -- traversal, queries, and structural rewrites over Term trees.
+"""Nu tree -- traversal, queries, and structural transforms over Term trees.
 
 The generic metaprogramming toolkit (Layer 2): a top-level package built
 on ``lang``, domain-free. Every helper operates on the Term structure
@@ -10,13 +10,18 @@ Five modules:
 - ``walk``    -- lazy traversals (preorder / postorder / bfs / leaves / ancestors).
 - ``query``   -- read-only inspection (children / fields / find / find_first /
   count / size / depth / equal).
-- ``rewrite`` -- generic Nu -> Nu transforms (map_nodes / replace / wrap / unwrap / ...).
+- ``transform`` -- generic Nu -> Nu transforms (compose / map_nodes / replace / wrap / ...).
 - ``effects`` -- pre-compile effect analysis (is_pure / reads / writes / fabrics / touches_fabric).
 - ``flow``    -- flow-aware wrapping primitives (wrap_flows / wrap_flow_children / is_flow).
 
 Layering: ``engine`` holds the primitives (Term, Attribute, compile);
-this toolkit sits above ``lang``; domain/fabric-specific rewrite *passes*
-(e.g. shape ref annotation in ``domains.shape.rewrite``) sit above this.
+this toolkit sits above ``lang`` (``Transform`` itself is ``nu.lang``'s);
+domain/fabric-specific transforms (e.g. re-rooting in
+``domains.shape.transform``) sit above this.
+
+These are host-side Python helpers, not interactions: none of them is a node
+in a tree. :class:`~nu.meta.MTransform` is the one bridge that applies
+transforms to a term inside a running program.
 """
 
 from __future__ import annotations
@@ -34,8 +39,7 @@ from .effects import (
 )
 from .flow import is_flow, wrap_flow_children, wrap_flows
 from .query import children, count, depth, equal, fields, find, find_first, size
-from .rewrite import (
-    Transform,
+from .transform import (
     apply,
     compose,
     conditional_wrap,
@@ -51,7 +55,6 @@ from .walk import ancestors, bfs, leaves, postorder, preorder
 
 
 __all__ = [
-    "Transform",
     "ancestors",
     "apply",
     "bfs",

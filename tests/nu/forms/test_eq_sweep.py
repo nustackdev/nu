@@ -63,9 +63,9 @@ def test_dict_values_view_has_no_value_equality() -> None:
     assert nu.run(values.to_list() == [1])[0] is True
 
 
-def test_program_compares_its_source() -> None:
-    _check_builds(nu.Program("out = 1"))
-    assert nu.run(nu.Program("out = 1") == "out = 1")[0] is True
+def test_msource_compares_its_source() -> None:
+    _check_builds(nu.MSource("out = 1"))
+    assert nu.run(nu.MSource("out = 1") == "out = 1")[0] is True
 
 
 # --- container refs ------------------------------------------------------------

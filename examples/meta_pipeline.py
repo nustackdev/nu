@@ -1,12 +1,14 @@
-"""The program pipeline: python source in, a running Nu program out.
+"""The meta pipeline: python source in, a running Nu program out.
 
-``LoadNu`` constructs a Nu term from source; ``Eval`` drives the term it
+``MConstruct`` constructs a Nu term from source; ``MEval`` drives the term it
 yields. ``PyBrace`` says where the constructing happens - here, or in another
 interpreter entirely.
 
-``Program`` is the ergonomic surface over that pair, and ``ProgramRef`` is
-the same Form on a storage slot, so a program stored in a fabric runs with
-``Shape.job.run()``.
+``MSource`` is the surface over that pair (``.construct().run()``), and
+``MSourceRef`` is the same surface on a storage slot, so a program stored in
+a fabric runs with ``Shape.job.construct().run()``. In between, a term can be
+transformed (``.transform()``), compiled once (``.compile()``) and judged by
+laws (``.validate()``) before it runs.
 """
 
 import sys
@@ -37,11 +39,11 @@ def out(who):
 
 def demo_bare() -> None:
     print("=" * 60)
-    print("1. LoadNu alone: source in, a Nu term out")
+    print("1. MConstruct alone: source in, a Nu term out")
     print("=" * 60)
 
-    term, _ = nu.run(nu.LoadNu(SOURCE, scope={"who": "world"}))
-    print(f"  loaded: {type(term).__name__}")
+    term, _ = nu.run(nu.MConstruct(SOURCE, scope={"who": "world"}))
+    print(f"  constructed: {type(term).__name__}")
 
     # No brace bound anywhere, so it was built right here.
     print(f"  is a Nu: {isinstance(term, nu.Nu)}")
@@ -49,13 +51,13 @@ def demo_bare() -> None:
 
 def demo_in_process_brace() -> None:
     print("=" * 60)
-    print("2. Eval(LoadNu(...)) under an in-process brace")
+    print("2. MEval(MConstruct(...)) under an in-process brace")
     print("=" * 60)
 
     tree = nu.Provide(
-        nu.prog.PyBrace,
+        nu.meta.PyBrace,
         kwargs={},
-        body=nu.Eval(nu.LoadNu(SOURCE, scope={"who": "in-process"})),
+        body=nu.MEval(nu.MConstruct(SOURCE, scope={"who": "in-process"})),
     )
     nu.run(tree, nu.Context().bind(dict, {}))
 
@@ -68,41 +70,41 @@ def demo_venv_brace() -> None:
     # sys.executable is not a foreign venv, but it is a genuinely separate
     # process: the tree is constructed there and comes home over the wire.
     tree = nu.Provide(
-        nu.prog.PyBrace,
+        nu.meta.PyBrace,
         kwargs={"python": sys.executable},
-        body=nu.Eval(nu.LoadNu(SOURCE, scope={"who": "venv"})),
+        body=nu.MEval(nu.MConstruct(SOURCE, scope={"who": "venv"})),
     )
     nu.run(tree, nu.Context().bind(dict, {}))
 
 
 def demo_program_form() -> None:
     print("=" * 60)
-    print("5. Program: the same pipeline as a Form")
+    print("5. MSource: the same pipeline as a Form")
     print("=" * 60)
 
     # The verbs are composers, not atoms: what comes back is the tree you
     # would have written by hand.
-    tree = nu.Program(SOURCE).run(scope={"who": "form"})
+    tree = nu.MSource(SOURCE).construct(scope={"who": "form"}).run()
     print(f"  {repr(tree)[:56]}...")
     nu.run(tree, nu.Context().bind(dict, {}))
 
 
 def demo_program_ref() -> None:
     print("=" * 60)
-    print("6. ProgramRef: a program stored in a fabric")
+    print("6. MSourceRef: a program stored in a fabric")
     print("=" * 60)
 
     class Jobs(nu.Shape):
-        greeter = nu.ProgramRef.slot()
+        greeter = nu.MSourceRef.slot()
 
     # The source is a stored value like any other string, and the slot
     # carries the verbs, so the store and the run are the same two moves.
     # Two bindings on one dict: the Jobs-scoped one the slot writes through,
-    # and an unscoped one the loaded program's own Shape lands in.
+    # and an unscoped one the constructed program's own Shape lands in.
     data: dict = {}
     ctx = nu.Context().bind(dict, data).bind(dict, data, Jobs)
     nu.run(Jobs.greeter.set(SOURCE), ctx)
-    nu.run(Jobs.greeter.run(scope={"who": "storage"}), ctx)
+    nu.run(Jobs.greeter.construct(scope={"who": "storage"}).run(), ctx)
 
     # A broken program stored the same way, handled in the tree instead of
     # by a python try block. The catch lambda reads the line it died on.
@@ -111,8 +113,35 @@ def demo_program_ref() -> None:
     def line(error: nu.Nu) -> nu.Nu:
         return nu.GetAttr(nu.GetAttr(nu.GetAttr(error, "exception"), "diagnostic"), "lineno")
 
-    caught = nu.run(Jobs.greeter.run(scope={"who": "nobody"}, on_error=line), ctx)[0]
+    caught = nu.run(Jobs.greeter.construct(scope={"who": "nobody"}).run(on_error=line), ctx)[0]
     print(f"  construction failed on line {caught}")
+
+
+def demo_chain() -> None:
+    print("=" * 60)
+    print("7. The whole chain: construct, transform, compile once, validate, run")
+    print("=" * 60)
+
+    def shout(term: nu.Nu) -> nu.Nu:
+        return term >> nu.print("  (transformed in the tree)")
+
+    no_commands = nu.lang.Law(
+        "no_commands",
+        scope=nu.lang.laws.predicates.of_sort(nu.lang.Sort.COMMAND),
+        holds=lambda program, path: False,
+        message="this host allows no commands",
+    )
+    # The snippet writes, so this host's law refuses it, and on_error reports
+    # why instead of crashing. Drop .validate(no_commands) and it runs.
+    tree = (
+        nu.MSource(SOURCE)
+        .construct(scope={"who": "chain"})
+        .transform(shout)
+        .compile()
+        .validate(no_commands)
+        .run(on_error=lambda error: nu.print(nu.str(error)))
+    )
+    nu.run(tree, nu.Context().bind(dict, {}))
 
 
 def demo_failure() -> None:
@@ -122,8 +151,8 @@ def demo_failure() -> None:
 
     broken = "import nu\n\ndef out():\n    return 1 / 0\n"
     try:
-        nu.run(nu.Eval(nu.LoadNu(broken, filename="<broken>")))
-    except nu.prog.ConstructionError as exc:
+        nu.run(nu.MEval(nu.MConstruct(broken, filename="<broken>")))
+    except nu.meta.ConstructionError as exc:
         print(f"  {exc.diagnostic}")
 
 
@@ -134,3 +163,4 @@ if __name__ == "__main__":
     demo_failure()
     demo_program_form()
     demo_program_ref()
+    demo_chain()

@@ -1,8 +1,8 @@
-"""Tests for nu.shape.rewrite: re-rooting bare ref chains under a new parent.
+"""Tests for nu.shape.transform: re-rooting bare ref chains under a new parent.
 
 Pure structural -- blueprint refs, never compiled. Covers the splice itself,
 the exemption predicate, root_shape, recursion into every
-child (addresses and Eval carriers included), and identity preservation.
+child (addresses and MEval carriers included), and identity preservation.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from nu.domains.shape import Shape, reroot, rerooter
 from nu.domains.shape.base import ANCHOR, StructuredRef
 from nu.domains.shape.item import MutableItemRef
 from nu.lang import Literal
-from nu.prog import Eval
+from nu.meta import MEval
 
 
 class Host(Shape):
@@ -90,7 +90,7 @@ def test_a_ref_under_a_command_is_reached():
 
 
 def test_a_ref_in_an_eval_carrier_is_reached():
-    out = reroot(Eval(ref("inp")), under())
+    out = reroot(MEval(ref("inp")), under())
     assert path(the_ref(out)) == ("page", "sections", "inp")
 
 

@@ -32,7 +32,7 @@ Containers (``ListRef``, ``DictRef``, ``SetRef``) hold a plain list, dict or
 set, and descend to the ref for the value they declare: a core leaf for a core
 Python type, the leaf class itself when one is passed, a ``ShapeRef`` when the
 value is a Shape, and ``ObjectRef`` for anything else. ``ShapeRef`` nests one
-Shape inside another. ``ProgramRef`` holds Nu source.
+Shape inside another. ``MSourceRef`` holds Nu source.
 
 ``let`` is the stack frame of a Nu program: a fresh dict bound for one Shape
 around one body, for the values a body computes once and reads again, counts
@@ -63,8 +63,8 @@ from nu.mem.refs import (
     FloatRef,
     IntRef,
     ListRef,
+    MSourceRef,
     ObjectRef,
-    ProgramRef,
     SetRef,
     ShapeRef,
     StrRef,
@@ -79,8 +79,8 @@ __all__ = [
     "FloatRef",
     "IntRef",
     "ListRef",
+    "MSourceRef",
     "ObjectRef",
-    "ProgramRef",
     "SetRef",
     "ShapeRef",
     "StrRef",

@@ -39,7 +39,7 @@ del _version, PackageNotFoundError
 
 # Subpackage namespaces for dot-access.
 # Early group: pure layers with no dependency on the flat root surface.
-from . import context, core, engine, factory, forms, inspect, lang, prog, surfaces, tree
+from . import context, core, engine, factory, forms, inspect, lang, meta, surfaces, tree
 from .domains import shape
 
 # The mem fabric builds on the shape domain and the forms, so it comes after.
@@ -73,8 +73,8 @@ from .mem import (
     FloatRef,
     IntRef,
     ListRef,
+    MSourceRef,
     ObjectRef,
-    ProgramRef,
     SetRef,
     ShapeRef,
     StrRef,
@@ -83,13 +83,16 @@ from .mem import (
 )
 from .domains.service import Method, Service
 
-# The program pipeline (nu.prog fabric). Flat: ``nu.LoadNu`` beside ``nu.Eval``,
-# because ``Eval(LoadNu(src))`` is one authoring idiom, and ``nu.Program``
-# beside them because it is the Form you write that pair with - it sits with
-# the other Forms on the flat surface, not with the machinery. The brace
-# resource and the error types stay at ``nu.prog.*``, the same way
-# ``nustd.pool.pools.mp.ProcessPool`` does.
-from .prog import Eval, LoadNu, Program
+# The meta level (nu.meta): programs as values. Flat, because the M names are
+# one authoring vocabulary: the value forms you start a chain from
+# (``nu.MSource``, ``nu.MNu``, ``nu.MProgram``) sit with the other Forms on the
+# flat surface, and the verbs they compose (``nu.MConstruct``,
+# ``nu.MTransform``, ``nu.MCompile``, ``nu.MValidate``, ``nu.MEval``) sit with
+# the other atoms, so a tree written without the methods reads the same. The
+# stored form, ``nu.MSourceRef``, comes in with the mem refs above. The
+# surfaces, the brace resource and the error types stay at ``nu.meta.*``, the
+# same way ``nustd.pool.pools.mp.ProcessPool`` does.
+from .meta import MCompile, MConstruct, MEval, MNu, MProgram, MSource, MTransform, MValidate
 
 # Language essentials, curated to the building blocks of a Nu program:
 #   - the root kind (``Nu``) and ``Surface``, the methods mixin custom forms
@@ -100,7 +103,9 @@ from .prog import Eval, LoadNu, Program
 #     ``Bracket`` / ``Policy`` / ``Form``), and the reduction role (``Reduction`` and
 #     its ``QueryReduction``, ``ActionReduction``, ``CommandReduction``);
 #   - the argument aliases used in kind signatures (``Arg`` and the typed
-#     ``*Arg`` aliases).
+#     ``*Arg`` aliases);
+#   - ``Transform``, the ``Nu -> Nu`` callable the meta verbs and the tree
+#     toolkit take.
 from .lang import (
     Action,
     ActionReduction,
@@ -139,6 +144,7 @@ from .lang import (
     StreamAction,
     StreamQuery,
     Surface,
+    Transform,
     TupleArg,
 )
 

@@ -106,3 +106,16 @@ def test_unknown_attribute_error_is_a_keyerror_subclass(schema):
     p = compile(Leaf(), schema)
     with pytest.raises(KeyError):
         p.attr((), "missing")
+
+
+# --- crossing a process ----------------------------------------------------
+
+
+def test_a_program_refuses_to_pickle(schema):
+    # Thunks are per-node closures: a program lives in one process. Ship
+    # the term and compile it on the other side.
+    import pickle
+
+    schema.finalize()
+    with pytest.raises(TypeError, match="lives in one process"):
+        pickle.dumps(compile(Leaf(), schema))

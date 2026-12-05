@@ -82,8 +82,8 @@ from .primitives import (
     ReactiveStrRef,
     StrRef,
 )
-from .rewrite import reroot, rerooter, with_parent
 from .shape import MutableShapeRef, ReactiveShapeRef, ShapeRef
+from .transform import reroot, rerooter, with_parent
 
 
 __all__ = [

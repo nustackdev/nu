@@ -1,9 +1,9 @@
 """``PyBrace``: a brace bound on ctx, so a tree can say where source is built.
 
-:mod:`nu.prog.constructors` owns *how* a brace works. This module is the one
+:mod:`nu.meta.constructors` owns *how* a brace works. This module is the one
 step that makes it addressable from inside a Nu program: a parent-side
 resource, provisioned by ``Provide``, holding a live :class:`Constructor`
-that :class:`~nu.prog.load.LoadNu` looks up on ctx.
+that :class:`~nu.meta.construct.MConstruct` looks up on ctx.
 
     Provide(PyBrace, kwargs={"python": "/path/to/.venv/bin/python"}, body=body)
     Provide(PyBrace, body=body)   # in-process, no child, no serialization
@@ -17,12 +17,12 @@ knob to keep in sync between them.
 
 ``setup`` starts the underlying constructor (for a venv brace that means
 spawning the child and waiting for its handshake, so a bad interpreter fails
-at the bracket rather than at the first ``LoadNu``); ``cleanup`` closes it.
+at the bracket rather than at the first ``MConstruct``); ``cleanup`` closes it.
 Both lifecycles are implemented, sync and async, so either runtime can drive
 the bracket - the async pair runs the blocking work off-thread.
 
-A ``PyBrace`` is itself a :class:`~nu.prog.constructors.Constructor`: it
-forwards ``construct`` to whatever it wraps. That is what lets ``LoadNu``
+A ``PyBrace`` is itself a :class:`~nu.meta.constructors.Constructor`: it
+forwards ``construct`` to whatever it wraps. That is what lets ``MConstruct``
 treat a bound brace and its unbound in-process fallback as the same thing.
 """
 
@@ -52,12 +52,12 @@ __all__ = ["PyBrace"]
 
 
 class PyBrace(Fabric):
-    """The environment a ``LoadNu`` in this subtree constructs source in.
+    """The environment an ``MConstruct`` in this subtree constructs source in.
 
-    With no ``python``, the brace is :class:`~nu.prog.constructors.InProcess`
+    With no ``python``, the brace is :class:`~nu.meta.constructors.InProcess`
     and there is nothing to start or stop. With one, it is a
-    :class:`~nu.prog.constructors.Venv` over a long-lived child process,
-    reused across every ``LoadNu`` under the bracket.
+    :class:`~nu.meta.constructors.Venv` over a long-lived child process,
+    reused across every ``MConstruct`` under the bracket.
 
     Args:
         python: interpreter path, or a venv root containing ``bin/python``.
@@ -72,17 +72,17 @@ class PyBrace(Fabric):
           programs there, and the same one deeper in the tree means that
           section does and nothing outside it. Nothing distinguishes the two
           but where the bracket sits.
-        - ``LoadNu`` finds it on ``rt.ctx`` by class plus tag, the same
+        - ``MConstruct`` finds it on ``rt.ctx`` by class plus tag, the same
           single hashable tag ``Teleport`` takes. A
-          ``LoadNu`` under no bracket falls back to a shared in-process
+          ``MConstruct`` under no bracket falls back to a shared in-process
           brace rather than failing.
         - It is itself a ``Constructor`` and forwards ``construct`` to
-          whatever it wraps, which is what lets ``LoadNu`` treat a bound
+          whatever it wraps, which is what lets ``MConstruct`` treat a bound
           brace and the unbound fallback as one thing.
         - A venv brace spawns its child and waits for the handshake in
           ``setup``, so an interpreter with no usable ``nu`` fails at the
-          bracket rather than at the first ``LoadNu`` under it.
-        - The child is long-lived and shared by every ``LoadNu`` under the
+          bracket rather than at the first ``MConstruct`` under it.
+        - The child is long-lived and shared by every ``MConstruct`` under the
           bracket. A ``Venv`` serializes its construct calls with a lock, so
           concurrent loads under one bracket queue rather than interleave.
         - Both lifecycles are implemented, so either runtime can drive the
