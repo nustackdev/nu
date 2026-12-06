@@ -21,7 +21,7 @@ class MSourceRef(ItemRef, MSourceSurface):
     text on both sides: no codec, unlike the ``std`` refs whose domain type
     the substrate cannot hold. What the ``MSource`` surface adds is the
     interface - ``construct`` builds the term the source describes, and
-    ``.construct().run()`` builds it and drives it - so a program becomes a
+    ``nu.mrun(ref.construct())`` builds it and drives it - so a program becomes a
     field like any other, written and rewritten while the app is up.
 
     Args:
@@ -47,6 +47,6 @@ class MSourceRef(ItemRef, MSourceSurface):
         ... '''
         >>> ctx = nu.Context().bind(dict, {}, App)
         >>> _ = nu.run(App.job.set(source), ctx)
-        >>> nu.run(App.job.construct(scope={"n": 1}).run(), ctx)[0]
+        >>> nu.run(nu.mrun(App.job.construct(scope={"n": 1})), ctx)[0]
         3
     """

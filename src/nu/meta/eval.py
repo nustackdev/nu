@@ -1,15 +1,16 @@
 """``MEval``: drive a Nu term or a compiled program produced at runtime.
 
 MEval is the escape hatch from the static compile-then-drive model, and the
-last verb of the meta level. Its sole child (the *carrier*) is a
+last verb of the meta level. Its first child (the *carrier*) is a
 scalar-yielding Nu subtree that, when evaluated, returns either a Nu term or
 a compiled :class:`~nu.engine.Program`. A term is compiled against the same
 schema as the outer program; a program is taken as it is, never recompiled,
 and refused if it was compiled against another schema. Either way the inner
-program passes the core ``LAWS`` (what Python ``nu.run`` validates with),
-is checked against an optional *promise*, and is driven inside the current
-Runtime. So ``MEval`` is the in-tree mirror of ``nu.run``: compile, validate,
-eval.
+program passes the core ``LAWS`` (what Python ``nu.run`` validates with)
+unless its second child, ``validate``, yields false; is checked against an
+optional *promise*; and is driven inside the current Runtime. By default
+``MEval`` is the in-tree mirror of ``nu.run`` (compile, validate, eval); with
+``validate=False`` over a compiled program it is the mirror of ``nu.eval``.
 
 Layered contract:
 
@@ -17,7 +18,9 @@ Layered contract:
   slot-fits every parent row. The composition law cannot know what the
   carrier will produce, so we accept the placement statically and defer the
   discipline to:
-- The core ``LAWS``, run over the inner program on every drive.
+- The core ``LAWS``, run over the inner program on every drive, unless the
+  MEval's ``validate`` yields false (``MProgram.eval()``, or
+  ``nu.mrun(..., skip_validation=True)``).
 - A promise on the MEval term, pinning any subset of ``{sort, cardinality,
   has_async_only_atom, has_sync_only_atom}``. Runtime dispatch validates the
   inner tree's actual attributes against each pinned field and raises with a
@@ -54,6 +57,7 @@ from .eval_promise import PROMISE_FIELDS, EvalPromiseError, check_promise
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from nu.lang.args import BoolArg
     from nu.lang.runtime import Runtime
 
 
@@ -84,6 +88,12 @@ class MEval(Interaction):
             ``{"sort", "cardinality", "has_async_only_atom",
             "has_sync_only_atom"}``. An unknown key is a ``ValueError`` at
             construction.
+        validate: run the core ``LAWS`` over the inner program before
+            driving it: a bool, or a Nu yielding one, read on every drive.
+            ``False`` drives it unjudged, the way ``nu.eval`` does; the
+            promise, the schema check and the sync/async placement checks
+            still run, since they guard dispatch rather than judge the
+            program.
 
     Notes:
         - The composition matrix treats an MEval as a universal child: it
@@ -96,6 +106,8 @@ class MEval(Interaction):
         - The core ``LAWS`` run over the inner program on every drive, the
           same set ``nu.run`` validates with, so a dynamic program is held to
           what a static one is. A violation raises ``ValidationError``.
+          ``validate=False`` skips them, for a program already judged (an
+          ``MValidate`` upstream) or one the caller vouches for.
         - A term carrier is compiled on every evaluation. Nothing is cached,
           so an MEval over a term inside a loop recompiles once per
           iteration. Compile once with ``MCompile`` (``.compile()`` on the
@@ -135,7 +147,8 @@ class MEval(Interaction):
         its own, so NULL from the inner tree passes straight out.
 
     Raises:
-        ValidationError: the inner program breaks a core law.
+        ValidationError: the inner program breaks a core law (only when
+            ``validate`` yields true).
         EvalPromiseError: the carrier yielded neither a term nor a program,
             the program was compiled against another schema, or the inner
             tree contradicts the promise.
@@ -156,8 +169,14 @@ class MEval(Interaction):
     _sort = Declared(value=Sort.DYNAMIC, name="sort")
     _cardinality = Declared(value=Cardinality.SCALAR, name="cardinality")
 
-    def __init__(self, carrier: Nu, *, promise: dict[str, Any] | None = None) -> None:
-        super().__init__(carrier)
+    def __init__(
+        self,
+        carrier: Nu,
+        *,
+        promise: dict[str, Any] | None = None,
+        validate: BoolArg = True,
+    ) -> None:
+        super().__init__(carrier, validate)
         self.dyn_promise: dict[str, Any] | None = None
         """What the carried tree is promised to be; None when nothing is promised."""
         if promise is not None:
@@ -173,8 +192,15 @@ class MEval(Interaction):
     def _promise(self) -> dict[str, Any]:
         return self.dyn_promise or {}
 
-    def _resolve_inner(self, rt: Runtime, inner: object, promise: dict[str, Any]) -> Program:
-        """The program to drive: ``inner`` compiled or taken as is, validated, promise-checked."""
+    @staticmethod
+    def _resolve_inner(
+        rt: Runtime, inner: object, promise: dict[str, Any], *, validate: object
+    ) -> Program:
+        """The program to drive: ``inner`` compiled or taken as is, validated, promise-checked.
+
+        Validation is the law check and is skipped when ``validate`` is falsy.
+        The schema check and the promise are dispatch safety and always run.
+        """
         schema = rt.program._schema
         if isinstance(inner, Program):
             if inner._schema is not schema:
@@ -195,20 +221,21 @@ class MEval(Interaction):
                 "expected a Nu term or a compiled Program"
             )
             raise EvalPromiseError(msg)
-        from nu.engine import validate as _validate
-        from nu.lang.laws import LAWS
+        if validate:
+            from nu.engine import validate as _validate
+            from nu.lang.laws import LAWS
 
-        _validate(inner_program, *LAWS)
+            _validate(inner_program, *LAWS)
         check_promise(inner_program, promise)
         return inner_program
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         promise = self._promise()
-        _self = self
+        carrier, validate = children
 
         def thunk(rt: Runtime) -> object:
-            inner = children[0](rt) if children else None
-            inner_program = _self._resolve_inner(rt, inner, promise)
+            inner = carrier(rt)
+            inner_program = MEval._resolve_inner(rt, inner, promise, validate=validate(rt))
             if inner_program.attrs[Attr.HAS_ASYNC_ONLY_ATOM][0]:
                 msg = (
                     "MEval: inner tree holds an async-only atom under sync "
@@ -225,11 +252,11 @@ class MEval(Interaction):
 
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         promise = self._promise()
-        _self = self
+        carrier, validate = children
 
         async def athunk(rt: Runtime) -> object:
-            inner = await children[0](rt) if children else None
-            inner_program = _self._resolve_inner(rt, inner, promise)
+            inner = await carrier(rt)
+            inner_program = MEval._resolve_inner(rt, inner, promise, validate=await validate(rt))
             # Placement check: if this MEval is placed on the event loop
             # (typical under Race/AnyN/ParallelAsync), a sync-only inner
             # tree cannot run there. Symmetrically, an off-loop MEval

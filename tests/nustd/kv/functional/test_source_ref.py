@@ -64,12 +64,12 @@ def test_source_stores_and_reads_back_verbatim(ctx) -> None:
 
 def test_a_stored_program_runs(ctx) -> None:
     run(App.job.set(ADDER), ctx)
-    assert run(App.job.construct().run(), ctx)[0] == 3
+    assert run(nu.mrun(App.job.construct()), ctx)[0] == 3
 
 
 async def test_a_stored_program_runs_async(ctx) -> None:
     run(App.job.set(ADDER), ctx)
-    value, _ = await arun(App.job.construct().run(), ctx)
+    value, _ = await arun(nu.mrun(App.job.construct()), ctx)
     assert value == 3
 
 
@@ -82,19 +82,19 @@ def test_a_stored_program_constructs_without_running(ctx) -> None:
 
 def test_scope_reaches_a_stored_program(ctx) -> None:
     run(App.job.set(ADDER), ctx)
-    assert run(App.job.construct(scope={"left": 10, "right": 5}).run(), ctx)[0] == 15
+    assert run(nu.mrun(App.job.construct(scope={"left": 10, "right": 5})), ctx)[0] == 15
 
 
 def test_replacing_the_source_replaces_the_program(ctx) -> None:
     run(App.job.set(ADDER), ctx)
-    assert run(App.job.construct().run(), ctx)[0] == 3
+    assert run(nu.mrun(App.job.construct()), ctx)[0] == 3
     run(App.job.set(OTHER), ctx)
-    assert run(App.job.construct().run(), ctx)[0] == "other"
+    assert run(nu.mrun(App.job.construct()), ctx)[0] == "other"
 
 
 def test_a_stored_program_runs_in_a_venv_brace(ctx) -> None:
     run(App.job.set(ADDER), ctx)
-    tree = nu.Provide(PyBrace, kwargs={"python": sys.executable}, body=App.job.construct().run())
+    tree = nu.Provide(PyBrace, kwargs={"python": sys.executable}, body=nu.mrun(App.job.construct()))
     assert run(tree, ctx)[0] == 3
 
 
@@ -104,12 +104,12 @@ def test_a_stored_program_runs_in_a_venv_brace(ctx) -> None:
 def test_a_broken_stored_program_raises(ctx) -> None:
     run(App.job.set(BROKEN), ctx)
     with pytest.raises(ConstructionError):
-        run(App.job.construct().run(), ctx)
+        run(nu.mrun(App.job.construct()), ctx)
 
 
 def test_on_error_catches_a_broken_stored_program(ctx) -> None:
     run(App.job.set(BROKEN), ctx)
-    assert run(App.job.construct().run(on_error=nu.Literal("caught")), ctx)[0] == "caught"
+    assert run(nu.mrun(App.job.construct(), on_error=nu.Literal("caught")), ctx)[0] == "caught"
 
 
 # --- MRO pin ------------------------------------------------------------

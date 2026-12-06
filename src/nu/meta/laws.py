@@ -2,7 +2,7 @@
 
 MEval is a universal child in the composition matrix; the promise + runtime
 dispatch handle the interior. The one static rule we keep is on the *carrier*:
-the sole child of an MEval must resolve (through Span transparency) to a scalar
+the first child of an MEval (its carrier) must resolve (through Span transparency) to a scalar
 yielder, so the runtime always gets exactly one term or program per evaluation.
 
 This law reads ``child_cardinality`` on the direct child, which the compile
@@ -27,7 +27,7 @@ __all__ = ["LAWS"]
 
 @predicate
 def _carrier_is_scalar(program: Program, path: Path) -> bool:
-    """Holds when MEval's sole child resolves to a SCALAR (through Span)."""
+    """Holds when MEval's carrier (first child) resolves to a SCALAR (through Span)."""
     nid = program.id_of[path]
     child_nids = program.children[nid]
     if not child_nids:

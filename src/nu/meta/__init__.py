@@ -21,18 +21,23 @@ Verbs, one atom each:
   ``PyBrace`` bound on ctx.
 - ``MTransform`` -- a term after ``Nu -> Nu`` transforms, applied in order.
 - ``MCompile`` -- a term compiled against the running program's schema.
-- ``MValidate`` -- a program judged by laws, yielded unchanged.
-- ``MEval`` -- a term or a program, validated against the core ``LAWS`` and
-  driven in this runtime, sharing ctx and budget.
+- ``MValidate`` -- a program judged by laws (the core ``LAWS`` when none are
+  given), yielded unchanged.
+- ``MEval`` -- a term or a program, validated against the core ``LAWS``
+  (unless built with ``validate=False``) and driven in this runtime, sharing
+  ctx and budget.
 
-The pipeline, as surface methods::
+The pipeline, as surface methods, and its one-step form::
 
-    MSource(src).construct().transform(t).compile().validate(law).run()
+    MSource(src).construct().transform(t).compile().validate().eval()
+    mrun(MSource(src).construct().transform(t))
 
-Python side next to it: ``PyBrace.construct`` is ``MConstruct``,
-``nu.tree.compose`` is ``MTransform``, ``nu.compile`` is ``MCompile``,
-``nu.engine.validate`` is ``MValidate``, ``nu.eval`` is ``MEval``, and
-``nu.run`` (compile, validate, eval) is ``MNu.run``.
+The meta level mirrors ``nu.lang`` one to one: ``nu.compile`` is
+``.compile()`` (``MCompile``), ``nu.validate`` is ``.validate()``
+(``MValidate``), ``nu.eval`` is ``.eval()`` (``MEval(..., validate=False)``)
+and ``nu.run`` is ``mrun`` (``MEval``). Next to them, ``PyBrace.construct``
+is ``MConstruct`` and ``nu.tree.compose`` is ``MTransform``. Module-level
+functions here carry the lowercase ``m``; methods on the values do not.
 
 ``PyBrace`` is the environment source is *constructed* in, bound on ctx with
 ``Provide``. No Nu is ever run inside a brace and nothing but plain data
@@ -54,6 +59,7 @@ from .diagnostics import ConstructionError, Diagnostic
 from .eval import MEval
 from .eval_promise import EvalPromiseError
 from .forms import MNu, MProgram, MSource
+from .run import mrun
 from .surfaces import MNuSurface, MProgramSurface, MSourceSurface
 from .transform import MTransform
 from .validate import MValidate
@@ -79,6 +85,7 @@ __all__ = [
     "MValidate",
     "PyBrace",
     "Venv",
+    "mrun",
 ]
 
 

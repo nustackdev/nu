@@ -89,10 +89,10 @@ class ConstructionError(Exception):
     Notes:
         - ``MConstruct`` raises this rather than yielding the record, so
           nothing downstream has to re-check every value for a Diagnostic.
-        - It is one of the two error types ``.run(on_error=...)`` filters on
-          (with ``ValidationError``), so a catch lambda over the error gets
-          construction and validation failures and not whatever the program
-          itself raised.
+        - It is one of the two error types ``on_error=`` filters on
+          (``nu.mrun``, ``.eval()``; the other is ``ValidationError``), so
+          a catch lambda over the error gets construction and validation
+          failures and not whatever the program itself raised.
     """
 
     def __init__(self, diagnostic: Diagnostic) -> None:

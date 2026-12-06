@@ -5,11 +5,11 @@ its family carries and gives it the verbs of its surface
 (:mod:`nu.meta.surfaces`)::
 
     MSource(text)            source text           .construct()
-    MNu(child), MNu.of(t)    a Nu term             .transform() .compile() .run()
-    MProgram(child)          a compiled Program    .validate() .run()
+    MNu(child), MNu.of(t)    a Nu term             .transform() .compile()
+    MProgram(child)          a compiled Program    .validate() .eval()
 
-The verbs compose, they do not hide. ``MSource(src).construct().run()`` is
-visibly an ``MEval`` over an ``MNu`` over an ``MConstruct``, walkable and
+The verbs compose, they do not hide. ``nu.mrun(MSource(src).construct())``
+is visibly an ``MEval`` over an ``MNu`` over an ``MConstruct``, walkable and
 attributable like any other tree, so every consumer that reasons over trees
 (attribute sweeps, effect classification, promise checks) reaches it with no
 special case for programs.
@@ -47,8 +47,9 @@ class MSource(MSourceSurface, Form[str]):
         - No ``.of()`` constructor. ``MSource(source)`` with a bare ``str``
           is already the right node, because ``Nu`` auto-wraps a non-Term
           child into a ``Literal``.
-        - No ``.run()``. Running is ``.construct().run()``, so the construct
-          step is always visible in the tree and in the code.
+        - Nothing runs a source directly. Running is
+          ``nu.mrun(src.construct())``, so the construct step is always
+          visible in the tree and in the code.
         - Everything the value carries is a ``Str``: source text is what a
           program is until something constructs it.
 
@@ -58,7 +59,7 @@ class MSource(MSourceSurface, Form[str]):
         ... def out():
         ...     return nu.Int(6) * nu.Int(7)
         ... '''
-        >>> nu.run(nu.MSource(src).construct().run())[0]
+        >>> nu.run(nu.mrun(nu.MSource(src).construct()))[0]
         42
     """
 
@@ -75,8 +76,8 @@ class MNu(MNuSurface, Form["Nu"]):
     Notes:
         - ``.transform()`` exists only here: a term is rewritten before it
           is compiled, never after.
-        - ``.run()`` skips ``.compile()``: ``MEval`` compiles a term itself,
-          the way Python ``nu.run`` takes a term.
+        - No ``.run()``. ``nu.mrun(term)`` compiles, validates and drives
+          it, the way Python ``nu.run`` takes a term.
 
     Example:
         >>> term, _ = nu.run(nu.MNu.of(nu.Int(6) * 7))
@@ -106,7 +107,7 @@ class MNu(MNuSurface, Form["Nu"]):
             >>> term, _ = nu.run(counter)
             >>> isinstance(term, nu.Nu)
             True
-            >>> nu.run(counter.run())[0]
+            >>> nu.run(nu.mrun(counter))[0]
             3
         """
         from nu.lang import Literal
@@ -119,7 +120,7 @@ class MProgram(MProgramSurface, Form["Program"]):
 
     ``MProgram(child)`` wraps a child that yields a compiled program, which
     is what ``MCompile`` yields. It is what laws judge (``.validate()``) and
-    what ``MEval`` drives (``.run()``) with no recompile.
+    what ``MEval`` drives (``.eval()``) with no recompile.
 
     Notes:
         - Compiled against the running program's schema. ``MEval`` refuses a
@@ -129,6 +130,6 @@ class MProgram(MProgramSurface, Form["Program"]):
 
     Example:
         >>> chain = nu.MNu.of(nu.Int(6) * 7).compile().validate()
-        >>> nu.run(chain.run())[0]
+        >>> nu.run(chain.eval())[0]
         42
     """

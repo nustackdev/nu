@@ -32,5 +32,5 @@ class MSourceRef(ItemRef, MSourceSurface):
         class App(Shape):
             job = MSourceRef.slot()
         run(App.job.set(SOURCE), ctx)
-        run(App.job.construct().run(), ctx)
+        run(nu.mrun(App.job.construct()), ctx)
     """

@@ -4,11 +4,11 @@
 yields. ``PyBrace`` says where the constructing happens - here, or in another
 interpreter entirely.
 
-``MSource`` is the surface over that pair (``.construct().run()``), and
-``MSourceRef`` is the same surface on a storage slot, so a program stored in
-a fabric runs with ``Shape.job.construct().run()``. In between, a term can be
-transformed (``.transform()``), compiled once (``.compile()``) and judged by
-laws (``.validate()``) before it runs.
+``MSource`` is the surface over that pair (``nu.mrun(src.construct())``),
+and ``MSourceRef`` is the same surface on a storage slot, so a program stored
+in a fabric runs with ``nu.mrun(Shape.job.construct())``. In between, a term
+can be transformed (``.transform()``), compiled once (``.compile()``), judged
+by laws (``.validate()``) and driven (``.eval()``).
 """
 
 import sys
@@ -84,7 +84,7 @@ def demo_program_form() -> None:
 
     # The verbs are composers, not atoms: what comes back is the tree you
     # would have written by hand.
-    tree = nu.MSource(SOURCE).construct(scope={"who": "form"}).run()
+    tree = nu.mrun(nu.MSource(SOURCE).construct(scope={"who": "form"}))
     print(f"  {repr(tree)[:56]}...")
     nu.run(tree, nu.Context().bind(dict, {}))
 
@@ -104,7 +104,7 @@ def demo_program_ref() -> None:
     data: dict = {}
     ctx = nu.Context().bind(dict, data).bind(dict, data, Jobs)
     nu.run(Jobs.greeter.set(SOURCE), ctx)
-    nu.run(Jobs.greeter.construct(scope={"who": "storage"}).run(), ctx)
+    nu.run(nu.mrun(Jobs.greeter.construct(scope={"who": "storage"})), ctx)
 
     # A broken program stored the same way, handled in the tree instead of
     # by a python try block. The catch lambda reads the line it died on.
@@ -113,7 +113,7 @@ def demo_program_ref() -> None:
     def line(error: nu.Nu) -> nu.Nu:
         return nu.GetAttr(nu.GetAttr(nu.GetAttr(error, "exception"), "diagnostic"), "lineno")
 
-    caught = nu.run(Jobs.greeter.construct(scope={"who": "nobody"}).run(on_error=line), ctx)[0]
+    caught = nu.run(nu.mrun(Jobs.greeter.construct(scope={"who": "nobody"}), on_error=line), ctx)[0]
     print(f"  construction failed on line {caught}")
 
 
@@ -139,7 +139,7 @@ def demo_chain() -> None:
         .transform(shout)
         .compile()
         .validate(no_commands)
-        .run(on_error=lambda error: nu.print(nu.str(error)))
+        .eval(on_error=lambda error: nu.print(nu.str(error)))
     )
     nu.run(tree, nu.Context().bind(dict, {}))
 

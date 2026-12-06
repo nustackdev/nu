@@ -1,6 +1,6 @@
 """Dynamic Nu tree evaluation: pick a Nu term, evaluate it in the same runtime.
 
-``nu.MNu.of(term)`` holds a tree as data; ``.run()`` is an ``MEval`` over it.
+``nu.MNu.of(term)`` holds a tree as data; ``nu.mrun`` over it is an ``MEval``.
 """
 
 import nu
@@ -19,10 +19,10 @@ REGISTRY: dict[str, nu.Nu] = {
 program = (
     State.result.set(7)
     >> State.program.set("double")
-    >> nu.MNu.of(REGISTRY["double"]).run()
+    >> nu.mrun(nu.MNu.of(REGISTRY["double"]))
     >> nu.print(nu.str(State.result))
     >> State.program.set("square")
-    >> nu.MNu.of(REGISTRY["square"]).run()
+    >> nu.mrun(nu.MNu.of(REGISTRY["square"]))
     >> nu.print(nu.str(State.result))
 )
 

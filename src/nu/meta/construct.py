@@ -7,7 +7,7 @@ at runtime. Put together, ``MEval(MConstruct(source))`` is the whole "load a
 stored program and run it" move, and the two halves stay separable: a tool
 that only wants to type-check or inspect a stored program constructs it
 without evaluating it. The surface spelling of the pair is
-``MSource(source).construct().run()``.
+``nu.mrun(MSource(source).construct())``.
 
 Where the source comes from is the tree's business. A literal is the demo
 case, but the slot takes any ``Nu[str]``, so the real one - reading the

@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Meta level mirrors run, compile, validate, eval; runs can skip law validation
 - Print and input mirror Python; add stream redirects and per-body output capture
 - Programs become values in the tree: construct, transform, compile, validate, run them
 - Program, LoadNu and Eval become MSource, MConstruct and MEval under nu.meta

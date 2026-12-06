@@ -70,12 +70,12 @@ def test_source_stores_and_reads_back_verbatim(app_ctx: Context) -> None:
 
 def test_a_stored_program_runs(app_ctx: Context) -> None:
     run(App.job.set(ADDER), app_ctx)
-    assert run(App.job.construct().run(), app_ctx)[0] == 3
+    assert run(nu.mrun(App.job.construct()), app_ctx)[0] == 3
 
 
 async def test_a_stored_program_runs_async(app_ctx: Context) -> None:
     run(App.job.set(ADDER), app_ctx)
-    value, _ = await arun(App.job.construct().run(), app_ctx)
+    value, _ = await arun(nu.mrun(App.job.construct()), app_ctx)
     assert value == 3
 
 
@@ -88,19 +88,19 @@ def test_a_stored_program_constructs_without_running(app_ctx: Context) -> None:
 
 def test_scope_reaches_a_stored_program(app_ctx: Context) -> None:
     run(App.job.set(ADDER), app_ctx)
-    assert run(App.job.construct(scope={"left": 10, "right": 5}).run(), app_ctx)[0] == 15
+    assert run(nu.mrun(App.job.construct(scope={"left": 10, "right": 5})), app_ctx)[0] == 15
 
 
 def test_replacing_the_source_replaces_the_program(app_ctx: Context) -> None:
     run(App.job.set(ADDER), app_ctx)
-    assert run(App.job.construct().run(), app_ctx)[0] == 3
+    assert run(nu.mrun(App.job.construct()), app_ctx)[0] == 3
     run(App.job.set(OTHER), app_ctx)
-    assert run(App.job.construct().run(), app_ctx)[0] == "other"
+    assert run(nu.mrun(App.job.construct()), app_ctx)[0] == "other"
 
 
 def test_a_stored_program_runs_in_a_venv_brace(app_ctx: Context) -> None:
     run(App.job.set(ADDER), app_ctx)
-    tree = nu.Provide(PyBrace, kwargs={"python": sys.executable}, body=App.job.construct().run())
+    tree = nu.Provide(PyBrace, kwargs={"python": sys.executable}, body=nu.mrun(App.job.construct()))
     assert run(tree, app_ctx)[0] == 3
 
 
@@ -110,12 +110,12 @@ def test_a_stored_program_runs_in_a_venv_brace(app_ctx: Context) -> None:
 def test_a_broken_stored_program_raises(app_ctx: Context) -> None:
     run(App.job.set(BROKEN), app_ctx)
     with pytest.raises(ConstructionError):
-        run(App.job.construct().run(), app_ctx)
+        run(nu.mrun(App.job.construct()), app_ctx)
 
 
 def test_on_error_catches_a_broken_stored_program(app_ctx: Context) -> None:
     run(App.job.set(BROKEN), app_ctx)
-    assert run(App.job.construct().run(on_error=nu.Literal("caught")), app_ctx)[0] == "caught"
+    assert run(nu.mrun(App.job.construct(), on_error=nu.Literal("caught")), app_ctx)[0] == "caught"
 
 
 def test_on_error_can_read_the_diagnostic_line(app_ctx: Context) -> None:
@@ -124,7 +124,7 @@ def test_on_error_can_read_the_diagnostic_line(app_ctx: Context) -> None:
     def lineno(error: nu.Nu) -> nu.Nu:
         return nu.GetAttr(nu.GetAttr(nu.GetAttr(error, "exception"), "diagnostic"), "lineno")
 
-    assert run(App.job.construct().run(on_error=lineno), app_ctx)[0] == 4
+    assert run(nu.mrun(App.job.construct(), on_error=lineno), app_ctx)[0] == 4
 
 
 # --- MRO pin ------------------------------------------------------------

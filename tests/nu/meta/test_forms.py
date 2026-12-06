@@ -131,7 +131,7 @@ def test_source_is_hashable() -> None:
 
 
 def test_source_has_only_construct() -> None:
-    # .load() was renamed, .run() is .construct().run(), rewrite= is .transform().
+    # .load() was renamed, running is nu.mrun(.construct()), rewrite= is .transform().
     source = MSource(GREETING)
     assert not hasattr(source, "load")
     assert not hasattr(source, "run")
@@ -155,14 +155,14 @@ async def test_construct_yields_a_term_async() -> None:
     assert isinstance(term, nu.Nu)
 
 
-def test_construct_then_run_drives_the_term() -> None:
-    tree = MSource(GREETING).construct().run()
+def test_mrun_over_a_construct_drives_the_term() -> None:
+    tree = nu.mrun(MSource(GREETING).construct())
     assert isinstance(tree, MEval)
     assert nu.run(tree)[0] == "hello world"
 
 
-async def test_construct_then_run_async() -> None:
-    value, _ = await nu.arun(MSource(GREETING).construct().run())
+async def test_mrun_over_a_construct_async() -> None:
+    value, _ = await nu.arun(nu.mrun(MSource(GREETING).construct()))
     assert value == "hello world"
 
 
@@ -178,28 +178,28 @@ ENTRY_SOURCE = src("""
 
 
 def test_entry_threads_through() -> None:
-    assert nu.run(MSource(ENTRY_SOURCE).construct(entry="build").run())[0] == "built"
+    assert nu.run(nu.mrun(MSource(ENTRY_SOURCE).construct(entry="build")))[0] == "built"
 
 
 def test_entry_can_be_computed() -> None:
     ctx = _seeded({"entry": "build"})
-    tree = MSource(ENTRY_SOURCE).construct(entry=Seed.entry).run()
+    tree = nu.mrun(MSource(ENTRY_SOURCE).construct(entry=Seed.entry))
     assert nu.run(tree, ctx)[0] == "built"
 
 
 def test_scope_threads_through() -> None:
-    assert nu.run(MSource(GREETING).construct(scope={"who": "you"}).run())[0] == "hello you"
+    assert nu.run(nu.mrun(MSource(GREETING).construct(scope={"who": "you"})))[0] == "hello you"
 
 
 def test_scope_values_can_be_computed() -> None:
     ctx = _seeded({"who": "attrs"})
-    tree = MSource(GREETING).construct(scope={"who": Seed.who}).run()
+    tree = nu.mrun(MSource(GREETING).construct(scope={"who": Seed.who}))
     assert nu.run(tree, ctx)[0] == "hello attrs"
 
 
 def test_filename_threads_through() -> None:
     with pytest.raises(ConstructionError) as excinfo:
-        nu.run(MSource(BROKEN).construct(filename="<movies>").run())
+        nu.run(nu.mrun(MSource(BROKEN).construct(filename="<movies>")))
     assert "<movies>" in excinfo.value.diagnostic.traceback
 
 
@@ -209,8 +209,8 @@ def test_brace_threads_through() -> None:
     tree = venv_brace(
         venv_brace(
             nu.Eq(
-                MSource(PID).construct(brace="second").run(),
-                MSource(PID).construct().run(),
+                nu.mrun(MSource(PID).construct(brace="second")),
+                nu.mrun(MSource(PID).construct()),
             ),
             tag="second",
         )
@@ -231,16 +231,16 @@ def test_brace_picks_the_interpreter() -> None:
 
 
 def test_run_under_a_venv_brace() -> None:
-    assert nu.run(venv_brace(MSource(GREETING).construct().run()))[0] == "hello world"
+    assert nu.run(venv_brace(nu.mrun(MSource(GREETING).construct())))[0] == "hello world"
 
 
 async def test_run_under_a_venv_brace_async() -> None:
-    value, _ = await nu.arun(venv_brace(MSource(GREETING).construct().run()))
+    value, _ = await nu.arun(venv_brace(nu.mrun(MSource(GREETING).construct())))
     assert value == "hello world"
 
 
 def test_scope_crosses_into_a_venv_brace() -> None:
-    tree = venv_brace(MSource(GREETING).construct(scope={"who": "venv"}).run())
+    tree = venv_brace(nu.mrun(MSource(GREETING).construct(scope={"who": "venv"})))
     assert nu.run(tree)[0] == "hello venv"
 
 
@@ -267,7 +267,7 @@ def test_mnu_of_does_not_run_the_tree() -> None:
     ctx = nu.Context().bind(dict, store, Box)
     nu.run(MNu.of(Box.hits.set(1)), ctx)
     assert store == {}
-    nu.run(MNu.of(Box.hits.set(1)).run(), ctx)
+    nu.run(nu.mrun(MNu.of(Box.hits.set(1))), ctx)
     assert store == {"hits": 1}
 
 
@@ -288,15 +288,15 @@ def test_transform_yields_the_rewritten_term() -> None:
 
 
 def test_several_transforms_apply_left_to_right() -> None:
-    one_call = MNu.of(nu.Int(20)).transform(plus_one, doubled).run()
-    chained = MNu.of(nu.Int(20)).transform(plus_one).transform(doubled).run()
+    one_call = nu.mrun(MNu.of(nu.Int(20)).transform(plus_one, doubled))
+    chained = nu.mrun(MNu.of(nu.Int(20)).transform(plus_one).transform(doubled))
     assert nu.run(one_call)[0] == 42
     assert nu.run(chained)[0] == 42
 
 
 def test_transforms_can_be_chosen_at_run_time() -> None:
     ctx = _seeded({"transforms": [doubled, plus_one]})
-    assert nu.run(MNu.of(nu.Int(20)).transform(Seed.transforms).run(), ctx)[0] == 41
+    assert nu.run(nu.mrun(MNu.of(nu.Int(20)).transform(Seed.transforms)), ctx)[0] == 41
 
 
 def test_mixing_a_nu_with_plain_transforms_is_refused() -> None:
@@ -321,17 +321,17 @@ def test_compile_yields_a_program() -> None:
     assert program._schema is nu.lang.SCHEMA
 
 
-def test_run_on_a_term_is_one_meval() -> None:
-    tree = MNu.of(nu.Int(6) * 7).run()
+def test_mrun_on_a_term_is_one_meval() -> None:
+    tree = nu.mrun(MNu.of(nu.Int(6) * 7))
     assert isinstance(tree, MEval)
     assert nu.run(tree)[0] == 42
 
 
-def test_run_takes_a_promise() -> None:
+def test_mrun_takes_a_promise() -> None:
     from nu.meta import EvalPromiseError
 
     with pytest.raises(EvalPromiseError, match="cardinality"):
-        nu.run(MNu.of(nu.Int(1)).run(promise={"cardinality": nu.lang.Cardinality.STREAM}))
+        nu.run(nu.mrun(MNu.of(nu.Int(1)), promise={"cardinality": nu.lang.Cardinality.STREAM}))
 
 
 # --- MProgram -----------------------------------------------------------
@@ -350,6 +350,14 @@ NO_ADDS = Law(
 )
 
 
+@pytest.fixture
+def no_adds_is_core():
+    """``NO_ADDS`` registered as a core law for the duration of a test."""
+    nu.lang.LAWS.append(NO_ADDS)
+    yield
+    nu.lang.LAWS.remove(NO_ADDS)
+
+
 def test_validate_composes_an_mprogram_over_an_mvalidate() -> None:
     tree = MNu.of(nu.Int(1)).compile().validate(NO_COMMANDS)
     assert isinstance(tree, MProgram)
@@ -363,25 +371,100 @@ def test_validate_yields_the_same_program() -> None:
 
 
 def test_validate_passes_a_lawful_program() -> None:
-    assert nu.run(MNu.of(nu.Int(6) * 7).compile().validate(NO_ADDS).run())[0] == 42
+    assert nu.run(MNu.of(nu.Int(6) * 7).compile().validate(NO_ADDS).eval())[0] == 42
 
 
 def test_validate_raises_on_a_violation() -> None:
     with pytest.raises(ValidationError, match="no_adds"):
-        nu.run(MNu.of(nu.Int(1) + 2).compile().validate(NO_ADDS).run())
+        nu.run(MNu.of(nu.Int(1) + 2).compile().validate(NO_ADDS).eval())
 
 
 def test_validate_takes_laws_chosen_at_run_time() -> None:
     ctx = _seeded({"laws": [NO_ADDS]})
     with pytest.raises(ValidationError, match="no_adds"):
-        nu.run(MNu.of(nu.Int(1) + 2).compile().validate(Seed.laws).run(), ctx)
+        nu.run(MNu.of(nu.Int(1) + 2).compile().validate(Seed.laws).eval(), ctx)
 
 
-def test_program_run_is_one_meval_over_the_program() -> None:
-    tree = MNu.of(nu.Int(6) * 7).compile().run()
+def test_program_eval_is_one_meval_over_the_program() -> None:
+    tree = MNu.of(nu.Int(6) * 7).compile().validate().eval()
     assert isinstance(tree, MEval)
     assert isinstance(nu.tree.children(tree)[0], MProgram)
     assert nu.run(tree)[0] == 42
+
+
+def test_validate_with_no_laws_checks_the_core_laws(no_adds_is_core: None) -> None:
+    with pytest.raises(ValidationError, match="no_adds"):
+        nu.run(MNu.of(nu.Int(1) + 2).compile().validate().eval())
+
+
+def test_validate_with_no_laws_is_mvalidate_over_none() -> None:
+    tree = MNu.of(nu.Int(1)).compile().validate()
+    assert nu.run(nu.tree.children(nu.tree.children(tree)[0])[1])[0] is None
+
+
+def test_program_eval_skips_the_core_laws(no_adds_is_core: None) -> None:
+    assert nu.run(MNu.of(nu.Int(1) + 2).compile().eval())[0] == 3
+
+
+async def test_program_eval_skips_the_core_laws_async(no_adds_is_core: None) -> None:
+    value, _ = await nu.arun(MNu.of(nu.Int(1) + 2).compile().eval())
+    assert value == 3
+
+
+def test_program_eval_still_checks_the_promise() -> None:
+    from nu.meta import EvalPromiseError
+
+    tree = MNu.of(nu.Int(1)).compile().eval(promise={"cardinality": nu.lang.Cardinality.STREAM})
+    with pytest.raises(EvalPromiseError, match="cardinality"):
+        nu.run(tree)
+
+
+def test_program_eval_still_refuses_another_schema() -> None:
+    from nu.meta import EvalPromiseError
+
+    foreign = nu.compile(nu.Int(1))
+    object.__setattr__(foreign, "_schema", object())
+    with pytest.raises(EvalPromiseError, match="another schema"):
+        nu.run(MProgram(nu.Literal(foreign)).eval())
+
+
+def test_mrun_checks_the_core_laws(no_adds_is_core: None) -> None:
+    with pytest.raises(ValidationError, match="no_adds"):
+        nu.run(nu.mrun(MNu.of(nu.Int(1) + 2)))
+
+
+def test_mrun_skip_validation_drives_without_the_laws(no_adds_is_core: None) -> None:
+    assert nu.run(nu.mrun(MNu.of(nu.Int(1) + 2), skip_validation=True))[0] == 3
+
+
+def test_mrun_skip_validation_can_be_read_from_a_ref(no_adds_is_core: None) -> None:
+    class Flags(nu.Shape):
+        skip = nu.BoolRef.slot()
+
+    tree = nu.mrun(MNu.of(nu.Int(1) + 2), skip_validation=Flags.skip)
+    assert nu.run(tree, nu.Context().bind(dict, {"skip": True}, Flags))[0] == 3
+    with pytest.raises(ValidationError, match="no_adds"):
+        nu.run(tree, nu.Context().bind(dict, {"skip": False}, Flags))
+
+
+async def test_mrun_skip_validation_computed_async(no_adds_is_core: None) -> None:
+    tree = nu.mrun(MNu.of(nu.Int(1) + 2), skip_validation=nu.Int(2) > 1)
+    assert (await nu.arun(tree))[0] == 3
+
+
+def test_meval_validate_is_a_child(no_adds_is_core: None) -> None:
+    tree = MEval(nu.Literal(nu.Int(1) + 2), validate=nu.Int(1) > 2)
+    assert len(nu.tree.children(tree)) == 2
+    assert nu.run(tree)[0] == 3
+
+
+def test_mrun_is_reachable_flat_and_under_meta() -> None:
+    assert nu.mrun is nu.meta.mrun
+
+
+def test_term_and_program_have_no_run() -> None:
+    assert not hasattr(MNu.of(nu.Int(1)), "run")
+    assert not hasattr(MNu.of(nu.Int(1)).compile(), "run")
 
 
 def test_program_has_no_transform() -> None:
@@ -394,27 +477,29 @@ def test_program_has_no_transform() -> None:
 
 def test_without_on_error_a_construction_failure_propagates() -> None:
     with pytest.raises(ConstructionError):
-        nu.run(MSource(BROKEN).construct().run())
+        nu.run(nu.mrun(MSource(BROKEN).construct()))
 
 
 def test_on_error_wraps_in_a_trycatch() -> None:
-    tree = MSource(BROKEN).construct().run(on_error=nu.Literal("caught"))
+    tree = nu.mrun(MSource(BROKEN).construct(), on_error=nu.Literal("caught"))
     assert isinstance(tree, nu.TryCatch)
     # The filter is the last child, run like any other.
     assert nu.run(nu.tree.children(tree)[-1])[0] == (ConstructionError, ValidationError)
 
 
 def test_on_error_branch_runs_and_forwards_its_value() -> None:
-    assert nu.run(MSource(BROKEN).construct().run(on_error=nu.Literal("caught")))[0] == "caught"
+    assert (
+        nu.run(nu.mrun(MSource(BROKEN).construct(), on_error=nu.Literal("caught")))[0] == "caught"
+    )
 
 
 async def test_on_error_branch_runs_under_arun() -> None:
-    value, _ = await nu.arun(MSource(BROKEN).construct().run(on_error=nu.Literal("caught")))
+    value, _ = await nu.arun(nu.mrun(MSource(BROKEN).construct(), on_error=nu.Literal("caught")))
     assert value == "caught"
 
 
 def test_on_error_leaves_a_working_program_alone() -> None:
-    tree = MSource(GREETING).construct().run(on_error=nu.Literal("caught"))
+    tree = nu.mrun(MSource(GREETING).construct(), on_error=nu.Literal("caught"))
     assert nu.run(tree)[0] == "hello world"
 
 
@@ -425,11 +510,13 @@ def test_on_error_catches_a_core_law_violation() -> None:
         def out():
             return nu.Race(nu.Literal(1), nu.Literal(2))
     """)
-    assert nu.run(MSource(lawless).construct().run(on_error=nu.Literal("caught")))[0] == "caught"
+    assert (
+        nu.run(nu.mrun(MSource(lawless).construct(), on_error=nu.Literal("caught")))[0] == "caught"
+    )
 
 
 def test_on_error_catches_a_validate_violation() -> None:
-    tree = MNu.of(nu.Int(1) + 2).compile().validate(NO_ADDS).run(on_error=nu.Literal("caught"))
+    tree = MNu.of(nu.Int(1) + 2).compile().validate(NO_ADDS).eval(on_error=nu.Literal("caught"))
     assert nu.run(tree)[0] == "caught"
 
 
@@ -444,11 +531,11 @@ def test_on_error_does_not_swallow_what_the_program_itself_raises() -> None:
             return nu.Int(1) / nu.Int(0)
     """)
     with pytest.raises(ZeroDivisionError):
-        nu.run(MSource(boom).construct().run(on_error=nu.Literal("caught")))
+        nu.run(nu.mrun(MSource(boom).construct(), on_error=nu.Literal("caught")))
 
 
 def test_on_error_also_catches_a_venv_brace_failure() -> None:
-    tree = venv_brace(MSource(BROKEN).construct().run(on_error=nu.Literal("caught")))
+    tree = venv_brace(nu.mrun(MSource(BROKEN).construct(), on_error=nu.Literal("caught")))
     assert nu.run(tree)[0] == "caught"
 
 
@@ -456,7 +543,7 @@ def test_on_error_also_catches_a_venv_brace_failure() -> None:
 
 
 def test_the_catch_branch_can_read_the_error_as_a_string() -> None:
-    tree = MSource(BROKEN).construct().run(on_error=lambda error: nu.str(error))
+    tree = nu.mrun(MSource(BROKEN).construct(), on_error=lambda error: nu.str(error))
     value, _ = nu.run(tree)
     assert "ZeroDivisionError" in value
     assert "(line 4)" in value
@@ -467,11 +554,11 @@ def _lineno(error: nu.Nu) -> nu.Nu:
 
 
 def test_the_catch_branch_can_read_the_diagnostic_fields() -> None:
-    assert nu.run(MSource(BROKEN).construct().run(on_error=_lineno))[0] == 4
+    assert nu.run(nu.mrun(MSource(BROKEN).construct(), on_error=_lineno))[0] == 4
 
 
 async def test_the_catch_branch_reads_the_diagnostic_under_arun() -> None:
-    value, _ = await nu.arun(MSource(BROKEN).construct().run(on_error=_lineno))
+    value, _ = await nu.arun(nu.mrun(MSource(BROKEN).construct(), on_error=_lineno))
     assert value == 4
 
 
@@ -479,7 +566,7 @@ async def test_the_catch_branch_reads_the_diagnostic_under_arun() -> None:
 
 
 def test_chain_source_in_a_literal() -> None:
-    assert nu.run(nu.MSource(TIMES_TEN).construct().run())[0] == 10
+    assert nu.run(nu.mrun(nu.MSource(TIMES_TEN).construct()))[0] == 10
 
 
 def test_chain_source_stored_with_scope() -> None:
@@ -487,7 +574,7 @@ def test_chain_source_stored_with_scope() -> None:
         job = nu.MSourceRef.slot()
 
     ctx = nu.Context().bind(dict, {"job": TIMES_TEN}, App)
-    assert nu.run(App.job.construct(scope={"n": 3}).run(), ctx)[0] == 30
+    assert nu.run(nu.mrun(App.job.construct(scope={"n": 3})), ctx)[0] == 30
 
 
 def test_chain_reroot_a_snippet_under_its_block() -> None:
@@ -510,18 +597,18 @@ def test_chain_reroot_a_snippet_under_its_block() -> None:
 
     store: dict = {"section": snippet}
     ctx = nu.Context().bind(dict, store, Page)
-    tree = Page.section.construct().transform(nu.shape.rerooter(Page.sections["form"])).run()
+    tree = nu.mrun(Page.section.construct().transform(nu.shape.rerooter(Page.sections["form"])))
     nu.run(tree, ctx)
     assert store["sections"] == {"form": {"inp": 7}}
 
 
 def test_chain_several_transforms() -> None:
-    tree = MSource(TIMES_TEN).construct().transform(plus_one, doubled, plus_one).run()
+    tree = nu.mrun(MSource(TIMES_TEN).construct().transform(plus_one, doubled, plus_one))
     assert nu.run(tree)[0] == 23
 
 
-def test_chain_compile_once_validate_run() -> None:
-    tree = MSource(TIMES_TEN).construct().compile().validate(NO_COMMANDS, NO_ADDS).run()
+def test_chain_compile_once_validate_eval() -> None:
+    tree = MSource(TIMES_TEN).construct().compile().validate(NO_COMMANDS, NO_ADDS).eval()
     assert nu.run(tree)[0] == 10
 
 
@@ -533,13 +620,13 @@ def test_chain_full_with_runtime_transforms_and_laws() -> None:
         .transform(Seed.transforms)
         .compile()
         .validate(Seed.laws)
-        .run()
+        .eval()
     )
     assert nu.run(tree, ctx)[0] == 41
 
 
 def test_chain_a_tree_held_in_python() -> None:
-    assert nu.run(MNu.of(nu.Int(20)).transform(plus_one, doubled).run())[0] == 42
+    assert nu.run(nu.mrun(MNu.of(nu.Int(20)).transform(plus_one, doubled)))[0] == 42
 
 
 def test_chain_construct_only_keeps_the_term() -> None:
@@ -559,10 +646,9 @@ def test_chain_construction_failure_as_an_outcome() -> None:
 
     store: dict = {}
     ctx = nu.Context().bind(dict, store, Log)
-    tree = (
-        MSource(BROKEN)
-        .construct()
-        .run(on_error=lambda err: Log.last.set(nu.GetAttr(err, "exception")))
+    tree = nu.mrun(
+        MSource(BROKEN).construct(),
+        on_error=lambda err: Log.last.set(nu.GetAttr(err, "exception")),
     )
     nu.run(tree, ctx)
     assert isinstance(store["last"], ConstructionError)
@@ -576,7 +662,7 @@ def test_chain_a_transformed_body_crosses_a_process_boundary() -> None:
 
     from nu.lang import wire
 
-    tree = MNu.of(nu.Int(20)).transform(lambda term: nu.Int(term) * 2 + 2).run()
+    tree = nu.mrun(MNu.of(nu.Int(20)).transform(lambda term: nu.Int(term) * 2 + 2))
     payload = wire.dumps(tree)
     script = (
         "import sys, nu\n"

@@ -356,7 +356,7 @@ def test_dyn_does_not_recompile_a_program(monkeypatch: pytest.MonkeyPatch) -> No
     import nu
 
     seen = _count_compiles(monkeypatch)
-    assert run(nu.MNu.of(nu.Int(6) * 7).compile().run())[0] == 42
+    assert run(nu.MNu.of(nu.Int(6) * 7).compile().validate().eval())[0] == 42
     assert len(seen) == 1  # MCompile's, and MEval adds none
 
 
@@ -364,7 +364,7 @@ def test_dyn_compiles_a_term_once(monkeypatch: pytest.MonkeyPatch) -> None:
     import nu
 
     seen = _count_compiles(monkeypatch)
-    assert run(nu.MNu.of(nu.Int(6) * 7).run())[0] == 42
+    assert run(nu.mrun(nu.MNu.of(nu.Int(6) * 7)))[0] == 42
     assert len(seen) == 1
 
 

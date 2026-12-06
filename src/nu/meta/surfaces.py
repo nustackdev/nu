@@ -11,7 +11,12 @@ The verbs are plain methods that return composed Nu, one atom each, so the
 pipeline reads left to right and every step stays a node in the tree::
 
     MSource --.construct()--> MNu --.transform()--> MNu --.compile()--> MProgram
-        --.validate()--> MProgram --.run()--> value
+        --.validate()--> MProgram --.eval()--> value
+
+They mirror ``nu.lang`` one to one: ``.compile()`` is ``nu.compile``,
+``.validate()`` is ``nu.validate``, ``.eval()`` is ``nu.eval``, and
+:func:`~nu.meta.run.mrun` is ``nu.run`` (compile, validate, eval in one
+step). No value has a ``.run()``.
 
 The verbs are not overridable per substrate. Where a value comes from is the
 child's business, and the child is what differs between a literal and a
@@ -34,6 +39,7 @@ if TYPE_CHECKING:
 
     from nu.engine import Law
     from nu.lang import Nu, StrArg, Transform
+    from nu.lang.args import BoolArg
 
     from .forms import MNu, MProgram
 
@@ -41,7 +47,13 @@ if TYPE_CHECKING:
 __all__ = ["MNuSurface", "MProgramSurface", "MSourceSurface"]
 
 
-def _running(carrier: Nu, promise: dict[str, Any] | None, on_error: object) -> Nu:
+def _running(
+    carrier: Nu,
+    promise: dict[str, Any] | None,
+    on_error: object,
+    *,
+    validate: BoolArg = True,
+) -> Nu:
     """``MEval(carrier)``, in a ``TryCatch`` for construction and validation when ``on_error``."""
     from nu.core.spans import TryCatch
     from nu.engine.validation import ValidationError
@@ -49,7 +61,7 @@ def _running(carrier: Nu, promise: dict[str, Any] | None, on_error: object) -> N
     from .diagnostics import ConstructionError
     from .eval import MEval
 
-    running = MEval(carrier, promise=promise)
+    running = MEval(carrier, promise=promise, validate=validate)
     if on_error is None:
         return running
     return TryCatch(running, catch=on_error, errors=(ConstructionError, ValidationError))
@@ -94,8 +106,8 @@ class MSourceSurface(Surface):
             - Constructing runs the module body and calls the entry point,
               so a snippet with import-time side effects has them here even
               though nothing evaluates the term afterwards.
-            - The construct step is always written out: there is no
-              ``MSource.run()``. Running is ``.construct().run()``.
+            - The construct step is always written out: nothing runs a
+              source directly. Running is ``nu.mrun(src.construct())``.
 
         Yields:
             The constructed term, as an ``MNu``.
@@ -110,7 +122,7 @@ class MSourceSurface(Surface):
             ... def out(n):
             ...     return nu.Int(n) * 10
             ... '''
-            >>> nu.run(nu.MSource(src).construct(scope={"n": 4}).run())[0]
+            >>> nu.run(nu.mrun(nu.MSource(src).construct(scope={"n": 4})))[0]
             40
         """
         from .construct import MConstruct
@@ -120,7 +132,7 @@ class MSourceSurface(Surface):
 
 
 class MNuSurface(Surface):
-    """The methods of ``MNu``: a Nu term as a value, ready to rewrite, compile or run."""
+    """The methods of ``MNu``: a Nu term as a value, ready to rewrite or compile."""
 
     def transform(self, *transforms: Transform | Nu) -> MNu:
         """This term after each transform, applied left to right.
@@ -146,7 +158,7 @@ class MNuSurface(Surface):
         Example:
             >>> def doubled(term):
             ...     return term * 2
-            >>> nu.run(nu.MNu.of(nu.Int(21)).transform(doubled).run())[0]
+            >>> nu.run(nu.mrun(nu.MNu.of(nu.Int(21)).transform(doubled)))[0]
             42
         """
         from .forms import MNu
@@ -159,56 +171,20 @@ class MNuSurface(Surface):
 
         Notes:
             - Chained verbs read the one yield, so a
-              ``.compile().validate(...).run()`` compiles exactly once.
+              ``.compile().validate(...).eval()`` compiles exactly once.
+            - No laws run here, as ``nu.compile`` runs none.
 
         Yields:
             The compiled program, as an ``MProgram``.
 
         Example:
-            >>> nu.run(nu.MNu.of(nu.Int(6) * 7).compile().run())[0]
+            >>> nu.run(nu.MNu.of(nu.Int(6) * 7).compile().validate().eval())[0]
             42
         """
         from .compile import MCompile
         from .forms import MProgram
 
         return MProgram(MCompile(self))
-
-    def run(
-        self,
-        *,
-        promise: dict[str, Any] | None = None,
-        on_error: Nu | Callable[..., Nu] | None = None,
-    ) -> Nu:
-        """Compile this term, check it against the core laws, and drive it.
-
-        Args:
-            promise: expectations pinned on the inner tree, as
-                :class:`~nu.meta.eval.MEval` takes them.
-            on_error: branch to run when construction or validation fails: a
-                lambda over the caught error, or a tree that reads none. Given
-                one, the whole thing is wrapped in a ``TryCatch`` filtered to
-                ``ConstructionError`` and ``ValidationError``, and a lambda
-                gets the caught error as its parameter (``err.exception`` is
-                the live exception).
-
-        Notes:
-            - The shortcut past ``.compile()``: ``MEval`` compiles a term
-              itself, the way Python ``nu.run`` takes a term.
-            - The result is one ``MEval``, so the program runs exactly once
-              however many places read the yield. Compose the same ``.run()``
-              into two slots and it constructs and runs twice; store the
-              yield in a Ref and read that instead.
-            - ``on_error`` catches construction and validation only. What the
-              program raises while running propagates.
-
-        Yields:
-            What the term yields when driven.
-
-        Example:
-            >>> nu.run(nu.MNu.of(nu.Int(1) + 2).run())[0]
-            3
-        """
-        return _running(self, promise, on_error)
 
 
 class MProgramSurface(Surface):
@@ -218,12 +194,15 @@ class MProgramSurface(Surface):
         """This program, once every law holds on it.
 
         Args:
-            *laws: ``Law`` objects, or one Nu yielding a list of them.
+            *laws: ``Law`` objects, or one Nu yielding a list of them. None
+                given is the core ``LAWS``, what ``nu.validate`` checks.
 
         Notes:
-            - Yields the same program, so a ``.run()`` after it drives what
+            - Yields the same program, so an ``.eval()`` after it drives what
               was judged, with no recompile.
-            - The core laws are not needed here: ``.run()`` checks them.
+            - Laws given replace the core ones, as ``nu.engine.validate``
+              takes exactly what it is handed. Chain two to hold a program
+              to both: ``.validate().validate(law)``.
 
         Yields:
             The same program, as an ``MProgram``.
@@ -232,36 +211,50 @@ class MProgramSurface(Surface):
             ValidationError: at runtime, on an error-level violation.
 
         Example:
-            >>> nu.run(nu.MNu.of(nu.Int(6) * 7).compile().validate().run())[0]
+            >>> nu.run(nu.MNu.of(nu.Int(6) * 7).compile().validate().eval())[0]
             42
         """
         from .forms import MProgram
         from .validate import MValidate
 
-        return MProgram(MValidate(self, _packed(laws, "laws")))  # type: ignore[arg-type]
+        packed = _packed(laws, "laws") if laws else None
+        return MProgram(MValidate(self, packed))  # type: ignore[arg-type]
 
-    def run(
+    def eval(
         self,
         *,
         promise: dict[str, Any] | None = None,
         on_error: Nu | Callable[..., Nu] | None = None,
     ) -> Nu:
-        """Drive this program, checking it against the core laws first.
+        """Drive this program as it is, with no law check.
 
         Args:
             promise: expectations pinned on the inner tree, as
                 :class:`~nu.meta.eval.MEval` takes them.
-            on_error: branch to run when construction or validation fails,
-                as on :meth:`MNuSurface.run`.
+            on_error: branch to run when construction or validation fails
+                upstream in the chain: a lambda over the caught error, or a
+                tree that reads none. Given one, the whole thing is wrapped
+                in a ``TryCatch`` filtered to ``ConstructionError`` and
+                ``ValidationError``, and a lambda gets the caught error as
+                its parameter (``err.exception`` is the live exception).
 
         Notes:
+            - The mirror of ``nu.eval``: no laws run here. Judge the program
+              first with ``.validate()``, or use ``nu.mrun`` for compile,
+              validate and drive in one step.
+            - What still runs is dispatch safety: the schema check, the
+              promise, and the sync/async placement checks.
             - No recompile: ``MEval`` drives the program the chain compiled.
+            - The result is one ``MEval``, so the program runs exactly once
+              however many places read the yield.
+            - ``on_error`` catches construction and validation only. What the
+              program raises while running propagates.
 
         Yields:
             What the program yields when driven.
 
         Example:
-            >>> nu.run(nu.MNu.of(nu.Int(6) * 7).compile().run())[0]
+            >>> nu.run(nu.MNu.of(nu.Int(6) * 7).compile().validate().eval())[0]
             42
         """
-        return _running(self, promise, on_error)
+        return _running(self, promise, on_error, validate=False)

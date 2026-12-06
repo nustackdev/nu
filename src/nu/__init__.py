@@ -88,11 +88,22 @@ from .domains.service import Method, Service
 # (``nu.MSource``, ``nu.MNu``, ``nu.MProgram``) sit with the other Forms on the
 # flat surface, and the verbs they compose (``nu.MConstruct``,
 # ``nu.MTransform``, ``nu.MCompile``, ``nu.MValidate``, ``nu.MEval``) sit with
-# the other atoms, so a tree written without the methods reads the same. The
-# stored form, ``nu.MSourceRef``, comes in with the mem refs above. The
-# surfaces, the brace resource and the error types stay at ``nu.meta.*``, the
-# same way ``nustd.pool.pools.mp.ProcessPool`` does.
-from .meta import MCompile, MConstruct, MEval, MNu, MProgram, MSource, MTransform, MValidate
+# the other atoms, so a tree written without the methods reads the same.
+# ``nu.mrun`` is the meta ``nu.run``: compile, validate and drive a term in
+# the tree. The stored form, ``nu.MSourceRef``, comes in with the mem refs
+# above. The surfaces, the brace resource and the error types stay at
+# ``nu.meta.*``, the same way ``nustd.pool.pools.mp.ProcessPool`` does.
+from .meta import (
+    MCompile,
+    MConstruct,
+    MEval,
+    MNu,
+    MProgram,
+    MSource,
+    MTransform,
+    MValidate,
+    mrun,
+)
 
 # Language essentials, curated to the building blocks of a Nu program:
 #   - the root kind (``Nu``) and ``Surface``, the methods mixin custom forms
