@@ -192,3 +192,27 @@ def test_inherited_slots_are_not_rechecked() -> None:
         b = Slot(ItemRef)
 
     assert set(Child._slots) == {"a", "b"}
+
+
+class _Named(Shape):
+    seen: dict[str, object] = {}
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        super().__init_subclass__()
+        cls.seen = kwargs
+
+
+def test_a_name_keyword_reaches_init_subclass() -> None:
+    class Film(_Named, name="films.Film"):
+        title = Slot(ItemRef)
+
+    assert Film.seen == {"name": "films.Film"}
+    assert Film.__name__ == "Film"
+    assert set(Film._slots) == {"title"}
+
+
+def test_any_class_keyword_reaches_init_subclass() -> None:
+    class Kept(_Named, kind="k", depth=2):
+        pass
+
+    assert Kept.seen == {"kind": "k", "depth": 2}

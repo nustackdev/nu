@@ -146,12 +146,17 @@ class ShapeMeta(ABCMeta):
 
     def __new__(
         mcs,
-        name: str,
+        cls_name: str,
         bases: tuple[type, ...],
         namespace: dict[str, object],
+        /,
         **kwargs: object,
     ) -> type:
-        """Build the Shape class, collecting explicit + annotation-synthesized Slots."""
+        """Build the Shape class, collecting explicit + annotation-synthesized Slots.
+
+        The class name is positional-only and the class keywords go on to
+        ``__init_subclass__``, so a Shape can take any keyword, ``name`` included.
+        """
         slots: dict[str, Slot] = {}
         for base in bases:
             if hasattr(base, "_slots"):
@@ -163,7 +168,7 @@ class ShapeMeta(ABCMeta):
                 slots[field_name] = value
 
         namespace["_slots"] = slots
-        cls = super().__new__(mcs, name, bases, namespace)
+        cls = super().__new__(mcs, cls_name, bases, namespace, **kwargs)
 
         own_annotations = namespace.get("__annotations__", {})
         if own_annotations:
@@ -189,7 +194,7 @@ class ShapeMeta(ABCMeta):
 
         inherited = {n for base in bases for n in getattr(base, "_slots", {})}
         _check_slot_names(
-            name,
+            cls_name,
             {n: s for n, s in slots.items() if n not in inherited},
             cls._slot_host_refs(),  # type: ignore[attr-defined]
         )
