@@ -20,7 +20,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from nu.context import Provide
-from nu.lang import Literal
+from nu.lang.sentinels import UNSET, Unset
+from nustd.pool.interactions import quoted
 
 from .fabric import ThreadPool
 
@@ -28,7 +29,7 @@ from .fabric import ThreadPool
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from nu.lang import Bracket, Nu
+    from nu.lang import BoolArg, Bracket, FloatArg, IntArg, Nu, StrArg
 
 
 __all__ = ["pool"]
@@ -36,13 +37,13 @@ __all__ = ["pool"]
 
 def pool(
     *,
-    name: str = "nu",
-    limit: int = 4,
-    grace: float = 5.0,
-    ctx: Bracket | None = None,
-    strict: bool = False,
+    name: StrArg = "nu",
+    limit: IntArg = 4,
+    grace: FloatArg = 5.0,
+    ctx: Bracket | Nu | Unset = UNSET,
+    strict: BoolArg = False,
     tags: Sequence[object] = (),
-    body: Nu | None = None,
+    body: Nu | Unset = UNSET,
 ) -> Provide:
     """Stands up a ``ThreadPool`` for the body's duration and closes it at the end.
 
@@ -57,6 +58,8 @@ def pool(
             provide-site Context and tears down when it ends (once per
             pool-placed run, once per held carrier); every run on that
             carrier sees what it binds. ``launch(ctx=...)`` overrides it.
+            A bracket written here is quoted; any other term yields the
+            bracket when the pool opens. Omit it for none.
         strict: round-trip every body through ``nu.lang.wire`` at dispatch,
             so a body that could not cross to a process fails here too.
         tags: tags for the binding; read one back with
@@ -67,8 +70,11 @@ def pool(
     Notes:
         - Works under ``nu.run`` and ``nu.arun``. Under ``nu.arun`` the
           close waits on the loop without blocking it.
-        - ``ctx`` is a bracket the pool opens, not run here, so it is
-          quoted as a Literal.
+        - Every knob is a config child of the ``Provide``, so each can be
+          computed; each is read when the pool opens. ``limit`` under 1
+          raises ``ValueError`` then.
+        - ``ctx`` is a bracket the pool opens, not run here, so a bracket
+          given as is is quoted as a Literal.
 
     Yields:
         A ``Provide`` bracket binding the ``ThreadPool``; transparent, it
@@ -81,8 +87,10 @@ def pool(
         "name": name,
         "limit": limit,
         "grace": grace,
-        # A term handed to the pool as data, not evaluated in this tree.
-        "ctx": Literal(ctx),
         "strict": strict,
     }
-    return Provide(ThreadPool, kwargs=kwargs, body=body, tags=tuple(tags))
+    if ctx is not UNSET:
+        kwargs["ctx"] = quoted(ctx)
+    return Provide(
+        ThreadPool, kwargs=kwargs, body=None if body is UNSET else body, tags=tuple(tags)
+    )
