@@ -125,9 +125,13 @@ def test_any_still_refuses_lexical_escapes(go, root):
         go(on(root, data.read_text("/etc/hosts"), follow="any"))
 
 
-def test_bad_follow_is_refused_at_build():
+def test_bad_follow_is_refused_when_it_runs(go, root):
+    app = fs.mount(root, tag="data", follow="sometimes", body=data.has("a.txt"))
     with pytest.raises(ValueError, match="follow"):
-        fs.mount("/tmp", follow="sometimes")
+        go(app)
+    computed = fs.mount(root, tag="data", follow=nu.Literal("sometimes"), body=data.has("a.txt"))
+    with pytest.raises(ValueError, match="follow"):
+        go(computed)
 
 
 def test_mount_through_a_link_checks_the_real_place(go, root, tmp_path):

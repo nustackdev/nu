@@ -22,6 +22,7 @@ from contextlib import asynccontextmanager, contextmanager
 from typing import TYPE_CHECKING
 
 from nu.lang import Bracket, Nu
+from nu.lang.sentinels import UNSET, Unset
 
 from .errors import FsLocked
 from .interactions import fabric_of
@@ -31,12 +32,13 @@ from .refs import FileRef
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Iterator
 
+    from nu.lang import BoolArg, FloatArg, StrArg
     from nu.lang.runtime import Context
 
     from .fabric import FsFabric
 
 
-__all__ = ["POLL", "Hold", "Lock"]
+__all__ = ["POLL", "Hold", "Lock", "bracket_body"]
 
 
 #: Seconds between tries while a waiting ``Lock`` finds the lock taken.
@@ -58,7 +60,8 @@ class Lock(Bracket):
             missing; it stays after release, naming its last holder.
         what: what the lock guards, as a refusal names it (``"indexer"``).
         wait: False to refuse a taken lock at once, True to wait for it,
-            or a number of seconds to wait before refusing.
+            or a number of seconds to wait before refusing. Checked when the
+            lock is taken.
         body: the tree that runs while the lock is held. Leave it out to
             use the bracket inside a ``With``.
 
@@ -84,6 +87,8 @@ class Lock(Bracket):
     Raises:
         FsLocked: another holder has the lock, and ``wait`` ran out or was
             off. Its ``holder`` is the holder's record.
+        ValueError: when it runs, for a ``wait`` that is no bool and no
+            seconds ``>= 0``.
 
     Example:
         index_lock = fs.FsRef("data") / "locks" / "index.lock"
@@ -93,16 +98,14 @@ class Lock(Bracket):
     def __init__(
         self,
         file: FileRef,
-        what: str | Nu = "",
+        what: StrArg = "",
         *,
-        wait: bool | float | Nu = False,
-        body: Nu | None = None,
+        wait: BoolArg | FloatArg = False,
+        body: Nu | Unset = UNSET,
     ) -> None:
         file = _file(file, "Lock")
-        if not isinstance(wait, Nu):
-            _check_wait(wait)
         # Children: [body, ref, p, what, wait].
-        super().__init__(body, file.fs, file.p, what, wait)
+        super().__init__(bracket_body(body), file.fs, file.p, what, wait)
 
     @contextmanager
     def _open(  # pyright: ignore[reportIncompatibleMethodOverride] - config named
@@ -167,10 +170,10 @@ class Hold(Bracket):
         fs.Hold(owner, "red 1234", body=serve)
     """
 
-    def __init__(self, file: FileRef, text: str | Nu, *, body: Nu | None = None) -> None:
+    def __init__(self, file: FileRef, text: StrArg, *, body: Nu | Unset = UNSET) -> None:
         file = _file(file, "Hold")
         # Children: [body, ref, p, text].
-        super().__init__(body, file.fs, file.p, text)
+        super().__init__(bracket_body(body), file.fs, file.p, text)
 
     @contextmanager
     def _open(  # pyright: ignore[reportIncompatibleMethodOverride] - config named
@@ -196,6 +199,11 @@ class Hold(Bracket):
 
 
 # --- helpers ----------------------------------------------------------------
+
+
+def bracket_body(body: object) -> Nu | None:
+    """The bracket's body, ``None`` for one left out: the bracket then sits in a ``With``."""
+    return None if body is UNSET else body  # type: ignore[return-value]
 
 
 def _check_wait(wait: object) -> None:

@@ -111,6 +111,24 @@ def test_mount_mode_on_create(go, tmp_path):
     assert stat.S_IMODE(where.stat().st_mode) == 0o700
 
 
+def test_mount_options_may_be_terms(go, tmp_path):
+    where = tmp_path / "computed"
+    app = fs.mount(
+        nu.Add(str(tmp_path), "/computed"),
+        readonly=nu.Literal(True),
+        create=nu.Literal(True),
+        mode=nu.Literal(0o750),
+        follow=nu.Add("ins", "ide"),
+        body=plain.has("."),
+    )
+    assert go(app) is True
+    assert stat.S_IMODE(where.stat().st_mode) == 0o750
+
+
+def test_mount_without_a_body_sits_in_a_with(go, root):
+    assert go(nu.With(fs.mount(root, tag="data"), body=data.has("a.txt"))) is True
+
+
 def test_mount_without_create_refuses_a_missing_dir(go, tmp_path):
     with pytest.raises(FileNotFoundError, match="create is off"):
         go(fs.mount(tmp_path / "nope", create=False, body=plain.has(".")))
@@ -252,7 +270,7 @@ def test_refs_and_file_refs_pickle():
         back = pickle.loads(pickle.dumps(obj))  # noqa: S301 - our own bytes
         assert type(back) is type(obj)
     f = pickle.loads(pickle.dumps(data / "a" / "b"))  # noqa: S301 - our own bytes
-    assert f.p == PurePosixPath("a/b")
+    assert nu.run(f.p)[0] == PurePosixPath("a/b")
     assert isinstance(f.fs, fs.FsRef)
 
 
