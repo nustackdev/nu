@@ -61,3 +61,22 @@ def test_tab_opened_once_the_server_answers():
 def test_tab_opened_gives_up_quietly():
     asyncio.run(nu.arun(_bound(webbrowser.tab_opened("http://x/", "127.0.0.1", 1, timeout=0.3))))
     assert Seen.urls == []
+
+
+def test_tab_opened_takes_host_and_port_as_terms():
+    async def main():
+        server = await asyncio.start_server(lambda r, w: w.close(), "127.0.0.1", 0)
+        port = server.sockets[0].getsockname()[1]
+        async with server:
+            tab = nu.let(
+                lambda host, at: webbrowser.tab_opened(
+                    nu.Str("http://") + host + ":" + nu.str(at) + "/", host, at, timeout=5
+                ),
+                host="127.0.0.1",
+                at=port,
+            )
+            await nu.arun(_bound(tab))
+        return f"http://127.0.0.1:{port}/"
+
+    url = asyncio.run(main())
+    assert Seen.urls == [url]

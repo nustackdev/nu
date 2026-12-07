@@ -15,7 +15,9 @@ __all__ = ["EVERY", "tab_opened"]
 EVERY = 0.1
 
 
-def tab_opened(url: nu.StrArg, host: str, port: int, timeout: float = 30.0) -> nu.Nu:
+def tab_opened(
+    url: nu.StrArg, host: nu.StrArg, port: nu.IntArg, timeout: nu.FloatArg = 30.0
+) -> nu.Nu:
     """A tab opened on ``url`` once ``host:port`` takes a connection. Async only.
 
     For a body that runs beside a server, which may not be up yet. Gives
@@ -23,8 +25,8 @@ def tab_opened(url: nu.StrArg, host: str, port: int, timeout: float = 30.0) -> n
 
     Args:
         url: What to open, a str term read once the server answers.
-        host: Where the server binds.
-        port: The port it binds.
+        host: Where the server binds, a str or a term yielding one.
+        port: The port it binds, an int or a term yielding one.
         timeout: Seconds to wait for it.
     """
     down = nu.Not(Listening(host, port))
