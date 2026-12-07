@@ -39,7 +39,7 @@ if TYPE_CHECKING:
     from nu.lang.runtime import Runtime
 
 
-__all__ = ["Raise", "raise_"]
+__all__ = ["Raise", "RaiseIf", "raise_"]
 
 
 class Raise(Control):
@@ -137,3 +137,39 @@ def raise_(exc_cls: type[BaseException] | Nu, msg: object) -> Raise:
             ``Str(...)``, string concat, or a formatting host callable.
     """
     return Raise(msg, exc_cls=exc_cls)
+
+
+def RaiseIf(cond: object, *msg: object, exc_cls: type[BaseException] | Nu = RuntimeError) -> Nu:  # noqa: N802
+    """Raise ``exc_cls`` with ``msg`` when ``cond`` reads true, else nothing.
+
+    The check every op and fabric writes as a term: ``IfDo(cond, Raise(...))``
+    with the message built from parts.
+
+    Args:
+        cond: the condition; NULL reads false.
+        *msg: the message, in parts, any of them a term. Each part is
+            ``str()``-ed and the parts are joined with nothing between them.
+        exc_cls: the exception class, or a Nu yielding one.
+
+    Notes:
+        - A literal ``cond`` folds at compile: ``False`` leaves nothing,
+          ``True`` leaves the ``Raise``.
+
+    Example:
+        >>> _ = nu.run(nu.RaiseIf(False, "never"))
+        >>> nu.run(nu.RaiseIf(nu.Int(nu.Add(1, 1)) == 2, "two is ", 2, exc_cls=ValueError))
+        Traceback (most recent call last):
+            ...
+        ValueError: two is 2
+    """
+    from nu.core import ToStr
+    from nu.core.flows.control import IfDo
+    from nu.forms import Str
+
+    if not msg:
+        error = "RaiseIf needs a message"
+        raise TypeError(error)
+    text = Str(ToStr(msg[0]))
+    for part in msg[1:]:
+        text = text + Str(ToStr(part))
+    return IfDo(cond, Raise(text, exc_cls=exc_cls))
