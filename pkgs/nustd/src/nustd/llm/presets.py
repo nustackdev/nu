@@ -13,7 +13,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import nu
 from nu.context import Provide
+from nu.lang import UNSET, Unset
 
 from .fabric import LLMFabric
 
@@ -21,21 +23,21 @@ from .fabric import LLMFabric
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from nu.lang import Nu
+    from nu.lang import DictArg, FloatArg, IntArg, Nu, StrArg
 
 
 __all__ = ["cerebras", "endpoint", "groq", "ollama", "openai", "openrouter", "vllm", "xai"]
 
 
 def endpoint(
-    base_url: str,
+    base_url: StrArg,
     *,
-    api_key: str = "",
-    model: str = "",
-    timeout: float = 120.0,
-    headers: dict[str, str] | None = None,
+    api_key: StrArg = "",
+    model: StrArg = "",
+    timeout: FloatArg = 120.0,
+    headers: DictArg[str, str] | Unset = UNSET,
     tags: Sequence[object] = (),
-    body: Nu | None = None,
+    body: Nu | Unset = UNSET,
     **defaults: object,
 ) -> Provide:
     """Binds an OpenAI-compatible chat endpoint for the body's duration.
@@ -57,6 +59,8 @@ def endpoint(
         **defaults: request-body keys every call inherits.
 
     Notes:
+        - Every argument but ``tags`` and ``body`` may be a term, a default's
+          value included: each is evaluated when the bracket opens.
         - The HTTP client opens when the bracket is entered and closes when
           it exits, so calls outside it raise.
         - If no layer sets ``model`` by the time a call runs, it raises.
@@ -72,20 +76,23 @@ def endpoint(
         "api_key": api_key,
         "model": model,
         "timeout": timeout,
-        "headers": headers,
-        "defaults": defaults,
+        "defaults": nu.Dict.of(**defaults),
     }
+    if headers is not UNSET:
+        kwargs["headers"] = headers
+    if body is UNSET:
+        return Provide(LLMFabric, kwargs=kwargs, tags=tuple(tags))
     return Provide(LLMFabric, kwargs=kwargs, body=body, tags=tuple(tags))
 
 
 def ollama(
     *,
-    host: str = "localhost",
-    port: int = 11434,
-    model: str = "",
-    timeout: float = 120.0,
+    host: StrArg = "localhost",
+    port: IntArg = 11434,
+    model: StrArg = "",
+    timeout: FloatArg = 120.0,
     tags: Sequence[object] = (),
-    body: Nu | None = None,
+    body: Nu | Unset = UNSET,
     **defaults: object,
 ) -> Provide:
     """Binds a local or cluster Ollama daemon over its OpenAI-compatible API.
@@ -107,16 +114,21 @@ def ollama(
           OpenAI model name.
     """
     return endpoint(
-        f"http://{host}:{port}", model=model, timeout=timeout, tags=tags, body=body, **defaults
+        nu.Str("http://") + host + ":" + nu.str(port),
+        model=model,
+        timeout=timeout,
+        tags=tags,
+        body=body,
+        **defaults,
     )
 
 
 def openai(
     *,
-    api_key: str,
-    model: str = "gpt-4o-mini",
+    api_key: StrArg,
+    model: StrArg = "gpt-4o-mini",
     tags: Sequence[object] = (),
-    body: Nu | None = None,
+    body: Nu | Unset = UNSET,
     **defaults: object,
 ) -> Provide:
     """Binds OpenAI's own hosted API.
@@ -135,10 +147,10 @@ def openai(
 
 def openrouter(
     *,
-    api_key: str,
-    model: str,
+    api_key: StrArg,
+    model: StrArg,
     tags: Sequence[object] = (),
-    body: Nu | None = None,
+    body: Nu | Unset = UNSET,
     **defaults: object,
 ) -> Provide:
     """Binds OpenRouter, which fronts many vendors behind one key.
@@ -159,10 +171,10 @@ def openrouter(
 
 def groq(
     *,
-    api_key: str,
-    model: str = "llama-3.3-70b-versatile",
+    api_key: StrArg,
+    model: StrArg = "llama-3.3-70b-versatile",
     tags: Sequence[object] = (),
-    body: Nu | None = None,
+    body: Nu | Unset = UNSET,
     **defaults: object,
 ) -> Provide:
     """Binds Groq's LPU-hosted open-weight models.
@@ -190,10 +202,10 @@ def groq(
 
 def cerebras(
     *,
-    api_key: str,
-    model: str,
+    api_key: StrArg,
+    model: StrArg,
     tags: Sequence[object] = (),
-    body: Nu | None = None,
+    body: Nu | Unset = UNSET,
     **defaults: object,
 ) -> Provide:
     """Binds Cerebras' wafer-scale inference API.
@@ -213,10 +225,10 @@ def cerebras(
 
 def xai(
     *,
-    api_key: str,
-    model: str = "grok-2-latest",
+    api_key: StrArg,
+    model: StrArg = "grok-2-latest",
     tags: Sequence[object] = (),
-    body: Nu | None = None,
+    body: Nu | Unset = UNSET,
     **defaults: object,
 ) -> Provide:
     """Binds xAI's Grok API.
@@ -235,11 +247,11 @@ def xai(
 
 def vllm(
     *,
-    base_url: str,
-    model: str,
-    api_key: str = "",
+    base_url: StrArg,
+    model: StrArg,
+    api_key: StrArg = "",
     tags: Sequence[object] = (),
-    body: Nu | None = None,
+    body: Nu | Unset = UNSET,
     **defaults: object,
 ) -> Provide:
     """Binds a vLLM server you run yourself.
