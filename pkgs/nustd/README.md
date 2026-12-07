@@ -27,6 +27,7 @@ A fabric binds Refs to a real system. Bind one and every Ref inside the bracket 
 | --- | --- | --- |
 | [`nustd.kv`](https://nustack.dev/docs/nustd/reference/kv) | Persistent state over RocksDB, LMDB or SQLite. Transactions, snapshots and change notifications, built in | `kv` |
 | `nustd.blob` | Write-once bytes under an id, stored and streamed by range. On LMDB, plain files or any S3-compatible store | `blob`, `blob_s3` |
+| `nustd.fts` | Full text search over docs under an id. Every word typed matches as a prefix, hits come ranked a page at a time with snippets. On SQLite FTS5 | - |
 | `nustd.fs` | A real directory mounted for the span of a tree. Every path stays inside the mount. Atomic writes, file locks across processes | - |
 | [`nustd.ui`](https://nustack.dev/docs/nustd/reference/ui) | Widgets as Refs: text, buttons, tables. Rendered in the browser and live-updated as your state changes | `ui` |
 | [`nustd.pool`](https://nustack.dev/docs/nustd/reference/pool) | Run nu trees on pools of processes, Ray actors, threads or asyncio tasks, one protocol for all | `cluster` (Ray only) |
