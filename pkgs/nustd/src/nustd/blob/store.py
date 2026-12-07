@@ -8,7 +8,6 @@ from nu.context import FabricRef
 from nu.lang import Nu, ScalarQuery
 from nu.lang.null import Null, is_null
 
-from ._base import check_id
 from .fabric import BlobFabric
 from .interactions import (
     BlobAppend,
@@ -66,6 +65,8 @@ class StoreRef(FabricRef):
             one, evaluated each time the ref is read.
 
     Notes:
+        - An id is checked when the term runs, a plain one as a computed
+          one: a malformed id raises ``ValueError`` there.
         - Reading it is a lookup and nothing else: the bound ``BlobFabric``,
           or NULL when nothing is bound under the name. Every blob atom takes
           it in slot 0 and does the work itself; it is also the Ref the two
@@ -152,7 +153,6 @@ class StoreRef(FabricRef):
                 for ``append``; ``put(b"", seal=False)`` makes an empty open
                 blob.
         """
-        _check_given_id(blob_id)
         return BlobPut(self, source, blob_id, mime, name, seal)
 
     def put_stream(
@@ -175,7 +175,6 @@ class StoreRef(FabricRef):
             name: the file name a download offers.
             seal: seal the blob when the stream ends; False leaves it open.
         """
-        _check_given_id(blob_id)
         return BlobPutStream(self, source, blob_id, mime, name, seal)
 
     def append(self, blob_id: StrArg, source: object) -> BlobAppend:
@@ -187,7 +186,6 @@ class StoreRef(FabricRef):
                 under an async run also an async iterable. Not a stream term:
                 append one with ``append_stream``.
         """
-        _check_given_id(blob_id)
         return BlobAppend(self, blob_id, source)
 
     def append_stream(self, blob_id: StrArg, source: object) -> BlobAppendStream:
@@ -197,12 +195,10 @@ class StoreRef(FabricRef):
             blob_id: the open blob's id.
             source: a stream term of ``bytes`` pieces.
         """
-        _check_given_id(blob_id)
         return BlobAppendStream(self, blob_id, source)
 
     def seal(self, blob_id: StrArg) -> BlobSeal:
         """Close the blob, no more bytes will come; sealing again is a no-op. See ``BlobSeal``."""
-        _check_given_id(blob_id)
         return BlobSeal(self, blob_id)
 
     def new_id(self) -> BlobNewId:
@@ -211,7 +207,6 @@ class StoreRef(FabricRef):
 
     def get(self, blob_id: StrArg) -> BlobGet:
         """The blob's bytes, whole; on an open blob, once it is sealed."""
-        _check_given_id(blob_id)
         return BlobGet(self, blob_id)
 
     def open(
@@ -239,29 +234,24 @@ class StoreRef(FabricRef):
         """
         from nu.forms import Iterator
 
-        _check_given_id(blob_id)
         return Iterator(BlobOpen(self, blob_id, start, end, step, follow, idle))
 
     def meta(self, blob_id: StrArg) -> BlobMeta:
         """The blob's ``{id, size, mime, name, created_at, sealed}``."""
-        _check_given_id(blob_id)
         return BlobMeta(self, blob_id)
 
     def has(self, blob_id: StrArg) -> BlobHas:
         """Whether a blob sits under the id, open or sealed."""
-        _check_given_id(blob_id)
         return BlobHas(self, blob_id)
 
     def sealed(self, blob_id: StrArg) -> Bool:
         """Whether the blob is sealed, as a ``Bool``; see ``BlobIsSealed``."""
         from nu.forms.primitives import Bool
 
-        _check_given_id(blob_id)
         return Bool(BlobIsSealed(self, blob_id))
 
     def delete(self, blob_id: StrArg) -> BlobDelete:
         """Remove the blob; a missing one is a no-op."""
-        _check_given_id(blob_id)
         return BlobDelete(self, blob_id)
 
     def exists(self) -> Bool:
@@ -274,12 +264,6 @@ class StoreRef(FabricRef):
         from nu.forms.primitives import Bool
 
         return Bool(_StoreBound(self))
-
-
-def _check_given_id(blob_id: object) -> None:
-    """Refuse a malformed id when the tree is built; a term's id is checked when it runs."""
-    if isinstance(blob_id, str):
-        check_id(blob_id)
 
 
 class _StoreBound(ScalarQuery):

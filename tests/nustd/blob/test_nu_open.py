@@ -113,9 +113,9 @@ def test_kinds():
         lambda: Media.sealed("short"),
     ],
 )
-def test_malformed_str_id_is_refused_at_build(build):
+def test_malformed_id_is_refused_when_it_runs(build, media, run):
     with pytest.raises(ValueError, match="32 lowercase hex"):
-        build()
+        run(media(build()))
 
 
 def test_follow_and_idle_are_keyword_only():
