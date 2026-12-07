@@ -51,12 +51,17 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Mapping
-from typing import Literal, TypedDict
+from typing import TYPE_CHECKING, Literal, TypedDict
 
 import nu
 from nu.lang import Nu
 from nu.lang.sentinels import UNSET
 from nustd.ui.core import Ref, Send, Write
+
+
+if TYPE_CHECKING:
+    from nu.lang.args import Arg, FloatArg, StrArg
+    from nu.lang.sentinels import Unset
 
 
 __all__ = [
@@ -388,11 +393,11 @@ class ChildLayout:
         self,
         child: object,
         *,
-        grow: float | None = UNSET,  # type: ignore[assignment]
-        basis: Length | None = UNSET,  # type: ignore[assignment]
-        span: Span | None = UNSET,  # type: ignore[assignment]
-        align_self: str | None = UNSET,  # type: ignore[assignment]
-        sticky: Sticky | None = UNSET,  # type: ignore[assignment]
+        grow: FloatArg | Unset | None = UNSET,
+        basis: Length | Arg[Length] | Unset | None = UNSET,
+        span: Span | Arg[Span] | Unset | None = UNSET,
+        align_self: StrArg | Unset | None = UNSET,
+        sticky: Sticky | StrArg | Unset | None = UNSET,
     ) -> Nu:
         """Change how the parent lays one child out; left out stays, ``None`` drops.
 

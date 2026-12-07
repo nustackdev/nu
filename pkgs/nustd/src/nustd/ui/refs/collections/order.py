@@ -32,8 +32,6 @@ from nustd.ui.core import ItemRef, Send, check_key
 
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
-
     from nu.lang import Nu
     from nu.lang.args import IntArg, ListArg
     from nustd.ui.core import Ref
@@ -217,12 +215,12 @@ class Ordered:
         )
         return check >> TruncateItems(self, count)  # type: ignore[arg-type]
 
-    def keep(self, keys: ListArg[str] | Iterable[object]) -> Nu:
+    def keep(self, keys: ListArg[object]) -> Nu:
         """Keep the children at ``keys`` where they are and drop every other one."""
         self._check_ordered("keep")
         return KeepItems(self, self._keys("keep", keys))  # type: ignore[arg-type]
 
-    def set_order(self, keys: ListArg[str] | Iterable[object]) -> Nu:
+    def set_order(self, keys: ListArg[object]) -> Nu:
         """Put the children at ``keys`` first, in that order; the rest keep theirs after.
 
         Ships ``order_items``: it orders a container's children. A
