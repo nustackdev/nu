@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING, cast
 from nu.domains.shape.interactions import Erase, SetCmd
 from nu.lang import Bracket, Nu, ScalarQuery
 from nu.lang.null import is_null
+from nu.lang.sentinels import UNSET, Unset
 from nustd.search._base import DEFAULT_LIMIT, check_limit
 from nustd.search.interactions import _backend, _index_node, _optional
 from virtuals.view import AddressNotFoundError, Faceted, ViewBase
@@ -391,7 +392,9 @@ class IndexQuery(ScalarQuery):
         q: the words a person typed, each matched as a prefix; see
             ``nustd.search.SearchQuery``.
         limit: the most hits on the page, 1 or more.
-        after: the ``cursor`` of the page before; None for the first page.
+        after: the ``cursor`` of the page before. Left out for the first
+            page; a cursor reading None or NULL when it runs (the last
+            page's, fed back) also reads as the first page.
 
     Notes:
         - Hits are read back in snapshots of the store it opens itself,
@@ -425,17 +428,20 @@ class IndexQuery(ScalarQuery):
         store: type[Shape],
         q: StrArg,
         limit: IntArg = DEFAULT_LIMIT,
-        after: IntArg | None = None,
+        after: IntArg | Unset | None = UNSET,
     ) -> None:
-        super().__init__(_index_node(index), PointRef(store), q, limit, after)
+        fixed = (_index_node(index), PointRef(store), q, limit)
+        super().__init__(*fixed, *(() if after is UNSET else (after,)))
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        index, _, q, limit, after = children
+        index, _, q, limit, *rest = children
+        after = rest[0] if rest else None
         point = cast("PointRef", self._children[1])
 
         def thunk(rt: Runtime) -> dict[str, object]:
             backend: SearchBackend = _backend(index(rt))
-            text, want, cursor = q(rt), check_limit(limit(rt)), _optional(after(rt))
+            text, want = q(rt), check_limit(limit(rt))
+            cursor = None if after is None else _optional(after(rt))
             found = _Sorted()
             while True:
                 page = backend.query(text, limit=want - len(found.hits), after=cursor)  # type: ignore[arg-type]
@@ -452,13 +458,14 @@ class IndexQuery(ScalarQuery):
         return thunk
 
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        index, _, q, limit, after = children
+        index, _, q, limit, *rest = children
+        after = rest[0] if rest else None
         point = cast("PointRef", self._children[1])
 
         async def athunk(rt: Runtime) -> dict[str, object]:
             backend: SearchBackend = _backend(await index(rt))
             text, want = await q(rt), check_limit(await limit(rt))
-            cursor = _optional(await after(rt))
+            cursor = None if after is None else _optional(await after(rt))
             found = _Sorted()
             while True:
                 page = await backend.aquery(text, limit=want - len(found.hits), after=cursor)  # type: ignore[arg-type]

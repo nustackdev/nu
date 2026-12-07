@@ -41,12 +41,14 @@ from __future__ import annotations
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
+from nu.lang.sentinels import UNSET, Unset
+
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Sequence
 
     from nu.context import With
-    from nu.lang import Nu
+    from nu.lang import BoolArg, DictArg, FloatArg, IntArg, Nu, StrArg
     from virtuals.tkv.storage import StorageProtocol
 
 
@@ -68,6 +70,11 @@ __all__ = [
     "sqlite_navigator_redis",
     "sqlite_storage",
 ]
+
+
+def _given(**kwargs: object) -> dict[str, object]:
+    """The kwargs a caller gave: an UNSET one is left out, so the fabric's own default applies."""
+    return {k: v for k, v in kwargs.items() if v is not UNSET}
 
 
 @contextmanager
@@ -276,6 +283,10 @@ def rocksdb_storage_redis(
 # tags for its own ctx lookups (``storage_tags=``, ``codec_tags=``,
 # ``publisher_tags=``, ``transport_tags=``), so a shard is one self-contained
 # stack rather than a tagged storage sitting on shared untagged machinery.
+#
+# Every value argument (path, flags, sizes, urls) may be a term: ``Provide``
+# evaluates its kwargs on entry. An option left out is no kwarg at all, so
+# the fabric's own default applies.
 # =========================================================================
 
 
@@ -337,14 +348,14 @@ def memory_navigator(
 
 
 def rocksdb_navigator(
-    path: str,
+    path: StrArg,
     *,
     tags: Sequence[object] = (),
-    read_only: bool = False,
-    secondary_path: str | None = None,
-    secondary_refresh_interval: float | None = 0.01,
-    disable_wal: bool = False,
-    options: dict | None = None,
+    read_only: BoolArg = False,
+    secondary_path: StrArg | Unset = UNSET,
+    secondary_refresh_interval: FloatArg | Unset | None = UNSET,
+    disable_wal: BoolArg = False,
+    options: DictArg[str, object] | Unset = UNSET,
 ) -> With:
     """Stands up a persistent RocksDB stack with in-process change notification.
 
@@ -362,14 +373,16 @@ def rocksdb_navigator(
             can read the same database at once. Writes will fail.
         secondary_path: open as a secondary instance, tailing the primary at
             ``path`` and keeping its own state under this directory. Reads
-            are live-ish, writes are not possible.
+            are live-ish, writes are not possible. Left out, a primary.
         secondary_refresh_interval: the shortest gap, in seconds, between
             catch-ups with the primary. Catch-up runs lazily when a snapshot
             opens and the last one is older than this. 0 catches up on every
             snapshot; None never does, leaving freshness to the caller.
+            Left out, the storage's own default, 0.01.
         disable_wal: skip the write-ahead log. Faster, and a crash loses
             whatever had not been flushed.
-        options: raw RocksDB options, merged over the defaults.
+        options: raw RocksDB options, merged over the defaults. Left out,
+            the defaults alone.
 
     Notes:
         - Binds the full stack: Codec, Transport, Publisher, Observer,
@@ -406,10 +419,12 @@ def rocksdb_navigator(
                 "codec_tags": tags,
                 "publisher_tags": tags,
                 "read_only": read_only,
-                "secondary_path": secondary_path,
-                "secondary_refresh_interval": secondary_refresh_interval,
                 "disable_wal": disable_wal,
-                "options": options,
+                **_given(
+                    secondary_path=secondary_path,
+                    secondary_refresh_interval=secondary_refresh_interval,
+                    options=options,
+                ),
             },
             tags=tags,
         ),
@@ -422,16 +437,16 @@ def rocksdb_navigator(
 
 
 def rocksdb_navigator_redis(
-    path: str,
+    path: StrArg,
     *,
     tags: Sequence[object] = (),
-    read_only: bool = False,
-    secondary_path: str | None = None,
-    secondary_refresh_interval: float | None = 0.01,
-    disable_wal: bool = False,
-    options: dict | None = None,
-    redis_url: str = "redis://localhost:6379",
-    channel_prefix: str = "nu",
+    read_only: BoolArg = False,
+    secondary_path: StrArg | Unset = UNSET,
+    secondary_refresh_interval: FloatArg | Unset | None = UNSET,
+    disable_wal: BoolArg = False,
+    options: DictArg[str, object] | Unset = UNSET,
+    redis_url: StrArg = "redis://localhost:6379",
+    channel_prefix: StrArg = "nu",
 ) -> With:
     """Stands up a persistent RocksDB stack whose changes reach other processes.
 
@@ -447,14 +462,17 @@ def rocksdb_navigator_redis(
             program can name this stack.
         read_only: open without taking the write lock. Writes will fail.
         secondary_path: open as a secondary instance, tailing the primary at
-            ``path`` and keeping its own state under this directory.
+            ``path`` and keeping its own state under this directory. Left
+            out, a primary.
         secondary_refresh_interval: the shortest gap, in seconds, between
             catch-ups with the primary. Catch-up runs lazily when a snapshot
             opens and the last one is older than this. 0 catches up on every
             snapshot; None never does, leaving freshness to the caller.
+            Left out, the storage's own default, 0.01.
         disable_wal: skip the write-ahead log. Faster, and a crash loses
             whatever had not been flushed.
-        options: raw RocksDB options, merged over the defaults.
+        options: raw RocksDB options, merged over the defaults. Left out,
+            the defaults alone.
         redis_url: where the Redis carrying the notifications lives.
         channel_prefix: namespaces the pub/sub channels, so two unrelated
             deployments can share one Redis without hearing each other.
@@ -506,10 +524,12 @@ def rocksdb_navigator_redis(
                 "codec_tags": tags,
                 "publisher_tags": tags,
                 "read_only": read_only,
-                "secondary_path": secondary_path,
-                "secondary_refresh_interval": secondary_refresh_interval,
                 "disable_wal": disable_wal,
-                "options": options,
+                **_given(
+                    secondary_path=secondary_path,
+                    secondary_refresh_interval=secondary_refresh_interval,
+                    options=options,
+                ),
             },
             tags=tags,
         ),
@@ -522,14 +542,14 @@ def rocksdb_navigator_redis(
 
 
 def lmdb_navigator(
-    path: str,
+    path: StrArg,
     *,
     tags: Sequence[object] = (),
-    read_only: bool = False,
-    map_size: int = 10 * 1024 * 1024 * 1024,
-    max_readers: int = 126,
-    subdir: bool = True,
-    sync: bool = True,
+    read_only: BoolArg = False,
+    map_size: IntArg = 10 * 1024 * 1024 * 1024,
+    max_readers: IntArg = 126,
+    subdir: BoolArg = True,
+    sync: BoolArg = True,
 ) -> With:
     """Stands up a persistent LMDB stack with in-process change notification.
 
@@ -602,16 +622,16 @@ def lmdb_navigator(
 
 
 def lmdb_navigator_redis(
-    path: str,
+    path: StrArg,
     *,
     tags: Sequence[object] = (),
-    read_only: bool = False,
-    map_size: int = 10 * 1024 * 1024 * 1024,
-    max_readers: int = 126,
-    subdir: bool = True,
-    sync: bool = True,
-    redis_url: str = "redis://localhost:6379",
-    channel_prefix: str = "nu",
+    read_only: BoolArg = False,
+    map_size: IntArg = 10 * 1024 * 1024 * 1024,
+    max_readers: IntArg = 126,
+    subdir: BoolArg = True,
+    sync: BoolArg = True,
+    redis_url: StrArg = "redis://localhost:6379",
+    channel_prefix: StrArg = "nu",
 ) -> With:
     """Stands up a persistent LMDB stack whose changes reach other processes.
 
@@ -693,15 +713,15 @@ def lmdb_navigator_redis(
 
 
 def sqlite_navigator(
-    path: str,
+    path: StrArg,
     *,
     tags: Sequence[object] = (),
-    read_only: bool = False,
-    synchronous: str = "NORMAL",
-    busy_timeout: float = 60.0,
-    mmap_size: int | None = None,
-    cache_size: int | None = None,
-    pragmas: dict | None = None,
+    read_only: BoolArg = False,
+    synchronous: StrArg = "NORMAL",
+    busy_timeout: FloatArg = 60.0,
+    mmap_size: IntArg | Unset = UNSET,
+    cache_size: IntArg | Unset = UNSET,
+    pragmas: DictArg[str, object] | Unset = UNSET,
 ) -> With:
     """Stands up a persistent SQLite stack with in-process change notification.
 
@@ -728,9 +748,9 @@ def sqlite_navigator(
             with a lock timeout, which ``RetryOnConflict`` retries. Defaults
             to a minute, since writers are expected to queue.
         mmap_size: bytes of the file to read through a memory map. Faster
-            reads for a file that fits; None leaves it off.
+            reads for a file that fits; left out, it stays off.
         cache_size: SQLite's page cache per connection, in pages if positive
-            and KiB if negative. None keeps SQLite's default.
+            and KiB if negative. Left out, SQLite's default.
         pragmas: any other ``PRAGMA`` to set on each connection, by name.
 
     Notes:
@@ -773,9 +793,7 @@ def sqlite_navigator(
                 "read_only": read_only,
                 "synchronous": synchronous,
                 "busy_timeout": busy_timeout,
-                "mmap_size": mmap_size,
-                "cache_size": cache_size,
-                "pragmas": pragmas,
+                **_given(mmap_size=mmap_size, cache_size=cache_size, pragmas=pragmas),
             },
             tags=tags,
         ),
@@ -788,17 +806,17 @@ def sqlite_navigator(
 
 
 def sqlite_navigator_redis(
-    path: str,
+    path: StrArg,
     *,
     tags: Sequence[object] = (),
-    read_only: bool = False,
-    synchronous: str = "NORMAL",
-    busy_timeout: float = 60.0,
-    mmap_size: int | None = None,
-    cache_size: int | None = None,
-    pragmas: dict | None = None,
-    redis_url: str = "redis://localhost:6379",
-    channel_prefix: str = "nu",
+    read_only: BoolArg = False,
+    synchronous: StrArg = "NORMAL",
+    busy_timeout: FloatArg = 60.0,
+    mmap_size: IntArg | Unset = UNSET,
+    cache_size: IntArg | Unset = UNSET,
+    pragmas: DictArg[str, object] | Unset = UNSET,
+    redis_url: StrArg = "redis://localhost:6379",
+    channel_prefix: StrArg = "nu",
 ) -> With:
     """Stands up a persistent SQLite stack whose changes reach other processes.
 
@@ -813,8 +831,10 @@ def sqlite_navigator_redis(
         read_only: open the file read-only.
         synchronous: ``"NORMAL"`` (no fsync per commit) or ``"FULL"``.
         busy_timeout: seconds a writer waits for its turn.
-        mmap_size: bytes of the file to read through a memory map.
-        cache_size: SQLite's page cache per connection.
+        mmap_size: bytes of the file to read through a memory map; left
+            out, it stays off.
+        cache_size: SQLite's page cache per connection; left out, SQLite's
+            default.
         pragmas: any other ``PRAGMA`` to set on each connection, by name.
         redis_url: where the Redis carrying the notifications lives.
         channel_prefix: namespaces the pub/sub channels, so two unrelated
@@ -865,9 +885,7 @@ def sqlite_navigator_redis(
                 "read_only": read_only,
                 "synchronous": synchronous,
                 "busy_timeout": busy_timeout,
-                "mmap_size": mmap_size,
-                "cache_size": cache_size,
-                "pragmas": pragmas,
+                **_given(mmap_size=mmap_size, cache_size=cache_size, pragmas=pragmas),
             },
             tags=tags,
         ),
@@ -918,8 +936,8 @@ def inmem_observer(*, tags: Sequence[object] = ()) -> With:
 
 
 def redis_observer(
-    redis_url: str = "redis://localhost:6379",
-    channel_prefix: str = "nu",
+    redis_url: StrArg = "redis://localhost:6379",
+    channel_prefix: StrArg = "nu",
     *,
     tags: Sequence[object] = (),
 ) -> With:
@@ -962,11 +980,11 @@ def redis_observer(
 
 
 def served_observer(
-    address: str,
+    address: StrArg,
     *,
-    target_tag: object = None,
-    transport: str = "tcp",
-    executor: str = "threaded",
+    target_tag: object = UNSET,
+    transport: StrArg = "tcp",
+    executor: StrArg = "threaded",
 ) -> With:
     """Puts this process's change feed on a socket, for other processes to hear.
 
@@ -979,8 +997,8 @@ def served_observer(
 
     Args:
         address: ``host:port`` to listen on.
-        target_tag: the tag the observer is bound under, if any. A tagless
-            lookup never reaches a tagged binding.
+        target_tag: the tag the observer is bound under; left out for an
+            untagged one. A tagless lookup never reaches a tagged binding.
         transport: ``"tcp"`` or ``"unix"``. Must match the subscriber's.
         executor: how connections are served. ``"threaded"`` is the one that
             fits, because every subscriber holds its connection open for as
@@ -1006,7 +1024,7 @@ def served_observer(
     from nustd.proxy import InvisiblesServer
 
     return With(
-        Provide(HostedObserver, kwargs={"target_tag": target_tag}),
+        Provide(HostedObserver, kwargs=_given(target_tag=target_tag)),
         Provide(
             InvisiblesServer,
             kwargs={
@@ -1020,13 +1038,13 @@ def served_observer(
 
 
 def proxy_observer(
-    address: str,
-    body: Nu | None = None,
+    address: StrArg,
+    body: Nu | Unset = UNSET,
     *,
-    tag: object = None,
-    transport: str = "tcp",
-    timeout: float = 5.0,
-    max_retries: int = 3,
+    tag: object = UNSET,
+    transport: StrArg = "tcp",
+    timeout: FloatArg = 5.0,
+    max_retries: IntArg = 3,
 ) -> Nu:
     """Binds another process's change feed, over the socket it serves it on.
 
@@ -1037,8 +1055,10 @@ def proxy_observer(
 
     Args:
         address: where the far side's ``served_observer`` is listening.
-        body: what runs while the connection is open.
-        tag: the tag to bind the observer under here, if the program shards.
+        body: what runs while the connection is open; left out, the bracket
+            is a peer in a ``nu.With``.
+        tag: the tag to bind the observer under here, if the program shards;
+            left out, untagged.
         transport: ``"tcp"`` or ``"unix"``. Must match the serving side's.
         timeout: seconds a call waits on the far side.
         max_retries: connect attempts before giving up, with a growing pause
@@ -1063,9 +1083,9 @@ def proxy_observer(
 
     return InvisiblesProxy(
         ObserverProtocol,
-        body,
+        *(() if body is UNSET else (body,)),
         address=address,
-        tag=tag,
+        **_given(tag=tag),
         transport=transport,
         timeout=timeout,
         max_retries=max_retries,

@@ -2,7 +2,7 @@
 
 An ``OrderedDictRef`` names a container whose ids keep the order they were
 placed in. These atoms are the ordering side of it: two put a new id next to
-an existing one, one moves an id next to another, two read the ends. Mapping
+an existing one, two move an id next to another, two read the ends. Mapping
 reads and writes go through the ordinary dict ops.
 
 Every atom takes the container Ref at slot 0 and its ids as ordinary children,
@@ -40,7 +40,8 @@ __all__ = [
     "OrderedInsertAfterCmd",
     "OrderedInsertBeforeCmd",
     "OrderedLast",
-    "OrderedMoveCmd",
+    "OrderedMoveAfterCmd",
+    "OrderedMoveBeforeCmd",
 ]
 
 
@@ -162,24 +163,60 @@ class OrderedInsertAfterCmd(_InsertBase):
     _after = True
 
 
-class OrderedMoveCmd(Command):
-    """Moves an id already in the collection next to another id.
+class _MoveBase(Command):
+    """Shared base: fetch the view, then move ``id`` next to ``neighbour``.
 
-    The value under the id is untouched; only its place changes. Exactly one
-    of ``before`` and ``after`` names the neighbour.
+    Subclasses differ only in ``_after``, which picks the side of the
+    neighbour. Children are ``(ref, id, neighbour)``.
+    """
+
+    _mutates = Declared(value=frozenset({0}), name="mutates")
+    _after: bool = False
+
+    def _place(self, view: object, key: object, neighbour: object) -> None:
+        if self._after:
+            view.move_after(key, neighbour)  # type: ignore[attr-defined]
+        else:
+            view.move_before(key, neighbour)  # type: ignore[attr-defined]
+
+    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        ref = cast("ViewRef", self._children[0])
+        _ref_thunk, id_thunk, neighbour_thunk = children
+
+        def thunk(rt: Runtime) -> None:
+            key, neighbour = id_thunk(rt), neighbour_thunk(rt)
+            _guard_ids(key, neighbour)
+            self._place(ref._fetch(rt, _child_nid(rt, nid, 0)), key, neighbour)
+
+        return thunk
+
+    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        ref = cast("ViewRef", self._children[0])
+        _ref_thunk, id_thunk, neighbour_thunk = children
+
+        async def athunk(rt: Runtime) -> None:
+            key, neighbour = await id_thunk(rt), await neighbour_thunk(rt)
+            _guard_ids(key, neighbour)
+            self._place(await ref._afetch(rt, _child_nid(rt, nid, 0)), key, neighbour)
+
+        return athunk
+
+
+class OrderedMoveBeforeCmd(_MoveBase):
+    """Moves an id already in the collection directly before another id.
+
+    The value under the id is untouched; only its place changes.
 
     Args:
         ref: the ordered container Ref to write to.
         id: the id to move.
-        before: the id to land in front of, or None.
-        after: the id to land behind, or None.
+        before: the id to land in front of.
 
     Notes:
-        - ``id``, ``before`` and ``after`` are children, so each may be a Ref
-          read at run time; a raw value is wrapped as a Literal.
-        - Raises ValueError when neither or both of ``before`` and ``after``
-          are given or any operand reads NULL (a NULL neighbour is a bad
-          id, not an omitted one), and KeyError when either id is absent.
+        - ``id`` and ``before`` are children, so each may be a Ref read at
+          run time; a raw value is wrapped as a Literal.
+        - Raises ValueError when either operand reads NULL, and KeyError
+          when either id is absent.
         - Moving an id next to itself, or to where it already is, is a no-op.
         - Declares slot 0 as a mutation position, so ``auto_flow_atomic``
           braces the branch in a Transaction.
@@ -190,48 +227,28 @@ class OrderedMoveCmd(Command):
     Example:
         app = nu.With(
             nustd.kv.memory_navigator(),
-            body=nustd.kv.Transaction(OrderedMoveCmd(Board.cells, "c3", "c1", None)),
+            body=nustd.kv.Transaction(OrderedMoveBeforeCmd(Board.cells, "c3", "c1")),
         )
     """
 
-    _mutates = Declared(value=frozenset({0}), name="mutates")
+    _after = False
 
-    @staticmethod
-    def _check(key: object, before: object, after: object) -> None:
-        _guard_ids(key, before, after)
-        if (before is None) == (after is None):
-            raise ValueError("move takes exactly one of before= or after=")
 
-    @staticmethod
-    def _place(view: object, key: object, before: object, after: object) -> None:
-        if before is not None:
-            view.move_before(key, before)  # type: ignore[attr-defined]
-        else:
-            view.move_after(key, after)  # type: ignore[attr-defined]
+class OrderedMoveAfterCmd(_MoveBase):
+    """Moves an id already in the collection directly after another id.
 
-    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        ref = cast("ViewRef", self._children[0])
-        _ref_thunk, id_thunk, before_thunk, after_thunk = children
+    Same contract as ``OrderedMoveBeforeCmd``, placed on the other side.
 
-        def thunk(rt: Runtime) -> None:
-            key, before, after = id_thunk(rt), before_thunk(rt), after_thunk(rt)
-            self._check(key, before, after)
-            view = ref._fetch(rt, _child_nid(rt, nid, 0))
-            self._place(view, key, before, after)
+    Args:
+        ref: the ordered container Ref to write to.
+        id: the id to move.
+        after: the id to land behind.
 
-        return thunk
+    Yields:
+        Nothing.
+    """
 
-    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        ref = cast("ViewRef", self._children[0])
-        _ref_thunk, id_thunk, before_thunk, after_thunk = children
-
-        async def athunk(rt: Runtime) -> None:
-            key, before, after = await id_thunk(rt), await before_thunk(rt), await after_thunk(rt)
-            self._check(key, before, after)
-            view = await ref._afetch(rt, _child_nid(rt, nid, 0))
-            self._place(view, key, before, after)
-
-        return athunk
+    _after = True
 
 
 class _EdgeBase(ScalarQuery):

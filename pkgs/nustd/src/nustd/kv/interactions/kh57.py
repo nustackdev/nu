@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING
 
 from nu.lang import ScalarQuery
 from nu.lang.null import is_null
+from nu.lang.sentinels import UNSET, Unset
 
 
 if TYPE_CHECKING:
@@ -45,6 +46,9 @@ def _rng(seed: int | None) -> random.Random | None:
     return None if seed is None else random.Random(seed)  # noqa: S311 - sampling, not crypto
 
 
+_SAMPLE_OPTIONAL = ("begin", "end", "seed")
+
+
 def _refuse_null(op: str, **args: object) -> None:
     """Refuse an arg that read NULL before the view is called: no key or size is NULL."""
     for name, value in args.items():
@@ -64,19 +68,22 @@ class Kh57Sample(ScalarQuery):
         ref: the kh57 container Ref to sample.
         n: the ceiling on how many pairs come back. A range holding fewer
             than ``n`` entries yields all of them.
-        begin: inclusive lower bound on the int key. None leaves the range
-            open at the bottom.
-        end: exclusive upper bound on the int key. None leaves the range
-            open at the top.
+        begin: inclusive lower bound on the int key. Left out, or reading
+            None, the range is open at the bottom.
+        end: exclusive upper bound on the int key. Left out, or reading
+            None, the range is open at the top.
 
     Notes:
         - ``n``, ``begin`` and ``end`` are children, so each may be a Ref
-          read at run time; a raw value is wrapped as a Literal.
-        - The keyword-only ``seed`` makes the sample reproducible. It is the
-          last child, so it may be computed too. Each evaluation draws from a
+          read at run time; a raw value is wrapped as a Literal. A bound
+          left out is no child at all; a bound given may still read None
+          when it runs, so whether a side is open can be decided at run
+          time.
+        - The keyword-only ``seed`` makes the sample reproducible. It is a
+          child too, so it may be computed. Each evaluation draws from a
           fresh ``random.Random(seed)``, so a seeded sample depends only on
-          the seed and the data; without a seed the module random source is
-          used.
+          the seed and the data; left out, or reading None, the module
+          random source is used.
         - The sample is stable under appends outside the queried range: rows
           landing above ``end`` do not disturb what a fixed window returns.
         - Bounds are evaluated after the container is opened, so a missing
@@ -102,40 +109,47 @@ class Kh57Sample(ScalarQuery):
         self,
         ref: Nu,
         n: IntArg,
-        begin: IntArg | None = None,
-        end: IntArg | None = None,
+        begin: IntArg | Unset | None = UNSET,
+        end: IntArg | Unset | None = UNSET,
         *,
-        seed: IntArg | None = None,
+        seed: IntArg | Unset | None = UNSET,
     ) -> None:
-        super().__init__(ref, n, begin, end, seed)
+        given = {"begin": begin, "end": end, "seed": seed}
+        present = tuple(k for k in _SAMPLE_OPTIONAL if given[k] is not UNSET)
+        super().__init__(ref, n, *(given[k] for k in present))
+        # A field: Term.evolve copies it, so a rewrite keeps which children
+        # follow ``n``.
+        self._given: tuple[str, ...] = present
+
+    def _bounds(self, values: tuple[object, ...]) -> dict[str, object]:
+        """Name the optional children's values; one left out reads None, the open bound."""
+        bounds: dict[str, object] = dict.fromkeys(_SAMPLE_OPTIONAL)
+        bounds.update(zip(self._given, values, strict=True))
+        return bounds
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         ref = self._children[0]
-        _ref_thunk, n_thunk, begin_thunk, end_thunk, seed_thunk = children
+        _ref_thunk, n_thunk, *rest = children
 
         def thunk(rt: Runtime) -> object:
             view = ref._fetch(rt, _child_nid(rt, nid, 0))
             n = n_thunk(rt)
-            begin = begin_thunk(rt)
-            end = end_thunk(rt)
-            seed = seed_thunk(rt)
-            _refuse_null("sample", n=n, begin=begin, end=end, seed=seed)
-            return view.sample(n, begin, end, rng=_rng(seed))
+            b = self._bounds(tuple(t(rt) for t in rest))
+            _refuse_null("sample", n=n, **b)
+            return view.sample(n, b["begin"], b["end"], rng=_rng(b["seed"]))  # type: ignore[arg-type]
 
         return thunk
 
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         ref = self._children[0]
-        _ref_thunk, n_thunk, begin_thunk, end_thunk, seed_thunk = children
+        _ref_thunk, n_thunk, *rest = children
 
         async def athunk(rt: Runtime) -> object:
             view = await ref._afetch(rt, _child_nid(rt, nid, 0))
             n = await n_thunk(rt)
-            begin = await begin_thunk(rt)
-            end = await end_thunk(rt)
-            seed = await seed_thunk(rt)
-            _refuse_null("sample", n=n, begin=begin, end=end, seed=seed)
-            return view.sample(n, begin, end, rng=_rng(seed))
+            b = self._bounds(tuple([await t(rt) for t in rest]))
+            _refuse_null("sample", n=n, **b)
+            return view.sample(n, b["begin"], b["end"], rng=_rng(b["seed"]))  # type: ignore[arg-type]
 
         return athunk
 

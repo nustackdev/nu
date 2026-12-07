@@ -38,7 +38,8 @@ from nustd.kv.interactions import (
     OrderedInsertAfterCmd,
     OrderedInsertBeforeCmd,
     OrderedLast,
-    OrderedMoveCmd,
+    OrderedMoveAfterCmd,
+    OrderedMoveBeforeCmd,
     RefPaths,
     RetryOnConflict,
     ScanPrimitivesUnsafe,
@@ -115,7 +116,8 @@ __all__ = [  # noqa: RUF022
     # Interactions: ordered
     "OrderedInsertBeforeCmd",
     "OrderedInsertAfterCmd",
-    "OrderedMoveCmd",
+    "OrderedMoveAfterCmd",
+    "OrderedMoveBeforeCmd",
     "OrderedFirst",
     "OrderedLast",
     # Interactions: ring
