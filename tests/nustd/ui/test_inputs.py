@@ -286,6 +286,13 @@ def test_sketch_set_writes_the_elements():
     assert _seeded(frame)[1]["label"] == "Board"
 
 
+def test_sketch_set_normalizes_computed_elements_too():
+    handle = _mount(SketchRef.slot())
+    elements = nu.List.of(nu.Dict.of(type="line", points=[(0, 0), (2, 1)]))
+    [frame] = _frames(handle.set(elements))
+    assert frame.payload == [{"type": "line", "points": [[0.0, 0.0], [1.0, 1.0]]}]
+
+
 def test_sketch_set_empty_and_clear_both_wipe():
     handle = _mount(SketchRef.slot())
     assert _frames(handle.set([]))[0].payload == []

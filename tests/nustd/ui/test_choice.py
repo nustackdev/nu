@@ -118,6 +118,8 @@ def test_set_options_normalizes_and_merges_one_key(cls):
     handle = _mount(cls.slot())
     [frame] = _frames(handle.set_options(OPTS))
     assert frame.payload == {"options": NORMALIZED}
+    [frame] = _frames(nu.let(lambda opts: handle.set_options(opts), opts=OPTS))
+    assert frame.payload == {"options": NORMALIZED}
 
 
 def test_placeholder_setters():
