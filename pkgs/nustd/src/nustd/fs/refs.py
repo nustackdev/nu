@@ -51,6 +51,7 @@ if TYPE_CHECKING:
 
     from nu.forms import Iterator
     from nu.forms.primitives import Bool
+    from nu.lang import StrArg
     from nu.lang.runtime import Runtime
     from nustd.pathlib import Path
 
@@ -100,7 +101,7 @@ class FsRef(FabricRef):
 
     fabric = FsFabric
 
-    def __init__(self, tag: str | Nu = "") -> None:
+    def __init__(self, tag: StrArg = "") -> None:
         # Children: [fabric, tag].
         super().__init__(None, check_tag(tag))
 
@@ -340,11 +341,12 @@ class FileRef:
     Args:
         fs: the mount, an ``FsRef``.
         p: the path on it, a relative ``str``, a ``PurePath`` or a term
-            yielding one.
+            yielding one. A path of another type raises ``TypeError`` when a
+            term over it runs.
 
     Notes:
-        - ``file / "b"`` extends the path. Two plain parts join now; a term
-          part joins when the term runs.
+        - ``file / "b"`` extends the path: the parts join when the term runs,
+          a plain part the same as a term one.
         - ``file.path`` is the path as a ``nustd.pathlib.Path`` form, for its
           lexical ops (``.name``, ``.suffix``, ``.with_suffix(...)``).
         - Picklable, so it travels with a tree to another process.
@@ -363,7 +365,7 @@ class FileRef:
         if not isinstance(fs, FsRef):
             raise TypeError(f"a FileRef's mount is an FsRef, got {fs!r}")
         object.__setattr__(self, "_fs", fs)
-        object.__setattr__(self, "_path", _path_value(p))
+        object.__setattr__(self, "_path", p)
 
     def __setattr__(self, name: str, value: object) -> NoReturn:
         raise AttributeError(f"a FileRef is immutable; build another with file / {value!r}")
@@ -385,7 +387,7 @@ class FileRef:
 
     @property
     def p(self) -> object:
-        """The path as the terms take it: a ``PurePosixPath`` or a term."""
+        """The path as the terms take it: as given, or the term joining its parts."""
         return self._path
 
     @property
@@ -399,7 +401,7 @@ class FileRef:
 
     def __truediv__(self, other: object) -> FileRef:
         """``file / "b"``: the path one part further."""
-        return FileRef(self._fs, _join(self._path, other))
+        return FileRef(self._fs, _Join(self._path, other))
 
     # --- queries ------------------------------------------------------------
 
@@ -512,29 +514,11 @@ class FileRef:
         return FsMakeTemp(self._fs, prefix, self._path)
 
 
-def _path_value(p: object) -> object:
-    """A path argument as a FileRef holds it: a ``PurePosixPath``, or the term as given."""
-    if isinstance(p, Nu):
-        return p
-    if isinstance(p, PurePath):
-        return PurePosixPath(p.as_posix())
-    if isinstance(p, str):
-        return PurePosixPath(p)
-    if isinstance(p, os.PathLike):
-        return PurePosixPath(os.fspath(p))  # type: ignore[arg-type]
-    raise TypeError(f"an fs path is a str, a PurePath or a term, got {p!r}")
-
-
-def _join(head: object, tail: object) -> object:
-    """``head / tail``: joined now when both are plain, by a ``_Join`` term otherwise."""
-    tail = _path_value(tail)
-    if isinstance(head, PurePath) and isinstance(tail, PurePath):
-        return head / tail
-    return _Join(head, tail)
-
-
 class _Join(ScalarQuery):
     """Two path parts joined when the tree runs: ``PurePosixPath(head) / tail``.
+
+    Plain parts join here too, so a path is one term whether its parts are
+    literals or computed.
 
     Args:
         head: the path so far, a ``PurePath``, a ``str`` or a term.
@@ -566,8 +550,8 @@ def _joined(head: object, tail: object) -> PurePosixPath:
     for part in (head, tail):
         if isinstance(part, PurePath):
             parts.append(part.as_posix())
-        elif isinstance(part, str):
-            parts.append(part)
+        elif isinstance(part, (str, os.PathLike)):
+            parts.append(os.fspath(part))
         else:
             raise TypeError(f"an fs path part is a str or a PurePath, got {part!r}")
     return PurePosixPath(*parts)
