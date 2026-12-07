@@ -74,6 +74,7 @@ def test_range_marks_take_three_shapes():
 def test_range_set_writes_the_pair_bare_or_with_bounds():
     handle = _mount(RangeSliderRef.slot())
     assert _payload(handle.set((20, 40))) == [20, 40]
+    assert _payload(handle.set(nu.Tuple.of(nu.Int(5) + 1, 9))) == [6, 9]
     assert _payload(handle.set([1, 2], max=10)) == {"value": [1, 2], "max": 10}
 
 
@@ -116,11 +117,21 @@ def test_color_swatches_are_hex_or_the_palette():
         ColorPickerRef.slot(swatches="rainbow")  # type: ignore[arg-type]
 
 
-def test_color_set_folds_a_hex_literal_and_passes_the_rest():
+def test_color_set_folds_a_hex_and_passes_the_rest():
     handle = _mount(ColorPickerRef.slot())
     assert _payload(handle.set("#F0F")) == "#ff00ff"
     assert _payload(handle.set(nu.Str("#123456"))) == "#123456"
+    assert _payload(handle.set(nu.Str("#AB") + "C")) == "#aabbcc"
     assert _payload(handle.set("nope")) == "nope"
+
+
+def test_color_set_swatches_checks_when_it_runs():
+    handle = _mount(ColorPickerRef.slot())
+    assert _payload(handle.set_swatches(nu.List.of("#FFF"))) == {"swatches": ["#ffffff"]}
+    assert _payload(handle.set_swatches(None)) == {"swatches": None}
+    write = handle.set_swatches("rainbow")
+    with pytest.raises(ValueError):
+        _run(write)
 
 
 def test_color_setters_merge_one_key():

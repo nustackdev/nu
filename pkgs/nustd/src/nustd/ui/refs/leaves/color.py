@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Literal
 
 from typing_extensions import Self
 
+import nu
 from nustd.ui.core import Moves, Submits, Write
 
 from .input import InputLeaf, _common
@@ -16,7 +17,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from nu.lang import Nu
-    from nu.lang.args import BoolArg, StrArg
+    from nu.lang.args import BoolArg, ListArg, StrArg
 
     from ..vocab import ControlSize
 
@@ -46,6 +47,17 @@ def _swatches(swatches: Sequence[str] | Palette | None) -> list[str] | str | Non
     if isinstance(swatches, str):
         raise ValueError(f'swatches is a list of hex colors or "palette", got {swatches!r}')
     return [normalize_hex(s) for s in swatches]
+
+
+def _folded_hex(value: object) -> object:
+    """A hex string as lowercase ``#aabbcc``; anything else rides for the browser to judge."""
+    if isinstance(value, str) and (_HEX6.match(value.strip()) or _HEX3.match(value.strip())):
+        return normalize_hex(value)
+    return value
+
+
+FoldHex = nu.host(_folded_hex, name="FoldHex")
+Swatches = nu.host(_swatches, name="Swatches")
 
 
 class ColorPickerRef(Moves, Submits, InputLeaf):
@@ -97,17 +109,19 @@ class ColorPickerRef(Moves, Submits, InputLeaf):
     def set(self, value: StrArg) -> Nu:
         """Write the color.
 
-        A hex literal is folded here; anything else the browser folds, or keeps
-        the color it had when it is not a hex.
+        A hex is folded when it runs; anything else the browser keeps the
+        color it had for.
         """
-        if isinstance(value, str) and (_HEX6.match(value.strip()) or _HEX3.match(value.strip())):
-            value = normalize_hex(value)
-        return Write(self, value)
+        return Write(self, FoldHex(value))
 
-    def set_swatches(self, swatches: Sequence[str] | Palette | None) -> Nu:
+    def set_swatches(self, swatches: ListArg[str] | Palette | StrArg | None) -> Nu:
+        """Offer ``swatches``: hex colors, ``"palette"``, or ``None`` for none.
+
+        Raises ``ValueError`` when it runs on a color that is no hex.
+        """
         from nu.forms import Dict
 
-        return Write(self, Dict.of(swatches=_swatches(swatches)))
+        return Write(self, Dict.of(swatches=Swatches(swatches)))
 
     def set_show_hex(self, flag: BoolArg) -> Nu:
         from nu.forms import Dict
