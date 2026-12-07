@@ -24,6 +24,7 @@ to the right one. It is a field of the atom, so a tree rewrite carries it throug
 
 from __future__ import annotations
 
+import inspect
 from contextlib import asynccontextmanager, contextmanager
 from typing import TYPE_CHECKING
 
@@ -48,7 +49,7 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable, Hashable, Iterator
 
     from nu.lang import FloatArg, IntArg, Nu
-    from nu.lang.runtime import Context
+    from nu.lang.runtime import Context, Runtime
 
 
 __all__ = [
@@ -57,6 +58,7 @@ __all__ = [
     "RetryOnConflict",
     "Snapshot",
     "Transaction",
+    "_after_commit",
     "_has_virtuals_write",
 ]
 
@@ -125,6 +127,33 @@ class _HeldWriteSlots(dict[int, WriteSlotProtocol]):
     Transaction on the same storage borrows the enclosing slot instead of
     waiting on it, which would wait on itself.
     """
+
+
+class _AfterCommit(list["Callable[[], object]"]):
+    """Work held for the commit of the Transaction in scope, in the order it was asked for.
+
+    Bound on the ctx by ``Transaction._open`` under the bracket's scope tag,
+    a fresh one per entry, so a retried attempt starts empty. Each job runs
+    once every transaction the bracket opened has committed; an abort drops
+    them all. A job is a zero-arg callable; on the async runtime one that
+    returns an awaitable is awaited.
+    """
+
+
+def _after_commit(rt: Runtime, scope: Hashable | None, job: Callable[[], object]) -> object:
+    """Hold ``job`` for the commit of the Transaction ``scope`` writes through, or run it now.
+
+    With no Transaction in scope there is no commit to wait for: the job
+    runs at once and what it returns comes back, an awaitable included.
+
+    Returns:
+        None when held, else the job's own return.
+    """
+    tags = _scope_tags(scope)
+    if not rt.ctx.has(_AfterCommit, *tags):
+        return job()
+    rt.ctx.get(_AfterCommit, *tags).append(job)
+    return None
 
 
 def _begin_transaction(nav: Navigator, slots: dict[int, WriteSlotProtocol]) -> TransactionProtocol:
@@ -232,6 +261,9 @@ class Transaction(_CoreTransaction):
           per storage, not across them.
         - Committing can lose to a concurrent writer. Wrap in
           ``RetryOnConflict`` where that is expected.
+        - Work an interaction holds for the commit (a full text index put,
+          say) runs once every transaction here has committed, and never
+          after an abort.
 
     Yields:
         The body's own value, unchanged.
@@ -258,7 +290,11 @@ class Transaction(_CoreTransaction):
 
     @contextmanager
     def _open(
-        self, ctx: Context, *, slots: dict[int, WriteSlotProtocol] | None = None
+        self,
+        ctx: Context,
+        *,
+        slots: dict[int, WriteSlotProtocol] | None = None,
+        held: _AfterCommit | None = None,
     ) -> Iterator[Context]:
         """Provide a transaction, opened on first use, for the body; commit on clean exit, abort on error.
 
@@ -266,15 +302,18 @@ class Transaction(_CoreTransaction):
             ctx: the task's context.
             slots: writer slots already held, by ``id(storage)``, for the
                 transactions to take over. Filled by ``_aopen``.
+            held: the work to hold for the commit, left for the caller to
+                run. None runs it here, once every transaction committed.
         """
-        held = slots or {}
+        owned = slots or {}
+        jobs = _AfterCommit() if held is None else held
         txns: list[TransactionProtocol] = []
         try:
             yield _provide_lazy(
-                ctx,
+                ctx.bind(_AfterCommit, jobs, *_scope_tags(self.scope)),
                 TransactionProtocol,
                 self.scope,
-                lambda nav: _begin_transaction(nav, held),
+                lambda nav: _begin_transaction(nav, owned),
                 txns,
             )
         except BaseException:
@@ -284,6 +323,9 @@ class Transaction(_CoreTransaction):
         else:
             for txn in txns:
                 txn.commit()
+        if held is None:
+            for job in jobs:
+                job()
 
     @asynccontextmanager
     async def _aopen(self, ctx: Context) -> AsyncIterator[Context]:
@@ -296,11 +338,13 @@ class Transaction(_CoreTransaction):
         abort; a slot no transaction took is released on the way out, on
         any BaseException too. A slot an enclosing Transaction holds is
         borrowed, not waited on, and left for that Transaction to release.
-        A read-only storage reserves nothing.
+        A read-only storage reserves nothing. Work held for the commit runs
+        after the slots are released, each awaitable awaited.
         """
         enclosing = ctx.get(_HeldWriteSlots) if ctx.has(_HeldWriteSlots) else {}
         slots = _HeldWriteSlots()
         owned: list[WriteSlotProtocol] = []
+        jobs = _AfterCommit()
         try:
             for _, nav in _scope_navigators(ctx, self.scope):
                 storage = nav.storage
@@ -314,11 +358,15 @@ class Transaction(_CoreTransaction):
                     continue
                 slots[key] = await storage.areserve_write_slot()
                 owned.append(slots[key])
-            with self._open(ctx.bind(_HeldWriteSlots, slots), slots=slots) as inner:
+            with self._open(ctx.bind(_HeldWriteSlots, slots), slots=slots, held=jobs) as inner:
                 yield inner
         finally:
             for slot in owned:
                 slot.release()
+        for job in jobs:
+            done = job()
+            if inspect.isawaitable(done):
+                await done
 
 
 def Atomic(  # noqa: N802 (factory mimics class spelling)
