@@ -67,7 +67,8 @@ def test_control_is_void():
 
 
 def test_ifdo_param_slots_mark_the_condition():
-    program = compile(IfDo(Literal(True), _set("a", 1)))
+    # A runtime condition: one on a literal folds away before indexing.
+    program = compile(IfDo(Literal(factory=lambda: True), _set("a", 1)))
     assert program.attr(program.root, Attr.PARAM_SLOTS) == frozenset({0})
 
 

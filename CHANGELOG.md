@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Branches on a literal bool or None fold away at compile, dead branch never built
 - Add kv indexing into search once committed, every hit checked against kv on read
 - Add a full text search fabric: SQLite FTS5, ranked pages with snippets
 - Shape subclasses take any class keyword, including name, passed to init_subclass

@@ -191,7 +191,7 @@ _WRAPS = {
 
 _UNPULLED = {
     "chain": lambda s: nu.print(1) >> s,
-    "if_body": lambda s: nu.IfDo(nu.Literal(True), s),
+    "if_body": lambda s: nu.IfDo(nu.Literal(factory=lambda: True), s),  # runtime cond: a literal one folds away
     "loop_body": lambda s: nu.ForRangeDo(0, 2, s),
     "parallel": lambda s: nu.Parallel(nu.print(1), s),
 }
