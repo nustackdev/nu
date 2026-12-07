@@ -22,6 +22,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from nu.context import Provide
+from nu.lang import UNSET, Unset
 
 from .resources import ValkeyServer, socket_path_for, url_for
 
@@ -30,19 +31,21 @@ if TYPE_CHECKING:
     import os
     from collections.abc import Sequence
 
+    from nu.lang import BoolArg, DictArg, FloatArg, NoneArg, StrArg
+
 
 __all__ = ["server", "socket_path_for", "url_for"]
 
 
 def server(
-    data_dir: str | os.PathLike[str],
+    data_dir: StrArg | os.PathLike[str],
     *,
-    socket_path: str | None = None,
-    logfile: str | None = "valkey.log",
-    config: dict[str, object] | None = None,
-    ready_timeout: float = 10.0,
-    grace: float = 2.0,
-    watchdog: bool = True,
+    socket_path: StrArg | Unset = UNSET,
+    logfile: StrArg | NoneArg = "valkey.log",
+    config: DictArg[str, object] | Unset = UNSET,
+    ready_timeout: FloatArg = 10.0,
+    grace: FloatArg = 2.0,
+    watchdog: BoolArg = True,
     tags: Sequence[object] = (),
 ) -> Provide:
     """Brings up a private Valkey server for ``data_dir`` for the body's duration.
@@ -50,10 +53,12 @@ def server(
     Args:
         data_dir: the directory the server owns: config, pid file, log.
         socket_path: an explicit unix socket path instead of the one derived
-            from ``data_dir``. Pass the same one to ``url_for``.
+            from ``data_dir``. Pass the same one to ``url_for``. Left out,
+            the derived one.
         logfile: the server log, relative to ``data_dir`` unless absolute.
             None discards it.
-        config: extra Valkey directives applied over the defaults.
+        config: extra Valkey directives applied over the defaults. Left out,
+            none.
         ready_timeout: how long setup waits for the server to answer.
         grace: SIGTERM to SIGKILL escalation window, on stop and on reap.
         watchdog: have the server's keeper stop it if this process dies
@@ -61,6 +66,7 @@ def server(
         tags: tags for the binding, so two servers can be told apart.
 
     Notes:
+        - Every value but ``tags`` may be a term, read when the bracket opens.
         - No persistence, no TCP port: a unix socket only.
         - A server a crashed owner left in the same dir is reaped first.
 
@@ -70,13 +76,15 @@ def server(
     Example:
         nu.With(nustd.valkey.server(".vk"), body=program)
     """
-    kwargs = {
+    kwargs: dict[str, object] = {
         "data_dir": data_dir,
-        "socket_path": socket_path,
         "logfile": logfile,
-        "config": config,
         "ready_timeout": ready_timeout,
         "grace": grace,
         "watchdog": watchdog,
     }
+    if socket_path is not UNSET:
+        kwargs["socket_path"] = socket_path
+    if config is not UNSET:
+        kwargs["config"] = config
     return Provide(ValkeyServer, kwargs=kwargs, tags=tuple(tags))
