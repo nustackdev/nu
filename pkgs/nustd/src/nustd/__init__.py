@@ -12,8 +12,8 @@ One import, then dot-access::
 Two kinds of thing live here, side by side.
 
 **Fabrics** (``kv``, ``blob``, ``fs``, ``capture``, ``queue``, ``ui``, ``ws_server``, ``service``,
-``llm``, ``acp``, ``http``, ``proxy``, ``pool``, ``valkey``, ``webbrowser``) back a
-Shape with somewhere real to live: a store, a blob store, a browser, a pool
+``llm``, ``acp``, ``http``, ``proxy``, ``pool``, ``search``, ``valkey``, ``webbrowser``) back a
+Shape with somewhere real to live: a store, a blob store, a search index, a browser, a pool
 of processes or actors, a model, a private notification server. Each
 is heavy and pulls a large tree behind it (storage backends, the UI runtime,
 RPC, ray), so they load on first attribute access, not on ``import nustd``.
@@ -83,6 +83,7 @@ if TYPE_CHECKING:
         pool,
         proxy,
         queue,
+        search,
         service,
         ui,
         valkey,
@@ -107,6 +108,8 @@ _LAZY = {
     "pool": None,
     "proxy": "proxy",
     "queue": "queue",
+    # FTS5 rides on the stdlib sqlite3.
+    "search": None,
     "service": None,
     "ui": "ui",
     # Imports without its backend: a worker only building the URL needs no
