@@ -12,9 +12,6 @@ import asyncio
 import pytest
 
 from nu.core.reflection import (
-    Callable as Callable,
-)
-from nu.core.reflection import (
     Dir as Dir,
 )
 from nu.core.reflection import (
@@ -22,6 +19,9 @@ from nu.core.reflection import (
 )
 from nu.core.reflection import (
     Id as Id,
+)
+from nu.core.reflection import (
+    IsCallable as IsCallable,
 )
 from nu.core.reflection import (
     IsInstance as IsInstance,
@@ -71,9 +71,9 @@ def test_issubclass_checks_lineage():
 
 
 def test_callable_detects_callables():
-    assert _eval(Callable(Literal(len))) is True
-    assert _eval(Callable(Literal(int))) is True
-    assert _eval(Callable(Literal(5))) is False
+    assert _eval(IsCallable(Literal(len))) is True
+    assert _eval(IsCallable(Literal(int))) is True
+    assert _eval(IsCallable(Literal(5))) is False
 
 
 # --- identity / value ----------------------------------------------------
@@ -126,6 +126,6 @@ def test_a_null_operand_runs_the_plain_python_op():
 def test_aeval_mirrors_eval():
     assert asyncio.run(_aeval(Type(Literal(5)))) is int
     assert asyncio.run(_aeval(IsInstance(Literal(5), Literal(int)))) is True
-    assert asyncio.run(_aeval(Callable(Literal(len)))) is True
+    assert asyncio.run(_aeval(IsCallable(Literal(len)))) is True
     assert asyncio.run(_aeval(Hash(Literal(3)))) == hash(3)
     assert asyncio.run(_aeval(Type(Literal(NULL)))) is type(NULL)

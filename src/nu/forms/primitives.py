@@ -7,6 +7,7 @@ methods live on the surface; the node adds only its constructor.
 
 from __future__ import annotations
 
+from collections.abc import Callable as PyCallable
 from typing import Any
 
 from nu.lang import NULL, Form, Null
@@ -25,6 +26,7 @@ from nu.surfaces.primitives import (
 __all__ = [
     "Bool",
     "Bytes",
+    "Callable",
     "Float",
     "Int",
     "None_",
@@ -69,6 +71,29 @@ class Bytes(BytesSurface, Form[bytes]):
     Example:
         >>> nu.run(nu.Bytes(b"hi") + nu.Bytes(b" there"))[0]
         b'hi there'
+    """
+
+
+class Callable(ObjectSurface, Form[PyCallable[..., Any]]):
+    """A callable held as a value: passed from place to place, never run by the tree itself.
+
+    A plain Python callable is data like any other value: it sits in a ``let``
+    slot, a ref or a dict entry, and is picked at run time like any value.
+    The tree never calls it: what runs it is a host function that takes it as
+    an argument (``nu.host``), where it arrives as the plain callable.
+
+    Notes:
+        - No ``__call__`` and no call method, the same as ``Object``: running
+          code is a host function's job, where the effect is declared.
+        - A callable that builds a Nu tree is composition, called once at
+          build, not a value.
+        - ``nu.IsCallable`` is Python's ``callable`` check.
+
+    Example:
+        >>> apply = nu.host(lambda fn, *args: fn(*args), name="Apply")
+        >>> pick = nu.Dict({"lo": min, "hi": max})
+        >>> nu.run(apply(nu.Callable(pick.get_item("hi")), 3, 7))[0]
+        7
     """
 
 

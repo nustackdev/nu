@@ -5,11 +5,11 @@ ScalarQueries. Pure compute; no Context effect of their own.
 
 Builtins covered (Python -> Nu):
 - type / class: ``type`` -> ``Type``, ``isinstance`` -> ``IsInstance``,
-  ``issubclass`` -> ``IsSubclass``, ``callable`` -> ``Callable``
+  ``issubclass`` -> ``IsSubclass``, ``callable`` -> ``IsCallable``
 - identity / value: ``id`` -> ``Id``, ``hash`` -> ``Hash``
 - namespace: ``dir`` -> ``Dir``, ``vars`` -> ``Vars``
 
-Sorts: all ScalarQuery (Q). ``Type``, ``Callable``, ``Id``, ``Hash``, ``Dir``
+Sorts: all ScalarQuery (Q). ``Type``, ``IsCallable``, ``Id``, ``Hash``, ``Dir``
 and ``Vars`` are unary. ``IsInstance`` and ``IsSubclass`` are binary (value,
 class). ``Dir`` and ``Vars`` yield a collection but are scalar builders (one
 list / dict), not streams.
@@ -37,10 +37,10 @@ if TYPE_CHECKING:
     from nu.lang.runtime import Runtime
 
 __all__ = [
-    "Callable",
     "Dir",
     "Hash",
     "Id",
+    "IsCallable",
     "IsInstance",
     "IsSubclass",
     "Type",
@@ -153,7 +153,7 @@ class IsSubclass(ScalarQuery):
         return athunk
 
 
-class Callable(ScalarQuery):
+class IsCallable(ScalarQuery):
     """Whether its one child appears callable (``callable``).
 
     Args:
@@ -167,7 +167,7 @@ class Callable(ScalarQuery):
         True or False.
 
     Example:
-        >>> nu.run(nu.Callable(len))[0]
+        >>> nu.run(nu.IsCallable(len))[0]
         True
     """
 
