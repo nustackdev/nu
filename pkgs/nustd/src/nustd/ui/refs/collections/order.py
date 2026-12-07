@@ -71,6 +71,11 @@ def _checked_keys(owner: str, keys: object) -> list[object]:
     return list(keys)
 
 
+def _checked(check: Nu | None, op: Nu) -> Nu:
+    """``op``, after ``check`` when there is one."""
+    return op if check is None else check >> op
+
+
 CheckedKeys = nu.host(_checked_keys, name="CheckedKeys")
 
 
@@ -181,7 +186,7 @@ class Ordered:
             item = self._key_of_child(item)  # type: ignore[attr-defined]
         key = self._key("insert", item)
         check, anchor = self._anchor("insert", at, before, after)
-        place = check >> InsertItem(self, key, *anchor)  # type: ignore[arg-type]
+        place = _checked(check, InsertItem(self, key, *anchor))  # type: ignore[arg-type]
         if child is None or type(child) is ItemRef:
             return place
         return place >> child.init()
@@ -202,7 +207,7 @@ class Ordered:
         self._check_ordered("move")
         key = self._key("move", key)
         check, anchor = self._anchor("move", at, before, after)
-        return check >> MoveItem(self, key, *anchor)  # type: ignore[arg-type]
+        return _checked(check, MoveItem(self, key, *anchor))  # type: ignore[arg-type]
 
     def remove(self, key: object) -> Nu:
         """Drop the child at ``key`` and its place. A key the container does not have is a no-op."""
@@ -252,8 +257,8 @@ class Ordered:
 
     def _anchor(
         self, op: str, at: object, before: object, after: object
-    ) -> tuple[Nu, tuple[str | None, object]]:
-        """The anchor ``(name, value)`` an op ships, and the check it runs first."""
+    ) -> tuple[Nu | None, tuple[str | None, object]]:
+        """The anchor ``(name, value)`` an op ships, and the check it runs first, if any."""
         owner = self._owner_name()  # type: ignore[attr-defined]
         given = [
             (n, v) for n, v in (("at", at), ("before", before), ("after", after)) if v is not UNSET
@@ -263,8 +268,8 @@ class Ordered:
             msg = f"{owner}.{op} takes one of at, before, after, not {names}"
             raise TypeError(msg)
         if not given:
-            return nu.Noop(), (None, None)
+            return None, (None, None)
         name, value = given[0]
         if name == "at":
             return _position_checked(f"{owner}.{op}", value), (name, value)
-        return nu.Noop(), (name, self._key(op, value))
+        return None, (name, self._key(op, value))
