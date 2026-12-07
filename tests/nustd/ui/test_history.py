@@ -114,6 +114,10 @@ def test_set_query_merges_in_the_browser_with_none_dropping():
     assert _payloads(App.nav.set_query({"sort-by": "date"}, limit=10)) == [
         {"action": "set_query", "query": {"sort-by": "date", "limit": 10}}
     ]
+    computed = nu.Dict.of(**{"sort-by": nu.Str("da") + "te", "limit": 5})
+    assert _payloads(App.nav.set_query(computed, limit=10)) == [
+        {"action": "set_query", "query": {"sort-by": "date", "limit": 10}}
+    ]
 
 
 # --- reads -------------------------------------------------------------------

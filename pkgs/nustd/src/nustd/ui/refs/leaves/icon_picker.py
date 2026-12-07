@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Literal, get_args
 
 from typing_extensions import Self
 
+import nu
 from nustd.ui.core import Write
 
 from .input import InputLeaf, _common, _Placeholder
@@ -16,7 +17,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from nu.lang import Nu
-    from nu.lang.args import BoolArg, StrArg
+    from nu.lang.args import BoolArg, ListArg, StrArg
 
     from ..vocab import ControlSize
 
@@ -69,6 +70,15 @@ def _kinds(kinds: Sequence[IconKind]) -> list[str]:
     return out
 
 
+def _folded(value: object) -> object:
+    """An icon string in its one spelling; anything else rides for the browser to judge."""
+    return normalize_icon(value) if isinstance(value, str) else value
+
+
+FoldIcon = nu.host(_folded, name="FoldIcon")
+IconKinds = nu.host(_kinds, name="IconKinds")
+
+
 class IconPickerRef(_Placeholder, InputLeaf):
     """Icon input whose stored icon string lives in the browser (``""`` for none).
 
@@ -117,19 +127,20 @@ class IconPickerRef(_Placeholder, InputLeaf):
         )
 
     def set(self, value: StrArg) -> Nu:
-        """Write the icon.
+        """Write the icon, folded to its one spelling when it runs.
 
-        A literal is folded here (and fails loud when it is no icon); anything
-        else the browser folds, or keeps the icon it had.
+        Raises ``ValueError`` when it runs on a string that is no icon.
         """
-        if isinstance(value, str):
-            value = normalize_icon(value)
-        return Write(self, value)
+        return Write(self, FoldIcon(value))
 
-    def set_kinds(self, kinds: Sequence[IconKind]) -> Nu:
+    def set_kinds(self, kinds: ListArg[str]) -> Nu:
+        """Pick the tabs and their order.
+
+        Raises ``ValueError`` when it runs on an unknown kind or none at all.
+        """
         from nu.forms import Dict
 
-        return Write(self, Dict.of(kinds=_kinds(kinds)))
+        return Write(self, Dict.of(kinds=IconKinds(kinds)))
 
     def set_clearable(self, flag: BoolArg) -> Nu:
         from nu.forms import Dict

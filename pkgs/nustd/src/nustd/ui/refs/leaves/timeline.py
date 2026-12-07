@@ -38,6 +38,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from typing_extensions import Self
 
+import nu
 from nu.lang.sentinels import UNSET
 from nustd.ui.core import Write
 
@@ -77,14 +78,23 @@ def _normalize_item(item: Any) -> Any:
     return item
 
 
-def _normalize_lanes(lanes: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
-    """Tuples to lists and datetimes to ms, so a literal goes out as plain JSON."""
+def _normalize_lanes(lanes: Sequence[Mapping[str, Any]]) -> Any:
+    """Tuples to lists and datetimes to ms, so the lanes go out as plain JSON.
+
+    Anything but a list rides as is.
+    """
+    if not isinstance(lanes, (list, tuple)):
+        return lanes
     out = []
     for lane in lanes:
         d = dict(lane)
         d["items"] = [_normalize_item(it) for it in d.get("items", ())]
         out.append(d)
     return out
+
+
+EpochMs = nu.host(_ms, name="EpochMs")
+NormalizeLanes = nu.host(_normalize_lanes, name="NormalizeLanes")
 
 
 class TimelineRef(LeafRef):
@@ -154,16 +164,14 @@ class TimelineRef(LeafRef):
         total_lanes: IntArg = UNSET,
     ) -> Nu:
         """Ship the lanes whole; the window and the total change only when passed."""
-        # A literal list is normalized here; a term rides as is.
+        # Normalized when it runs, so a literal and a computed value ship alike.
         from nu.forms import Dict
 
-        payload: dict[str, object] = {
-            "lanes": _normalize_lanes(lanes) if isinstance(lanes, (list, tuple)) else lanes
-        }
+        payload: dict[str, object] = {"lanes": NormalizeLanes(lanes)}
         if start is not UNSET:
-            payload["start"] = _ms(start)
+            payload["start"] = EpochMs(start)
         if end is not UNSET:
-            payload["end"] = _ms(end)
+            payload["end"] = EpochMs(end)
         if total_lanes is not UNSET:
             payload["total_lanes"] = total_lanes
         return Write(self, Dict.of(**payload))
@@ -172,7 +180,7 @@ class TimelineRef(LeafRef):
         """Move the window, the lanes as they are."""
         from nu.forms import Dict
 
-        return Write(self, Dict.of(start=_ms(start), end=_ms(end)))
+        return Write(self, Dict.of(start=EpochMs(start), end=EpochMs(end)))
 
     def set_legend(self, names: DictArg[str, str]) -> Nu:
         """Rename the tones; a tone left out goes unlisted."""

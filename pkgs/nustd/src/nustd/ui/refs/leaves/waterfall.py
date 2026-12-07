@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any
 
 from typing_extensions import Self
 
+import nu
 from nustd.ui.core import Changes, Write
 
 from .base import LeafRef
@@ -47,11 +48,6 @@ def _ms(v: object) -> float | None:
     return float(v)
 
 
-def _arg_ms(v: Any) -> Any:
-    """A literal time as ms; a term rides as is."""
-    return _ms(v) if v is None or isinstance(v, (int, float, datetime)) else v
-
-
 def _normalize_spans(spans: object) -> list[dict[str, object]]:
     """Each span as the browser reads it. A span with no number for ``start`` is skipped."""
     if not isinstance(spans, (list, tuple)):
@@ -74,6 +70,10 @@ def _normalize_spans(spans: object) -> list[dict[str, object]]:
                 span[key] = str(s[key])
         out.append(span)
     return out
+
+
+SpanMs = nu.host(_ms, name="SpanMs")
+NormalizeSpans = nu.host(_normalize_spans, name="NormalizeSpans")
 
 
 class WaterfallRef(Changes, LeafRef):
@@ -112,24 +112,22 @@ class WaterfallRef(Changes, LeafRef):
         )
 
     def set(self, spans: ListArg[Span]) -> Nu:
-        # A literal list is normalized here; a term rides as is and the
-        # browser skips what it cannot read.
+        # Normalized when it runs, so a literal and a computed list ship alike.
         from nu.forms import Dict
 
-        data = _normalize_spans(spans) if isinstance(spans, (list, tuple)) else spans
-        return Write(self, Dict.of(spans=data))
+        return Write(self, Dict.of(spans=NormalizeSpans(spans)))
 
     def set_window(self, start: FloatArg | None, end: FloatArg | None) -> Nu:
         """Fix the window in ms; ``None`` on either side fits it to the spans."""
         from nu.forms import Dict
 
-        return Write(self, Dict.of(start=_arg_ms(start), end=_arg_ms(end)))
+        return Write(self, Dict.of(start=SpanMs(start), end=SpanMs(end)))
 
     def set_now(self, now: FloatArg | None) -> Nu:
         """Where running spans stop, in ms; ``None`` is the window end."""
         from nu.forms import Dict
 
-        return Write(self, Dict.of(now=_arg_ms(now)))
+        return Write(self, Dict.of(now=SpanMs(now)))
 
     def set_max_rows(self, n: IntArg) -> Nu:
         from nu.forms import Dict

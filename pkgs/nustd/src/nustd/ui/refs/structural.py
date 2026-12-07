@@ -21,11 +21,12 @@ from .query import decode_query
 
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable
 
     from nu.lang import Nu
-    from nu.lang.args import StrArg
+    from nu.lang.args import DictArg, StrArg
     from nu.lang.runtime import Runtime
+    from nu.lang.sentinels import Unset
     from nustd.ui.core import Changed, Subscription
 
 
@@ -89,8 +90,8 @@ class ReadEntry(ScalarQuery):
 
     _requires_async = Declared(value=True, name="requires_async")
 
-    def __init__(self, ref: HistoryRef, field: StrArg | None = None) -> None:
-        if field is None:
+    def __init__(self, ref: HistoryRef, field: StrArg | Unset = UNSET) -> None:
+        if field is UNSET:
             super().__init__(ref)
         else:
             super().__init__(ref, field)
@@ -289,16 +290,19 @@ class HistoryRef(Changes, LeafRef):
 
         return Write(self, Dict.of(action="forward"))
 
-    def set_query(self, values: Mapping[str, object] | None = None, /, **kv: object) -> Nu:
+    def set_query(self, values: DictArg[str, object] | Unset = UNSET, /, **kv: object) -> Nu:
         """Merge ``values`` and ``kv`` into the current query, as a replace.
 
-        A None value drops its key; the path, hash and state stay. Keys that
-        are no Python name go in ``values``: ``nav.set_query({"sort-by": "date"})``.
+        A None value drops its key; the path, hash and state stay. ``values``
+        is a dict or a term yielding one, ``kv`` wins over it. Keys that are
+        no Python name go in ``values``: ``nav.set_query({"sort-by": "date"})``.
         """
         from nu.forms import Dict
 
-        merged = {**(values or {}), **kv}
-        return Write(self, Dict.of(action="set_query", query=Dict.of(**merged)))
+        query = Dict.of(**kv)
+        if values is not UNSET:
+            query = Dict(values).merge(query)
+        return Write(self, Dict.of(action="set_query", query=query))
 
     @staticmethod
     def _move(action: str, uri: StrArg, state: object) -> Nu:

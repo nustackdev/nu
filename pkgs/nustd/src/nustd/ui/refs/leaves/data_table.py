@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from typing_extensions import Self
 
+import nu
 from nu.domains.shape import Slot
 from nustd.ui.core import Append, Changed, Emits, Readable, Ref, Send, Write
 from nustd.ui.core.base import _wire_type_of
@@ -162,10 +163,21 @@ DATA_KEYS = {
 
 
 def _columns(columns: object) -> object:
-    """Column records as the wire carries them (see ``columns``); a term passes through."""
+    """Column records as the wire carries them (see ``columns``); a non-list passes through."""
     if isinstance(columns, (list, tuple)):
         return normalize_columns("DataTableRef", list(columns), DATA_KEYS)
     return columns
+
+
+def _table(table: object) -> object:
+    """A ``set`` merge with its ``columns``, when it has them, as the wire carries them."""
+    if isinstance(table, dict) and "columns" in table:
+        return {**table, "columns": _columns(table["columns"])}
+    return table
+
+
+NormalizeColumns = nu.host(_columns, name="NormalizeColumns")
+NormalizeTable = nu.host(_table, name="NormalizeTable")
 
 
 def _looks(variant: object, density: object) -> dict[str, object]:
@@ -338,10 +350,11 @@ class DataTableRef(Readable, Emits, LeafRef):
     # --- server -> browser ---------------------------------------------------
 
     def set(self, table: DictArg[str, Any]) -> Nu:
-        """Merge any props, eg ``{"columns": [...], "rows": [...]}``."""
-        if isinstance(table, dict) and "columns" in table:
-            table = {**table, "columns": _columns(table["columns"])}
-        return Write(self, table)
+        """Merge any props, eg ``{"columns": [...], "rows": [...]}``.
+
+        Raises when it runs on a column the table cannot draw (see ``columns``).
+        """
+        return Write(self, NormalizeTable(table))
 
     def set_rows(self, rows: ListArg[Any]) -> Nu:
         """Replace every row. The selection stays where its keys still apply."""
@@ -369,7 +382,7 @@ class DataTableRef(Readable, Emits, LeafRef):
         """
         from nu.forms import Dict
 
-        return Write(self, Dict.of(columns=_columns(columns)))
+        return Write(self, Dict.of(columns=NormalizeColumns(columns)))
 
     # The row-level ops below each ship one frame of their own (``SetRow``,
     # ``InsertRow``, ``RemoveRows``, ``SetOrder``) with only the row or the

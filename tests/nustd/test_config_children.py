@@ -76,10 +76,12 @@ def test_queue_capacity_is_a_child_after_the_address() -> None:
 
 def test_a_placed_op_anchor_is_its_last_child() -> None:
     lst = nustd.ui.ListRef("l")
-    assert nu.tree.children(lst.insert("a", at=0))[-1].value == "at"
+    # a position is checked first when it runs: the op is the last step
+    placed = nu.tree.children(lst.insert("a", at=0))[-1]
+    assert nu.tree.children(placed)[-1].value == "at"
     assert nu.tree.children(lst.insert("a", before=2))[-1].value == "before"
     assert nu.tree.children(lst.insert("a"))[-1].value is None
-    assert not nu.tree.fields(lst.insert("a", at=0))
+    assert not nu.tree.fields(placed)
 
 
 def test_log_one_extra_field_can_be_read_from_the_tree(caplog) -> None:

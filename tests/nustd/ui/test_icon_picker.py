@@ -78,14 +78,24 @@ def test_seed_folds_the_value_and_takes_the_kinds():
         IconPickerRef.slot(kinds=())
 
 
-def test_set_folds_a_literal_and_passes_the_rest():
+def test_set_folds_a_literal_and_a_computed_icon_alike():
     handle = _mount(IconPickerRef.slot())
     assert _payload(handle.set("Rocket")) == "lucide:rocket"
     assert _payload(handle.set("emoji:🐱")) == "emoji:🐱"
     assert _payload(handle.set("")) == ""
     assert _payload(handle.set(nu.Str("lucide:cpu"))) == "lucide:cpu"
+    assert _payload(handle.set(nu.Str("File") + "Text")) == "lucide:file-text"
+    write = handle.set("mdi:home")
     with pytest.raises(ValueError):
-        handle.set("mdi:home")
+        _run(write)
+
+
+def test_set_kinds_checks_when_it_runs():
+    handle = _mount(IconPickerRef.slot())
+    assert _payload(handle.set_kinds(["lucide", "lucide"])) == {"kinds": ["lucide"]}
+    write = handle.set_kinds(["glyphs"])
+    with pytest.raises(ValueError, match="kinds"):
+        _run(write)
 
 
 def test_setters_merge_one_key():

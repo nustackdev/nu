@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from typing_extensions import Self, Unpack
 
+import nu
 from nu.lang.null import NULL
 from nu.lang.sentinels import UNSET
 from nustd.ui.core import child_at
@@ -107,6 +108,10 @@ def _normalize_open(ids: object) -> list[str]:
     if not isinstance(ids, list):
         return []
     return [str(x) for x in ids if x is not None]
+
+
+NormalizeSections = nu.host(_normalize_sections, name="NormalizeSections")
+NormalizeOpen = nu.host(_normalize_open, name="NormalizeOpen")
 
 
 def _admit_paired(ref: Ref, address: object, prop: str, what: str) -> None:
@@ -198,14 +203,12 @@ class AccordionRef(Changes, DictCollectionRef):
     def set_sections(self, items: ListArg[dict[str, str]]) -> Nu:
         from nu.forms import Dict
 
-        value = _normalize_sections(items) if isinstance(items, list) else items
-        return Write(self, Dict.of(sections=value))
+        return Write(self, Dict.of(sections=NormalizeSections(items)))
 
     def set_open(self, ids: ListArg[str]) -> Nu:
         from nu.forms import Dict
 
-        value = _normalize_open(ids) if isinstance(ids, list) else ids
-        return Write(self, Dict.of(open=value))
+        return Write(self, Dict.of(open=NormalizeOpen(ids)))
 
     def _lift(self, raw: object) -> list[str]:
         return _normalize_open(raw)

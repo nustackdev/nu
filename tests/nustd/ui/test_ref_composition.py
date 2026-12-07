@@ -792,37 +792,53 @@ def test_relative_time_sends_the_stamp_once():
     assert RelativeTimeRef.slot(ts=when).props["ts"] == when.timestamp() * 1000
 
 
-# --- variants and tones are checked when the program is built ---------------
+# --- variants and tones: a slot checks when declared, a setter when it runs ---
 
 
 @pytest.mark.parametrize(
     "build",
     [
         lambda ui: ui.BadgeRef.slot(variant="success"),
-        lambda ui: ui.BadgeRef("b").set("x", "success"),
-        lambda ui: ui.BadgeRef("b").set_variant("primary"),
         lambda ui: ui.AlertRef.slot(variant="error"),
-        lambda ui: ui.AlertRef("a").set("t", variant="warning"),
         lambda ui: ui.GaugeRef.slot(variant="info"),
-        lambda ui: ui.GaugeRef("g").set_variant("good"),
         lambda ui: ui.StatusDotRef.slot(tone="green"),
-        lambda ui: ui.StatusDotRef("d").set("up"),
         lambda ui: ui.StatusPillRef.slot(tone="bad"),
-        lambda ui: ui.StatusPillRef("p").set("x", tone="red"),
-        lambda ui: ui.StatusPillRef("p").set_tone("success"),
     ],
 )
-def test_an_unknown_variant_or_tone_fails_loud_with_the_list(build):
+def test_an_unknown_variant_or_tone_on_a_slot_fails_loud_with_the_list(build):
     from nustd import ui
 
     with pytest.raises(ValueError, match=r"is one of .*neutral.*, not '"):
         build(ui)
 
 
-def test_known_variants_pass_and_terms_are_left_to_run_time():
+@pytest.mark.parametrize(
+    "write",
+    [
+        lambda ui: ui.BadgeRef("b").set("x", "success"),
+        lambda ui: ui.BadgeRef("b").set_variant("primary"),
+        lambda ui: ui.AlertRef("a").set("t", variant="warning"),
+        lambda ui: ui.GaugeRef("g").set_variant("good"),
+        lambda ui: ui.StatusDotRef("d").set("up"),
+        lambda ui: ui.StatusPillRef("p").set("x", tone="red"),
+        lambda ui: ui.StatusPillRef("p").set_tone("success"),
+        lambda ui: ui.StatusPillRef("p").set_tone(nu.Str("succ") + "ess"),
+    ],
+)
+def test_an_unknown_variant_or_tone_in_a_setter_fails_loud_when_it_runs(write):
+    from nustd import ui
+
+    term = write(ui)
+    with pytest.raises(ValueError, match=r"is one of .*neutral.*, not '"):
+        _frames(term)
+
+
+def test_known_variants_pass():
     import nu
     from nustd import ui
 
     assert ui.BadgeRef.slot(variant="dashed").props["variant"] == "dashed"
-    ui.StatusPillRef("p").set("x", tone=nu.Str("ok"))
-    ui.BadgeRef("b").set("x", nu.Str("whatever"))
+    [frame] = _frames(ui.StatusPillRef("p").set("x", tone=nu.Str("o") + "k"))
+    assert frame.payload == {"tone": "ok", "label": "x"}
+    [frame] = _frames(ui.BadgeRef("b").set_variant("dashed"))
+    assert frame.payload == {"variant": "dashed"}

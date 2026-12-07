@@ -29,6 +29,7 @@ __all__ = [
     "Tone",
     "one_of",
     "set_href",
+    "spelled",
 ]
 
 
@@ -76,9 +77,10 @@ def set_href(ref: Ref, url: StrArg, target: Target | StrArg = UNSET) -> Nu:
 def one_of(owner: str, prop: str, value: object, choices: object) -> object:
     """``value`` when it is one of the Literal ``choices``, else fail loud with the list.
 
-    A term (computed at run time) and ``UNSET`` pass as they are: only a value
-    written in the program can be checked when it is built. The browser draws
-    an unknown word as its default, so a typo here would draw wrong silently.
+    For a slot declaration, which is vocabulary written in code: its props are
+    plain values by design. A term and ``UNSET`` pass as they are. A setter
+    checks with ``spelled`` instead, when it runs. The browser draws an
+    unknown word as its default, so a typo here would draw wrong silently.
     """
     if value is UNSET or isinstance(value, Nu):
         return value
@@ -87,3 +89,22 @@ def one_of(owner: str, prop: str, value: object, choices: object) -> object:
         msg = f"{owner} {prop} is one of {', '.join(allowed)}, not {value!r}"
         raise ValueError(msg)
     return value
+
+
+def spelled(owner: str, prop: str, value: object, choices: object) -> Nu:
+    """Refuse ``value`` when it runs and is none of the Literal ``choices``.
+
+    The setter's check, as a term: put it before the write
+    (``spelled(...) >> Write(...)``) and a literal and a computed word fail
+    the same way, with ``ValueError`` naming the words ``prop`` takes. The
+    browser draws an unknown word as its default, so a typo would otherwise
+    draw wrong silently.
+    """
+    import nu
+
+    allowed = get_args(choices)
+    known = nu.List(list(allowed)).contains(value)
+    words = ", ".join(allowed)
+    return nu.RaiseIf(
+        known.not_(), f"{owner} {prop} is one of {words}, not ", nu.Repr(value), exc_cls=ValueError
+    )

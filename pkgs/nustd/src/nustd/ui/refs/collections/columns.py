@@ -24,8 +24,6 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
-from nu.lang import Nu
-
 from .layout import normalize_length, one_of
 
 
@@ -91,9 +89,10 @@ def normalize_column(
 def normalize_columns(
     owner: str, columns: object, extra: Mapping[str, object] | None = None
 ) -> object:
-    """A list of columns as the wire carries it; a term passes as it is."""
-    if isinstance(columns, Nu):
-        return columns
+    """A list of columns as the wire carries it, every column checked.
+
+    Plain values: a setter calls it from a host function, when it runs.
+    """
     if isinstance(columns, (str, bytes)) or not isinstance(columns, Sequence):
         msg = f"{owner} columns is a list of columns, not {columns!r}"
         raise TypeError(msg)
