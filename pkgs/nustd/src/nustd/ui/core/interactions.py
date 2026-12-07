@@ -33,7 +33,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from nu.engine.structure import Declared
-from nu.lang import Command, ScalarQuery
+from nu.lang import UNSET, Command, ScalarQuery
 from nu.lang.null import is_null
 
 from .base import check_creates
@@ -46,6 +46,7 @@ from .session import Session
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from nu.lang import Unset
     from nu.lang.args import StrArg
     from nu.lang.runtime import Runtime
 
@@ -338,13 +339,14 @@ class Changed(ScalarQuery):
 
     Args:
         ref: The Ref whose notifications to take.
-        event: Only the notifies whose ``event`` field is this.
+        event: Only the notifies whose ``event`` field is this. Not given,
+            every notify.
     """
 
     _requires_async = Declared(value=True, name="requires_async")
 
-    def __init__(self, ref: Ref, event: StrArg | None = None) -> None:
-        if event is None:
+    def __init__(self, ref: Ref, event: StrArg | Unset = UNSET) -> None:
+        if event is UNSET:
             super().__init__(ref)
         else:
             super().__init__(ref, event)

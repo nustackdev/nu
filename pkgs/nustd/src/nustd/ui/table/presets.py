@@ -40,6 +40,7 @@ from typing import TYPE_CHECKING
 import nu
 import nustd.kv
 from nu.domains.shape import root_shape
+from nu.lang import UNSET, Unset
 from nustd.uuid import uuid4
 
 from .values import (
@@ -121,10 +122,10 @@ def sync(
     table: DataTableRef,
     rows: StructuredRef,
     order: StructuredRef,
-    columns: StructuredRef | None = None,
+    columns: StructuredRef | Unset = UNSET,
     *,
-    sort: StructuredRef | None = None,
-    debounce: float = REPAINT_DELAY,
+    sort: StructuredRef | Unset = UNSET,
+    debounce: nu.FloatArg = REPAINT_DELAY,
 ) -> nu.Nu:
     """The table as the store holds it, as one tree: paint, apply requests, stay live.
 
@@ -167,14 +168,15 @@ def sync(
             on: add, delete, rename, move, kind and align are stored, and a
             kind change re-coerces the column's cells. Seeded from the slot's
             columns while it holds none, never written or emptied (the last
-            column is never deleted). None keeps the slot's columns, fixed,
-            and column requests change nothing.
+            column is never deleted). Not given, the slot's columns stay
+            fixed and column requests change nothing.
         sort: an ``ObjectRef`` to store the arrows in, so every tab shows
-            them. None keeps them per tab: the order a sort writes is still
+            them. Not given, they are kept per tab: the order a sort writes is still
             shared, but only the tab that sorted shows why, and edits from
             other tabs do not re-sort. Pass one whenever more than one tab
             edits.
-        debounce: how long a burst of writes is waited out before a tab repaints.
+        debounce: how long a burst of writes is waited out before a tab
+            repaints, in seconds; a term is read each time a burst starts.
 
     Example:
         class Sheet(nu.Shape):
@@ -189,7 +191,7 @@ def sync(
     slot_columns = columns_of(props.get("columns") or [])
     field = str(props.get("row_key") or KEY_FIELD)
     scope = root_shape(rows)
-    live_columns = columns is not None
+    live_columns = columns is not UNSET
 
     def snapshot(*body: nu.Nu) -> nu.Nu:
         return nustd.kv.Snapshot(*body, scope=scope)
@@ -200,7 +202,7 @@ def sync(
     # ---- reads, each a term to place inside a boundary ----------------------
 
     def cols() -> nu.Nu:
-        if columns is None:
+        if columns is UNSET:
             return nu.Literal(slot_columns)
         return ColumnsOf(nu.ToList(columns), nu.Literal(slot_columns))
 
@@ -233,7 +235,7 @@ def sync(
 
         def put_arrows(column: nu.Nu, direction: nu.Nu) -> nu.Nu:
             value = nu.Dict.of(column=column, direction=direction)
-            if sort is None:
+            if sort is UNSET:
                 return arrows.set(value)
             # A store keeps a mapping as a key per field, and writing one over
             # another only touches the fields, which the slot's own watchers
@@ -321,15 +323,15 @@ def sync(
 
         # ---- column requests, when the columns are stored -------------------
 
-        if columns is not None:
+        if columns is not UNSET:
 
             def has(column: nu.Nu) -> nu.Nu:
                 return HasColumn(cols(), column)
 
-            def recolumn(ok: nu.Nu, new: nu.Nu, cells_too: nu.Nu | None = None) -> nu.Nu:
-                write = columns.set(new) if cells_too is None else columns.set(new) >> cells_too
-                reply = whole() if cells_too is not None else table.set_columns(cols())
-                return answer(ok, write, reply)
+            def recolumn(ok: nu.Nu, new: nu.Nu, cells_too: nu.Nu | Unset = UNSET) -> nu.Nu:
+                if cells_too is UNSET:
+                    return answer(ok, columns.set(new), table.set_columns(cols()))
+                return answer(ok, columns.set(new) >> cells_too, whole())
 
             def every_cell(column: nu.Nu, body: Callable[[nu.Nu, nu.Nu], nu.Nu]) -> nu.Nu:
                 return nu.ForEachDo(
@@ -426,9 +428,9 @@ def sync(
                 watch(rows.on_change(), "rows", _depth(rows)),
                 watch(order.on_change(), "order"),
             ]
-            if columns is not None:
+            if columns is not UNSET:
                 watched.append(watch(columns.on_change(), "columns"))
-            if sort is not None:
+            if sort is not UNSET:
                 watched.append(watch(sort.on_change(), "sort"))
             # The watchers may bind after the first paint has read, so a write
             # landing in between would be missed. So the paint owes everything
@@ -444,7 +446,7 @@ def sync(
         # Every read below needs its containers there: a table no one wrote
         # yet starts empty rather than failing its first paint.
         seeds = [rows.init(nu.Literal(factory=dict)), order.init(nu.Literal(factory=list))]
-        if columns is not None:
+        if columns is not UNSET:
             seeds.append(
                 nu.IfDo(
                     nu.Or(nu.Not(columns.exists()), nu.Eq(nu.Len(nu.ToList(columns)), 0)),
@@ -457,6 +459,6 @@ def sync(
             dirty=nu.Literal(CLEAN),
         )
 
-    if sort is not None:
+    if sort is not UNSET:
         return program(sort)
     return nu.let(program, arrows=None)

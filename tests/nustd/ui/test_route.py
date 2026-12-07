@@ -156,6 +156,14 @@ def test_showing_keep_hides_and_displays():
     assert left == [("hide", ("home",))]
 
 
+def test_showing_keep_is_a_value_read_when_it_runs():
+    sess = _History()
+    term = nu.let(lambda k: App.home.showing(keep=k), k=nu.Bool(True))
+    [entered, left] = _drive(sess, term, [])
+    assert entered == [*INIT_HOME, ("display", ("home",))]
+    assert left == [("hide", ("home",))]
+
+
 def test_showing_erases_when_the_body_raises():
     sess = _History()
     term = App.home.showing(nu.Raise("boom", exc_cls=ValueError))
