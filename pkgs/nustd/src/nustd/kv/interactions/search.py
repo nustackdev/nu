@@ -11,9 +11,8 @@ is the pointer a hit is read back through.
   index in step with it once the write has committed. Both yield what the
   write yields.
 - ``IndexQuery`` takes a page from the index and checks every hit against
-  the store before it is shown: one point get at the physical path, a walk
-  of the views by the logical path when that misses, a dropped doc when the
-  walk finds nothing either.
+  the store before it is shown: one point get at the physical path, and a
+  dropped doc when nothing is there.
 - ``RefPaths`` yields a ref's two paths.
 
 Index writes are not part of the kv transaction: they wait for its commit
@@ -34,7 +33,6 @@ from nu.lang import Bracket, Nu, ScalarQuery
 from nu.lang.null import is_null
 from nustd.search._base import DEFAULT_LIMIT, check_limit
 from nustd.search.interactions import _backend, _index_node, _optional
-from virtuals.view import AddressNotFoundError, Faceted, ViewBase
 
 from ..refs.base import (
     PrimitiveRef,
@@ -310,64 +308,28 @@ def _fresh(rt: Runtime) -> Iterator[Callable[[Navigator], object]]:
             snap.close()  # type: ignore[attr-defined]
 
 
-def _walk(
-    rt: Runtime, store: type[Shape], logical: tuple, through: Callable[[Navigator], object]
-) -> tuple | None:
-    """Where the leaf at ``logical`` is stored now, by walking the views; None when it is gone.
-
-    Each level opens as the view its container's stored structure names, so
-    no declared shape is needed: about one read per level, the slow path
-    behind a stale physical pointer.
-    """
-    nav: Navigator = _resolve_navigator(rt, store, tuple((seg, None) for seg in logical))
-    view: object = nav.root(through(nav))
-    for seg in logical[:-1]:
-        lazy = view.lazy if isinstance(view, Faceted) else view  # type: ignore[attr-defined]
-        try:
-            view = lazy[seg]  # type: ignore[index]
-        except (AddressNotFoundError, KeyError, IndexError):
-            return None
-        if not isinstance(view, ViewBase):
-            return None
-    _, physical = _sites_under(nav, view, logical[-1])
-    return physical
-
-
-def _checked(
-    rt: Runtime, point: PointRef, hit: SearchHit, through: Callable[[Navigator], object]
-) -> tuple[SearchHit | None, object]:
-    """The hit as the store has it now, None when it is gone, and the text the leaf holds."""
-    value = point._get(rt, hit.physical, through)
-    if not is_null(value):
-        return hit, value
-    physical = _walk(rt, point._root_shape, hit.logical, through)  # type: ignore[arg-type]
-    if physical is None or physical == hit.physical:
-        return None, value
-    value = point._get(rt, physical, through)
-    if is_null(value) or not isinstance(value, str):
-        return None, value
-    return dataclasses.replace(hit, physical=physical), value
+def _live(
+    point: PointRef, rt: Runtime, hit: SearchHit, through: Callable[[Navigator], object]
+) -> bool:
+    """Whether the hit's leaf is still there: one point get at its physical path."""
+    return not is_null(point._get(rt, hit.physical, through))
 
 
 @dataclasses.dataclass
 class _Sorted:
-    """What one query found so far: the live hits, and the index's upkeep."""
+    """What one query found so far: the live hits, and the docs found gone."""
 
     hits: list[SearchHit] = dataclasses.field(default_factory=list)
     gone: list[tuple] = dataclasses.field(default_factory=list)
-    moved: list[tuple[SearchHit, str]] = dataclasses.field(default_factory=list)
 
     def take(self, rt: Runtime, point: PointRef, page: tuple[SearchHit, ...]) -> None:
         """Check a page's hits, each in a snapshot opened after the page was taken."""
         with _fresh(rt) as through:
             for hit in page:
-                live, value = _checked(rt, point, hit, through)
-                if live is None:
+                if _live(point, rt, hit, through):
+                    self.hits.append(hit)
+                else:
                     self.gone.append(hit.logical)
-                    continue
-                if live.physical != hit.physical:
-                    self.moved.append((live, cast("str", value)))
-                self.hits.append(live)
 
     def page(self, cursor: int | None) -> dict[str, object]:
         """The page as yielded, its cursor lowered by the hits dropped before it."""
@@ -379,10 +341,8 @@ class IndexQuery(ScalarQuery):
     r"""A ranked page of the leaves in a store whose text holds every word of a query, each checked to be there.
 
     Takes a page from the index and reads every hit back from the store
-    before it is shown. The hit's physical path is read with one point get.
-    When nothing is there, the views are walked once by its logical path:
-    a leaf found there has moved, and its doc is put again at the new
-    path; nothing found means it is gone, and its doc is dropped. Pages
+    before it is shown: one point get at its physical path, and a doc whose
+    leaf is not there is dropped. Pages
     are taken until ``limit`` live hits are in or the index has no more.
 
     Args:
@@ -399,13 +359,12 @@ class IndexQuery(ScalarQuery):
           transaction: a doc is put once its write commits, so a fresh
           snapshot holds the leaf of every doc that is not gone. A write
           or erase the caller has not committed yet is not seen.
-        - Drops and puts run once the page is built, so the pages taken
+        - Drops run once the page is built, so the pages taken
           from the index stay in step; the cursor yielded is lowered by
           the hits dropped before it.
-        - Repairs are idempotent upkeep of the index, not part of the answer:
+        - Drops are idempotent upkeep of the index, not part of the answer:
           running the query twice gives the same page.
-        - What is checked is that the leaf is there, not what it says. A
-          leaf found moved has its doc put again with the text it holds.
+        - What is checked is that the leaf is there, not what it says.
         - The cursor is the next page's place in the ranking. Another
           process's put or drop between two pages shifts the ranking, so a
           page may repeat a hit or miss one.
@@ -445,8 +404,6 @@ class IndexQuery(ScalarQuery):
                     break
             for logical in found.gone:
                 backend.drop(logical)
-            for hit, value in found.moved:
-                backend.put(hit.logical, hit.physical, value)
             return found.page(cursor)
 
         return thunk
@@ -468,8 +425,6 @@ class IndexQuery(ScalarQuery):
                     break
             for logical in found.gone:
                 await backend.adrop(logical)
-            for hit, value in found.moved:
-                await backend.aput(hit.logical, hit.physical, value)
             return found.page(cursor)
 
         return athunk

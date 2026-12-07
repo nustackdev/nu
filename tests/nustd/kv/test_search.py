@@ -11,9 +11,9 @@ One in-memory store (``State``) and one SQLite index (``Search``). Checks:
   committed, ``Unindex`` drops it once its erase committed; an abort puts
   or drops nothing; the leaf's key is evaluated once; both are transparent
   and take only a leaf set or erase.
-- ``IndexQuery`` checks every hit: a parent erased whole drops the doc, a
-  stale physical pointer is repaired by walking the views, a doc put after
-  the caller's snapshot opened is kept, the page refills to ``limit`` and
+- ``IndexQuery`` checks every hit with one point get at its physical path:
+  a parent erased whole drops the doc, a leaf under a kh57 map is read at its
+  encoded key, a doc put after the caller's snapshot opened is kept, the page refills to ``limit`` and
   its cursor skips no live hit.
 - every run answers the same under ``nu.run`` and ``nu.arun``.
 """
@@ -23,6 +23,7 @@ from __future__ import annotations
 import asyncio
 
 import pytest
+from kh57 import kh57
 
 import nu
 import nustd
@@ -33,6 +34,7 @@ from nustd.kv import (
     Index,
     IndexQuery,
     IntRef,
+    Kh57Ref,
     LogDictRef,
     OrderedDictRef,
     PointRef,
@@ -66,6 +68,7 @@ class State(Shape):
     notes = DictRef.slot(Note)
     log = LogDictRef.slot(Note)
     folders = OrderedDictRef.slot(Folder)
+    ledger = Kh57Ref.slot(Note)
     title = StrRef.slot()
 
 
@@ -287,13 +290,10 @@ def test_a_parent_erased_whole_is_dropped_by_the_read_check(go, backend):
     assert [hit.logical for hit in backend.query("meeting").hits] == [("log", "n2", "title")]
 
 
-def test_a_stale_physical_pointer_is_repaired(go, backend):
-    put(go, State.log["n1"].title, "travel plans")
-    backend.put(("log", "n1", "title"), ("log", "n1", "title"), "travel plans")
-    page = go(IndexQuery(Search, State, "travel"))
-    assert page["hits"][0]["physical"] == ("log", DATA, "n1", "title")
-    (hit,) = backend.query("travel").hits
-    assert hit.physical == ("log", DATA, "n1", "title")
+def test_a_leaf_under_a_kh57_map_is_read_at_its_encoded_key(go):
+    put(go, State.ledger[7].title, "ledger entry")
+    page = go(IndexQuery(Search, State, "ledger"))
+    assert [hit["physical"] for hit in page["hits"]] == [("ledger", kh57(7), "title")]
 
 
 def test_a_stale_pointer_to_nothing_is_dropped(go, backend):
