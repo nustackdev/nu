@@ -24,13 +24,15 @@ from nu.domains import shape
 from nu.domains.shape import Slot
 from nu.domains.shape.base import StructuredRef
 from nu.engine.structure import Declared
+from nu.lang import UNSET
 
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
     from nu.domains.shape.dsl import Shape
-    from nu.lang import Nu
+    from nu.lang import Nu, Unset
+    from nu.lang.args import BoolArg
     from nu.lang.runtime import Runtime
     from nu.lang.typeinfo import TypeInfo
 
@@ -276,7 +278,7 @@ class Ref(StructuredRef):
 
         return Display(self)
 
-    def showing(self, body: Nu | None = None, *, keep: bool = False) -> Nu:
+    def showing(self, body: Nu | Unset = UNSET, *, keep: BoolArg = False) -> Nu:
         """This Ref on screen for as long as the term runs, and ``body`` with it.
 
         On enter the node comes up as declared (``init``), then ``body`` runs.
@@ -288,7 +290,7 @@ class Ref(StructuredRef):
 
             nustd.ui.route(App.history, {"/": App.movies.showing(movies_work)})
 
-        ``keep=True`` hides it on the way out instead and displays it on the
+        ``keep`` true hides it on the way out instead and displays it on the
         way back, so the tree and its state (a typed filter, a scroll) stay
         in the browser between visits. The first enter still brings the node
         into being, since an init on a node that is there changes nothing.
@@ -299,10 +301,10 @@ class Ref(StructuredRef):
         """
         import nu
 
-        enter = (self.init() >> self.display()) if keep else self.init()
-        leave = self.hide() if keep else self.erase()
+        enter = nu.IfDo(keep, self.init() >> self.display(), self.init())
+        leave = nu.IfDo(keep, self.hide(), self.erase())
         park = nu.ForeverDo(nu.Delay(3600.0))
-        run = enter >> (park if body is None else body >> park)
+        run = enter >> (park if body is UNSET else body >> park)
         return nu.TryCatch(run, finally_=nu.TryCatch(leave, catch=lambda err: nu.Noop()))
 
     # --- declaration ---------------------------------------------------------
