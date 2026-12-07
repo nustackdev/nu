@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.lang import Nu
+import nu
 from nu.lang.sentinels import UNSET
 from nustd.ui.core import ItemRef, Send, check_key
 
@@ -34,6 +34,7 @@ from nustd.ui.core import ItemRef, Send, check_key
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
+    from nu.lang import Nu
     from nu.lang.args import IntArg, ListArg
     from nustd.ui.core import Ref
 
@@ -51,12 +52,35 @@ __all__ = [
 
 # Each op ships a frame on the container itself; the browser applies it to
 # the order it keeps. Keys go out as the text segment the child sits at
-# (``0`` -> ``"0"``), the same text its address ships as.
+# (``0`` -> ``"0"``), the same text its address ships as: each op's payload
+# turns them to text when it runs.
 
 
-def _segment(key: object) -> object:
-    """A key as the wire segment: an int or a str as text, a term as given."""
-    return key if isinstance(key, Nu) else str(key)
+def _checked_keys(
+    owner: str, positions: bool, names: bool, parts: frozenset[str], keys: object
+) -> list[object]:
+    """``keys`` when each is a key ``owner`` takes, else raise (see ``check_key``)."""
+    if isinstance(keys, (str, bytes)) or not isinstance(keys, (list, tuple)):
+        msg = f"{owner} takes a list of keys, not {keys!r}"
+        raise TypeError(msg)
+    return [check_key(owner, k, positions=positions, names=names, parts=parts) for k in keys]
+
+
+CheckedKeys = nu.host(_checked_keys, name="CheckedKeys")
+
+
+def _position_checked(owner: str, value: object) -> Nu:
+    """Refuse ``value`` when it runs and is no position: an int >= 0."""
+    is_int = nu.Bool(nu.IsInstance(value, int)).and_(nu.Bool(nu.IsInstance(value, bool)).not_())
+    return nu.RaiseIf(
+        is_int.not_(), owner, ": at is a position (int), not ", nu.Repr(value), exc_cls=TypeError
+    ) >> nu.RaiseIf(
+        nu.Int(value) < 0,
+        owner,
+        ": at counts from the front, use a position >= 0, not ",
+        value,
+        exc_cls=IndexError,
+    )
 
 
 class _PlacedOp(Send):
@@ -151,7 +175,8 @@ class Ordered:
             child = item
             item = self._key_of_child(item)  # type: ignore[attr-defined]
         key = self._key("insert", item)
-        place = InsertItem(self, _segment(key), *self._anchor("insert", at, before, after))  # type: ignore[arg-type]
+        check, anchor = self._anchor("insert", at, before, after)
+        place = check >> InsertItem(self, key, *anchor)  # type: ignore[arg-type]
         if child is None or type(child) is ItemRef:
             return place
         return place >> child.init()
@@ -171,20 +196,26 @@ class Ordered:
         """
         self._check_ordered("move")
         key = self._key("move", key)
-        return MoveItem(self, _segment(key), *self._anchor("move", at, before, after))  # type: ignore[arg-type]
+        check, anchor = self._anchor("move", at, before, after)
+        return check >> MoveItem(self, key, *anchor)  # type: ignore[arg-type]
 
     def remove(self, key: object) -> Nu:
         """Drop the child at ``key`` and its place. A key the container does not have is a no-op."""
         self._check_ordered("remove")
-        return RemoveItem(self, _segment(self._key("remove", key)))  # type: ignore[arg-type]
+        return RemoveItem(self, self._key("remove", key))  # type: ignore[arg-type]
 
     def truncate(self, count: IntArg) -> Nu:
-        """Keep the first ``count`` places and drop every child after them."""
+        """Keep the first ``count`` places and drop every child after them.
+
+        Raises ``ValueError`` when it runs on a count below 0 or a bool.
+        """
         self._check_ordered("truncate")
-        if isinstance(count, bool) or (isinstance(count, int) and count < 0):
-            msg = f"{self._owner_name()}.truncate takes a count >= 0, not {count!r}"  # type: ignore[attr-defined]
-            raise ValueError(msg)
-        return TruncateItems(self, count)  # type: ignore[arg-type]
+        owner = f"{self._owner_name()}.truncate"  # type: ignore[attr-defined]
+        bad = nu.Bool(nu.IsInstance(count, bool)).or_(nu.Int(count) < 0)
+        check = nu.RaiseIf(
+            bad, owner, " takes a count >= 0, not ", nu.Repr(count), exc_cls=ValueError
+        )
+        return check >> TruncateItems(self, count)  # type: ignore[arg-type]
 
     def keep(self, keys: ListArg[str] | Iterable[object]) -> Nu:
         """Keep the children at ``keys`` where they are and drop every other one."""
@@ -210,19 +241,20 @@ class Ordered:
             parts=self._parts,  # type: ignore[attr-defined]
         )
 
-    def _keys(self, op: str, keys: object) -> object:
-        from nu.forms import List as ListOf
-
-        if isinstance(keys, Nu):
-            return keys
-        if isinstance(keys, (str, bytes)) or not hasattr(keys, "__iter__"):
-            msg = f"{self._owner_name()}.{op} takes a list of keys, not {keys!r}"  # type: ignore[attr-defined]
-            raise TypeError(msg)
-        return ListOf.of(*(_segment(self._key(op, k)) for k in keys))  # type: ignore[union-attr]
+    def _keys(self, op: str, keys: object) -> Nu:
+        """``keys``, each checked as a key this container takes when it runs."""
+        return CheckedKeys(
+            f"{self._owner_name()}.{op}",  # type: ignore[attr-defined]
+            self._positions,  # type: ignore[attr-defined]
+            self._names,  # type: ignore[attr-defined]
+            frozenset(self._parts),  # type: ignore[attr-defined]
+            keys,
+        )
 
     def _anchor(
         self, op: str, at: object, before: object, after: object
-    ) -> tuple[str | None, object]:
+    ) -> tuple[Nu, tuple[str | None, object]]:
+        """The anchor ``(name, value)`` an op ships, and the check it runs first."""
         owner = self._owner_name()  # type: ignore[attr-defined]
         given = [
             (n, v) for n, v in (("at", at), ("before", before), ("after", after)) if v is not UNSET
@@ -232,14 +264,8 @@ class Ordered:
             msg = f"{owner}.{op} takes one of at, before, after, not {names}"
             raise TypeError(msg)
         if not given:
-            return None, None
+            return nu.Noop(), (None, None)
         name, value = given[0]
         if name == "at":
-            if isinstance(value, bool) or not isinstance(value, (int, Nu)):
-                msg = f"{owner}.{op}: at is a position (int), not {value!r}"
-                raise TypeError(msg)
-            if isinstance(value, int) and value < 0:
-                msg = f"{owner}.{op}: at counts from the front, use a position >= 0, not {value}"
-                raise IndexError(msg)
-            return name, value
-        return name, _segment(self._key(op, value))
+            return _position_checked(f"{owner}.{op}", value), (name, value)
+        return nu.Noop(), (name, self._key(op, value))

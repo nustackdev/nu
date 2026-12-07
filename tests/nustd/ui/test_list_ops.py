@@ -100,18 +100,37 @@ def test_computed_keys_ship_as_text():
         (lambda: LST.insert(True), TypeError),
         (lambda: LST.insert(""), ValueError),
         (lambda: LST.insert("a", at=1, before="b"), TypeError),
-        (lambda: LST.move("a", at=-1), IndexError),
-        (lambda: LST.move("a", at=True), TypeError),
         (lambda: LST.move("a", before="0"), ValueError),
         (lambda: LST.remove(-1), IndexError),
-        (lambda: LST.truncate(-1), ValueError),
-        (lambda: LST.keep("ab"), TypeError),
-        (lambda: LST.keep([None]), TypeError),
     ],
 )
-def test_bad_keys_and_places_fail_where_written(build, error):
+def test_bad_keys_fail_where_written(build, error):
     with pytest.raises(error):
         build()
+
+
+@pytest.mark.parametrize(
+    ("build", "error"),
+    [
+        (lambda: LST.move("a", at=-1), IndexError),
+        (lambda: LST.move("a", at=nu.Int(0) - 1), IndexError),
+        (lambda: LST.move("a", at=True), TypeError),
+        (lambda: LST.truncate(-1), ValueError),
+        (lambda: LST.truncate(nu.Int(1) - 2), ValueError),
+        (lambda: LST.keep("ab"), TypeError),
+        (lambda: LST.keep([None]), TypeError),
+        (lambda: LST.set_order(nu.List.of("a", "0")), ValueError),
+    ],
+)
+def test_bad_places_counts_and_key_lists_fail_when_they_run(build, error):
+    term = build()
+    with pytest.raises(error):
+        _frames(term)
+
+
+def test_a_computed_key_list_ships_as_text():
+    keys = nu.List.of(nu.Str("a") + "b", 1)
+    assert _one(LST.keep(keys)) == ("keep_items", ("l",), {"keys": ["ab", "1"]})
 
 
 def test_ops_work_on_a_list_reached_through_a_shape():
