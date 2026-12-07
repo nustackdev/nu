@@ -1,11 +1,17 @@
-"""lmdb(), files() and s3(): bind a backend under a store's name for the span of a tree."""
+"""lmdb(), files() and s3(): bind a backend under a store's name for the span of a tree.
+
+Every option is a child of the ``Provide``, so any one of them can be a term,
+computed when the bracket opens: a path a mount yields, a bucket read from a
+store. The backend checks them when it is built, on entry.
+"""
 
 from __future__ import annotations
 
-import os
 from typing import TYPE_CHECKING
 
+import nu
 from nu.context import Provide
+from nu.lang.sentinels import UNSET, Unset
 
 from ._base import DEFAULT_COMMIT_INTERVAL
 from .backends import FilesBackend, LMDBBackend, S3Backend
@@ -23,6 +29,10 @@ from .store import store_name
 
 
 if TYPE_CHECKING:
+    import os
+
+    from nu.lang import BoolArg, FloatArg, IntArg, StrArg
+
     from .store import StoreRef
 
 
@@ -31,14 +41,14 @@ __all__ = ["files", "lmdb", "s3"]
 
 def lmdb(
     store: StoreRef | str,
-    path: str | os.PathLike[str],
+    path: StrArg | os.PathLike[str],
     *,
-    map_size: int = DEFAULT_MAP_SIZE,
-    max_readers: int = DEFAULT_MAX_READERS,
-    writemap: bool = DEFAULT_WRITEMAP,
-    chunk_size: int = DEFAULT_CHUNK_SIZE,
-    batch_size: int = DEFAULT_BATCH_SIZE,
-    commit_interval: float | None = DEFAULT_COMMIT_INTERVAL,
+    map_size: IntArg = DEFAULT_MAP_SIZE,
+    max_readers: IntArg = DEFAULT_MAX_READERS,
+    writemap: BoolArg = DEFAULT_WRITEMAP,
+    chunk_size: IntArg = DEFAULT_CHUNK_SIZE,
+    batch_size: IntArg = DEFAULT_BATCH_SIZE,
+    commit_interval: FloatArg | None = DEFAULT_COMMIT_INTERVAL,
 ) -> Provide:
     """Give a store an LMDB env at ``path``, open while the tree runs.
 
@@ -70,15 +80,15 @@ def lmdb(
     Example:
         nu.With(nustd.blob.lmdb(Media, ".store/media"), body=Media.put(b"..."))
     """
-    options = {
-        "path": os.fspath(path),
-        "map_size": map_size,
-        "max_readers": max_readers,
-        "writemap": writemap,
-        "chunk_size": chunk_size,
-        "batch_size": batch_size,
-        "commit_interval": commit_interval,
-    }
+    options = nu.Dict.of(
+        path=nu.str(path),
+        map_size=map_size,
+        max_readers=max_readers,
+        writemap=writemap,
+        chunk_size=chunk_size,
+        batch_size=batch_size,
+        commit_interval=commit_interval,
+    )
     return Provide(
         BlobFabric, kwargs={"backend": LMDBBackend, "options": options}, tag=store_name(store)
     )
@@ -86,10 +96,10 @@ def lmdb(
 
 def files(
     store: StoreRef | str,
-    root: str | os.PathLike[str],
+    root: StrArg | os.PathLike[str],
     *,
-    batch_size: int = FILES_BATCH_SIZE,
-    commit_interval: float | None = DEFAULT_COMMIT_INTERVAL,
+    batch_size: IntArg = FILES_BATCH_SIZE,
+    commit_interval: FloatArg | None = DEFAULT_COMMIT_INTERVAL,
 ) -> Provide:
     """Give a store a directory of plain files at ``root``, one file per blob.
 
@@ -103,11 +113,7 @@ def files(
     Example:
         nu.With(nustd.blob.files(Media, "./media"), body=Media.put(b"..."))
     """
-    options = {
-        "root": os.fspath(root),
-        "batch_size": batch_size,
-        "commit_interval": commit_interval,
-    }
+    options = nu.Dict.of(root=nu.str(root), batch_size=batch_size, commit_interval=commit_interval)
     return Provide(
         BlobFabric, kwargs={"backend": FilesBackend, "options": options}, tag=store_name(store)
     )
@@ -116,16 +122,16 @@ def files(
 def s3(
     store: StoreRef | str,
     *,
-    bucket: str,
-    prefix: str = "",
-    endpoint_url: str | None = None,
-    region_name: str | None = None,
-    profile_name: str | None = None,
-    aws_access_key_id: str | None = None,
-    aws_secret_access_key: str | None = None,
-    aws_session_token: str | None = None,
-    part_size: int = DEFAULT_PART_SIZE,
-    read_window: int = DEFAULT_READ_WINDOW,
+    bucket: StrArg,
+    prefix: StrArg = "",
+    endpoint_url: StrArg | Unset = UNSET,
+    region_name: StrArg | Unset = UNSET,
+    profile_name: StrArg | Unset = UNSET,
+    aws_access_key_id: StrArg | Unset = UNSET,
+    aws_secret_access_key: StrArg | Unset = UNSET,
+    aws_session_token: StrArg | Unset = UNSET,
+    part_size: IntArg = DEFAULT_PART_SIZE,
+    read_window: IntArg = DEFAULT_READ_WINDOW,
 ) -> Provide:
     """Give a store a bucket of any S3-compatible service, one object per blob.
 
@@ -135,7 +141,7 @@ def s3(
         prefix: put before every id to make its key; end it with ``/`` for a
             folder.
         endpoint_url: the service, for anything that is not AWS (R2, MinIO).
-        region_name: the region; boto3's own default when None.
+        region_name: the region; boto3's own default when left out.
         profile_name: an AWS profile to take credentials from.
         aws_access_key_id: a credential for boto3. Keys travel inside the
             tree, to every process it is sent to; leave all three out to let
@@ -150,18 +156,21 @@ def s3(
     Example:
         nu.With(nustd.blob.s3(Media, bucket="media", prefix="space/"), body=Media.put(b"..."))
     """
-    options = {
-        "bucket": bucket,
-        "prefix": prefix,
+    given = {
         "endpoint_url": endpoint_url,
         "region_name": region_name,
         "profile_name": profile_name,
         "aws_access_key_id": aws_access_key_id,
         "aws_secret_access_key": aws_secret_access_key,
         "aws_session_token": aws_session_token,
-        "part_size": part_size,
-        "read_window": read_window,
     }
+    options = nu.Dict.of(
+        bucket=bucket,
+        prefix=prefix,
+        part_size=part_size,
+        read_window=read_window,
+        **{k: v for k, v in given.items() if v is not UNSET},
+    )
     return Provide(
         BlobFabric, kwargs={"backend": S3Backend, "options": options}, tag=store_name(store)
     )

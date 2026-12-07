@@ -289,7 +289,7 @@ def test_file_ref_joins_a_term_part_at_run_time(go, root):
 
 def test_file_ref_path_form(go, root):
     notes = data / "docs" / "notes.md"
-    assert notes.p == PurePosixPath("docs/notes.md")
+    assert go(notes.p) == PurePosixPath("docs/notes.md")
     assert go(on(root, notes.path.name())) == "notes.md"
     assert go(on(root, notes.path.suffix())) == ".md"
 
@@ -301,11 +301,14 @@ def test_file_ref_is_immutable():
     assert f.fs is data
 
 
-def test_file_ref_refuses_a_non_ref_and_a_bad_path():
+def test_file_ref_refuses_a_non_ref_and_a_bad_path(go, root):
     with pytest.raises(TypeError, match="FsRef"):
         fs.FileRef("data", "a")  # type: ignore[arg-type]
+    bad = data / 3  # type: ignore[operator]
     with pytest.raises(TypeError, match="fs path"):
-        data / 3  # type: ignore[operator]
+        go(on(root, bad.has()))
+    with pytest.raises(TypeError, match="fs path"):
+        go(on(root, (bad / "a").has()))
 
 
 def test_term_needs_a_term_in_the_mount_slot():

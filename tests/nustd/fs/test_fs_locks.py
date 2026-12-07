@@ -137,13 +137,14 @@ def test_lock_path_can_be_a_term(go, root):
     assert (root / "dyn" / "x.lock").exists()
 
 
-def test_lock_refuses_a_bad_file_or_wait():
+def test_lock_refuses_a_bad_file_or_wait(go, root):
     with pytest.raises(TypeError, match="FileRef"):
         fs.Lock("job.lock")  # type: ignore[arg-type]
-    with pytest.raises(ValueError, match="wait"):
-        fs.Lock(lock_file, wait=-1)
     with pytest.raises(TypeError, match="FileRef"):
         fs.Hold(data, "x")  # type: ignore[arg-type]
+    for wait in (-1, nu.Literal(-1)):
+        with pytest.raises(ValueError, match="wait"):
+            go(on(root, fs.Lock(lock_file, wait=wait, body=data.touch("t"))))
 
 
 def test_lock_on_a_readonly_mount(go, root):

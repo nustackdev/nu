@@ -30,7 +30,8 @@ from typing import TYPE_CHECKING
 
 
 if TYPE_CHECKING:
-    from nu.lang import Nu, StrArg
+    from nu.forms import Str
+    from nu.lang import BoolArg, StrArg
 
     from .serving import serve_blobs
 
@@ -67,7 +68,7 @@ class BlobMount:
 
     Example:
         files = nustd.blob.http.BlobMount("/files", max_upload=1 << 30)
-        files.url("0123456789abcdef0123456789abcdef")    # "/files/0123...ef"
+        files.url("0123456789abcdef0123456789abcdef")    # yields "/files/0123...ef"
     """
 
     __slots__ = ("at", "cross_site", "max_upload")
@@ -90,28 +91,20 @@ class BlobMount:
         self.max_upload = max_upload
         self.cross_site = cross_site
 
-    def url(self, blob_id: StrArg, *, download: bool = False) -> str | Nu[str]:
-        """Where the browser reads the blob: ``{at}/<id>``.
+    def url(self, blob_id: StrArg, *, download: BoolArg = False) -> Str:
+        """Where the browser reads the blob: ``{at}/<id>``, a term yielding the ``str``.
 
-        A ``str`` id gives a ``str`` at once, checked to be an id, ready for a
-        ``src=``. A term id, such as a put's, gives a term that yields the
-        ``str`` when it runs; the id it yields is not checked there.
+        The id is not checked here: a malformed one gives a url the server
+        answers with 404.
 
         Args:
             blob_id: the blob's id.
             download: ask the browser to save it under its name rather than
                 show it (``?download=1``), for a link or a button's ``href``.
         """
-        from nu.lang import Nu
-        from nustd.blob._base import check_id
+        import nu
 
-        prefix = f"{self.at}/"
-        suffix = "?download=1" if download else ""
-        if isinstance(blob_id, Nu):
-            from nu.core import Add
-
-            return Add(Add(prefix, blob_id), suffix) if suffix else Add(prefix, blob_id)
-        return prefix + check_id(blob_id) + suffix
+        return nu.Str(f"{self.at}/") + blob_id + nu.If(download, "?download=1", "")
 
     def upload_url(self) -> str:
         """Where an upload POSTs: ``{at}``."""

@@ -1,4 +1,7 @@
-"""The StoreRef surface: names, build-time checks, presets and specs, no run needed."""
+"""The StoreRef surface: names, build-time checks, presets and specs, no run needed.
+
+A malformed id is refused when the term runs: ``test_nu_runs``, ``test_nu_open``.
+"""
 
 from __future__ import annotations
 
@@ -128,23 +131,6 @@ def test_atoms_take_a_store_ref_directly():
 def test_store_slot_that_is_no_term_is_refused(build, store):
     with pytest.raises(TypeError, match="the store slot is a term"):
         build(store)
-
-
-@pytest.mark.parametrize(
-    "build",
-    [
-        lambda: Media.get("nope"),
-        lambda: Media.open("NOPE"),
-        lambda: Media.meta("x" * 32),
-        lambda: Media.has(""),
-        lambda: Media.delete("../x"),
-        lambda: Media.put(b"x", blob_id="short"),
-        lambda: Media.put_stream(nu.Iter([b"x"]), blob_id="short"),
-    ],
-)
-def test_malformed_str_id_is_refused_at_build(build):
-    with pytest.raises(ValueError, match="32 lowercase hex"):
-        build()
 
 
 def test_build_mints_nothing():
