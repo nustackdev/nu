@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING
 import nu
 import nustd.kv
 from nu.domains.shape import root_shape
+from nu.lang import UNSET, Unset
 
 from .columns import DEFAULT_MAX_ROWS, columns
 
@@ -59,8 +60,8 @@ def browse(
     lens: LensRef,
     shape: type[Shape],
     *,
-    prefix: StructuredRef | None = None,
-    max_rows: int = DEFAULT_MAX_ROWS,
+    prefix: StructuredRef | Unset = UNSET,
+    max_rows: nu.IntArg = DEFAULT_MAX_ROWS,
 ) -> nu.Nu:
     """A working lens, as one tree: the first cascade, then one per move or write.
 
@@ -86,8 +87,8 @@ def browse(
         lens: the ``LensRef`` on the mounted page, already reachable through
             its slot chain so its wire path resolves.
         shape: what to expect, and what the browser's cursor is relative to.
-        prefix: where ``shape`` lives. None reads it at the root of its own
-            store. Never sent to the browser, so a lens given one cannot be
+        prefix: where ``shape`` lives. Not given, it is read at the root of
+            its own store. Never sent to the browser, so a lens given one cannot be
             navigated above it.
         max_rows: the per-column cap. Pass the same number the slot declared,
             or the browser's ``n/total`` note disagrees with what was clipped.
@@ -100,7 +101,8 @@ def browse(
     """
     # The reads are rooted where the prefix is, or at the shape, and the
     # snapshot has to open on the store that root names.
-    scope = shape if prefix is None else root_shape(prefix)
+    scope = shape if prefix is UNSET else root_shape(prefix)
+    under = None if prefix is UNSET else prefix
 
     def paint(cursor: nu.Nu) -> nu.Nu:
         return nustd.kv.Snapshot(
@@ -118,7 +120,7 @@ def browse(
                 nustd.kv.Snapshot(change, scope=scope),
                 nu.Debounce(REPAINT_DELAY, paint(nu.list(cursor)), pending=pending),
             )
-            for change in _changes(shape, prefix)
+            for change in _changes(shape, under)
         ]
         return paint(nu.list(cursor)) >> nu.ParallelAsync(moved, *written)
 

@@ -53,7 +53,7 @@ from typing import TYPE_CHECKING, Any
 
 import nu
 from nu.domains.shape import ItemRef, MappingRef, SequenceRef, ShapeRef, StructuredRef
-from nu.lang import Cardinality
+from nu.lang import UNSET, Cardinality, Unset
 from nu.lang.null import is_null
 
 
@@ -406,8 +406,8 @@ def columns(
     shape: type[Shape],
     cursor: nu.Nu,
     *,
-    prefix: StructuredRef | None = None,
-    max_rows: int = DEFAULT_MAX_ROWS,
+    prefix: StructuredRef | Unset = UNSET,
+    max_rows: nu.IntArg = DEFAULT_MAX_ROWS,
 ) -> nu.Nu:
     """The columns for a cursor nobody knew at compile time.
 
@@ -421,10 +421,18 @@ def columns(
     inside the ``MEval`` would leave the arm with nothing to write and the
     browser waiting on a frame that never comes. A cascade always comes back,
     even if all it says is what went wrong.
+
+    Args:
+        shape: what to expect, and what the cursor is relative to.
+        cursor: segments relative to ``shape``, a term read when it runs.
+        prefix: where ``shape`` lives. Not given, it is read at the root of
+            its store.
+        max_rows: how many rows one column ships.
     """
+    under = None if prefix is UNSET else prefix
     return nu.TryCatch(
         nu.MEval(
-            LensColumns(shape, cursor, prefix=nu.Literal(prefix), max_rows=max_rows),
+            LensColumns(shape, cursor, prefix=nu.Literal(under), max_rows=max_rows),
             promise={"cardinality": Cardinality.SCALAR},
         ),
         catch=lambda error: nu.List.of(LensFailed(nu.ToStr(error))),
