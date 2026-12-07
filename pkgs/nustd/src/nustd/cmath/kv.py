@@ -10,17 +10,8 @@ class holds this one.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-from nu.core import ToStr
-from nu.domains.shape import SetCmd
-from nu.lang import Nu
 from nustd.cmath.forms import ComplexSurface
 from nustd.kv.refs import ItemRef
-
-
-if TYPE_CHECKING:
-    from nu.lang import Arg
 
 
 __all__ = ["ComplexRef"]
@@ -46,19 +37,9 @@ class ComplexRef(ItemRef, ComplexSurface):
         """Parse the stored str back to a complex."""
         return raw if isinstance(raw, complex) else complex(raw)  # type: ignore[arg-type]
 
-    def set(self, value: Arg[complex | str]) -> SetCmd:
-        """Write a complex to the leaf, serialized to its str form.
+    def _lower(self, value: object) -> object:
+        """Store the value as its str form.
 
-        Args:
-            value: a complex, a str spelling one, or an expression yielding
-                either.
-
-        Notes:
-            - A plain value is stringified before the write; an expression
-              is wrapped in a ToStr so the conversion happens at run time.
-
-        Example:
-            run(Wave.amplitude.set(complex(1, 2)), ctx)
+        Runs on the value when the write runs, so a literal and a term take one path.
         """
-        val = ToStr(value) if isinstance(value, Nu) else str(value)
-        return SetCmd(self, val)
+        return str(value)

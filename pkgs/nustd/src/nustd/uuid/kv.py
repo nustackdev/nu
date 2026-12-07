@@ -12,17 +12,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.core import ToStr
-from nu.domains.shape import SetCmd
-from nu.lang import Nu
 from nustd.kv.refs import ItemRef
 from nustd.uuid.forms import UUIDSurface
 
 
 if TYPE_CHECKING:
     from uuid import UUID
-
-    from nu.lang import Arg
 
 
 __all__ = ["UUIDRef"]
@@ -50,21 +45,9 @@ class UUIDRef(ItemRef, UUIDSurface):
 
         return raw if isinstance(raw, uuid.UUID) else uuid.UUID(str(raw))
 
-    def set(self, value: Arg[UUID | str]) -> SetCmd:
-        """Write a UUID to the leaf, serialized to str.
+    def _lower(self, value: object) -> object:
+        """Store the value as its str form.
 
-        Args:
-            value: a UUID, a str spelling one, or an expression yielding
-                either.
-
-        Notes:
-            - A plain value is stringified before the write; an expression
-              is wrapped in a ToStr.
-            - Any spelling ``UUID()`` accepts reads back, so a str without
-              hyphens still parses; it is stored as given.
-
-        Example:
-            run(Session.token.set(uuid4()), ctx)
+        Runs on the value when the write runs, so a literal and a term take one path.
         """
-        val = ToStr(value) if isinstance(value, Nu) else str(value)
-        return SetCmd(self, val)
+        return str(value)

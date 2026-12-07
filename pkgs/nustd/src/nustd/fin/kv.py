@@ -10,18 +10,9 @@ class holds these.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-from nu.core import ToFloat, ToInt
-from nu.domains.shape import SetCmd
-from nu.lang import Nu
 from nustd.fin.forms import BasisPointSurface, PercentageSurface
 from nustd.fin.native import PyBasisPoint, PyPercentage
 from nustd.kv.refs import ItemRef
-
-
-if TYPE_CHECKING:
-    from nu.lang import Arg
 
 
 __all__ = ["BasisPointRef", "PercentageRef"]
@@ -47,23 +38,12 @@ class BasisPointRef(ItemRef, BasisPointSurface):
         """Wrap the stored int back as a BasisPoint."""
         return raw if isinstance(raw, PyBasisPoint) else PyBasisPoint(int(raw))  # type: ignore[arg-type]
 
-    def set(self, value: Arg[PyBasisPoint | int]) -> SetCmd:
-        """Write a BasisPoint to the leaf, serialized to its raw int.
+    def _lower(self, value: object) -> object:
+        """Store the value as a plain int; a fractional input truncates toward zero.
 
-        Args:
-            value: a BasisPoint, an int count of bps, or an expression
-                yielding either.
-
-        Notes:
-            - A plain value goes through ``int()`` before the write; an
-              expression is wrapped in a ToInt. Either way a fractional
-              input truncates toward zero rather than rounding.
-
-        Example:
-            run(Fee.taker.set(25), ctx)
+        Runs on the value when the write runs, so a literal and a term take one path.
         """
-        val = ToInt(value) if isinstance(value, Nu) else int(value)
-        return SetCmd(self, val)
+        return int(value)  # type: ignore[call-overload]
 
 
 class PercentageRef(ItemRef, PercentageSurface):
@@ -87,21 +67,9 @@ class PercentageRef(ItemRef, PercentageSurface):
         """Wrap the stored float back as a Percentage."""
         return raw if isinstance(raw, PyPercentage) else PyPercentage(float(raw))  # type: ignore[arg-type]
 
-    def set(self, value: Arg[PyPercentage | float]) -> SetCmd:
-        """Write a Percentage to the leaf, serialized to its raw float.
+    def _lower(self, value: object) -> object:
+        """Store the value as a plain float, the percentage itself: 12.5 for 12.5 percent.
 
-        Args:
-            value: a Percentage, a raw float percentage, or an expression
-                yielding either.
-
-        Notes:
-            - A plain value goes through ``float()`` before the write; an
-              expression is wrapped in a ToFloat.
-            - The number written is the percentage, so pass 12.5 for 12.5
-              percent.
-
-        Example:
-            run(Fee.slippage.set(0.5), ctx)
+        Runs on the value when the write runs, so a literal and a term take one path.
         """
-        val = ToFloat(value) if isinstance(value, Nu) else float(value)
-        return SetCmd(self, val)
+        return float(value)  # type: ignore[arg-type]

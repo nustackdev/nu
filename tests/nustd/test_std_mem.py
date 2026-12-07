@@ -20,7 +20,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from nu import Context, Shape, arun, run
+from nu import Context, Literal, Shape, arun, run
 from nustd.cmath.mem import ComplexRef
 from nustd.datetime.mem import DateRef, DatetimeRef, TimedeltaRef, TimeRef, TimezoneRef
 from nustd.decimal.mem import DecimalRef
@@ -182,6 +182,17 @@ def test_store_computed_term(bag_ctx) -> None:
     run(Bag.dec.set(Decimal("100")), bag_ctx)
     run(Bag.dec.set(Bag.dec + Decimal("1")), bag_ctx)
     assert run(Bag.dec, bag_ctx)[0] == Decimal("101")
+
+
+def test_computed_value_is_lowered_like_a_literal(bag_ctx) -> None:
+    # A term reaches the slot through the same lowering a literal does.
+    dt = datetime(2026, 7, 2, 12, 30, tzinfo=UTC)
+    run(Bag.dt.set(Literal(factory=lambda: dt)), bag_ctx)
+    run(Bag.td.set(Literal(factory=lambda: 90)), bag_ctx)
+    raw = run(Bag.dt, bag_ctx)[1].get(dict, Bag)
+    assert raw["dt"] == dt.isoformat()
+    assert raw["td"] == 90.0
+    assert run(Bag.td, bag_ctx)[0] == timedelta(seconds=90)
 
 
 # --- serialized storage shape (dict holds primitives, not objects) ----------
