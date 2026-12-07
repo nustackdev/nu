@@ -15,7 +15,7 @@ import pytest
 import nu
 import nustd.kv
 import nustd.ui
-from nu.lang import Bracket
+from nu.lang import UNSET, Bracket
 from nustd.ui.table import values
 
 
@@ -551,7 +551,7 @@ async def test_a_column_request_for_a_gone_column_reships_the_table(store):
 
 @pytest.mark.timeout(30)
 async def test_fixed_columns_ignore_column_requests():
-    s = await _Store(columns=None, sort=None).open()
+    s = await _Store(columns=UNSET, sort=UNSET).open()
     try:
         tab = await s.tab()
         _op, props = tab.ops()[0]
