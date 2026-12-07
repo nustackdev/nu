@@ -22,7 +22,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from nu.context import Provide
-from nu.lang import Literal
+from nu.lang.sentinels import UNSET, Unset
+from nustd.pool.interactions import quoted
 
 from .fabric import ProcessPool
 
@@ -30,7 +31,7 @@ from .fabric import ProcessPool
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from nu.lang import Bracket, Nu
+    from nu.lang import Bracket, FloatArg, IntArg, Nu, StrArg
 
 
 __all__ = ["pool"]
@@ -38,23 +39,26 @@ __all__ = ["pool"]
 
 def pool(
     *,
-    ctx: Bracket | None = None,
-    name: str = "nu",
-    limit: int | None = None,
-    grace: float = 5.0,
-    spares: int = 0,
-    ready_timeout: float = 30.0,
-    ack_timeout: float = 10.0,
-    start_method: str = "spawn",
+    ctx: Bracket | Nu | Unset = UNSET,
+    name: StrArg = "nu",
+    limit: IntArg | None = None,
+    grace: FloatArg = 5.0,
+    spares: IntArg = 0,
+    ready_timeout: FloatArg = 30.0,
+    ack_timeout: FloatArg = 10.0,
+    start_method: StrArg = "spawn",
     tags: Sequence[object] = (),
-    body: Nu | None = None,
+    body: Nu | Unset = UNSET,
 ) -> Provide:
     """Stands up a ``ProcessPool`` for the body's duration and stops every carrier at the end.
 
     Args:
         ctx: the bracket each carrier enters once, inside its own process,
             and tears down when it stops; each carrier holds its own.
-            ``Launch`` can override it per carrier.
+            ``Launch`` can override it per carrier. A bracket written here
+            is quoted; any other term yields the bracket when the pool
+            opens (a ``nu.Literal(factory=...)`` building it from the run's
+            values). Omit it for none.
         name: the pool's name; ``ps`` shows each carrier as
             ``nu:{name}-{id}``.
         limit: the most carriers the pool places for its own runs at once
@@ -75,8 +79,11 @@ def pool(
 
     Notes:
         - Every knob is a config child of the ``Provide``, so each can be
-          computed. ``ctx`` is a bracket the carriers open, not run here,
-          so it is quoted as a Literal.
+          computed; each is read when the pool opens. ``ctx`` is a bracket
+          the carriers open, not run here, so a bracket given as is is
+          quoted as a Literal.
+        - ``start_method`` other than ``"spawn"`` raises ``ValueError``
+          when the pool opens.
         - Under ``nu.arun`` the close runs on the loop without blocking it;
           under ``nu.run`` it blocks the calling thread, never longer than
           ``grace`` plus a moment.
@@ -89,8 +96,6 @@ def pool(
         nu.run(mp.pool(name="cells", spares=1, body=tree))
     """
     kwargs = {
-        # A term handed to the pool as data, not evaluated in this tree.
-        "ctx": Literal(ctx),
         "name": name,
         "limit": limit,
         "grace": grace,
@@ -99,4 +104,8 @@ def pool(
         "ack_timeout": ack_timeout,
         "start_method": start_method,
     }
-    return Provide(ProcessPool, kwargs=kwargs, body=body, tags=tuple(tags))
+    if ctx is not UNSET:
+        kwargs["ctx"] = quoted(ctx)
+    return Provide(
+        ProcessPool, kwargs=kwargs, body=None if body is UNSET else body, tags=tuple(tags)
+    )

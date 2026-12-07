@@ -949,8 +949,11 @@ async def test_run_verbs_refuse_a_carrier_handle(case):
     p = P(case)
     carrier = CarrierHandle(kind=case.kind, carrier=f"{case.kind}:x:c0")
     for verb in ("revoke", "interrupt", "cancel"):
-        with pytest.raises(Unsupported):
-            getattr(p, verb)(carrier)
+        if not has(caps(case), verb):
+            continue  # a missing cap refuses at build, before any handle is looked at
+        term = getattr(p, verb)(carrier)  # a literal handle builds; the check runs with the verb
+        with pytest.raises(Unsupported, match="carrier handle"):
+            await arun(case, term)
     with pytest.raises(Unsupported):
         await arun(case, nu.let(lambda c: p.interrupt(c), c=p.launch()))
 
@@ -958,8 +961,12 @@ async def test_run_verbs_refuse_a_carrier_handle(case):
 async def test_carrier_refuses_a_run_handle(case):
     p = P(case)
     run = RunHandle(kind=case.kind, run=f"{case.kind}:x:r0", carrier=f"{case.kind}:x:c0")
-    with pytest.raises(Unsupported):
-        p.dispatch(ok_body(), run)
+    for verb in ("dispatch", "teleport"):
+        term = getattr(p, verb)(
+            ok_body(), run
+        )  # a literal handle builds; the check runs with the verb
+        with pytest.raises(Unsupported, match="run handle"):
+            await arun(case, term)
     with pytest.raises(Unsupported):
         await arun(
             case,

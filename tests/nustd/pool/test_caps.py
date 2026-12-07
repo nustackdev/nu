@@ -194,18 +194,17 @@ def test_a_static_ref_gates_at_build():
     protocol.Dispatch(BareRef(), nu.Add(1, 1), nu.Literal({"kind": "bare", "carrier": "c"}))
 
 
-def test_shapes_are_refused_at_build():
+def test_handle_shapes_are_not_judged_at_build():
+    # A literal handle and a computed one take one path: the thunk checks the
+    # shape when the verb runs (see test_conformance's refusals).
     class BareRef(protocol.PoolRef):
         fabric = _Bare
 
     carrier = protocol.CarrierHandle(kind="bare", carrier="bare:x:c0")
     run = protocol.RunHandle(carrier, run="bare:x:r0")
-    with pytest.raises(Unsupported, match="run handle"):
-        protocol.Interrupt(BareRef(), carrier)
-    with pytest.raises(Unsupported, match="carrier handle"):
-        protocol.Dispatch(BareRef(), nu.Add(1, 1), run)
-    with pytest.raises(Unsupported, match="carrier handle"):
-        protocol.Teleport(BareRef(), nu.Add(1, 1), run)
+    protocol.Interrupt(BareRef(), carrier)
+    protocol.Dispatch(BareRef(), nu.Add(1, 1), run)
+    protocol.Teleport(BareRef(), nu.Add(1, 1), run)
 
 
 # --- one shape across the four ---------------------------------------------------------

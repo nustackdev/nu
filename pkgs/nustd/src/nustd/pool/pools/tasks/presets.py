@@ -19,7 +19,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from nu.context import Provide
-from nu.lang import Literal
+from nu.lang.sentinels import UNSET, Unset
+from nustd.pool.interactions import quoted
 
 from .fabric import TaskPool
 
@@ -27,7 +28,7 @@ from .fabric import TaskPool
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from nu.lang import Bracket, Nu
+    from nu.lang import BoolArg, Bracket, FloatArg, IntArg, Nu, StrArg
 
 
 __all__ = ["pool"]
@@ -35,13 +36,13 @@ __all__ = ["pool"]
 
 def pool(
     *,
-    name: str = "nu",
-    limit: int | None = None,
-    grace: float = 5.0,
-    ctx: Bracket | None = None,
-    strict: bool = False,
+    name: StrArg = "nu",
+    limit: IntArg | None = None,
+    grace: FloatArg = 5.0,
+    ctx: Bracket | Nu | Unset = UNSET,
+    strict: BoolArg = False,
     tags: Sequence[object] = (),
-    body: Nu | None = None,
+    body: Nu | Unset = UNSET,
 ) -> Provide:
     """Stands up a ``TaskPool`` for the body's duration and ends every run at the end.
 
@@ -54,6 +55,8 @@ def pool(
         ctx: a bracket every carrier keeps open for its life, each its own,
             entered on the provide-site Context; the runs on that carrier
             see what it binds. ``launch(ctx)`` overrides it per carrier.
+            A bracket written here is quoted; any other term yields the
+            bracket when the pool opens. Omit it for none.
         strict: round-trip every body through ``nu.lang.wire`` at dispatch,
             so what could not cross to an mp carrier fails here too.
         tags: tags for the binding; read one back with ``tasks.Pool(tag)``.
@@ -63,8 +66,9 @@ def pool(
     Notes:
         - Async only (``nu.arun``).
         - Every knob is a config child of the ``Provide``, so each can be
-          computed. ``ctx`` is a bracket the pool opens, so it is quoted
-          as a Literal.
+          computed; each is read when the pool opens. ``limit`` under 1
+          raises ``ValueError`` then. ``ctx`` is a bracket the pool opens,
+          so a bracket given as is is quoted as a Literal.
 
     Yields:
         A ``Provide`` bracket binding the ``TaskPool``; transparent, it
@@ -77,7 +81,8 @@ def pool(
         "name": name,
         "limit": limit,
         "grace": grace,
-        "ctx": Literal(ctx),
         "strict": strict,
     }
-    return Provide(TaskPool, kwargs=kwargs, body=body, tags=tuple(tags))
+    if ctx is not UNSET:
+        kwargs["ctx"] = quoted(ctx)
+    return Provide(TaskPool, kwargs=kwargs, body=None if body is UNSET else body, tags=tuple(tags))
