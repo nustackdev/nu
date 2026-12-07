@@ -234,6 +234,21 @@ def test_the_last_conflict_is_raised(ctx) -> None:
     assert run(atomic(State.m.exists()), ctx)[0] is False
 
 
+def test_the_last_conflict_is_raised_on_the_async_path_too(ctx) -> None:
+    # Only the async path runs the hooks: a hook left out must not swallow the conflict.
+    def always_lose(rt: Runtime) -> None:
+        raise StorageTransactionConflictError("lost the commit")
+
+    with pytest.raises(StorageTransactionConflictError):
+        asyncio.run(arun(atomic(nu.let(lambda _: State.m.set(3), _=_Probe(always_lose))), ctx))
+    assert run(atomic(State.m.exists()), ctx)[0] is False
+
+
+def test_retry_on_conflict_gives_no_hook_unless_asked() -> None:
+    assert RetryOnConflict(nu.Noop()).given == frozenset()
+    assert RetryOnConflict(nu.Noop(), on_fail=nu.Noop()).given == frozenset({"on_fail"})
+
+
 def test_a_key_that_finds_nothing_aborts_the_write(ctx) -> None:
     with pytest.raises(NullAddressError):
         run(atomic(State.m.set(1) >> State.cells[Space.cell_keys["gone"]].value.set(1)), ctx)
