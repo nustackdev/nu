@@ -12,17 +12,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.core import ToStr
-from nu.domains.shape import SetCmd
-from nu.lang import Nu
 from nustd.kv.refs import ItemRef
 from nustd.pathlib.forms import PathSurface
 
 
 if TYPE_CHECKING:
     from pathlib import PurePath
-
-    from nu.lang import Arg
 
 
 __all__ = ["PathRef"]
@@ -51,18 +46,9 @@ class PathRef(ItemRef, PathSurface):
 
         return raw if isinstance(raw, PurePath) else PurePath(str(raw))
 
-    def set(self, value: Arg[PurePath | str]) -> SetCmd:
-        """Write a path to the leaf, serialized to str.
+    def _lower(self, value: object) -> object:
+        """Store the value as its str form.
 
-        Args:
-            value: a path, a str, or an expression yielding either.
-
-        Notes:
-            - A plain value is stringified before the write; an expression
-              is wrapped in a ToStr.
-
-        Example:
-            run(Job.outdir.set(PurePath("/var/log")), ctx)
+        Runs on the value when the write runs, so a literal and a term take one path.
         """
-        val = ToStr(value) if isinstance(value, Nu) else str(value)
-        return SetCmd(self, val)
+        return str(value)

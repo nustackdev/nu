@@ -6,7 +6,7 @@ import contextlib
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, cast
 
-from nu.lang import Bracket
+from nu.lang import UNSET, Bracket, Unset
 
 from .fabric import Output, current, install
 
@@ -14,7 +14,7 @@ from .fabric import Output, current, install
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from nu.lang import Nu
+    from nu.lang import IntArg, Nu
     from nu.lang.runtime import Context
 
 
@@ -25,8 +25,8 @@ class Capture(Bracket):
     """Catch what the body writes to ``sys.stdout`` and ``sys.stderr``, apart from any other body's.
 
     Args:
-        cap: the most lines held untaken; past it the oldest drop. None
-            holds all.
+        cap: the most lines held untaken, or a term yielding it; past it
+            the oldest drop. Left out, or None, holds all.
         body: the tree that runs captured. Leave it out to use the bracket
             inside a ``With``.
 
@@ -46,9 +46,9 @@ class Capture(Bracket):
           so captures open side by side keep their lines apart.
     """
 
-    def __init__(self, cap: int | Nu | None = None, *, body: Nu | None = None) -> None:
-        # Children: [body, cap].
-        super().__init__(body, cap)
+    def __init__(self, cap: IntArg | Unset = UNSET, *, body: Nu | None = None) -> None:
+        # Children: [body, cap]. Left out, cap is None: every line is held.
+        super().__init__(body, None if cap is UNSET else cap)
 
     @contextmanager
     def _open(  # pyright: ignore[reportIncompatibleMethodOverride] - config named
@@ -65,6 +65,6 @@ class Capture(Bracket):
                 current.reset(token)
 
 
-def capture(cap: int | Nu | None = None, *, body: Nu | None = None) -> Capture:
+def capture(cap: IntArg | Unset = UNSET, *, body: Nu | None = None) -> Capture:
     """Catch what ``body`` writes to stdout and stderr; see :class:`Capture`."""
     return Capture(cap, body=body)

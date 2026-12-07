@@ -22,14 +22,14 @@ import logging
 from typing import TYPE_CHECKING, cast
 
 from nu.engine.structure import Declared
-from nu.forms.collections_interactions import DictOf
-from nu.lang import Command, Nu, Ref
+from nu.lang import UNSET, Command, Ref, Unset
 from nu.lang.null import is_null
 
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from nu.lang import DictArg
     from nu.lang.runtime import Runtime
 
 
@@ -58,6 +58,11 @@ def _to_level(raw: object) -> int:
     if isinstance(raw, int):
         return raw
     return _LEVELS.get(str(raw).lower(), logging.INFO)
+
+
+def _logger_name(raw: object) -> str:
+    """The logger a record goes to: None is the root logger, as in the stdlib."""
+    return "root" if raw is None else str(raw)
 
 
 # --- the log fabric Ref -----------------------------------------------------
@@ -113,8 +118,8 @@ class Log(Command):
     ``logger`` is the logger name; both are children so a tree rewrite can
     retarget them. ``msg`` is the format string and ``*args`` are the
     ``%``-substitution values, resolved at eval time. ``extra`` is always the
-    last child: a mapping is built field by field (each value may be a term,
-    empty when none was given), or any Nu yields the whole dict. So the args
+    last child: a dict, or a term yielding one (``nu.Dict.of(...)`` when its
+    values are terms), empty when none was given. So the args
     are ``children[4:-1]`` and the extra is ``children[-1]``.
 
     A ``msg`` or ``arg`` that reads as NULL raises before anything is
@@ -130,12 +135,9 @@ class Log(Command):
         logger: object,
         msg: object,
         *args: object,
-        extra: dict[str, object] | Nu | None = None,
+        extra: DictArg[str, object] | Unset = UNSET,
     ) -> None:
-        extra_node = (
-            extra if isinstance(extra, Nu) else cast("Callable[..., Nu]", DictOf)(**(extra or {}))
-        )
-        super().__init__(LOGGING, level, logger, msg, *args, extra_node)
+        super().__init__(LOGGING, level, logger, msg, *args, {} if extra is UNSET else extra)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         ref = cast("LoggingRef", self._children[0])
@@ -153,7 +155,7 @@ class Log(Command):
                     raise ValueError("cannot write with a NULL operand")
                 args.append(v)
             level = _to_level(level_thunk(rt))
-            logger_name = str(logger_thunk(rt))
+            logger_name = _logger_name(logger_thunk(rt))
             extra = extra_thunk(rt)
             record = (level, logger_name, msg, tuple(args), extra)
             ref._write(rt, record, rt.program.children[nid][0])
@@ -176,7 +178,7 @@ class Log(Command):
                     raise ValueError("cannot write with a NULL operand")
                 args.append(v)
             level = _to_level(await level_thunk(rt))
-            logger_name = str(await logger_thunk(rt))
+            logger_name = _logger_name(await logger_thunk(rt))
             extra = await extra_thunk(rt)
             record = (level, logger_name, msg, tuple(args), extra)
             await ref._awrite(rt, record, rt.program.children[nid][0])

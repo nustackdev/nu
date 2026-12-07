@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from nu.lang import UNSET, Unset
 from nustd.uuid.forms import UUID
 
 
@@ -31,15 +32,12 @@ def uuid4() -> UUID:
     return UUID(Uuid4Query())
 
 
-def uuid1(node: IntArg | None = None, clock_seq: IntArg | None = None) -> UUID:
+def uuid1(node: IntArg | Unset = UNSET, clock_seq: IntArg | Unset = UNSET) -> UUID:
     """A host/time UUID (version 1): mirrors ``uuid.uuid1()``."""
     from nustd.uuid.interactions import Uuid1Query
 
-    if node is not None and clock_seq is not None:
-        return UUID(Uuid1Query(node, clock_seq))
-    if node is not None:
-        return UUID(Uuid1Query(node))
-    return UUID(Uuid1Query())
+    given = {"node": node, "clock_seq": clock_seq}
+    return UUID(Uuid1Query(**{k: v for k, v in given.items() if v is not UNSET}))
 
 
 def uuid3(namespace: UUIDArg, name: StrArg) -> UUID:

@@ -10,17 +10,8 @@ class holds this one.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-from nu.core import ToStr
-from nu.domains.shape import SetCmd
-from nu.lang import Nu
 from nu.mem.refs import ItemRef
 from nustd.cmath.forms import ComplexSurface
-
-
-if TYPE_CHECKING:
-    from nu.lang import Arg
 
 
 __all__ = ["ComplexRef"]
@@ -56,12 +47,9 @@ class ComplexRef(ItemRef, ComplexSurface):
         """Parse the stored str back to a complex."""
         return raw if isinstance(raw, complex) else complex(raw)  # type: ignore[arg-type]
 
-    def set(self, value: Arg[complex | str]) -> SetCmd:
-        """Write a complex into the slot as its string form.
+    def _lower(self, value: object) -> object:
+        """Store the value as its str form.
 
-        Notes:
-            - A plain Python value is serialised at tree-build time; a Nu
-              operand gets a ``ToStr`` node instead.
+        Runs on the value when the write runs, so a literal and a term take one path.
         """
-        val = ToStr(value) if isinstance(value, Nu) else str(value)
-        return SetCmd(self, val)
+        return str(value)

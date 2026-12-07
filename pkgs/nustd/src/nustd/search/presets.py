@@ -2,18 +2,22 @@
 
 from __future__ import annotations
 
-import os
 from typing import TYPE_CHECKING
 
 from nu.context import Provide
+from nu.forms import Dict
 
 from .backends import SQLiteBackend
 from .backends.sqlite import DEFAULT_BUSY_TIMEOUT, DEFAULT_SNIPPET_TOKENS, DEFAULT_SYNCHRONOUS
 from .fabric import SearchFabric
-from .index import index_name
+from .index import IndexName, index_name
 
 
 if TYPE_CHECKING:
+    import os
+
+    from nu.lang import FloatArg, IntArg, StrArg
+
     from .index import IndexRef
 
 
@@ -21,12 +25,12 @@ __all__ = ["sqlite"]
 
 
 def sqlite(
-    index: IndexRef | str,
-    path: str | os.PathLike[str],
+    index: IndexRef | StrArg,
+    path: StrArg | os.PathLike[str],
     *,
-    synchronous: str = DEFAULT_SYNCHRONOUS,
-    busy_timeout: float = DEFAULT_BUSY_TIMEOUT,
-    snippet_tokens: int = DEFAULT_SNIPPET_TOKENS,
+    synchronous: StrArg = DEFAULT_SYNCHRONOUS,
+    busy_timeout: FloatArg = DEFAULT_BUSY_TIMEOUT,
+    snippet_tokens: IntArg = DEFAULT_SNIPPET_TOKENS,
 ) -> Provide:
     """Give an index one SQLite file at ``path``, full text through FTS5, open while the tree runs.
 
@@ -43,6 +47,8 @@ def sqlite(
         snippet_tokens: words in a hit's snippet, 1 to 64.
 
     Notes:
+        - Every value may be a term, read when the bracket opens: a name that
+          is no non-empty str raises ``TypeError`` then.
         - WAL mode, needing nothing outside the standard library: every
           process that binds the same path writes it directly, taking turns
           on one file lock, and readers never wait for a writer.
@@ -50,12 +56,14 @@ def sqlite(
     Example:
         nu.With(nustd.search.sqlite(Notes, ".store/search.db"), body=Notes.query("groc"))
     """
-    options = {
-        "path": os.fspath(path),
-        "synchronous": synchronous,
-        "busy_timeout": busy_timeout,
-        "snippet_tokens": snippet_tokens,
-    }
+    options = Dict.of(
+        path=path,
+        synchronous=synchronous,
+        busy_timeout=busy_timeout,
+        snippet_tokens=snippet_tokens,
+    )
     return Provide(
-        SearchFabric, kwargs={"backend": SQLiteBackend, "options": options}, tag=index_name(index)
+        SearchFabric,
+        kwargs={"backend": SQLiteBackend, "options": options},
+        tag=IndexName(index_name(index)),
     )

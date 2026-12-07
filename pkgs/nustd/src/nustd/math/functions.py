@@ -19,7 +19,7 @@ import math
 from typing import TYPE_CHECKING
 
 from nu.forms import Bool, Float, Int
-from nu.lang import Literal
+from nu.lang import UNSET, Literal, Unset
 
 
 if TYPE_CHECKING:
@@ -114,11 +114,11 @@ def hypot(x: FloatArg, y: FloatArg) -> Float:
 # --- logarithms -------------------------------------------------------------
 
 
-def log(x: FloatArg, base: FloatArg | None = None) -> Float:
+def log(x: FloatArg, base: FloatArg | Unset = UNSET) -> Float:
     """The logarithm of ``x`` (natural, or to ``base``): mirrors ``math.log()``."""
     from .interactions import MathLog
 
-    if base is not None:
+    if base is not UNSET:
         return Float(MathLog(x, base))
     return Float(MathLog(x))
 

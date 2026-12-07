@@ -64,5 +64,5 @@ def test_extra_routes_win_over_the_spa_fallback():
 def test_listen_threads_routes_into_the_constructor():
     route = Route("/api/ping", _ping)
     kwargs = config(listen(session_cls=_Session, routes=[route]))["kwargs"]
-    assert kwargs["routes"] == (route,)
+    assert kwargs["routes"] == [route]
     assert WebServer(**kwargs)._routes == (route,)

@@ -207,6 +207,19 @@ async def test_the_bracket_starts_answers_and_stops_async(data_dir):
     assert not Path(socket_path_for(data_dir)).exists()
 
 
+def test_the_bracket_reads_its_config_when_it_opens(data_dir):
+    # The dir and the flags arrive as terms, computed when the With opens.
+    tree = nu.let(
+        lambda d: nu.With(
+            server(d, watchdog=nu.Bool(nu.Literal(False)), config=nu.Dict.create()),
+            body=nu.Dict.of(url=Url(), up=Ping()),
+        ),
+        d=nu.Literal(factory=str, object=data_dir),
+    )
+    value, _ = nu.run(tree)
+    assert value == {"url": url_for(data_dir), "up": True}
+
+
 def test_reads_without_a_server_bound_say_so():
     with pytest.raises(RuntimeError, match="no ValkeyServer is bound"):
         nu.run(Url())
