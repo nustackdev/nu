@@ -33,7 +33,16 @@ def test_getLogger_returns_a_bound_Logger() -> None:  # noqa: N802
 
 def test_getLogger_with_no_arg_returns_root() -> None:  # noqa: N802
     assert logging.getLogger().name == "root"
-    assert logging.getLogger(None).name == "root"
+
+
+def test_getLogger_none_or_a_term_names_the_logger_at_run(caplog: pytest.LogCaptureFixture) -> None:  # noqa: N802
+    caplog.set_level(pylogging.DEBUG)
+    run(logging.getLogger(None).info("to root"))
+    run(logging.getLogger(nu.Str("nu.") + "computed").info("to computed"))
+    assert [(r.name, r.getMessage()) for r in caplog.records] == [
+        ("root", "to root"),
+        ("nu.computed", "to computed"),
+    ]
 
 
 def test_level_constants_match_stdlib() -> None:
