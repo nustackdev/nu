@@ -18,14 +18,13 @@ Usage::
 """
 
 import nustd.kv._compat  # noqa: F401  (register the virtuals views with Extractable)
-from nustd.kv import errors, fabrics, interactions, paths, presets, refs, tree, views
+from nustd.kv import errors, fabrics, fts, interactions, paths, presets, refs, tree, views
 from nustd.kv.errors import BracketError, NullAddressError
+from nustd.kv.fts import Index, IndexQuery, RefPaths, Unindex
 from nustd.kv.interactions import (
     CONFLICT_ERRORS,
     Atomic,
     ClearPrimitivesUnsafeCmd,
-    Index,
-    IndexQuery,
     InitItemCmd,
     ItemPrimitiveDeleteUnsafeCmd,
     ItemPrimitiveGetUnsafe,
@@ -39,12 +38,10 @@ from nustd.kv.interactions import (
     OrderedInsertBeforeCmd,
     OrderedLast,
     OrderedMoveCmd,
-    RefPaths,
     RetryOnConflict,
     ScanPrimitivesUnsafe,
     Snapshot,
     Transaction,
-    Unindex,
 )
 from nustd.kv.paths import ValuePathSer, ViewPathSer
 from nustd.kv.presets import (
@@ -93,6 +90,7 @@ __all__ = [  # noqa: RUF022
     # Submodules
     "errors",
     "fabrics",
+    "fts",
     "interactions",
     "paths",
     "presets",

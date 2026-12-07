@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Move kv full text indexing into its own package, split by concern
 - Index kv strings into nustd.fts once committed, every hit checked against kv on read
 - Blob stores and ACP agents check their named binding through the shared exists query
 - Add nustd.fts, full text search on SQLite FTS5: ranked pages with snippets
