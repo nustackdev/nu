@@ -30,7 +30,7 @@ from typing import TYPE_CHECKING, cast
 
 from nu.core import Iter
 from nu.forms import Iterator, Object
-from nu.lang import Cardinality, cardinality_of
+from nu.lang import UNSET, Cardinality, Unset, cardinality_of
 
 
 if TYPE_CHECKING:
@@ -101,11 +101,11 @@ def cycle(iterable: Arg[Iterable]) -> Iterator:
     return Iterator(Cycle(_stream(iterable)))
 
 
-def repeat(elem: object, times: IntArg | None = None) -> Iterator:
+def repeat(elem: object, times: IntArg | Unset = UNSET) -> Iterator:
     """Yield ``elem`` ``times`` times, or forever: mirrors ``itertools.repeat()``."""
     from .interactions import Repeat
 
-    if times is None:
+    if times is UNSET:
         return Iterator(Repeat(elem))
     return Iterator(Repeat(elem, times))
 
@@ -172,11 +172,11 @@ def product(*iterables: Arg[Iterable], repeat: IntArg = 1) -> Iterator:
     return Iterator(Product(*(_stream(it) for it in iterables), repeat))
 
 
-def permutations(iterable: Arg[Iterable], r: IntArg | None = None) -> Iterator:
+def permutations(iterable: Arg[Iterable], r: IntArg | Unset = UNSET) -> Iterator:
     """``r``-length ordered arrangements: mirrors ``itertools.permutations()``."""
     from .interactions import Permutations
 
-    if r is None:
+    if r is UNSET:
         return Iterator(Permutations(_stream(iterable)))
     return Iterator(Permutations(_stream(iterable), r))
 
@@ -240,7 +240,7 @@ def filterfalse(predicate: Step, iterable: Arg[Iterable]) -> Iterator:
     return Iterator(FilterFalse(_stream(iterable), predicate))
 
 
-def accumulate(iterable: Arg[Iterable], func: Step | None = None) -> Iterator:
+def accumulate(iterable: Arg[Iterable], func: Step | Unset = UNSET) -> Iterator:
     """Running accumulation: mirrors ``itertools.accumulate()``.
 
     Without ``func`` it is a running sum. With ``func``, a lambda over the
@@ -254,7 +254,7 @@ def accumulate(iterable: Arg[Iterable], func: Step | None = None) -> Iterator:
     """
     from .interactions import Accumulate
 
-    if func is None:
+    if func is UNSET:
         return Iterator(Accumulate(_stream(iterable)))
     return Iterator(Accumulate(_stream(iterable), func))
 
@@ -275,7 +275,7 @@ def starmap(function: Step, iterable: Arg[Iterable]) -> Iterator:
     return Iterator(StarMap(_stream(iterable), function))
 
 
-def groupby(iterable: Arg[Iterable], key: Step | None = None) -> Iterator:
+def groupby(iterable: Arg[Iterable], key: Step | Unset = UNSET) -> Iterator:
     """Group consecutive items by ``key``: mirrors ``itertools.groupby()``.
 
     Yields ``(key_value, tuple(group))`` pairs. ``key`` is a lambda over the
@@ -287,7 +287,7 @@ def groupby(iterable: Arg[Iterable], key: Step | None = None) -> Iterator:
     """
     from .interactions import GroupBy
 
-    if key is None:
+    if key is UNSET:
         return Iterator(GroupBy(_stream(iterable)))
     return Iterator(GroupBy(_stream(iterable), key))
 
