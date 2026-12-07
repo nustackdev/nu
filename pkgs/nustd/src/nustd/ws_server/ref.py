@@ -7,10 +7,16 @@ and the write of one connection's ``done`` flag.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from nu.context import FabricRef
 
 from .fabric import WebServer
 from .interactions import LiveSessions, MarkSessionDone, SessionDone, SessionsChanged
+
+
+if TYPE_CHECKING:
+    from nu.lang import StrArg
 
 
 __all__ = ["ServerRef"]
@@ -33,10 +39,10 @@ class ServerRef(FabricRef):
         """A change source firing a sid per connection opened and closed."""
         return SessionsChanged(self)
 
-    def done(self, sid: object) -> SessionDone:
+    def done(self, sid: StrArg) -> SessionDone:
         """Whether the program for ``sid`` has already ended."""
         return SessionDone(self, sid)
 
-    def mark_done(self, sid: object) -> MarkSessionDone:
+    def mark_done(self, sid: StrArg) -> MarkSessionDone:
         """Record that the program for ``sid`` has ended."""
         return MarkSessionDone(self, sid)

@@ -51,3 +51,24 @@ def test_a_free_given_port_is_kept():
         s.bind(("127.0.0.1", 0))
         free = s.getsockname()[1]
     assert fabric._pick_port("127.0.0.1", free) == free
+
+
+async def test_listen_reads_host_and_port_when_it_opens(capsys: pytest.CaptureFixture[str]):
+    # Host and port computed at run time flow into the bracket as terms.
+    import nu
+    from nustd.webbrowser import Listening
+    from nustd.ws_server import listen
+
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    tree = nu.let(
+        lambda host, at: nu.With(
+            listen(session_cls=_Session, host=host, port=at, open_browser=False),
+            body=nu.print("up:", Listening(host, at)),
+        ),
+        host=nu.Str("127.0.") + "0.1",
+        at=nu.Int(nu.Literal(port)) + 0,
+    )
+    await nu.arun(tree)
+    assert "up: True" in capsys.readouterr().out
