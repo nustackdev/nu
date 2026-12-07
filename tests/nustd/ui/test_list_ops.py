@@ -119,7 +119,7 @@ def test_bad_keys_fail_where_written(build, error):
         (lambda: LST.truncate(nu.Int(1) - 2), ValueError),
         (lambda: LST.keep("ab"), TypeError),
         (lambda: LST.keep([None]), TypeError),
-        (lambda: LST.set_order(nu.List.of("a", "0")), ValueError),
+        (lambda: LST.set_order(nu.List.of("a", True)), TypeError),
     ],
 )
 def test_bad_places_counts_and_key_lists_fail_when_they_run(build, error):
@@ -129,8 +129,8 @@ def test_bad_places_counts_and_key_lists_fail_when_they_run(build, error):
 
 
 def test_a_computed_key_list_ships_as_text():
-    keys = nu.List.of(nu.Str("a") + "b", 1)
-    assert _one(LST.keep(keys)) == ("keep_items", ("l",), {"keys": ["ab", "1"]})
+    keys = nu.List.of(nu.Str("a") + "b", 1, "2")
+    assert _one(LST.keep(keys)) == ("keep_items", ("l",), {"keys": ["ab", "1", "2"]})
 
 
 def test_ops_work_on_a_list_reached_through_a_shape():

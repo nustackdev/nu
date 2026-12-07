@@ -54,14 +54,21 @@ __all__ = [
 # turns them to text when it runs.
 
 
-def _checked_keys(
-    owner: str, positions: bool, names: bool, parts: frozenset[str], keys: object
-) -> list[object]:
-    """``keys`` when each is a key ``owner`` takes, else raise (see ``check_key``)."""
+def _checked_keys(owner: str, keys: object) -> list[object]:
+    """``keys`` when it is a list of keys, else raise ``TypeError``.
+
+    Each key goes out as the text segment of a child, so a position and its
+    text name one child here: only what can name none (None, a bool) is
+    refused.
+    """
     if isinstance(keys, (str, bytes)) or not isinstance(keys, (list, tuple)):
         msg = f"{owner} takes a list of keys, not {keys!r}"
         raise TypeError(msg)
-    return [check_key(owner, k, positions=positions, names=names, parts=parts) for k in keys]
+    for k in keys:
+        if k is None or isinstance(k, bool):
+            msg = f"{owner} takes no {k!r} key; use an int position or a str name"
+            raise TypeError(msg)
+    return list(keys)
 
 
 CheckedKeys = nu.host(_checked_keys, name="CheckedKeys")
@@ -240,14 +247,8 @@ class Ordered:
         )
 
     def _keys(self, op: str, keys: object) -> Nu:
-        """``keys``, each checked as a key this container takes when it runs."""
-        return CheckedKeys(
-            f"{self._owner_name()}.{op}",  # type: ignore[attr-defined]
-            self._positions,  # type: ignore[attr-defined]
-            self._names,  # type: ignore[attr-defined]
-            frozenset(self._parts),  # type: ignore[attr-defined]
-            keys,
-        )
+        """``keys``, checked as a list of keys when it runs."""
+        return CheckedKeys(f"{self._owner_name()}.{op}", keys)  # type: ignore[attr-defined]
 
     def _anchor(
         self, op: str, at: object, before: object, after: object
