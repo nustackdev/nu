@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import nu
 from nu.engine.structure import Declared
-from nu.lang import ScalarAction, ScalarQuery
+from nu.lang import UNSET, ScalarAction, ScalarQuery, Unset
 
 
 if TYPE_CHECKING:
@@ -20,11 +20,16 @@ if TYPE_CHECKING:
 __all__ = ["EntryPoints", "LoadEntryPoint", "listed", "loaded"]
 
 
-def listed(group: str) -> tuple[EntryPoint, ...]:
-    """Every entry point registered under ``group``, in installed order, read now."""
+def listed(group: str, name: str | Unset = UNSET) -> tuple[EntryPoint, ...]:
+    """Every entry point registered under ``group``, in installed order, read now.
+
+    With ``name``, only those named ``name``: none when nothing installed has it.
+    """
     # A package installed since the last scan shows on this one.
     importlib.invalidate_caches()
-    return tuple(entry_points(group=str(group)))
+    if name is UNSET:
+        return tuple(entry_points(group=str(group)))
+    return tuple(entry_points(group=str(group), name=str(name)))
 
 
 def loaded(ep: EntryPoint) -> object:
@@ -36,8 +41,8 @@ def loaded(ep: EntryPoint) -> object:
     return ep.load()
 
 
-#: ``EntryPoints(group)``: :func:`listed` as a query. Each entry carries its
-#: ``name`` and its target (``value``). Reads installed metadata, writes nothing.
+#: ``EntryPoints(group, name=UNSET)``: :func:`listed` as a query. Each entry carries
+#: its ``name`` and its target (``value``). Reads installed metadata, writes nothing.
 EntryPoints: type[ScalarQuery] = nu.host(listed, name="EntryPoints")  # type: ignore[assignment]
 
 

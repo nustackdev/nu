@@ -5,20 +5,24 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from nu.forms import Object, Tuple
+from nu.lang import UNSET
 
 
 if TYPE_CHECKING:
-    from nu.lang import StrArg
+    from nu.lang import StrArg, Unset
 
 
 __all__ = ["entry_points", "load_entry_point"]
 
 
-def entry_points(group: StrArg) -> Tuple:
-    """Every entry point registered under ``group``, read live: an ``EntryPoints`` query."""
+def entry_points(group: StrArg, name: StrArg | Unset = UNSET) -> Tuple:
+    """Every entry point registered under ``group``, read live: an ``EntryPoints`` query.
+
+    With ``name``, only those named ``name``: empty when nothing installed has it.
+    """
     from .interactions import EntryPoints
 
-    return Tuple(EntryPoints(group))
+    return Tuple(EntryPoints(group, name=name))
 
 
 def load_entry_point(ep: object) -> Object:

@@ -10,8 +10,9 @@ The entry points:
 
 Two interactions, no fabric to bind:
 
-    - EntryPoints(group): a Query, every entry point registered under
-      ``group``, read live from the installed distributions.
+    - EntryPoints(group, name=UNSET): a Query, every entry point registered
+      under ``group`` (only those named ``name`` when given), read live from
+      the installed distributions.
     - LoadEntryPoint(PROCESS, ep): an Action, ``ep``'s target imported and
       yielded. Importing mutates the process, so it writes :data:`PROCESS`
       and the effect analysis sees a write, never a pure read.
