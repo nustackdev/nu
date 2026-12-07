@@ -320,10 +320,38 @@ def test_presets_are_the_command_and_the_name(preset, command):
     assert payload["kwargs"]["permissions"] == "allow_once"
 
 
-def test_bind_checks_its_arguments():
+@pytest.mark.parametrize(
+    ("agent", "bind", "error", "match"),
+    [
+        (Agent, {"command": FAKE, "permissions": "yes"}, ValueError, "permissions is one of"),
+        (Agent, {"command": "npx claude"}, TypeError, "argv"),
+        (Agent, {"command": []}, ValueError, "needs a command"),
+        ("", {"command": FAKE}, TypeError, "AgentRef or its name"),
+    ],
+)
+async def test_bind_checks_its_arguments_when_it_opens(agent, bind, error, match):
+    spec = nustd.acp.bind(agent, **bind)
+    with pytest.raises(error, match=match):
+        await nu.arun(nu.With(spec, body=nustd.acp.AgentRef("x").exists()))
+
+
+async def test_bind_checks_computed_arguments_the_same():
+    spec = nustd.acp.bind(Agent, command=FAKE, permissions=nu.Str("ye") + "s")
     with pytest.raises(ValueError, match="permissions is one of"):
-        nustd.acp.bind(Agent, command=FAKE, permissions="yes")
-    with pytest.raises(TypeError, match="argv"):
-        nustd.acp.bind(Agent, command="npx claude")
+        await nu.arun(nu.With(spec, body=Agent.exists()))
+
+
+async def test_an_agent_named_by_a_term_binds_and_reads():
+    named = nustd.acp.AgentRef(nu.Str("fa") + "ke")
+    inside, _ = await run(named.exists())
+    assert inside is True
+
+
+async def test_an_empty_agent_name_raises_when_read():
     with pytest.raises(TypeError, match="AgentRef or its name"):
-        nustd.acp.bind("", command=FAKE)
+        await nu.arun(nustd.acp.AgentRef("").exists())
+
+
+def test_a_left_out_bind_argument_is_not_in_the_spec():
+    payload = config(nustd.acp.bind(Agent, command=FAKE))
+    assert set(payload["kwargs"]) == {"command", "permissions"}
