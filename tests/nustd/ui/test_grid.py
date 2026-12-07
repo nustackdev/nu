@@ -380,8 +380,9 @@ def test_set_layout_writes_templates_and_family_props():
     assert flow.payload == {"min_cell_width": 160, "dense": True, "gap": 2}
     with pytest.raises(ValueError, match="size a flowing grid"):
         GridRef("g").set_layout(cols=2, max_columns=3)
+    write = GridRef("g").set_layout(cols="2fr; color: red")
     with pytest.raises(ValueError, match="not a track template"):
-        GridRef("g").set_layout(cols="2fr; color: red")
+        _frames(write)
 
 
 def test_a_placed_shape_grid():

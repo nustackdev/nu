@@ -411,8 +411,9 @@ def test_section_size_and_nav_variant_ride_set_layout():
     assert [f.payload for f in frames] == [{"size": "lg", "gap": 6}, {"variant": "horizontal"}]
     assert not hasattr(PageSectionRef, "set_size")
     assert not hasattr(NavListRef, "set_variant")
+    write = sec.set_layout(size="xl")
     with pytest.raises(ValueError, match="size is one of md, lg"):
-        sec.set_layout(size="xl")
+        _frames(write)
 
 
 def test_form_set_title():

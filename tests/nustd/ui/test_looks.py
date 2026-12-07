@@ -265,8 +265,9 @@ def test_tabs_variant():
     assert TabsRef.slot(tabs=[{"id": "a", "label": "A"}]).props["variant"] == "line"
     assert TabsRef.slot(variant="segmented").props["variant"] == "segmented"
     assert _payload(TabsRef("t").set_layout(variant="pill")) == {"variant": "pill"}
+    write = TabsRef("t").set_layout(variant="tile")
     with pytest.raises(ValueError, match="variant is one of line, pill, segmented"):
-        TabsRef("t").set_layout(variant="tile")
+        _payload(write)
 
 
 def test_empty_state_icon_and_action():
