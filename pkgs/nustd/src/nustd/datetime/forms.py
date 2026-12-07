@@ -28,7 +28,7 @@ from datetime import timedelta as _timedelta
 from datetime import timezone as _timezone
 from typing import TYPE_CHECKING, TypeAlias, overload
 
-from nu.lang import Form, Surface
+from nu.lang import UNSET, Form, Surface, Unset
 
 
 if TYPE_CHECKING:
@@ -251,22 +251,22 @@ class TimeSurface(Surface):
     def replace(
         self,
         *,
-        hour: IntArg | None = None,
-        minute: IntArg | None = None,
-        second: IntArg | None = None,
-        microsecond: IntArg | None = None,
+        hour: IntArg | Unset = UNSET,
+        minute: IntArg | Unset = UNSET,
+        second: IntArg | Unset = UNSET,
+        microsecond: IntArg | Unset = UNSET,
     ) -> time:
         """A copy with the given components replaced."""
         from .interactions import TimeReplace
 
         kw: dict[str, object] = {}
-        if hour is not None:
+        if hour is not UNSET:
             kw["hour"] = hour
-        if minute is not None:
+        if minute is not UNSET:
             kw["minute"] = minute
-        if second is not None:
+        if second is not UNSET:
             kw["second"] = second
-        if microsecond is not None:
+        if microsecond is not UNSET:
             kw["microsecond"] = microsecond
         return time(TimeReplace(self, **kw))
 
@@ -416,19 +416,19 @@ class DateSurface(Surface):
     def replace(
         self,
         *,
-        year: IntArg | None = None,
-        month: IntArg | None = None,
-        day: IntArg | None = None,
+        year: IntArg | Unset = UNSET,
+        month: IntArg | Unset = UNSET,
+        day: IntArg | Unset = UNSET,
     ) -> date:
         """A copy with the given components replaced."""
         from .interactions import DateReplace
 
         kw: dict[str, object] = {}
-        if year is not None:
+        if year is not UNSET:
             kw["year"] = year
-        if month is not None:
+        if month is not UNSET:
             kw["month"] = month
-        if day is not None:
+        if day is not UNSET:
             kw["day"] = day
         return date(DateReplace(self, **kw))
 
@@ -641,13 +641,13 @@ class DatetimeSurface(Surface):
     def replace(
         self,
         *,
-        year: IntArg | None = None,
-        month: IntArg | None = None,
-        day: IntArg | None = None,
-        hour: IntArg | None = None,
-        minute: IntArg | None = None,
-        second: IntArg | None = None,
-        microsecond: IntArg | None = None,
+        year: IntArg | Unset = UNSET,
+        month: IntArg | Unset = UNSET,
+        day: IntArg | Unset = UNSET,
+        hour: IntArg | Unset = UNSET,
+        minute: IntArg | Unset = UNSET,
+        second: IntArg | Unset = UNSET,
+        microsecond: IntArg | Unset = UNSET,
     ) -> datetime:
         """A copy with the given components replaced."""
         from .interactions import DatetimeReplace
@@ -662,7 +662,7 @@ class DatetimeSurface(Surface):
             ("second", second),
             ("microsecond", microsecond),
         ):
-            if value is not None:
+            if value is not UNSET:
                 kw[name] = value
         return datetime(DatetimeReplace(self, **kw))
 
@@ -749,11 +749,11 @@ class datetime(DatetimeSurface, Form[_datetime]):  # noqa: N801
         return datetime(DatetimeOf(year, month, day, hour, minute, second, microsecond))
 
     @classmethod
-    def now(cls, tz: TimezoneArg | None = None) -> datetime:
+    def now(cls, tz: TimezoneArg | Unset = UNSET) -> datetime:
         """The current local (or ``tz``) datetime: ``datetime.now(tz)``."""
         from .interactions import DatetimeNow
 
-        if tz is not None:
+        if tz is not UNSET:
             return datetime(DatetimeNow(tz))
         return datetime(DatetimeNow())
 
@@ -765,11 +765,11 @@ class datetime(DatetimeSurface, Form[_datetime]):  # noqa: N801
         return datetime(DatetimeFromIso(value))
 
     @classmethod
-    def from_timestamp(cls, value: FloatArg, tz: TimezoneArg | None = None) -> datetime:
+    def from_timestamp(cls, value: FloatArg, tz: TimezoneArg | Unset = UNSET) -> datetime:
         """From a POSIX timestamp: ``datetime.fromtimestamp(ts, tz)``."""
         from .interactions import DatetimeFromTimestamp
 
-        if tz is not None:
+        if tz is not UNSET:
             return datetime(DatetimeFromTimestamp(value, tz))
         return datetime(DatetimeFromTimestamp(value))
 
@@ -833,11 +833,11 @@ class timezone(TimezoneSurface, Form[_timezone]):  # noqa: N801
     """``datetime.timezone`` as a Form - a fixed offset from UTC."""
 
     @classmethod
-    def of(cls, offset: TimedeltaArg, name: StrArg | None = None) -> timezone:
+    def of(cls, offset: TimedeltaArg, name: StrArg | Unset = UNSET) -> timezone:
         """Build a fixed-offset zone: ``timezone(offset, name)``."""
         from .interactions import TimezoneOf
 
-        if name is not None:
+        if name is not UNSET:
             return timezone(TimezoneOf(offset, name))
         return timezone(TimezoneOf(offset))
 
