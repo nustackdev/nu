@@ -20,7 +20,7 @@ from typing_extensions import Self
 from nu.lang.sentinels import UNSET
 from nustd.ui.core import Write
 
-from ..vocab import StatusTone, one_of
+from ..vocab import StatusTone, one_of, spelled
 from .base import LeafRef
 
 
@@ -209,7 +209,7 @@ class StatusPillRef(LeafRef):
     def set_tone(self, name: StatusTone | StrArg) -> Nu:
         from nu.forms import Dict
 
-        return Write(self, Dict.of(tone=one_of("StatusPillRef", "tone", name, StatusTone)))
+        return spelled("StatusPillRef", "tone", name, StatusTone) >> Write(self, Dict.of(tone=name))
 
     def set(self, label: StrArg, *, tone: StatusTone | StrArg = UNSET) -> Nu:
         # Tone first in the payload when given, as `StatusDotRef` ships it.
@@ -217,6 +217,9 @@ class StatusPillRef(LeafRef):
 
         payload: dict[str, object] = {}
         if tone is not UNSET:
-            payload["tone"] = one_of("StatusPillRef", "tone", tone, StatusTone)
+            payload["tone"] = tone
         payload["label"] = label
-        return Write(self, Dict.of(**payload))
+        write = Write(self, Dict.of(**payload))
+        if tone is UNSET:
+            return write
+        return spelled("StatusPillRef", "tone", tone, StatusTone) >> write
