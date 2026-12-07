@@ -12,8 +12,7 @@ from typing import TYPE_CHECKING, Any, Generic
 from typing_extensions import TypeVar
 
 from nu.domains.shape import Slot
-from nu.lang import Nu
-from nu.lang.sentinels import UNSET
+from nu.lang.sentinels import UNSET, Unset
 from nu.lang.typeinfo import TypeInfo
 from virtuals.views import FractionalIndexedDictView, FractionalIndexedDictViewBase
 
@@ -163,8 +162,8 @@ class OrderedDictRef(DictRef[K, V], Generic[K, V]):
         self,
         id: Arg[K],
         *,
-        before: Arg[K] | None = None,
-        after: Arg[K] | None = None,
+        before: Arg[K] | Unset = UNSET,
+        after: Arg[K] | Unset = UNSET,
     ) -> Any:  # noqa: ANN401
         """Move ``id`` directly before or after another id.
 
@@ -173,11 +172,15 @@ class OrderedDictRef(DictRef[K, V], Generic[K, V]):
             before: the id to land in front of.
             after: the id to land behind.
 
+        Raises:
+            ValueError: Both or neither of ``before`` and ``after``, at build.
+
         Notes:
-            - Exactly one of ``before`` and ``after`` is given; both or
-              neither raises ValueError, here when both are plain values and
-              at run time when either is an expression. An absent id raises
-              KeyError, a NULL one ValueError.
+            - Exactly one of ``before`` and ``after`` is given: which one is
+              the shape of the move. To pick the side at run time, branch
+              between two moves with ``nu.IfDo``.
+            - When it runs, an absent id raises KeyError, a NULL one
+              ValueError.
             - The value under ``id`` is untouched; only its place changes.
               Moving an id to where it already is does nothing.
             - Each argument is a child, so any of them may be an expression
@@ -192,12 +195,13 @@ class OrderedDictRef(DictRef[K, V], Generic[K, V]):
             run(Plane.cells.move("c3", before="c1"), ctx)
             run(Plane.cells.move("c1", after="c3"), ctx)
         """
-        from nustd.kv.interactions.ordered import OrderedMoveCmd
+        from nustd.kv.interactions.ordered import OrderedMoveAfterCmd, OrderedMoveBeforeCmd
 
-        plain = not (isinstance(before, Nu) or isinstance(after, Nu))
-        if plain and (before is None) == (after is None):
+        if (before is UNSET) == (after is UNSET):
             raise ValueError("move takes exactly one of before= or after=")
-        return OrderedMoveCmd(self, id, before, after)
+        if before is not UNSET:
+            return OrderedMoveBeforeCmd(self, id, before)
+        return OrderedMoveAfterCmd(self, id, after)
 
     def first(self, default: object = UNSET) -> Object:
         """Read the first id in collection order.

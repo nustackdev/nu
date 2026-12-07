@@ -35,7 +35,8 @@ from .ordered import (
     OrderedInsertAfterCmd,
     OrderedInsertBeforeCmd,
     OrderedLast,
-    OrderedMoveCmd,
+    OrderedMoveAfterCmd,
+    OrderedMoveBeforeCmd,
 )
 from .search import Index, IndexQuery, RefPaths, Unindex
 
@@ -58,7 +59,8 @@ __all__ = [
     "OrderedInsertAfterCmd",
     "OrderedInsertBeforeCmd",
     "OrderedLast",
-    "OrderedMoveCmd",
+    "OrderedMoveAfterCmd",
+    "OrderedMoveBeforeCmd",
     "RefPaths",
     "RetryOnConflict",
     "ScanPrimitivesUnsafe",
