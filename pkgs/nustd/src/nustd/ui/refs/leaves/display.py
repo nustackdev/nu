@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Literal
 
 from typing_extensions import Self
 
+import nu
 from nu.lang.sentinels import UNSET
 from nustd.ui.core import Write
 
@@ -103,6 +104,9 @@ def _normalize_crumbs(items: object) -> list[dict[str, str]]:
     return out
 
 
+NormalizeCrumbs = nu.host(_normalize_crumbs, name="NormalizeCrumbs")
+
+
 class BreadcrumbRef(LeafRef):
     """The trail to here, as crumbs of `{label, href}`, and `target` per crumb.
 
@@ -119,12 +123,10 @@ class BreadcrumbRef(LeafRef):
         return super().slot(items=_normalize_crumbs(items or []))
 
     def set(self, items: ListArg[str] | ListArg[dict[str, str]]) -> Nu:
-        # A literal list is normalized here; a term rides as is and the
-        # browser reads strings and dicts alike.
+        # Normalized when it runs, so a literal and a computed list ship alike.
         from nu.forms import Dict
 
-        crumbs = _normalize_crumbs(items) if isinstance(items, (list, tuple)) else items
-        return Write(self, Dict.of(items=crumbs))
+        return Write(self, Dict.of(items=NormalizeCrumbs(items)))
 
 
 SkeletonShape = Literal["text", "rect", "circle"]

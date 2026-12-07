@@ -109,3 +109,17 @@ def test_set_window_legend_note():
         "legend": {"danger": "failed"}
     }
     assert _frames(ref.set_note("The last 20"))[0].payload == {"note": "The last 20"}
+
+
+def test_computed_datetimes_and_lanes_ship_as_ms_too():
+    now = datetime(2026, 11, 10, 14, 0, tzinfo=timezone.utc)
+    ms = round(now.timestamp() * 1000)
+    ref = _mount()
+    lanes = [{"label": "a", "items": [(now, now, "ok")]}]
+    term = nu.let(lambda t, ls: ref.set(ls, start=t, end=t), t=now, ls=lanes)
+    [frame] = _frames(term)
+    assert frame.payload == {
+        "lanes": [{"label": "a", "items": [[ms, ms, "ok"]]}],
+        "start": ms,
+        "end": ms,
+    }

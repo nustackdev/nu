@@ -142,6 +142,13 @@ def test_breadcrumb_set_replaces_the_trail_normalized():
     assert _write(trail.set([])).payload == {"items": []}
 
 
+def test_breadcrumb_set_normalizes_a_computed_trail_too():
+    trail = _mount(BreadcrumbRef)
+    computed = nu.List.of("Home", nu.Str("Set") + "tings")
+    payload = _write(trail.set(computed)).payload
+    assert payload == {"items": [{"label": "Home", "href": ""}, {"label": "Settings", "href": ""}]}
+
+
 # --- Skeleton -----------------------------------------------------------------
 
 

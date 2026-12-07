@@ -96,6 +96,17 @@ def test_setters_send_only_their_keys():
     assert dict(_write(w.set_selected("x"))) == {"selected": "x"}
 
 
+def test_computed_times_and_spans_are_normalized_when_they_run():
+    w = _mount()
+    when = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    ms = when.timestamp() * 1000
+    assert dict(_write(nu.let(lambda t: w.set_now(t), t=when))) == {"now": ms}
+    spans = nu.List.of(nu.Dict.of(id="x", start=nu.Int(1) + 1))
+    assert dict(_write(w.set(spans))) == {
+        "spans": [{"id": "x", "label": "", "start": 2.0, "end": None}]
+    }
+
+
 def test_the_selection_is_state_read_off_the_ref():
     # A clicked row stays marked in the browser, so the ref reads it back.
     assert issubclass(WaterfallRef, Changes)
