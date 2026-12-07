@@ -7,6 +7,8 @@
 - ``ordered``: placement, moves and ends of an ordered dict.
 - ``extract``: whole-container read, NULL where nothing is written.
 - ``atomicity``: snapshot / transaction brackets + conflict-aware retry.
+- ``search``: index a leaf as it is written, query the index with every hit
+  checked against the store, a ref's logical and physical paths.
 """
 
 from .atomicity import (
@@ -35,12 +37,15 @@ from .ordered import (
     OrderedLast,
     OrderedMoveCmd,
 )
+from .search import Index, IndexQuery, RefPaths, Unindex
 
 
 __all__ = [
     "CONFLICT_ERRORS",
     "Atomic",
     "ClearPrimitivesUnsafeCmd",
+    "Index",
+    "IndexQuery",
     "InitItemCmd",
     "ItemPrimitiveDeleteUnsafeCmd",
     "ItemPrimitiveGetUnsafe",
@@ -54,10 +59,12 @@ __all__ = [
     "OrderedInsertBeforeCmd",
     "OrderedLast",
     "OrderedMoveCmd",
+    "RefPaths",
     "RetryOnConflict",
     "ScanPrimitivesUnsafe",
     "Snapshot",
     "Transaction",
+    "Unindex",
     "ViewExtract",
     "_has_virtuals_write",
 ]

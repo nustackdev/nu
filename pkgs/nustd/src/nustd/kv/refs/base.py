@@ -31,6 +31,7 @@ from nustd.kv.paths import ViewPathSer
 from virtuals import Empty as StorageEmpty
 from virtuals import Navigator
 from virtuals.collections import Subscriptable
+from virtuals.tkv.observer import logical_key
 from virtuals.tkv.storage import SnapshotProtocol, TransactionProtocol
 from virtuals.view import AddressNotFoundError, Faceted, ViewBase
 
@@ -140,6 +141,14 @@ def _refuse_container_value(owner: type, value: object) -> None:
         raise TypeError(msg)
 
 
+def _sites_under(nav: Navigator, parent: object, key: object) -> tuple[tuple, tuple]:
+    """``(logical, physical)`` of the child at ``key`` of ``parent``, below ``nav``'s root site."""
+    normalize = getattr(parent, "normalize_address", None)
+    site = parent.child_site(normalize(key) if normalize is not None else key)  # type: ignore[attr-defined]
+    physical = tuple(site[len(nav.site) :])
+    return logical_key(physical), physical
+
+
 class _VirtualsRefBase(StructuredRef, Generic[T]):
     """Shared virtuals navigation: path building off the parent chain + Navigator.
 
@@ -203,6 +212,35 @@ class _VirtualsRefBase(StructuredRef, Generic[T]):
     def _hint(self, path: tuple) -> str:
         """The dotted path a NULL read names, eg ``Space.state.recents``."""
         return _dotted(self._root_shape, path)
+
+    # --- resolved paths --------------------------------------------------------
+
+    def _fetch_parent_view(self, rt: Runtime, path: tuple) -> object:
+        """The open view holding this ref's slot; each substrate opens it its own way."""
+        raise NotImplementedError
+
+    def _sites(self, rt: Runtime, path: tuple) -> tuple[tuple, tuple]:
+        """The ref's ``(logical, physical)`` paths, read off its open parent view.
+
+        ``physical`` is the key the value is stored at, below the store's root
+        site, with every data-layer segment a composite view keeps its
+        children under; ``logical`` is the same path without them, the one a
+        reader writes. Pure navigation: nothing is read and nothing need
+        exist.
+        """
+        return _sites_under(
+            _resolve_navigator(rt, self._root_shape, path),
+            self._fetch_parent_view(rt, path),
+            path[-1][0],
+        )
+
+    def _paths(self, rt: Runtime, nid: int) -> tuple[tuple, tuple]:
+        """The ref's resolved ``(logical, physical)`` paths; see :meth:`_sites`."""
+        return self._sites(rt, self._resolve_path(rt, nid))
+
+    async def _apaths(self, rt: Runtime, nid: int) -> tuple[tuple, tuple]:
+        """Async sibling of :meth:`_paths`."""
+        return self._sites(rt, await self._aresolve_path(rt, nid))
 
 
 class ViewRef(_VirtualsRefBase[T], Generic[T]):
@@ -595,34 +633,31 @@ class PrimitiveRef(_VirtualsRefBase[T], Generic[T]):
     def _write(self, rt: Runtime, value: object, nid: int) -> None:
         """Write a leaf value through the parent View."""
         value = self._lower(value)
-        path = self._resolve_path(rt, nid)
-        parent = self._fetch_and_ensure_parent_view(rt, path)
-        parent[path[-1][0]] = value  # type: ignore[index]
+        self._write_at(rt, value, self._resolve_path(rt, nid))
 
     async def _awrite(self, rt: Runtime, value: object, nid: int) -> None:
         """Async sibling of :meth:`write`."""
         value = await self._alower(value)
-        path = await self._aresolve_path(rt, nid)
+        self._write_at(rt, value, await self._aresolve_path(rt, nid))
+
+    def _write_at(self, rt: Runtime, lowered: object, path: tuple) -> None:
+        """Write an already lowered value at an already resolved path."""
         parent = self._fetch_and_ensure_parent_view(rt, path)
-        parent[path[-1][0]] = value  # type: ignore[index]
+        parent[path[-1][0]] = lowered  # type: ignore[index]
 
     def _erase(self, rt: Runtime, nid: int) -> None:
         """Remove this ref's leaf from its parent View, if present."""
-        path = self._resolve_path(rt, nid)
-        parent = self._fetch_parent_view(rt, path)
-        key = path[-1][0]
-        try:
-            del parent[key]  # type: ignore[attr-defined]
-        except AddressNotFoundError:
-            pass
+        self._erase_at(rt, self._resolve_path(rt, nid))
 
     async def _aerase(self, rt: Runtime, nid: int) -> None:
         """Async sibling of :meth:`erase`."""
-        path = await self._aresolve_path(rt, nid)
+        self._erase_at(rt, await self._aresolve_path(rt, nid))
+
+    def _erase_at(self, rt: Runtime, path: tuple) -> None:
+        """Remove the leaf at an already resolved path, if present."""
         parent = self._fetch_parent_view(rt, path)
-        key = path[-1][0]
         try:
-            del parent[key]  # type: ignore[attr-defined]
+            del parent[path[-1][0]]  # type: ignore[attr-defined]
         except AddressNotFoundError:
             pass
 
