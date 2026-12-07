@@ -5,7 +5,7 @@ from __future__ import annotations
 import inspect
 from typing import TYPE_CHECKING
 
-from nu.lang import Nu
+from nu.lang import UNSET, Nu
 from nu.lang.null import is_null
 
 from .fabric import AcpFabric
@@ -22,6 +22,7 @@ __all__ = [
     "acompile_session",
     "agent_node",
     "fabric_of",
+    "omitted",
     "refused",
     "session_node",
     "session_of",
@@ -48,6 +49,11 @@ def session_node(session: object) -> Nu:
         )
         raise TypeError(msg)
     return session
+
+
+def omitted(value: object) -> object:
+    """An optional argument's child: left out (``UNSET``), the slot holds None, the fabric's "not given"."""
+    return None if value is UNSET else value
 
 
 def fabric_of(value: object) -> AcpFabric:

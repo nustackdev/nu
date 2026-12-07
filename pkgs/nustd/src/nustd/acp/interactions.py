@@ -38,12 +38,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from nu.engine.structure import Declared
-from nu.lang import Command, ScalarAction, ScalarQuery, StreamAction, StreamQuery
+from nu.lang import UNSET, Command, ScalarAction, ScalarQuery, StreamAction, StreamQuery, Unset
 
 from .core import (
     acompile_agent,
     acompile_session,
     agent_node,
+    omitted,
     refused,
     session_node,
 )
@@ -53,7 +54,7 @@ from .fabric import AcpFabric
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from nu.lang import StrArg
+    from nu.lang import BoolArg, DictArg, ListArg, StrArg
 
 
 __all__ = [
@@ -170,10 +171,10 @@ class AcpNewSession(ScalarAction):
 
     Args:
         agent: the agent slot, an ``AgentRef``.
-        cwd: the Session's working directory, fixed for its life. None takes
+        cwd: the Session's working directory, fixed for its life. Left out,
             the bind's.
         mcp_servers: ACP McpServer dicts the Agent connects to, which is how
-            a Client hands it tools. None takes the bind's.
+            a Client hands it tools. Left out, the bind's.
         additional_directories: more roots beside ``cwd``. Agents that
             advertise ``session_capabilities.additional_directories`` take it.
         system_prompt: a ``str`` appended to the Agent's own system prompt,
@@ -194,12 +195,15 @@ class AcpNewSession(ScalarAction):
     def __init__(
         self,
         agent: object,
-        cwd: StrArg | None = None,
-        mcp_servers: object = None,
-        additional_directories: object = None,
-        system_prompt: object = None,
+        cwd: StrArg | Unset = UNSET,
+        mcp_servers: ListArg[dict] | Unset = UNSET,
+        additional_directories: ListArg[str] | Unset = UNSET,
+        system_prompt: StrArg | DictArg[str, object] | Unset = UNSET,
     ) -> None:
-        super().__init__(agent_node(agent), cwd, mcp_servers, additional_directories, system_prompt)
+        super().__init__(
+            agent_node(agent),
+            *map(omitted, (cwd, mcp_servers, additional_directories, system_prompt)),
+        )
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         return refused(self)
@@ -213,7 +217,7 @@ class AcpListSessions(StreamQuery):
 
     Args:
         agent: the agent slot, an ``AgentRef``.
-        cwd: only the Sessions under this working directory; None lists all.
+        cwd: only the Sessions under this working directory; left out, all.
 
     Notes:
         - Discovery only: a listed Session is not active on the connection
@@ -231,8 +235,8 @@ class AcpListSessions(StreamQuery):
 
     _requires_async = _ASYNC
 
-    def __init__(self, agent: object, cwd: StrArg | None = None) -> None:
-        super().__init__(agent_node(agent), cwd)
+    def __init__(self, agent: object, cwd: StrArg | Unset = UNSET) -> None:
+        super().__init__(agent_node(agent), omitted(cwd))
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         return refused(self)
@@ -249,8 +253,8 @@ class AcpLoad(StreamAction):
 
     Args:
         session: the session slot, ``agent[session_id]``.
-        cwd: the cwd the Session was made with. None takes the bind's.
-        mcp_servers: as for ``new_session``. None takes the bind's.
+        cwd: the cwd the Session was made with. Left out, the bind's.
+        mcp_servers: as for ``new_session``. Left out, the bind's.
         additional_directories: the full list again; leaving it out does
             not bring back the Session's old roots.
         system_prompt: the one the Session was made with, as for
@@ -274,13 +278,14 @@ class AcpLoad(StreamAction):
     def __init__(
         self,
         session: object,
-        cwd: StrArg | None = None,
-        mcp_servers: object = None,
-        additional_directories: object = None,
-        system_prompt: object = None,
+        cwd: StrArg | Unset = UNSET,
+        mcp_servers: ListArg[dict] | Unset = UNSET,
+        additional_directories: ListArg[str] | Unset = UNSET,
+        system_prompt: StrArg | DictArg[str, object] | Unset = UNSET,
     ) -> None:
         super().__init__(
-            session_node(session), cwd, mcp_servers, additional_directories, system_prompt
+            session_node(session),
+            *map(omitted, (cwd, mcp_servers, additional_directories, system_prompt)),
         )
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
@@ -295,8 +300,8 @@ class AcpResume(ScalarAction):
 
     Args:
         session: the session slot, ``agent[session_id]``.
-        cwd: the cwd the Session was made with. None takes the bind's.
-        mcp_servers: as for ``new_session``. None takes the bind's.
+        cwd: the cwd the Session was made with. Left out, the bind's.
+        mcp_servers: as for ``new_session``. Left out, the bind's.
         additional_directories: as for ``load``.
         system_prompt: as for ``load``.
 
@@ -316,13 +321,14 @@ class AcpResume(ScalarAction):
     def __init__(
         self,
         session: object,
-        cwd: StrArg | None = None,
-        mcp_servers: object = None,
-        additional_directories: object = None,
-        system_prompt: object = None,
+        cwd: StrArg | Unset = UNSET,
+        mcp_servers: ListArg[dict] | Unset = UNSET,
+        additional_directories: ListArg[str] | Unset = UNSET,
+        system_prompt: StrArg | DictArg[str, object] | Unset = UNSET,
     ) -> None:
         super().__init__(
-            session_node(session), cwd, mcp_servers, additional_directories, system_prompt
+            session_node(session),
+            *map(omitted, (cwd, mcp_servers, additional_directories, system_prompt)),
         )
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
@@ -374,7 +380,7 @@ class AcpPrompt(StreamAction):
     _mutates = _MUTATES_REF
     _requires_async = _ASYNC
 
-    def __init__(self, session: object, prompt: object) -> None:
+    def __init__(self, session: object, prompt: StrArg | ListArg[dict]) -> None:
         super().__init__(session_node(session), prompt)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
@@ -492,7 +498,7 @@ class AcpSetConfigOption(ScalarAction):
     _mutates = _MUTATES_REF
     _requires_async = _ASYNC
 
-    def __init__(self, session: object, config_id: StrArg, value: object) -> None:
+    def __init__(self, session: object, config_id: StrArg, value: StrArg | BoolArg) -> None:
         super().__init__(session_node(session), config_id, value)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
