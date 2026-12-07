@@ -426,6 +426,15 @@ def test_pages_follow_the_cursor(go):
     assert len(set(logicals(first)) | set(logicals(rest))) == 5
 
 
+def test_a_cursor_reading_none_or_null_is_the_first_page(go):
+    for i in range(3):
+        put(go, State.notes[f"n{i}"].title, f"budget {i}")
+    assert len(IndexQuery(Search, State, "budget")._children) == 4
+    whole = logicals(go(IndexQuery(Search, State, "budget")))
+    assert logicals(go(IndexQuery(Search, State, "budget", after=None))) == whole
+    assert logicals(go(IndexQuery(Search, State, "budget", after=nu.NullForm()))) == whole
+
+
 def test_a_hit_carries_its_paths_and_snippet(go):
     put(go, State.title, "the quick brown fox")
     (hit,) = go(IndexQuery(Search, State, "brown"))["hits"]
