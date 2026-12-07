@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Edit kv search paths to take the child site by address
 - Add kv indexing into search once committed, every hit checked against kv on read
 - Add a full text search fabric: SQLite FTS5, ranked pages with snippets
 - Shape subclasses take any class keyword, including name, passed to init_subclass

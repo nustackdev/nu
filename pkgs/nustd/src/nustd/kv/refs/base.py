@@ -142,9 +142,8 @@ def _refuse_container_value(owner: type, value: object) -> None:
 
 
 def _sites_under(nav: Navigator, parent: object, key: object) -> tuple[tuple, tuple]:
-    """``(logical, physical)`` of the child at ``key`` of ``parent``, below ``nav``'s root site."""
-    normalize = getattr(parent, "normalize_address", None)
-    site = parent.child_site(normalize(key) if normalize is not None else key)  # type: ignore[attr-defined]
+    """``(logical, physical)`` of the child at address ``key`` of ``parent``, below ``nav``'s root site."""
+    site = parent.child_site(key)  # type: ignore[attr-defined]
     physical = tuple(site[len(nav.site) :])
     return logical_key(physical), physical
 
