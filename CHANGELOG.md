@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Blob stores and ACP agents check their named binding through the shared exists query
 - Add nustd.fts, full text search on SQLite FTS5: ranked pages with snippets
 - Edit FabricRef.exists to check the tagged binding a named fabric ref reads
 - Shape subclasses take any class keyword, including name, passed to init_subclass

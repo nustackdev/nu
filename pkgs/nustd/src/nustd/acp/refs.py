@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 from nu.context import FabricRef
-from nu.lang import Nu, Ref, ScalarQuery
+from nu.lang import Nu, Ref
 from nu.lang.null import Null, is_null
 
 from .fabric import AcpFabric
@@ -32,7 +32,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from nu.forms import Iterator
-    from nu.forms.primitives import Bool
     from nu.lang import StrArg
     from nu.lang.runtime import Runtime
 
@@ -98,6 +97,14 @@ class AgentRef(FabricRef):
     def name(self) -> Nu:
         """The Agent's name, the tag its fabric binds under: the name child, a term."""
         return self._children[1]
+
+    def _binding(self, rt: Runtime, nid: int) -> tuple[object, ...]:
+        kids = rt.program.children[nid]
+        return rt.eval(kids[0]), rt.eval(kids[1])
+
+    async def _abinding(self, rt: Runtime, nid: int) -> tuple[object, ...]:
+        kids = rt.program.children[nid]
+        return await rt.aeval(kids[0]), await rt.aeval(kids[1])
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         fabric, name_of = children[0], children[1]
@@ -168,17 +175,6 @@ class AgentRef(FabricRef):
         from nu.forms import Iterator
 
         return Iterator(AcpListSessions(self, cwd))
-
-    def exists(self) -> Bool:
-        """Whether a fabric is bound under this Agent's name, as a ``Bool``.
-
-        Notes:
-            - Overrides the base check, which looks only at the untagged
-              binding: an Agent's fabric is always bound under its name.
-        """
-        from nu.forms.primitives import Bool
-
-        return Bool(_AgentBound(self))
 
 
 class SessionRef(Ref):
@@ -297,27 +293,3 @@ class SessionRef(Ref):
         from nu.forms import Iterator
 
         return Iterator(AcpUpdates(self))
-
-
-class _AgentBound(ScalarQuery):
-    """Whether its ``AgentRef`` reads a bound fabric rather than NULL.
-
-    Yields:
-        True or False.
-    """
-
-    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        (ref,) = children
-
-        def thunk(rt: Runtime) -> bool:
-            return not is_null(ref(rt))
-
-        return thunk
-
-    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        (ref,) = children
-
-        async def athunk(rt: Runtime) -> bool:
-            return not is_null(await ref(rt))
-
-        return athunk
