@@ -25,7 +25,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from nu.engine.structure import Declared
-from nu.lang import Command, Nu, ScalarAction, ScalarQuery
+from nu.lang import UNSET, Command, Nu, ScalarAction, ScalarQuery, Unset
 from nu.lang.null import is_null
 
 from ._base import DEFAULT_LIMIT
@@ -35,7 +35,7 @@ from .fabric import SearchFabric
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from nu.lang import IntArg, StrArg
+    from nu.lang import IntArg, NoneArg, StrArg
     from nu.lang.runtime import Runtime
 
     from .protocol import SearchBackend
@@ -174,7 +174,8 @@ class SearchQuery(ScalarQuery):
             splits words, every word must appear, each as a prefix, so a
             query typed half way already finds.
         limit: the most hits on the page, 1 or more.
-        after: the ``cursor`` of the page before; None for the first page.
+        after: the ``cursor`` of the page before; left out, or None, for
+            the first page.
 
     Notes:
         - The cursor is the next page's place in the ranking, a count of
@@ -198,9 +199,9 @@ class SearchQuery(ScalarQuery):
         index: object,
         q: StrArg,
         limit: IntArg = DEFAULT_LIMIT,
-        after: IntArg | None = None,
+        after: IntArg | NoneArg | Unset = UNSET,
     ) -> None:
-        super().__init__(_index_node(index), q, limit, after)
+        super().__init__(_index_node(index), q, limit, 0 if after is UNSET else after)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         index, q, limit, after = children

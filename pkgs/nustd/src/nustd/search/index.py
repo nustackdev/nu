@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 from nu.context import FabricRef
-from nu.lang import Nu, ScalarQuery
+from nu.factory import host
+from nu.lang import UNSET, ScalarQuery, Unset
 from nu.lang.null import Null, is_null
 
 from ._base import DEFAULT_LIMIT
@@ -17,26 +18,35 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from nu.forms.primitives import Bool
-    from nu.lang import IntArg, StrArg
+    from nu.lang import IntArg, NoneArg, Nu, StrArg
     from nu.lang.runtime import Runtime
 
 
-__all__ = ["IndexRef", "index_name"]
+__all__ = ["IndexName", "IndexRef", "checked_name", "index_name"]
 
 
-def index_name(index: object) -> str | Nu:
-    """The index's name: an ``IndexRef``'s name term, a non-empty ``str``, or a term computing it.
+def index_name(index: IndexRef | StrArg) -> StrArg:
+    """The index's name: an ``IndexRef``'s name term, or the name given.
 
-    A term is returned as given, never looked into; its value is checked when it
-    is evaluated.
+    Nothing is looked into here: the name is checked when it is read, by
+    :data:`IndexName` or by the ref itself.
     """
-    if isinstance(index, IndexRef):
-        return index.name
-    if isinstance(index, Nu):
-        return index
-    if isinstance(index, str) and index:
-        return index
-    raise TypeError(f"a search index is an IndexRef or its name, a non-empty str, got {index!r}")
+    return index.name if isinstance(index, IndexRef) else index
+
+
+def checked_name(name: object) -> str:
+    """``name``, checked to be a non-empty ``str``: what an index is called.
+
+    Raises:
+        TypeError: anything else.
+    """
+    if isinstance(name, str) and name:
+        return name
+    raise TypeError(f"a search index is an IndexRef or its name, a non-empty str, got {name!r}")
+
+
+#: ``IndexName(name)``: :func:`checked_name` as a query, refusing a bad name when it runs.
+IndexName = host(checked_name, name="IndexName")
 
 
 class IndexRef(FabricRef):
@@ -48,7 +58,8 @@ class IndexRef(FabricRef):
 
     Args:
         name: the index's name, any non-empty ``str``, or a term yielding
-            one, evaluated each time the ref is read.
+            one, evaluated and checked each time the ref is read: anything
+            else raises ``TypeError`` when it runs.
 
     Notes:
         - Reading it is a lookup and nothing else: the bound
@@ -75,10 +86,10 @@ class IndexRef(FabricRef):
 
     fabric = SearchFabric
 
-    def __init__(self, name: str | Nu) -> None:
-        # Children: [fabric, name]. A plain name is checked here, a computed
-        # one each time it is evaluated.
-        super().__init__(None, index_name(name))
+    def __init__(self, name: StrArg) -> None:
+        # Children: [fabric, name]. The name is checked each time the ref is
+        # read, a literal the same as a term.
+        super().__init__(None, name)
 
     @property
     def name(self) -> Nu:
@@ -90,7 +101,7 @@ class IndexRef(FabricRef):
 
         def thunk(rt: Runtime) -> object:
             f = fabric(rt)
-            name = cast("str", index_name(name_of(rt)))
+            name = checked_name(name_of(rt))
             if rt.ctx.has(f, name):
                 return rt.ctx.get(f, name)
             return Null(name)
@@ -102,7 +113,7 @@ class IndexRef(FabricRef):
 
         async def athunk(rt: Runtime) -> object:
             f = await fabric(rt)
-            name = cast("str", index_name(await name_of(rt)))
+            name = checked_name(await name_of(rt))
             if rt.ctx.has(f, name):
                 return rt.ctx.get(f, name)
             return Null(name)
@@ -126,14 +137,15 @@ class IndexRef(FabricRef):
         return SearchDrop(self, logical)
 
     def query(
-        self, q: StrArg, *, limit: IntArg = DEFAULT_LIMIT, after: IntArg | None = None
+        self, q: StrArg, *, limit: IntArg = DEFAULT_LIMIT, after: IntArg | NoneArg | Unset = UNSET
     ) -> SearchQuery:
         """A ranked page of the docs holding every word of ``q``; see ``SearchQuery``.
 
         Args:
             q: the words a person typed, each matched as a prefix.
             limit: the most hits on the page.
-            after: the ``cursor`` of the page before; None for the first page.
+            after: the ``cursor`` of the page before; left out, or None, for
+                the first page.
         """
         return SearchQuery(self, q, limit, after)
 

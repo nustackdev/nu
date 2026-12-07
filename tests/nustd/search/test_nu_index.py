@@ -18,7 +18,7 @@ from nustd.search import (
     SearchQuery,
     SQLiteBackend,
 )
-from nustd.search.index import index_name
+from nustd.search.index import checked_name, index_name
 
 
 Notes = IndexRef("notes")
@@ -71,16 +71,18 @@ def test_name_is_the_name_child():
 
 
 @pytest.mark.parametrize("bad", ["", None, 42, IndexRef])
-def test_name_that_is_no_non_empty_str_is_refused(bad):
+def test_name_that_is_no_non_empty_str_is_refused_when_read(bad, run):
+    index = IndexRef(bad)
     with pytest.raises(TypeError, match="non-empty str"):
-        IndexRef(bad)
+        run(index)
 
 
 def test_index_name_takes_a_ref_or_its_name():
     assert index_name(Notes) is Notes.name
     assert index_name("notes") == "notes"
+    assert checked_name("notes") == "notes"
     with pytest.raises(TypeError, match="non-empty str"):
-        index_name("")
+        checked_name("")
 
 
 def test_methods_build_the_matching_atoms():
@@ -127,7 +129,7 @@ def test_preset_carries_its_options(tmp_path):
     kwargs = config(nustd.search.sqlite(Notes, tmp_path / "s.db"))["kwargs"]
     assert kwargs["backend"] is SQLiteBackend
     assert kwargs["options"] == {
-        "path": str(tmp_path / "s.db"),
+        "path": tmp_path / "s.db",
         "synchronous": "NORMAL",
         "busy_timeout": 60.0,
         "snippet_tokens": 16,
@@ -144,9 +146,28 @@ def test_preset_carries_its_options(tmp_path):
 
 
 @pytest.mark.parametrize("bad", ["", None, IndexRef])
-def test_preset_refuses_what_is_no_index(bad, tmp_path):
+def test_preset_refuses_what_is_no_index_when_it_opens(bad, tmp_path, run):
+    spec = nustd.search.sqlite(bad, tmp_path / "s.db")
     with pytest.raises(TypeError, match="non-empty str"):
-        nustd.search.sqlite(bad, tmp_path / "s.db")
+        run(nu.With(spec, body=nu.Noop()))
+
+
+def test_preset_takes_its_name_and_file_as_terms(tmp_path, run):
+    def bound(body):
+        return nu.let(
+            lambda name, path: nu.With(nustd.search.sqlite(name, path), body=body),
+            name=nu.Str("no") + "tes",
+            path=nu.Str(str(tmp_path)) + "/computed.db",
+        )
+
+    run(bound(Notes.put(("n", 1), ("n", 1), "computed binding")))
+    assert logicals(run(bound(Notes.query("comp")))) == [("n", 1)]
+    assert (tmp_path / "computed.db").exists()
+
+
+def test_query_after_none_is_the_first_page(notes, run):
+    run(notes(Notes.put(("n", 1), ("n", 1), "first page")))
+    assert logicals(run(notes(Notes.query("first", after=None)))) == [("n", 1)]
 
 
 # --- runs -------------------------------------------------------------------
