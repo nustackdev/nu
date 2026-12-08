@@ -129,6 +129,9 @@ def InteractionFactory(  # noqa: N802 -- a class factory; reads as a class at th
     is_command = issubclass(base, Command)
 
     namespace: dict[str, object] = {}
+    # The atom lives where its function does, under ``name``: assigned to that
+    # name there (``Name = InteractionFactory(..., "Name", fn)``), pickle finds it.
+    namespace["__module__"] = getattr(fn, "__module__", None) or __name__
     for attr_name, value in attributes.items():
         if isinstance(value, Attribute):
             if value.name is None:
