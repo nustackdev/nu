@@ -45,12 +45,13 @@ def _schedule(term: object) -> tuple:
     return after.value, every.value
 
 
-def test_schedule_defaults_and_normalisation() -> None:
+def test_schedule_defaults_and_values_are_held_as_given() -> None:
+    # Normalising (sorting, float) happens when the flow reads the schedule.
     assert _schedule(Reconcile(FEED, nu.Noop())) == ((), None)
     wait = WaitUntil(FEED, nu.Literal(True), after=[1, 0.5])
-    assert _schedule(wait) == ((0.5, 1.0), None)
+    assert _schedule(wait) == ([1, 0.5], None)
     fold = ReconcileLatestEach(nu.Iter([1]), FEED, nu.Noop(), every=2)
-    assert _schedule(fold) == ((), 2.0)
+    assert _schedule(fold) == ((), 2)
 
 
 def test_every_left_out_is_no_standing_recheck() -> None:
@@ -86,15 +87,18 @@ def test_the_schedule_is_children_not_fields() -> None:
     term = Reconcile(FEED, nu.Noop(), after=nu.Literal([0.2]), every=Src.every)
     assert "after" not in nu.tree.fields(term)
     assert "every" not in nu.tree.fields(term)
-    # A term is held as given: only a plain value is normalised at build.
+    # A term is held as given, as a plain value is.
     after = nu.Literal([0.2])
     assert nu.tree.children(Reconcile(FEED, nu.Noop(), after=after))[-2] is after
 
 
 @pytest.mark.parametrize("schedule", [{"every": 0}, {"every": -1.0}, {"after": (-0.1,)}], ids=str)
-def test_a_schedule_that_cannot_run_is_refused(schedule: dict) -> None:
+async def test_a_plain_schedule_that_cannot_run_is_refused_when_read(schedule: dict) -> None:
+    feed = Feed()
+    term = Reconcile(FEED, nu.Noop(), **schedule)
     with pytest.raises(ValueError, match="Reconcile"):
-        Reconcile(FEED, nu.Noop(), **schedule)
+        await start(term, feed=feed)
+    assert feed.log == []
 
 
 async def test_a_computed_schedule_is_read_when_the_flow_runs() -> None:

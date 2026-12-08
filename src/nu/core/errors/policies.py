@@ -44,7 +44,7 @@ from nu.lang.sentinels import UNSET, Unset
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable, Iterator
 
-    from nu.lang import Command, FloatArg, Flow, IntArg, NoneArg, Span
+    from nu.lang import Arg, Command, FloatArg, Flow, IntArg, NoneArg, Span
     from nu.lang.runtime import Runtime
 
 __all__ = ["CaughtError", "Retry", "Timeout", "TryCatch"]
@@ -53,13 +53,13 @@ __all__ = ["CaughtError", "Retry", "Timeout", "TryCatch"]
 def _errors(errors: object) -> tuple[type[Exception], ...] | None:
     """The error filter as the thunks read it: a tuple, or None for any exception.
 
-    Takes what an ``errors`` child yields (None, one exception class, or a
-    tuple of them) and, at construction, the raw argument (UNSET too).
+    Takes what an ``errors`` child yields: None, one exception class, or a
+    tuple of them.
 
     Raises:
         TypeError: something other than exception classes.
     """
-    if errors is UNSET or errors is None:
+    if errors is None:
         return None
     out = errors if isinstance(errors, tuple) else (errors,)
     for cls in out:
@@ -70,10 +70,8 @@ def _errors(errors: object) -> tuple[type[Exception], ...] | None:
 
 
 def _errors_child(errors: object) -> object:
-    """The ``errors`` argument as its child: a term as given, a plain filter checked first."""
-    if isinstance(errors, Nu):
-        return errors
-    return _errors(errors)
+    """The ``errors`` argument as its child: None (any exception) when left out, else as given."""
+    return None if errors is UNSET else errors
 
 
 def _slot(branch: object) -> object:
@@ -241,7 +239,7 @@ class TryCatch(Policy):
         body: Nu,
         catch: Nu | Callable | Unset = UNSET,
         finally_: Flow | Command | Span | Unset = UNSET,
-        errors: tuple[type[Exception], ...] | type[Exception] | Nu | Unset = UNSET,
+        errors: Arg[tuple[type[Exception], ...] | type[Exception]] | Unset = UNSET,
     ) -> None:
         if errors is not UNSET and catch is UNSET:
             msg = "TryCatch: errors= says what catch= handles; pass catch= too"
@@ -476,15 +474,12 @@ class Retry(Policy):
         backoff: FloatArg = 1.0,
         jitter: FloatArg = 0.0,
         max_delay: FloatArg | NoneArg = None,
-        errors: tuple[type[Exception], ...] | type[Exception] | Nu | Unset = UNSET,
+        errors: Arg[tuple[type[Exception], ...] | type[Exception]] | Unset = UNSET,
         on_attempt_fail: Flow | Command | Span | Unset = UNSET,
         on_success: Flow | Command | Span | Unset = UNSET,
         on_fail: Flow | Command | Span | Unset = UNSET,
-        except_errors: tuple[type[Exception], ...] | type[Exception] | Nu | Unset = UNSET,
+        except_errors: Arg[tuple[type[Exception], ...] | type[Exception]] | Unset = UNSET,
     ) -> None:
-        # A plain cap is refused now; a term (computed or not) is checked when it runs.
-        if not isinstance(max_delay, Nu):
-            _max_delay(max_delay)
         hooks = (
             ("on_attempt_fail", on_attempt_fail),
             ("on_success", on_success),
@@ -529,10 +524,12 @@ class Retry(Policy):
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         body = children[0]
         max_attempts_q = children[1]
+        max_delay_q = children[8]
         errors_t, excluded_t = children[9], children[10]
 
         def thunk(rt: Runtime) -> object:
             attempts = _attempts(max_attempts_q(rt))
+            _max_delay(max_delay_q(rt))  # no waits here, but a bad cap is refused alike
             errors = _errors(errors_t(rt))
             excluded = _errors(excluded_t(rt))
             if attempts is None:

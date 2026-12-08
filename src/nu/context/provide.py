@@ -66,6 +66,7 @@ from .fabric import Fabric
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable, Iterator, Mapping, Sequence
 
+    from nu.lang.args import BoolArg, DictArg, IntArg, ListArg
     from nu.lang.runtime import Context
 
 
@@ -395,7 +396,7 @@ class Provide(Bracket):
         cls: type | Nu,
         *,
         args: Sequence[object] | Nu = (),
-        kwargs: Mapping[str, object] | Nu | Unset = UNSET,
+        kwargs: Mapping[str, object] | DictArg[str, object] | Unset = UNSET,
         body: Nu | Unset = UNSET,
         tag: object = UNSET,
         tags: Sequence[object] = (),
@@ -501,9 +502,9 @@ class ProvideList(Bracket):
         self,
         cls: type | Nu,
         *,
-        specs: Sequence[Mapping[str, object] | Nu] | Nu,
+        specs: Sequence[Mapping[str, object] | DictArg[str, object]] | ListArg[dict[str, object]],
         body: Nu | Unset = UNSET,
-        base_tag: int | Nu = 0,
+        base_tag: IntArg = 0,
         extra_tags: Sequence[object] | Nu = (),
         predicate: Callable | Nu | Unset = UNSET,
         bind_as: type | Nu | Unset = UNSET,
@@ -615,12 +616,13 @@ class ProvideDict(Bracket):
         self,
         cls: type | Nu,
         *,
-        specs: Mapping[object, Mapping[str, object] | Nu] | Nu,
+        specs: Mapping[object, Mapping[str, object] | DictArg[str, object]]
+        | DictArg[object, dict[str, object]],
         body: Nu | Unset = UNSET,
         extra_tags: Sequence[object] | Nu = (),
         predicate: Callable | Nu | Unset = UNSET,
         bind_as: type | Nu | Unset = UNSET,
-        parallel: bool | Nu = False,
+        parallel: BoolArg = False,
     ) -> None:
         if not isinstance(cls, Nu):
             _require_class(cls, type(self).__name__)

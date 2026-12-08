@@ -28,7 +28,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from nu.lang import Surface
-from nu.lang.sentinels import UNSET
+from nu.lang.sentinels import UNSET, Unset
 
 from .source import DEFAULT_ENTRY, DEFAULT_FILENAME
 
@@ -39,7 +39,7 @@ if TYPE_CHECKING:
 
     from nu.engine import Law
     from nu.lang import Nu, StrArg, Transform
-    from nu.lang.args import BoolArg
+    from nu.lang.args import BoolArg, DictArg, ListArg
 
     from .forms import MNu, MProgram
 
@@ -49,7 +49,7 @@ __all__ = ["MNuSurface", "MProgramSurface", "MSourceSurface"]
 
 def _running(
     carrier: Nu,
-    promise: dict[str, Any] | None,
+    promise: dict[str, Any] | Unset,
     on_error: object,
     *,
     validate: BoolArg = True,
@@ -62,7 +62,7 @@ def _running(
     from .eval import MEval
 
     running = MEval(carrier, promise=promise, validate=validate)
-    if on_error is None:
+    if on_error is UNSET:
         return running
     return TryCatch(running, catch=on_error, errors=(ConstructionError, ValidationError))
 
@@ -86,7 +86,7 @@ class MSourceSurface(Surface):
         self,
         *,
         entry: StrArg = DEFAULT_ENTRY,
-        scope: Mapping[str, object] | Nu | None = None,
+        scope: Mapping[str, object] | DictArg[str, object] | Unset = UNSET,
         filename: StrArg = DEFAULT_FILENAME,
         brace: object = UNSET,
     ) -> MNu:
@@ -134,7 +134,7 @@ class MSourceSurface(Surface):
 class MNuSurface(Surface):
     """The methods of ``MNu``: a Nu term as a value, ready to rewrite or compile."""
 
-    def transform(self, *transforms: Transform | Nu) -> MNu:
+    def transform(self, *transforms: Transform | ListArg[Transform]) -> MNu:
         """This term after each transform, applied left to right.
 
         Args:
@@ -190,7 +190,7 @@ class MNuSurface(Surface):
 class MProgramSurface(Surface):
     """The methods of ``MProgram``: a compiled program as a value, to judge or drive."""
 
-    def validate(self, *laws: Law | Nu) -> MProgram:
+    def validate(self, *laws: Law | ListArg[Law]) -> MProgram:
         """This program, once every law holds on it.
 
         Args:
@@ -217,14 +217,14 @@ class MProgramSurface(Surface):
         from .forms import MProgram
         from .validate import MValidate
 
-        packed = _packed(laws, "laws") if laws else None
+        packed = _packed(laws, "laws") if laws else UNSET
         return MProgram(MValidate(self, packed))  # type: ignore[arg-type]
 
     def eval(
         self,
         *,
-        promise: dict[str, Any] | None = None,
-        on_error: Nu | Callable[..., Nu] | None = None,
+        promise: dict[str, Any] | Unset = UNSET,
+        on_error: Nu | Callable[..., Nu] | Unset = UNSET,
     ) -> Nu:
         """Drive this program as it is, with no law check.
 

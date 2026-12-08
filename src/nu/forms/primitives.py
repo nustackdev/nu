@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable as PyCallable
 from typing import Any
 
-from nu.lang import NULL, Form, Null
+from nu.lang import NULL, Form, NoneArg, Null
 from nu.surfaces.primitives import (
     BoolSurface,
     BytesSurface,
@@ -161,7 +161,7 @@ class None_(NoneSurface, Form[None]):  # noqa: N801
         True
     """
 
-    def __init__(self, source: object = None) -> None:
+    def __init__(self, source: NoneArg = None) -> None:
         """Wrap source as a None_ term.
 
         Args:

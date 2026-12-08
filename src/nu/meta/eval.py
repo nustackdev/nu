@@ -50,6 +50,7 @@ from nu.engine.structure import Declared
 from nu.lang.attributes import Attr, Cardinality, Sort
 from nu.lang.kinds import Interaction
 from nu.lang.nu import Nu
+from nu.lang.sentinels import UNSET, Unset
 
 from .eval_promise import PROMISE_FIELDS, EvalPromiseError, check_promise
 
@@ -173,13 +174,13 @@ class MEval(Interaction):
         self,
         carrier: Nu,
         *,
-        promise: dict[str, Any] | None = None,
+        promise: dict[str, Any] | Unset = UNSET,
         validate: BoolArg = True,
     ) -> None:
         super().__init__(carrier, validate)
         self.dyn_promise: dict[str, Any] | None = None
         """What the carried tree is promised to be; None when nothing is promised."""
-        if promise is not None:
+        if promise is not UNSET:
             unknown = set(promise) - PROMISE_FIELDS
             if unknown:
                 msg = (

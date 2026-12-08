@@ -12,6 +12,13 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Note why a nested shape's bracket lookup takes only a literal slot name
+- Re-kinding a ref keeps a None key, never falling back to the slot name
+- Provide brackets type their computable config with arg types, behavior unchanged
+- Meta verbs mark left-out options as unset, never None, and type term-capable arguments
+- Surface params for attribute names, joins and missing_ok are typed to take terms
+- print options, range bounds, format spec and re-check schedules accept terms in their types
+- Raise, retry, parallel mode and level re-check checks run when the term runs
 - ui's program side knows no server; the upload area and intake move to ui hosting
 - Foreign venv tests use a probe module that can never leak into ours
 - Fix the re-rooting doctest to run its term the way terms now run

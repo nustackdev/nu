@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     import asyncio
     from collections.abc import Awaitable, Callable, Iterable
 
-    from nu.lang import FloatArg
+    from nu.lang import Arg, FloatArg, NoneArg
     from nu.lang.runtime import Runtime
 
 __all__ = ["ReconcileLatestEach", "hold_arms"]
@@ -157,8 +157,8 @@ class ReconcileLatestEach(Control):
         change: object,
         body: object,
         *,
-        after: Iterable[float] | object = (),
-        every: FloatArg | Unset = UNSET,
+        after: Arg[Iterable[float]] = (),
+        every: FloatArg | NoneArg | Unset = UNSET,
     ) -> None:
         body, self._binding = Binding.of_lambda("ReconcileLatestEach", body, 1)
         super().__init__(

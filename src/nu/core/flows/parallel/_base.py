@@ -68,7 +68,7 @@ class _ParallelBase(Nu):
           unpinned one), evaluated on every run, so a mode can come from a
           ref or a kv read. ``n_arms`` is the field that splits the arms from
           it; it is None, the class default, when every child is an arm.
-        - A plain string mode is checked here; a computed one when it runs.
+        - A mode, plain or computed, is checked when the node runs.
         - ``_FORCE_MODE`` is ``None`` on the smart kinds; the
           Threaded/Async subclasses set it to ``"threaded"`` / ``"async"``
           to pin every child at once, overriding per-child modes.
@@ -88,8 +88,6 @@ class _ParallelBase(Nu):
                     )
                     raise TypeError(msg)
                 child, mode = item
-                if not isinstance(mode, Nu):
-                    _check_mode(mode)
                 children.append(child)
                 modes.append(mode)
             elif isinstance(item, Nu):

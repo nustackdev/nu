@@ -25,7 +25,7 @@ import sys
 from typing import TYPE_CHECKING, cast
 
 from nu.engine.structure import Declared
-from nu.lang import Command, Ref, ScalarAction
+from nu.lang import UNSET, BoolArg, Command, Ref, ScalarAction, StrArg, Unset
 
 
 if TYPE_CHECKING:
@@ -140,9 +140,9 @@ class Print(Command):
         self,
         ref: StdioRef,
         *values: object,
-        sep: str = " ",
-        end: str = "\n",
-        flush: bool = False,
+        sep: StrArg = " ",
+        end: StrArg = "\n",
+        flush: BoolArg = False,
     ) -> None:
         super().__init__(ref, *values, sep, end, flush)
 
@@ -216,10 +216,10 @@ class Input(ScalarAction):
 
 def print(  # shadowing the builtin is intended
     *values: object,
-    sep: str = " ",
-    end: str = "\n",
-    file: StdioRef | None = None,
-    flush: bool = False,
+    sep: StrArg = " ",
+    end: StrArg = "\n",
+    file: StdioRef | Unset = UNSET,
+    flush: BoolArg = False,
 ) -> Print:
     r"""Print ``values``. Mirrors ``builtins.print``.
 
@@ -227,7 +227,8 @@ def print(  # shadowing the builtin is intended
         *values: the values to print.
         sep: separator between values.
         end: text appended after the last value.
-        file: the stream, :data:`STDOUT` (default) or :data:`STDERR`.
+        file: the stream, :data:`STDOUT` (default) or :data:`STDERR`. A Ref,
+            not a term: it names what the atom writes, read at build.
         flush: flush the stream after writing.
 
     Notes:
@@ -244,7 +245,7 @@ def print(  # shadowing the builtin is intended
         >>> nu.run(nu.print("hi"))[0]
         hi
     """
-    return Print(file if file is not None else STDOUT, *values, sep=sep, end=end, flush=flush)
+    return Print(STDOUT if file is UNSET else file, *values, sep=sep, end=end, flush=flush)
 
 
 def input() -> Str:  # shadowing the builtin is intended

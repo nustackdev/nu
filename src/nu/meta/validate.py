@@ -12,9 +12,9 @@ Children and fields
 
 ``[program, laws]``, and no fields. Laws given as ``Law`` objects are packed
 into one literal tuple; given as one Nu, it is evaluated and must yield a
-list or tuple of them. Left out (``None``), they are the core ``LAWS``, read
-when the program is judged, so ``MValidate(program)`` is the tree side of
-``nu.validate``.
+list or tuple of them. Left out, the child is cut and they are the core
+``LAWS``, read when the program is judged, so ``MValidate(program)`` is the
+tree side of ``nu.validate``.
 """
 
 from __future__ import annotations
@@ -24,11 +24,13 @@ from typing import TYPE_CHECKING
 from nu.engine import Law, Program
 from nu.lang import ScalarQuery
 from nu.lang.nu import Nu
+from nu.lang.sentinels import UNSET, Unset
 
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
+    from nu.lang.args import ListArg
     from nu.lang.runtime import Runtime
 
 
@@ -42,8 +44,8 @@ class MValidate(ScalarQuery):
         program: a Nu yielding a compiled ``Program`` (an ``MCompile``).
         laws: the laws to judge it by. Either an iterable of ``Law``
             objects, packed into one literal tuple, or one Nu yielding a list
-            or tuple of them. ``None`` (the default) is the core ``LAWS``,
-            what ``nu.validate`` checks.
+            or tuple of them. Left out, the core ``LAWS``, what
+            ``nu.validate`` checks.
 
     Notes:
         - Yields the very program it was handed, so ``MEval`` downstream
@@ -78,20 +80,24 @@ class MValidate(ScalarQuery):
         42
     """
 
-    def __init__(self, program: object, laws: Iterable[Law] | Nu | None = None) -> None:
-        if laws is not None and not isinstance(laws, Nu):
+    def __init__(self, program: object, laws: Iterable[Law] | ListArg[Law] | Unset = UNSET) -> None:
+        if laws is UNSET:
+            super().__init__(program)
+            return
+        # A plain iterable is packed into one literal tuple; a term stays as given.
+        if not isinstance(laws, Nu):
             laws = tuple(laws)
         super().__init__(program, laws)
 
     @staticmethod
     def _judge(program: object, laws: object) -> Program:
-        """``program`` once every law in ``laws`` holds on it; ``None`` is the core ``LAWS``."""
+        """``program`` once every law in ``laws`` holds on it; UNSET is the core ``LAWS``."""
         from nu.engine import validate as _validate
 
         if not isinstance(program, Program):
             msg = f"MValidate: the program child yielded {type(program).__name__}, not a Program"
             raise TypeError(msg)
-        if laws is None:
+        if laws is UNSET:
             from nu.lang.laws import LAWS
 
             laws = tuple(LAWS)
@@ -105,17 +111,19 @@ class MValidate(ScalarQuery):
         return _validate(program, *laws)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        program, laws = children
+        program, *given = children
 
         def thunk(rt: Runtime) -> object:
-            return MValidate._judge(program(rt), laws(rt))
+            laws = given[0](rt) if given else UNSET
+            return MValidate._judge(program(rt), laws)
 
         return thunk
 
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        program, laws = children
+        program, *given = children
 
         async def athunk(rt: Runtime) -> object:
-            return MValidate._judge(await program(rt), await laws(rt))
+            laws = await given[0](rt) if given else UNSET
+            return MValidate._judge(await program(rt), laws)
 
         return athunk

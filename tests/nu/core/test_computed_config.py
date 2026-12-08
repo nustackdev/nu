@@ -97,9 +97,10 @@ def test_a_computed_mode_is_checked_when_it_runs() -> None:
         nu.run(nu.let(Cfg, arms, mode="sideways"), recording({}))
 
 
-def test_a_plain_mode_is_still_checked_at_construction() -> None:
+def test_a_plain_mode_is_checked_when_it_runs() -> None:
+    arms = Parallel((RunsAnywhereAction("t"), "sideways"))
     with pytest.raises(ValueError, match="'threaded' or 'async'"):
-        Parallel((RunsAnywhereAction("t"), "sideways"))
+        nu.run(arms, recording({}))
 
 
 def test_unpinned_parallel_keeps_only_its_arms() -> None:
@@ -124,9 +125,10 @@ def test_raise_refuses_a_computed_non_exception_when_it_runs() -> None:
         nu.run(nu.raise_(nu.Literal(int), "boom"))
 
 
-def test_raise_refuses_a_plain_non_exception_at_construction() -> None:
+def test_raise_refuses_a_plain_non_exception_when_it_runs() -> None:
+    boom = nu.raise_(int, "boom")  # type: ignore[arg-type]
     with pytest.raises(TypeError, match="exc_cls must be an exception class"):
-        nu.raise_(int, "boom")  # type: ignore[arg-type]
+        nu.run(boom)
 
 
 # --- TryCatch / Retry: the error filter ---------------------------------
@@ -148,9 +150,10 @@ async def test_trycatch_errors_are_computed_on_the_async_path() -> None:
     assert (await nu.arun(nu.let(Cfg, _filtered(errors), flag=True)))[0] == "caught"
 
 
-def test_trycatch_refuses_a_plain_non_exception_filter() -> None:
+def test_trycatch_refuses_a_plain_non_exception_filter_when_it_runs() -> None:
+    catch = nu.TryCatch(nu.Div(1, 0), catch=nu.Literal("caught"), errors=int)  # type: ignore[arg-type]
     with pytest.raises(TypeError, match="errors must be exception classes"):
-        nu.TryCatch(nu.Div(1, 0), catch=nu.Literal("caught"), errors=int)  # type: ignore[arg-type]
+        nu.run(catch)
 
 
 def test_retry_errors_are_computed() -> None:

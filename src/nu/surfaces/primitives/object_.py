@@ -38,6 +38,7 @@ from nu.lang import Surface
 
 if TYPE_CHECKING:
     from nu.forms import Bool, Int, Iterator, Object
+    from nu.lang import StrArg
 
 
 __all__ = [
@@ -1028,7 +1029,7 @@ class ObjectSurface(Surface):
 
         return Iterator(Iter(self))
 
-    def has_attr(self, name: object) -> Bool:
+    def has_attr(self, name: StrArg) -> Bool:
         """Attribute presence: hasattr(self, name).
 
         Args:

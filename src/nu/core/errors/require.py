@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.lang import ScalarQuery
+from nu.lang import Arg, ScalarQuery
 
 from .raise_ import _exc_class, _raise_as_is, message
 
@@ -17,7 +17,6 @@ from .raise_ import _exc_class, _raise_as_is, message
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from nu.lang import Nu
     from nu.lang.runtime import Runtime
 
 
@@ -50,7 +49,7 @@ class Require(ScalarQuery):
         cond: object,
         value: object,
         *msg: object,
-        exc_cls: type[BaseException] | Nu = RuntimeError,
+        exc_cls: Arg[type[BaseException]] = RuntimeError,
     ) -> None:
         super().__init__(cond, value, message(*msg), exc_cls)
 

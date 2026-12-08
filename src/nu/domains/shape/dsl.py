@@ -38,7 +38,7 @@ from abc import ABCMeta
 from typing import Any, ClassVar, Generic, TypeVar
 
 from nu.domains.shape.base import StructuredRef
-from nu.lang import Ref
+from nu.lang import UNSET, Ref, Unset
 from nu.lang.typeinfo import TypeInfo
 
 
@@ -74,12 +74,13 @@ class Slot(Generic[_RefT]):
         owner_shape: type[Shape] | None,
         parent_ref: StructuredRef | None = None,
         *,
-        address: object = None,
+        address: object | Unset = UNSET,
     ) -> _RefT:
         """Instantiate the Ref, wiring owner_shape and parent_ref.
 
         ``address`` is the slot's own name unless given: ``ItemRef.to`` builds
-        a slot spec at the address it re-kinds, which is no slot name at all.
+        a slot spec at the address it re-kinds, which is no slot name at all
+        (and may be ``None``, a key like any other).
         """
         kwargs = dict(self.kwargs)
         ti = self._resolve_type_info()
@@ -90,7 +91,7 @@ class Slot(Generic[_RefT]):
             # they are, so the ref does not normalize them a second time.
             kwargs["slot_props"] = dict(self.props)
         return self.ref_cls(  # type: ignore[call-arg]
-            self.name if address is None else address,
+            self.name if address is UNSET else address,
             owner_shape=owner_shape,
             parent_ref=parent_ref,
             **kwargs,

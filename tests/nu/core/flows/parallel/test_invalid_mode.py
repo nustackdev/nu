@@ -1,8 +1,9 @@
-"""Construction-time validation of the (child, mode) tuple syntax on Parallel.
+"""Validation of the (child, mode) tuple syntax on Parallel.
 
-Bad mode strings and bad tuple shapes fail at ``__init__``, not at compile
-or run - so misuse surfaces where the tree is being built. Only ``Parallel``
-(and its forced-mode variants) accept the tuple syntax.
+Bad tuple shapes are misuse of structure and fail at ``__init__``. A mode is
+a value, plain or computed, so a bad one fails when the Parallel runs, before
+any arm does. Only ``Parallel`` (and its forced-mode variants) accept the
+tuple syntax.
 """
 
 from __future__ import annotations
@@ -20,14 +21,16 @@ def _set(name: str, value: object) -> SetCmd:
     return SetCmd(Ref(name), Literal(value))
 
 
-def test_bad_mode_string_raises_value_error() -> None:
+def test_bad_mode_string_raises_value_error_when_run() -> None:
+    tree = Parallel((_set("a", 1), "banana"))
     with pytest.raises(ValueError, match="Parallel child mode must be"):
-        Parallel((_set("a", 1), "banana"))
+        nu.run(tree)
 
 
-def test_non_string_mode_raises_value_error() -> None:
+def test_non_string_mode_raises_value_error_when_run() -> None:
+    tree = Parallel((_set("a", 1), 42))
     with pytest.raises(ValueError, match="Parallel child mode must be"):
-        Parallel((_set("a", 1), 42))
+        nu.run(tree)
 
 
 def test_wrong_tuple_shape_raises_type_error() -> None:
