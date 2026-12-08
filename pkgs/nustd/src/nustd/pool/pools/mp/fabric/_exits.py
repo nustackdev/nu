@@ -166,12 +166,14 @@ def cause_of(
         exitcode: its exit code, None when unknown.
         started: whether it ever came up (an end before that is ``init_failed``).
         escalated: a stop that had to reach its forced rung (SIGTERM), so
-            the end was by force: ``killed``.
+            the end was by force: ``killed``. Unless it exited 0: SIGTERM
+            ends a carrier with 143, so that one finished its own teardown
+            as the rung went out, and nothing was forced.
         outside_kill: a forced end this pool did not send while stopping
             politely: ``crashed``.
     """
     if hint == "stopped":
-        if escalated:
+        if escalated and exitcode != 0:
             return "killed"
         return "crashed" if outside_kill else "stopped"
     if hint is not None:

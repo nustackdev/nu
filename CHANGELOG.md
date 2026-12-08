@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A stop that exits cleanly as the SIGTERM rung goes out reads stopped
 - A carrier's exit sweep survives a late stop signal and its parent dying mid-sweep
 - Kill and stop still end a carrier held up after sweeping its group
 - A carrier takes the subprocesses its bodies left with it as it exits

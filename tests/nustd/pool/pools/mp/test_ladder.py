@@ -27,6 +27,7 @@ import pytest
 from _support.pool_carriers import (
     RESIDENT,
     AGuarded,
+    DeafSlowTouch,
     Die,
     ForkSleeper,
     IgnoreTerm,
@@ -243,6 +244,18 @@ def test_stop_on_a_wedged_carrier_ends_by_sigkill_within_grace(pool):
     assert 0.9 <= took < 1.0 + EPSILON
     assert (status.state, status.exitcode, status.cause) == ("ended", KILLED, "killed")
     assert _dead(status.handle["pid"])
+
+
+def test_a_stop_that_ended_on_its_own_past_the_sigterm_rung_reads_stopped(pool, tmp_path):
+    """The SIGTERM rung went out, yet the teardown finished by itself and the carrier exited 0.
+
+    Nothing was forced: SIGTERM ends a carrier with 143, never 0.
+    """
+    mark = tmp_path / "torn"
+    w = pool.launch(nu.Provide(DeafSlowTouch, kwargs={"path": str(mark), "seconds": 3.4}))
+    status = pool.stop(w, grace=4.0)  # SIGTERM at 3.2s, the teardown ends at 3.4s, SIGKILL at 3.8s
+    assert mark.read_text() == "torn down"
+    assert (status.state, status.exitcode, status.cause) == ("ended", 0, "stopped")
 
 
 async def test_astop_on_a_wedged_carrier_ends_by_sigkill_within_grace(pool):

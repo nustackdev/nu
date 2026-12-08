@@ -41,6 +41,7 @@ __all__ = [
     "AGuarded",
     "Block",
     "CrashInInit",
+    "DeafSlowTouch",
     "Die",
     "ForkSleeper",
     "Guarded",
@@ -170,6 +171,14 @@ class SlowTouch(Touch):
         """Take a while, then leave the mark."""
         time.sleep(self.seconds)
         super().cleanup()
+
+
+class DeafSlowTouch(SlowTouch):
+    """``SlowTouch`` in a carrier that ignores SIGTERM: a teardown the SIGTERM rung cannot hurry."""
+
+    def setup(self, ctx: object) -> None:
+        """Install SIG_IGN for SIGTERM in the carrier."""
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
 
 
 class CrashInInit(nu.Fabric):
