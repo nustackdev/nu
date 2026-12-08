@@ -1,9 +1,9 @@
 """Presets over ``nustd.valkey``: the bracket that brings a server up, and its address.
 
 ``server(data_dir)`` is the ``Provide`` a host puts at the top of its tree.
-``url_for(data_dir)`` is the address that server will listen on, computed
-without starting anything, so the kv stack that talks to it can be built in
-the same ``With``, and a worker process can build the same URL on its own::
+``url_for(data_dir)`` is the address that server will listen on, a term that
+starts nothing, so the kv stack that talks to it can be built in the same
+``With``, and a worker process can evaluate the same URL on its own::
 
     d = ".nu/valkey"
     app = nu.With(
@@ -22,9 +22,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from nu.context import Provide
+from nu.forms import Str
 from nu.lang import UNSET, Unset
+from nustd.pathlib import Path
 
-from .resources import ValkeyServer, socket_path_for, url_for
+from .interactions import SocketPathAt
+from .resources import ValkeyServer
 
 
 if TYPE_CHECKING:
@@ -35,6 +38,47 @@ if TYPE_CHECKING:
 
 
 __all__ = ["server", "socket_path_for", "url_for"]
+
+
+def socket_path_for(data_dir: PathLikeArg) -> Str:
+    """The unix socket path the server for ``data_dir`` listens on, as a term.
+
+    Args:
+        data_dir: the server's dir; a relative one is taken against the
+            working directory of the process the tree runs in.
+
+    Notes:
+        - Starts and contacts nothing: the path is a hash of the absolute
+          dir, ``/tmp/nu-vk-<hash>.sock``, the one the server derives.
+        - ``nustd.valkey.resources.socket_path_at`` is the plain function
+          under it, for a host holding a plain path.
+
+    Yields:
+        The socket path, a str.
+
+    Example:
+        nustd.valkey.socket_path_for(".nu/valkey")
+    """
+    return Str(SocketPathAt(Path.of(data_dir).absolute()))
+
+
+def url_for(data_dir: PathLikeArg, *, socket_path: StrArg | Unset = UNSET) -> Str:
+    """The ``unix://`` URL a Redis client reaches the server for ``data_dir`` with, as a term.
+
+    Args:
+        data_dir: the server's dir; a relative one is taken against the
+            working directory of the process the tree runs in.
+        socket_path: the explicit socket the server was started with. Left
+            out, the one derived from ``data_dir``.
+
+    Yields:
+        The URL, a str.
+
+    Example:
+        nustd.kv.sqlite_navigator_redis(".nu/kv.sqlite", redis_url=nustd.valkey.url_for(".vk"))
+    """
+    sock = socket_path_for(data_dir) if socket_path is UNSET else socket_path
+    return Str("unix://") + sock
 
 
 def server(
@@ -51,7 +95,9 @@ def server(
     """Brings up a private Valkey server for ``data_dir`` for the body's duration.
 
     Args:
-        data_dir: the directory the server owns: config, pid file, log.
+        data_dir: the directory the server owns: config, pid file, log. A
+            relative one is taken against the working directory of the
+            process the tree runs in, as ``url_for`` takes it.
         socket_path: an explicit unix socket path instead of the one derived
             from ``data_dir``. Pass the same one to ``url_for``. Left out,
             the derived one.
@@ -77,7 +123,7 @@ def server(
         nu.With(nustd.valkey.server(".vk"), body=program)
     """
     kwargs: dict[str, object] = {
-        "data_dir": data_dir,
+        "data_dir": Path.of(data_dir).absolute(),
         "logfile": logfile,
         "ready_timeout": ready_timeout,
         "grace": grace,

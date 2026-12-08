@@ -9,9 +9,10 @@ after a crash, so the parts that matter are done here instead:
   (the server's pid), ``valkey.owner`` (the pid of the process that owns it)
   and ``valkey.log``.
 - **A known address before start.** The unix socket path is derived from the
-  data dir by hash, ``/tmp/nu-vk-<hash>.sock``, so every process can build the
-  URL on its own and it stays under macOS's 104 byte socket path limit
-  however deep the dir is.
+  data dir's absolute path by hash, ``/tmp/nu-vk-<hash>.sock``, so every
+  process can build the URL on its own and it stays under macOS's 104 byte
+  socket path limit however deep the dir is. The tree builds it as a term
+  (``nustd.valkey.url_for``); this module holds the plain function under it.
 - **No orphans.** The server runs under a keeper (``_keeper.py``), a small
   stdlib only Python process that is the server's parent. The keeper holds
   the read end of a pipe whose write end only the owner has. When the owner
@@ -57,8 +58,7 @@ __all__ = [
     "ValkeyInUse",
     "ValkeyServer",
     "ValkeyStartupError",
-    "socket_path_for",
-    "url_for",
+    "socket_path_at",
 ]
 
 
@@ -84,26 +84,24 @@ class ValkeyInUse(RuntimeError):  # noqa: N818 - a state, not an error kind
 # --- addressing -------------------------------------------------------------
 
 
-def socket_path_for(data_dir: str | os.PathLike[str]) -> str:
-    """The unix socket path the server for ``data_dir`` listens on.
+def socket_path_at(data_dir: str | os.PathLike[str]) -> str:
+    """The unix socket path the server for ``data_dir`` listens on: plain, host side.
 
-    Deterministic: the same absolute dir always maps to the same path, so any
+    For a fabric or a host holding a plain path. The tree builds the same
+    string as a term with ``nustd.valkey.socket_path_for``, which makes the
+    dir absolute against the process the tree runs in first.
+
+    Deterministic: the same dir always maps to the same path, so any
     process can compute it without asking the owner, before the server is up.
-    Short: ``/tmp`` plus a hash, well under the 104 byte limit macOS puts on a
-    socket path, however long ``data_dir`` is.
+    The key is the dir made absolute and normalized, never resolved: a
+    relative dir is taken against this process's working directory, and a
+    symlinked spelling of a dir is a different key. Short: ``/tmp`` plus a
+    hash, well under the 104 byte limit macOS puts on a socket path, however
+    long ``data_dir`` is.
     """
-    key = str(Path(data_dir).resolve())
+    key = os.path.abspath(data_dir)  # noqa: PTH100 - normalizes too, never resolves
     digest = hashlib.sha1(key.encode(), usedforsecurity=False).hexdigest()[:16]
     return f"/tmp/nu-vk-{digest}.sock"  # noqa: S108 - short on purpose, see above
-
-
-def url_for(data_dir: str | os.PathLike[str], socket_path: str | None = None) -> str:
-    """The ``unix://`` URL a Redis client uses to reach the server for ``data_dir``.
-
-    ``socket_path`` overrides the derived path, and has to match the one the
-    server was started with.
-    """
-    return f"unix://{socket_path or socket_path_for(data_dir)}"
 
 
 # --- process helpers --------------------------------------------------------
@@ -229,7 +227,7 @@ class ValkeyServer(Fabric):
 
         With(
             Provide(ValkeyServer, kwargs={"data_dir": d}),
-            sqlite_navigator_redis(db, redis_url=url_for(d)),
+            sqlite_navigator_redis(db, redis_url=nustd.valkey.url_for(d)),
             body=program,
         )
 
@@ -275,8 +273,8 @@ class ValkeyServer(Fabric):
         grace: float = 2.0,
         watchdog: bool = True,
     ) -> None:
-        self.data_dir = Path(data_dir).resolve()
-        self.socket_path = socket_path or socket_path_for(self.data_dir)
+        self.data_dir = Path(os.path.abspath(data_dir))  # noqa: PTH100 - the socket's key, see socket_path_at
+        self.socket_path = socket_path or socket_path_at(self.data_dir)
         self.logfile = logfile
         self.config = dict(config or {})
         self.ready_timeout = ready_timeout

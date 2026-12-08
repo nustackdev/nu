@@ -13,7 +13,9 @@ wheel, private to one data dir, on a unix socket.
 - ``ValkeyRef`` - the fabric ref, with the fluent ``url()`` / ``ping()``.
 - ``Url`` / ``Ping`` - the interactions, both reads.
 - ``server(data_dir)`` - the preset ``Provide``.
-- ``url_for(data_dir)`` - the server's address, known before it starts::
+- ``url_for(data_dir)`` / ``socket_path_for(data_dir)`` - the server's
+  address as a term, known before it starts (``resources.socket_path_at``
+  is the plain function under them, for host side code)::
 
     d = ".nu/valkey"
     app = nu.With(
@@ -30,14 +32,15 @@ does not need the extra installed.
 from __future__ import annotations
 
 from . import presets
-from .interactions import Ping, Url
-from .presets import server
+from .interactions import Ping, SocketPathAt, Url
+from .presets import server, socket_path_for, url_for
 from .refs import ValkeyRef
-from .resources import ValkeyInUse, ValkeyServer, ValkeyStartupError, socket_path_for, url_for
+from .resources import ValkeyInUse, ValkeyServer, ValkeyStartupError
 
 
 __all__ = [
     "Ping",
+    "SocketPathAt",
     "Url",
     "ValkeyInUse",
     "ValkeyRef",
