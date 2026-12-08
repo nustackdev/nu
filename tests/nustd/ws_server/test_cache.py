@@ -12,7 +12,7 @@ from starlette.applications import Starlette
 from starlette.routing import Mount
 from starlette.testclient import TestClient
 
-from nustd.ws_server.fabric import _SPAStatic
+from nustd.ws_server.fabric import _spa_static
 
 
 @pytest.fixture
@@ -21,7 +21,7 @@ def client(tmp_path):
     (tmp_path / "index.html").write_text("<html></html>")
     (tmp_path / "assets" / "index-abc123.js").write_text("export {}")
     (tmp_path / "favicon-32.png").write_bytes(b"png")
-    app = Starlette(routes=[Mount("/", app=_SPAStatic(directory=tmp_path, html=True))])
+    app = Starlette(routes=[Mount("/", app=_spa_static()(directory=tmp_path, html=True))])
     with TestClient(app) as client:
         yield client
 

@@ -19,9 +19,9 @@ import nu
 from nu.core.io import STDOUT
 from nu.lang import UNSET
 
-from ..session import SessionId
 from .interactions import SessionFor
 from .ref import ServerRef
+from .session import SessionId
 
 
 if TYPE_CHECKING:

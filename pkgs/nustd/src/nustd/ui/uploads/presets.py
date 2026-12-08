@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, cast
 import nu
 from nu.lang import UNSET, Bracket, Unset
 
-from ...session import session_id
+from ...ws_server.session import session_id
 from .area import _PREFIX, UploadArea, UploadView
 
 
@@ -150,7 +150,7 @@ class UploadViewFor(Bracket):
     """Bind this arm's ``UploadView``: the area, seen from one tab.
 
     Reads the session id ``session_for`` bound for the arm
-    (``nustd.session.SessionId``) and binds the area's view for it, so the
+    (``nustd.ws_server.session.SessionId``) and binds the area's view for it, so the
     upload refs under it reach their tab's files and url without knowing
     the area or the host.
 

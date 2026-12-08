@@ -17,9 +17,9 @@ import pytest
 import nu
 from nu.context import FabricRef
 from nu.lang.runtime import Context
-from nustd.session import SessionId
 from nustd.ws_server import WebServer, run_once, session_for, sessions_fold
 from nustd.ws_server.fabric import _Connection
+from nustd.ws_server.session import SessionId
 
 
 class _Session:
@@ -83,7 +83,22 @@ async def test_each_arm_of_the_fold_reads_its_own_id_once() -> None:
 
 def test_the_shape_imports_without_the_web_stack() -> None:
     code = (
-        "import sys, nustd.session, nustd.ui.uploads; "
+        "import sys, nustd.ws_server.session, nustd.ui.uploads; "
         "assert 'starlette' not in sys.modules and 'uvicorn' not in sys.modules"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)  # noqa: S603 - our own code
+
+
+def test_the_package_imports_without_its_backend_and_serving_names_the_extra() -> None:
+    code = (
+        "import sys; sys.modules['uvicorn'] = None; sys.modules['starlette'] = None\n"
+        "import asyncio, nustd.ws_server.session\n"
+        "from nustd.ws_server import WebServer\n"
+        "try:\n"
+        "    asyncio.run(WebServer(session_cls=object).asetup(None))\n"
+        "except ImportError as exc:\n"
+        "    assert 'nustd[ws_server]' in str(exc), exc\n"
+        "else:\n"
+        "    raise AssertionError('served without uvicorn')\n"
     )
     subprocess.run([sys.executable, "-c", code], check=True)  # noqa: S603 - our own code

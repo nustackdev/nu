@@ -117,7 +117,9 @@ _LAZY = {
     # binary. Starting a server without the extra raises and names it.
     "valkey": None,
     "webbrowser": None,
-    "ws_server": "ws_server",
+    # Imports without uvicorn and starlette, so the session id reads without
+    # them. Starting a server without the extra raises and names it.
+    "ws_server": None,
 }
 
 

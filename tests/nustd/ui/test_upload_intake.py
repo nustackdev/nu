@@ -22,7 +22,6 @@ from starlette.testclient import TestClient
 import nu
 from nu.context import FabricRef
 from nu.lang.runtime import Context
-from nustd.session import SessionId
 from nustd.ui.nudle import serve
 from nustd.ui.uploads import (
     STALE_AFTER,
@@ -35,6 +34,7 @@ from nustd.ui.uploads import (
 from nustd.ui.uploads.intake import same_origin
 from nustd.ws_server import WebServer
 from nustd.ws_server.fabric import _Connection
+from nustd.ws_server.session import SessionId
 
 
 if TYPE_CHECKING:

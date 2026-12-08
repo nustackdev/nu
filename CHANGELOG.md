@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- The session id joins the ws server, which now imports without uvicorn or starlette
 - The message a pool ships to its workers now lives with the pool fabric
 - nustd brackets and presets pass a left out body straight to core
 - Core arguments left out are spelled UNSET; None given is now a real value

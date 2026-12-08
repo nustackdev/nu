@@ -16,6 +16,10 @@ The two halves it does own:
 
 The port: a given one is bound as is, and a taken one is a short
 ``PortTaken`` before uvicorn starts. None takes the first free one from 8080.
+
+uvicorn and starlette (the ``ws_server`` extra) are imported when a server
+starts, not here, so the package imports without them: a reader of the
+session id or the book's types pays nothing for the server it never runs.
 """
 
 from __future__ import annotations
@@ -28,14 +32,9 @@ import sys
 import uuid
 import warnings
 import webbrowser
+from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
-
-import uvicorn
-from starlette.applications import Starlette
-from starlette.exceptions import HTTPException as StarletteHTTPException
-from starlette.routing import Mount, WebSocketRoute
-from starlette.staticfiles import StaticFiles
 
 from nu.context import Fabric
 
@@ -43,7 +42,10 @@ from nu.context import Fabric
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
+    import uvicorn
+    from starlette.applications import Starlette
     from starlette.routing import BaseRoute
+    from starlette.staticfiles import StaticFiles
     from starlette.websockets import WebSocket
 
     from nu.lang.runtime import Context
@@ -121,6 +123,16 @@ async def _adrain(task: asyncio.Task) -> None:
         raise exc  # uvicorn is on its way out either way; only a process-level exit goes on
 
 
+def _require_backend() -> None:
+    """Import the server's backend, or raise naming the extra that supplies it."""
+    try:
+        import starlette  # noqa: F401
+        import uvicorn  # noqa: F401
+    except ImportError as exc:
+        msg = "nustd.ws_server needs its backend to serve: pip install nustd[ws_server]"
+        raise ImportError(msg) from exc
+
+
 def _bundled_static(package: str) -> Path | None:
     """Resolve the compiled web bundle shipped by ``package``.
 
@@ -156,27 +168,35 @@ _IMMUTABLE = "public, max-age=31536000, immutable"
 _REVALIDATE = "no-cache"
 
 
-class _SPAStatic(StaticFiles):
-    """StaticFiles that falls back to index.html on 404.
+@cache
+def _spa_static() -> type[StaticFiles]:
+    """The SPA mount class, built on first use so starlette loads with the server."""
+    from starlette.exceptions import HTTPException as StarletteHTTPException
+    from starlette.staticfiles import StaticFiles
 
-    Lets the browser hit deep URLs (/feed, /portfolio/...) directly: the SPA
-    renders the right page from window.location. Hashed assets are cached for
-    good; index.html and the unhashed files are revalidated every time.
-    """
+    class _SPAStatic(StaticFiles):
+        """StaticFiles that falls back to index.html on 404.
 
-    async def get_response(self, path: str, scope: object) -> object:
-        try:
-            response = await super().get_response(path, scope)
-        except StarletteHTTPException as e:
-            if e.status_code != 404:
-                raise
-            response = None
-        if response is None or getattr(response, "status_code", 200) == 404:
-            path = "index.html"
-            response = await super().get_response(path, scope)
-        hashed = path.startswith("assets/")
-        response.headers["Cache-Control"] = _IMMUTABLE if hashed else _REVALIDATE
-        return response
+        Lets the browser hit deep URLs (/feed, /portfolio/...) directly: the SPA
+        renders the right page from window.location. Hashed assets are cached for
+        good; index.html and the unhashed files are revalidated every time.
+        """
+
+        async def get_response(self, path: str, scope: object) -> object:
+            try:
+                response = await super().get_response(path, scope)
+            except StarletteHTTPException as e:
+                if e.status_code != 404:
+                    raise
+                response = None
+            if response is None or getattr(response, "status_code", 200) == 404:
+                path = "index.html"
+                response = await super().get_response(path, scope)
+            hashed = path.startswith("assets/")
+            response.headers["Cache-Control"] = _IMMUTABLE if hashed else _REVALIDATE
+            return response
+
+    return _SPAStatic
 
 
 class _Connection:
@@ -340,6 +360,9 @@ class WebServer(Fabric):
         uvicorn's traceback.
         """
         del ctx
+        _require_backend()
+        import uvicorn
+
         self._port = _pick_port(self._host, self._port)
         config = uvicorn.Config(
             self._build_app(),
@@ -431,6 +454,8 @@ class WebServer(Fabric):
 
     def _build_app(self) -> Starlette:
         """The Starlette app: ``/ws``, the caller's routes, then the SPA mount."""
+        from starlette.applications import Starlette
+        from starlette.routing import Mount, WebSocketRoute
 
         async def ws_endpoint(ws: WebSocket) -> None:
             # A session lives exactly as long as this coroutine: uvicorn closes
@@ -452,7 +477,7 @@ class WebServer(Fabric):
             static_dir = _bundled_static(self._static)
             if static_dir is not None and static_dir.exists():
                 routes.append(
-                    Mount("/", app=_SPAStatic(directory=static_dir, html=True), name="static"),
+                    Mount("/", app=_spa_static()(directory=static_dir, html=True), name="static"),
                 )
         return Starlette(routes=routes)
 
