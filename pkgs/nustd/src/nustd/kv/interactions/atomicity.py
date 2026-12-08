@@ -32,6 +32,7 @@ from nu.core.errors import Retry
 from nu.core.flows.strategy import Sequential
 from nu.core.spans import Snapshot as _CoreSnapshot
 from nu.core.spans import Transaction as _CoreTransaction
+from nu.lang.sentinels import UNSET, Unset
 from virtuals import Navigator
 from virtuals.tkv.storage import (
     SnapshotProtocol,
@@ -47,7 +48,7 @@ from ..refs.base import PrimitiveRef, ViewRef
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable, Hashable, Iterator
 
-    from nu.lang import FloatArg, IntArg, Nu
+    from nu.lang import Command, FloatArg, Flow, IntArg, Nu, Span
     from nu.lang.runtime import Context
 
 
@@ -430,19 +431,24 @@ class RetryOnConflict(Retry):
         delay: FloatArg = 0.1,
         backoff: FloatArg = 2.0,
         jitter: FloatArg = 0.5,
-        errors: tuple[type[Exception], ...] | type[Exception] | None = None,
-        on_attempt_fail: Nu | None = None,
-        on_success: Nu | None = None,
-        on_fail: Nu | None = None,
+        max_delay: FloatArg | None = None,
+        errors: tuple[type[Exception], ...] | type[Exception] | Nu | Unset = UNSET,
+        on_attempt_fail: Flow | Command | Span | Unset = UNSET,
+        on_success: Flow | Command | Span | Unset = UNSET,
+        on_fail: Flow | Command | Span | Unset = UNSET,
+        except_errors: tuple[type[Exception], ...] | type[Exception] | Nu | Unset = UNSET,
     ) -> None:
+        # Forwarded as given: Retry treats anything but UNSET as a hook set.
         super().__init__(
             body,
             max_attempts=max_attempts,
             delay=delay,
             backoff=backoff,
             jitter=jitter,
-            errors=CONFLICT_ERRORS if errors is None else errors,
+            max_delay=max_delay,
+            errors=CONFLICT_ERRORS if errors is UNSET else errors,
             on_attempt_fail=on_attempt_fail,
             on_success=on_success,
             on_fail=on_fail,
+            except_errors=except_errors,
         )
