@@ -12,8 +12,10 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Group raising, checks and failure policies in one errors home, mirrored checks Ensure/Reject
+- Add Require and StepUntil: a checked value and a walk to its end as queries
 - Keep UNSET the same object across pickles, so workers still recognize it
-- Add RaiseIf: raise with a message built from parts when a condition holds
+- Add a check that raises with a message built from parts when a condition holds
 - Callables become plain values passed around the tree; callable check is now IsCallable
 - Branches on a literal bool or None fold away at compile, dead branch never built
 - Add kv indexing into search once committed, every hit checked against kv on read

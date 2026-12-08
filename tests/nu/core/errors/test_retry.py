@@ -15,8 +15,8 @@ from _support.policy_atoms import FlakyAction, FlakyStream, RecordAction
 
 import nu
 from nu.core import Add
+from nu.core.errors import Retry, policies
 from nu.core.flows import Noop
-from nu.core.spans import Retry, policy
 from nu.lang import Attr, Cardinality, Literal, Policy, Span
 from nu.lang.helpers import acollect, arun, collect, compile, run
 
@@ -163,7 +163,7 @@ def waits(monkeypatch: pytest.MonkeyPatch) -> list:
     async def sleep(seconds: float) -> None:
         slept.append(seconds)
 
-    monkeypatch.setattr(policy.asyncio, "sleep", sleep)
+    monkeypatch.setattr(policies.asyncio, "sleep", sleep)
     return slept
 
 
@@ -185,7 +185,7 @@ async def test_async_max_delay_caps_the_first_wait_too(waits: list) -> None:
 async def test_async_jitter_applies_after_the_cap(
     waits: list, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(policy.random, "uniform", lambda lo, hi: hi)  # the widest spread up
+    monkeypatch.setattr(policies.random, "uniform", lambda lo, hi: hi)  # the widest spread up
     await arun(
         Retry(FlakyAction(3), max_attempts=4, delay=1.0, backoff=10.0, jitter=0.5, max_delay=4.0)
     )

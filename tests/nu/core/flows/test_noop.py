@@ -12,8 +12,8 @@ import pytest
 
 import nu
 from nu.core import Add
+from nu.core.errors import Retry
 from nu.core.flows import DelayedDo, IfDo, Noop, Sequential
-from nu.core.spans import Retry
 from nu.domains.shape import Shape
 from nu.engine.validation import ValidationError
 from nu.lang import Attr, Cardinality, Flow, Sort, Strategy

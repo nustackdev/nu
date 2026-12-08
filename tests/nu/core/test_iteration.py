@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import pytest
 
+import nu
 from nu.core.iteration import Enumerate, Iter, Next, Reversed, Zip
 from nu.lang import LAWS, Attr, Cardinality, Effect, Ref, Sort, gate
 from nu.lang.helpers import compile, validate
@@ -146,3 +147,50 @@ def test_reversed_walks_a_source_backwards():
 
     value, _ = run(Collect(Reversed(Iter(Literal([1, 2, 3])))))
     assert value == [3, 2, 1]
+
+
+# --- StepUntil ----------------------------------------------------------------
+
+
+def test_step_until_yields_the_first_value_that_holds():
+    assert nu.run(nu.StepUntil(1, lambda n: nu.Int(n) * 2, lambda n: nu.Int(n) > 50))[0] == 64
+
+
+def test_step_until_checks_before_the_first_step():
+    stepped = []
+
+    def step(n):
+        return nu.Literal(factory=lambda: stepped.append(1) or 0)
+
+    assert nu.run(nu.StepUntil(9, step, lambda n: nu.Int(n) > 5))[0] == 9
+    assert stepped == []
+
+
+def test_step_until_walks_links_to_their_end():
+    parents = nu.Dict({"c": "b", "b": "a", "a": "root"})
+    walk = nu.StepUntil("c", lambda at: nu.Str(parents[at]), lambda at: nu.Str(at) == "root")
+    assert nu.run(walk)[0] == "root"
+
+
+def test_step_until_raises_past_its_limit():
+    endless = nu.StepUntil(0, lambda n: nu.Int(n) + 1, lambda n: nu.Int(n) < 0, limit=5)
+    with pytest.raises(RuntimeError, match="no end within 5 steps"):
+        nu.run(endless)
+
+
+def test_step_until_raises_the_given_error_and_message():
+    endless = nu.StepUntil(
+        0,
+        lambda n: nu.Int(n) + 1,
+        lambda n: nu.Int(n) < 0,
+        limit=nu.Int(nu.Add(1, 2)),
+        exc_cls=LookupError,
+        msg=nu.Str("taken: ") + "all",
+    )
+    with pytest.raises(LookupError, match="taken: all"):
+        nu.run(endless)
+
+
+async def test_step_until_runs_async():
+    term = nu.StepUntil(1, lambda n: nu.Int(n) + 1, lambda n: nu.Int(n) == 4)
+    assert (await nu.arun(term))[0] == 4

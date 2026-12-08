@@ -82,9 +82,9 @@ CheckedKeys = nu.host(_checked_keys, name="CheckedKeys")
 def _position_checked(owner: str, value: object) -> Nu:
     """Refuse ``value`` when it runs and is no position: an int >= 0."""
     is_int = nu.Bool(nu.IsInstance(value, int)).and_(nu.Bool(nu.IsInstance(value, bool)).not_())
-    return nu.RaiseIf(
-        is_int.not_(), owner, ": at is a position (int), not ", nu.Repr(value), exc_cls=TypeError
-    ) >> nu.RaiseIf(
+    return nu.Ensure(
+        is_int, owner, ": at is a position (int), not ", nu.Repr(value), exc_cls=TypeError
+    ) >> nu.Reject(
         nu.Int(value) < 0,
         owner,
         ": at counts from the front, use a position >= 0, not ",
@@ -222,7 +222,7 @@ class Ordered:
         self._check_ordered("truncate")
         owner = f"{self._owner_name()}.truncate"  # type: ignore[attr-defined]
         bad = nu.Bool(nu.IsInstance(count, bool)).or_(nu.Int(count) < 0)
-        check = nu.RaiseIf(
+        check = nu.Reject(
             bad, owner, " takes a count >= 0, not ", nu.Repr(count), exc_cls=ValueError
         )
         return check >> TruncateItems(self, count)  # type: ignore[arg-type]

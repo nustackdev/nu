@@ -105,6 +105,6 @@ def spelled(owner: str, prop: str, value: object, choices: object) -> Nu:
     allowed = get_args(choices)
     known = nu.List(list(allowed)).contains(value)
     words = ", ".join(allowed)
-    return nu.RaiseIf(
-        known.not_(), f"{owner} {prop} is one of {words}, not ", nu.Repr(value), exc_cls=ValueError
+    return nu.Ensure(
+        known, f"{owner} {prop} is one of {words}, not ", nu.Repr(value), exc_cls=ValueError
     )

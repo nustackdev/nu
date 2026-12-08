@@ -6,8 +6,10 @@ subpackages:
 
 - ``flows``    - control flow (``Sequential``, ``Parallel``, ``Race``, ``IfDo``,
   ``WhileDo``).
-- ``spans``    - transparent wrappers governing a region (``Retry``,
-  ``Timeout``, ``TryCatch``, ``Transaction``, ``Snapshot``).
+- ``spans``    - transparent wrappers governing a region (``Transaction``,
+  ``Snapshot``).
+- ``errors``   - raising, checks and failure policies (``Raise``, ``Reject``,
+  ``Ensure``, ``Require``, ``TryCatch``, ``Retry``, ``Timeout``).
 - ``reactive`` - the reactivity standard: the observer contract, the
   ``On*Change`` atoms fabrics bind against, and the flows that run bodies on
   change (event: ``ReactOnce`` and kin; level: ``Reconcile`` and kin).
@@ -40,7 +42,7 @@ family, crossing Query / Command / Action as the builtins do:
 - ``cast`` - type construction / conversion (ToInt, ToStr, ToList, ToDict, ToSet)
 - ``repr`` - representations (Repr, Format, Bin, Hex, Ord, Chr)
 - ``access`` - item and attribute access (GetItem, Len, GetAttr, SetAttr)
-- ``iteration`` - iterator sources (Iter, Next, Enumerate, Zip, Reversed)
+- ``iteration`` - iterator sources (Iter, Next, Enumerate, Zip, Reversed) and StepUntil
 - ``transform`` - iterable transforms (Map, Filter, Flatten as stream lenses;
   Sorted yields a list)
 - ``reduction`` - stream-to-scalar folds (Sum, Min, Max, AnyOf, AllOf, Collect)
@@ -54,17 +56,17 @@ This surface is the pure Python builtins. The fabric interactions (writing
 through a Ref into the Context store, a database, stdio) live in their own
 fabric dirs - ``nu.context`` owns ``FabricRef``, ``nu.mem`` the local
 slots, not here - and the Forms layer (types, classes) has its own home at ``nu.forms``.
-Flows and Spans (Seq, Par, If, Retry, Transaction) are the subpackages above.
+Flows, spans and errors (Seq, Par, If, Transaction, Retry) are the subpackages above.
 """
 
 from __future__ import annotations
 
-# Subpackage dot-access: ``nu.core.flows.Race``, ``nu.core.spans.Retry``,
-# ``nu.core.reactive.OnChange``. Flows and spans re-export flat from the nu
+# Subpackage dot-access: ``nu.core.flows.Race``, ``nu.core.errors.Retry``,
+# ``nu.core.reactive.OnChange``. Flows, spans and errors re-export flat from the nu
 # root, not from here. The reactive atoms and flows are the exception: they
 # re-export from here, the contract types (``Subscription``,
 # ``ObserverProtocol``) stay at ``nu.core.reactive``.
-from nu.core import flows, reactive, spans  # noqa: F401
+from nu.core import errors, flows, reactive, spans  # noqa: F401
 from nu.core.access import (
     Contains,
     DelAttr,
@@ -129,7 +131,7 @@ from nu.core.comparison import Eq, Ge, Gt, Is, Le, Lt, Ne
 from nu.core.conditional import If, Switch
 from nu.core.dynamic import Globals, Locals
 from nu.core.io import STDERR, STDIN, STDOUT, Input, Print, input, print
-from nu.core.iteration import Enumerate, Iter, Next, Reversed, Zip
+from nu.core.iteration import Enumerate, Iter, Next, Reversed, StepUntil, Zip
 from nu.core.logical import And, Not, Or, ToBool, bool
 from nu.core.null import Fallback, IsNull
 from nu.core.reactive import (
@@ -294,6 +296,7 @@ __all__ = [
     "Slice",
     "SortBy",
     "Sorted",
+    "StepUntil",
     "Sub",
     "Sum",
     "Switch",

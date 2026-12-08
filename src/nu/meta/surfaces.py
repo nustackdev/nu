@@ -55,7 +55,7 @@ def _running(
     validate: BoolArg = True,
 ) -> Nu:
     """``MEval(carrier)``, in a ``TryCatch`` for construction and validation when ``on_error``."""
-    from nu.core.spans import TryCatch
+    from nu.core.errors import TryCatch
     from nu.engine.validation import ValidationError
 
     from .diagnostics import ConstructionError

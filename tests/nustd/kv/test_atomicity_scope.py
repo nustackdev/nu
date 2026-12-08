@@ -11,8 +11,8 @@ import asyncio
 from typing import TYPE_CHECKING
 
 from nu.context import With
+from nu.core.errors import TryCatch
 from nu.core.flows import Parallel
-from nu.core.spans import TryCatch
 from nu.engine.structure import Declared
 from nu.lang import ScalarAction
 from nu.lang.helpers import arun, run

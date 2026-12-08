@@ -14,8 +14,8 @@ from _support.laws import assert_fails, assert_passes
 # the body-at-slot-0 sweep. Side-effect imports; reference the modules to
 # keep the linter quiet.
 import nu.context.provide as _ctx_provide  # noqa: F401
+import nu.core.errors.policies as _spans_policy  # noqa: F401
 import nu.core.spans.bracket as _spans_bracket  # noqa: F401
-import nu.core.spans.policy as _spans_policy  # noqa: F401
 import nustd.kv.interactions.atomicity as _kv_atomicity  # noqa: F401
 import nustd.pool.interactions as _pool_interactions  # noqa: F401
 import nustd.proxy.proxy as _proxy  # noqa: F401
