@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from nu.forms import Bool, Bytes, Int, List, Str, Tuple
-    from nu.lang import BoolArg, BytesArg, IntArg, StrArg
+    from nu.lang import BoolArg, BytesArg, IntArg, NoneArg, StrArg
 
 
 __all__ = [
@@ -458,7 +458,7 @@ class BytesSurface(Surface):
 
         return Bytes(BytesLower(self))
 
-    def strip(self, chars: BytesArg | None = None) -> Bytes:
+    def strip(self, chars: BytesArg | NoneArg = None) -> Bytes:
         """Self with leading and trailing bytes removed.
 
         Args:
@@ -477,7 +477,7 @@ class BytesSurface(Surface):
 
         return Bytes(BytesStrip(self, chars))
 
-    def lstrip(self, chars: BytesArg | None = None) -> Bytes:
+    def lstrip(self, chars: BytesArg | NoneArg = None) -> Bytes:
         """Self with leading bytes removed.
 
         Args:
@@ -496,7 +496,7 @@ class BytesSurface(Surface):
 
         return Bytes(BytesLStrip(self, chars))
 
-    def rstrip(self, chars: BytesArg | None = None) -> Bytes:
+    def rstrip(self, chars: BytesArg | NoneArg = None) -> Bytes:
         """Self with trailing bytes removed.
 
         Args:
@@ -515,7 +515,7 @@ class BytesSurface(Surface):
 
         return Bytes(BytesRStrip(self, chars))
 
-    def split_bytes(self, sep: BytesArg | None = None, maxsplit: IntArg = -1) -> List:
+    def split_bytes(self, sep: BytesArg | NoneArg = None, maxsplit: IntArg = -1) -> List:
         """Self split into a List of Bytes on sep.
 
         Args:
@@ -538,7 +538,7 @@ class BytesSurface(Surface):
             return List(BytesSplit(self, sep, maxsplit))
         return List(BytesSplit(self, None, maxsplit))
 
-    def find_bytes(self, sub: BytesArg, start: IntArg = 0, end: IntArg | None = None) -> Int:
+    def find_bytes(self, sub: BytesArg, start: IntArg = 0, end: IntArg | NoneArg = None) -> Int:
         """Lowest index of sub in self, or -1 if absent.
 
         Args:
@@ -758,7 +758,7 @@ class BytesSurface(Surface):
     # SPLITTING (extra)
     # =========================================================================
 
-    def rsplit_bytes(self, sep: BytesArg | None = None, maxsplit: IntArg = -1) -> List:
+    def rsplit_bytes(self, sep: BytesArg | NoneArg = None, maxsplit: IntArg = -1) -> List:
         """Self split into a List of Bytes on sep, counting maxsplit from the right.
 
         Args:
@@ -850,7 +850,7 @@ class BytesSurface(Surface):
     # SEARCHING (extra)
     # =========================================================================
 
-    def rfind_bytes(self, sub: BytesArg, start: IntArg = 0, end: IntArg | None = None) -> Int:
+    def rfind_bytes(self, sub: BytesArg, start: IntArg = 0, end: IntArg | NoneArg = None) -> Int:
         """Highest index of sub in self, or -1 if absent.
 
         Args:
@@ -872,7 +872,7 @@ class BytesSurface(Surface):
 
         return Int(BytesRFind(self, sub, start, end))
 
-    def index_bytes(self, sub: BytesArg, start: IntArg = 0, end: IntArg | None = None) -> Int:
+    def index_bytes(self, sub: BytesArg, start: IntArg = 0, end: IntArg | NoneArg = None) -> Int:
         """Lowest index of sub in self.
 
         Args:
@@ -898,7 +898,7 @@ class BytesSurface(Surface):
 
         return Int(BytesIndex(self, sub, start, end))
 
-    def rindex_bytes(self, sub: BytesArg, start: IntArg = 0, end: IntArg | None = None) -> Int:
+    def rindex_bytes(self, sub: BytesArg, start: IntArg = 0, end: IntArg | NoneArg = None) -> Int:
         """Highest index of sub in self.
 
         Args:

@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from nu.forms import Iterator, List
-    from nu.lang import Arg, BoolArg, Nu
+    from nu.lang import Arg, BoolArg, NoneArg, Nu
     from nu.lang.sentinels import Unset
 
 
@@ -354,7 +354,7 @@ class MutableMappingSurface(
 
         return cast("ValueResultT", self._wrap_value_result(PopItem(self)))
 
-    def setdefault(self, key: Arg[KeyT], default: Arg[ValueT] | None = None) -> ValueResultT:
+    def setdefault(self, key: Arg[KeyT], default: Arg[ValueT] | NoneArg = None) -> ValueResultT:
         """Value at key, inserting default there first if key is missing.
 
         Args:
@@ -473,10 +473,10 @@ class OrderedMappingSurface(
     def keys(self) -> CollectionResultT: ...  # type: ignore[overload-overlap]
     @overload
     def keys(
-        self, *, after: Arg[KeyT] | None = ..., limit: Arg[int] | None = ...
+        self, *, after: Arg[KeyT] | Unset = ..., limit: Arg[int] | Unset = ...
     ) -> List[KeyT]: ...
     def keys(
-        self, *, after: Arg[KeyT] | None = None, limit: Arg[int] | None = None
+        self, *, after: Arg[KeyT] | Unset = UNSET, limit: Arg[int] | Unset = UNSET
     ) -> CollectionResultT | List[KeyT]:
         """All keys of the mapping, or one page of them as a List.
 
@@ -504,22 +504,24 @@ class OrderedMappingSurface(
             >>> nu.run(nu.Dict({"a": 1, "b": 2}).keys())[0]
             dict_keys(['a', 'b'])
         """
-        if after is None and limit is None:
+        if after is UNSET and limit is UNSET:
             from .mapping_interactions import Keys
 
             return cast("CollectionResultT", self._wrap_keys_result(Keys(self)))
         from .mapping_interactions import KeysPage
 
-        return self._wrap_keys_page(KeysPage(self, after, limit))
+        return self._wrap_keys_page(
+            KeysPage(self, None if after is UNSET else after, None if limit is UNSET else limit)
+        )
 
     @overload
     def reversed_keys(self) -> Iterator[KeyT]: ...  # type: ignore[overload-overlap]
     @overload
     def reversed_keys(
-        self, *, before: Arg[KeyT] | None = ..., limit: Arg[int] | None = ...
+        self, *, before: Arg[KeyT] | Unset = ..., limit: Arg[int] | Unset = ...
     ) -> List[KeyT]: ...
     def reversed_keys(
-        self, *, before: Arg[KeyT] | None = None, limit: Arg[int] | None = None
+        self, *, before: Arg[KeyT] | Unset = UNSET, limit: Arg[int] | Unset = UNSET
     ) -> Iterator[KeyT] | List[KeyT]:
         """Keys last first as a stream, or one page of them as a List.
 
@@ -543,13 +545,17 @@ class OrderedMappingSurface(
             >>> nu.run(nu.Dict({"a": 1, "b": 2}).reversed_keys().to_list())[0]
             ['b', 'a']
         """
-        if before is None and limit is None:
+        if before is UNSET and limit is UNSET:
             from .mapping_interactions import ReversedKeys
 
             return cast("Iterator[KeyT]", self._wrap_iterable_result(ReversedKeys(self)))
         from .mapping_interactions import ReversedKeysPage
 
-        return self._wrap_keys_page(ReversedKeysPage(self, before, limit))
+        return self._wrap_keys_page(
+            ReversedKeysPage(
+                self, None if before is UNSET else before, None if limit is UNSET else limit
+            )
+        )
 
     def reversed_values(self) -> Iterator[ValueT]:
         """Values last first, as a stream: reversed(mapping.values()).

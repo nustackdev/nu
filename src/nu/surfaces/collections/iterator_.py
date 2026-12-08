@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 
     from nu.forms import Bool, Bytes, Float, Int, Iterator, List, Object, Set, Str, Tuple
     from nu.lang import Arg, IntArg, Nu
+    from nu.lang.sentinels import Unset
 
 
 __all__ = [
@@ -397,7 +398,7 @@ class IteratorSurface(Surface, Generic[T]):
 
         return Iterator(Reversed(self), type_info=self._holding(PyIterator))
 
-    def enumerate(self, start: IntArg | None = None) -> Iterator:
+    def enumerate(self, start: IntArg | Unset = UNSET) -> Iterator:
         """Each item paired with its running index, still a stream.
 
         Args:
@@ -413,7 +414,7 @@ class IteratorSurface(Surface, Generic[T]):
         from nu.core import Enumerate
         from nu.forms import Iterator
 
-        if start is None:
+        if start is UNSET:
             return Iterator(Enumerate(self))
         return Iterator(Enumerate(self, start))
 
