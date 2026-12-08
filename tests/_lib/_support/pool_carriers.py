@@ -19,6 +19,7 @@ import os
 import signal
 import socket
 import subprocess
+import threading
 import time
 from multiprocessing.connection import Connection
 from pathlib import Path
@@ -45,6 +46,7 @@ __all__ = [
     "Guarded",
     "HoldAfterHangup",
     "IgnoreTerm",
+    "LeftThread",
     "Marker",
     "NestedSpawn",
     "Shell",
@@ -458,6 +460,44 @@ class HoldAfterHangup(ScalarQuery):
             self._run()
 
         return athunk
+
+
+class _Patch(ScalarQuery):
+    """A body that rigs the carrier it runs in, once, through ``_rig``."""
+
+    def __init__(self) -> None:
+        super().__init__()
+
+    def _rig(self) -> None:
+        raise NotImplementedError
+
+    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        def thunk(rt: Runtime) -> object:
+            self._rig()
+
+        return thunk
+
+    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        async def athunk(rt: Runtime) -> object:
+            self._rig()
+
+        return athunk
+
+
+class LeftThread(_Patch):
+    """Leaves a non-daemon thread sleeping ``seconds``: the interpreter's exit waits on it.
+
+    A carrier that ended its loop and swept its group is then still there,
+    held up in the interpreter's shutdown, until the thread ends or a
+    SIGKILL does.
+    """
+
+    def __init__(self, seconds: float) -> None:
+        super().__init__()
+        self._seconds = seconds
+
+    def _rig(self) -> None:
+        threading.Thread(target=time.sleep, args=(self._seconds,), daemon=False).start()
 
 
 # A body that never terminates: the thing Dispatch exists for. It holds no

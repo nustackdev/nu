@@ -692,13 +692,20 @@ class _Carrier:
         reaper for the exit code. A process known reaped is skipped; one that
         is gone but not reaped yet is a zombie, which a signal does not hurt
         and whose group still holds its leftovers.
+
+        SIGKILL goes to the pid as well as the group. A carrier on its way
+        out steps out of its group to sweep it (see ``_carrier``), and one
+        held up after that (a thread a body left, an exit hook) is in no
+        group this pool may signal: the last rung still has to end it.
         """
         if _reaped(self.proc):
             return
-        with contextlib.suppress(OSError):
-            if self._leads_group():
+        grouped = self._leads_group()
+        if grouped:
+            with contextlib.suppress(OSError):
                 os.killpg(self.pid, sig)
-            else:
+        if not grouped or sig == signal.SIGKILL:
+            with contextlib.suppress(OSError):
                 os.kill(self.pid, sig)
 
     def _sweep(self) -> None:

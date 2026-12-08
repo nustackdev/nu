@@ -28,12 +28,14 @@ from _support.pool_carriers import (
     CrashInInit,
     Die,
     Guarded,
+    LeftThread,
     Lingering,
     NestedSpawn,
     Shell,
     Sleeper,
     SlowTouch,
     Spin,
+    Stubborn,
     Touch,
     carrier_handle,
 )
@@ -479,6 +481,36 @@ def test_a_carrier_held_up_on_its_way_out_can_still_be_killed(pool):
     pool.kill(w)
     assert _wait(lambda: _dead(carrier), timeout=3.0)
     assert time.monotonic() - t < 3.0
+def test_kill_reaches_a_carrier_held_up_after_its_sweep(pool):
+    """A carrier that swept its group on its way out is still the pool's to kill.
+
+    A thread a body left keeps its interpreter from exiting once the loop
+    is gone and the group swept.
+    """
+    w = pool.launch()
+    pool.teleport(LeftThread(600), w)
+    sleeper = pool.teleport(Sleeper(600), w)
+    pid = pool.status(w).handle["pid"]
+    os.kill(pid, signal.SIGTERM)
+    assert _wait(lambda: _dead(sleeper), timeout=5.0)  # swept
+    assert _pid_alive(pid)  # and still there
+    pool.kill(w)
+    status = pool.status(w)
+    assert (status.state, status.exitcode, status.cause) == ("ended", -signal.SIGKILL, "killed")
+
+
+def test_the_ladders_last_rung_reaches_a_carrier_held_up_after_its_sweep(pool):
+    """A carrier that left on SIGTERM and then hangs in its exit still ends by SIGKILL within ``grace``."""
+    w = pool.launch()
+    pool.teleport(LeftThread(600), w)
+    # Only SIGTERM ends this body, and an exit on SIGTERM has no deadline of its own.
+    pool.dispatch(Stubborn(600), w)
+    time.sleep(0.2)
+    start = time.monotonic()
+    status = pool.stop(w, grace=2.0)
+    assert time.monotonic() - start < 2.5
+    assert (status.state, status.exitcode, status.cause) == ("ended", -signal.SIGKILL, "killed")
+    assert _dead(status.handle["pid"])
 
 
 def test_cleanup_takes_every_groups_subprocesses_with_it():
