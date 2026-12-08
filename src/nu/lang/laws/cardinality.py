@@ -57,7 +57,7 @@ def _stray_stream_slots(program: Program, path: Path) -> list[int]:
 
 
 def _kind(program: Program, path: Path) -> str:
-    return type(program.terms[program.id_of[path]]).__name__
+    return type(program.terms[program.nid_of(path)]).__name__
 
 
 @predicate
@@ -130,7 +130,7 @@ def stream_has_puller(program: Program, path: Path) -> bool:
     if slot == program.attr(parent, Attr.REDUCES):
         return True
     params: frozenset[int] = program.attr(parent, Attr.PARAM_SLOTS)
-    config = cast("Nu", program.terms[program.id_of[parent]])._config_slots()
+    config = cast("Nu", program.terms[program.nid_of(parent)])._config_slots()
     if slot in params or slot in config:
         return True
     # A body slot takes mutators only: a stream query there is already refused.

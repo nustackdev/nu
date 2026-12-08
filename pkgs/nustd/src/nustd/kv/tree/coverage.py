@@ -24,6 +24,7 @@ if TYPE_CHECKING:
 
 
 __all__ = [
+    "covered",
     "dominates",
     "iter_uncovered",
 ]
@@ -79,7 +80,20 @@ def iter_uncovered(
         for c in nu.tree.children(node):
             yield from iter_uncovered(c, pass_scope, inner, _top=True)
         return
-    if _top and isinstance(node, _VirtualsRef):
+    yield from covered(node, pass_scope, enclosing, _top)
+    for child in nu.tree.children(node):
+        yield from iter_uncovered(child, pass_scope, enclosing, _top=False)
+
+
+def covered(
+    node: Nu, pass_scope: Hashable | None, enclosing: tuple, top: bool
+) -> Iterator[tuple[object, bool]]:
+    """``(ref, is_write)`` for the uncovered refs ``node`` itself binds, its children aside.
+
+    The per-node step of :func:`iter_uncovered`: the node as a top-level Ref
+    (a READ), then the refs ``nu.tree.node_effects`` binds through its slots.
+    """
+    if top and isinstance(node, _VirtualsRef):
         ref_scope = node._root_shape
         if dominates(pass_scope, ref_scope) and not _covered_by_enclosing(enclosing, ref_scope):
             yield node, False
@@ -88,5 +102,3 @@ def iter_uncovered(
             ref_scope = ref._root_shape
             if dominates(pass_scope, ref_scope) and not _covered_by_enclosing(enclosing, ref_scope):
                 yield ref, effect is Effect.WRITE
-    for child in nu.tree.children(node):
-        yield from iter_uncovered(child, pass_scope, enclosing, _top=False)

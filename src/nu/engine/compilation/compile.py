@@ -19,6 +19,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from nu.engine.collector import paused
+
 from .attribution import sweep_attributes
 from .emit import emit_thunks
 from .index import build_index
@@ -44,8 +46,10 @@ def compile(term: Term, schema: Schema) -> Program:
         thunk columns emitted. Declared attributes are not stored; they
         resolve through the schema on demand via :meth:`Program.attr`.
     """
-    program = Program(term, schema)
-    build_index(program, term)
-    sweep_attributes(program)
-    emit_thunks(program)
+    # A few objects per node, none freed: the collector waits (collector.paused).
+    with paused():
+        program = Program(term, schema)
+        build_index(program, term)
+        sweep_attributes(program)
+        emit_thunks(program)
     return program

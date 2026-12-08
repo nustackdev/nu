@@ -12,6 +12,12 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Automatic store brackets decide each branch once, so large planes build about twice as fast
+- Effect analysis reads each kind's slot declarations once, so building trees is faster
+- Shape slots without an annotation no longer re-read their class's type hints
+- Compiling and shipping big trees no longer stalls on repeated garbage collection
+- A subtree shared in several places is analysed once, not once per place
+- Compile finds nodes without hashing their paths, so deep trees compile faster
 - Add a tree rewriter that drops forms, so built trees compile and ship lighter
 - nustd.redis splits into server and client modules, each with its own exports
 - Add a redis client fabric: named refs get, set, list keys and publish

@@ -26,7 +26,7 @@ import nu
 from nu.lang import Flow, Span
 
 from ..interactions.atomicity import Snapshot, Transaction
-from .coverage import dominates, iter_uncovered
+from .coverage import covered, dominates
 
 
 if TYPE_CHECKING:
@@ -38,12 +38,46 @@ if TYPE_CHECKING:
 __all__ = ["auto_flow_atomic"]
 
 
-def _has_uncovered_ref(node: Nu, pass_scope: Hashable | None, enclosing: tuple) -> bool:
-    return next(iter_uncovered(node, pass_scope, enclosing), None) is not None
+class _Uncovered:
+    """What a subtree touches that no bracket covers yet: ``(reads or writes, writes)``.
 
+    The question ``iter_uncovered`` answers, asked once per node per pass.
+    Every Flow child is asked it, and the walk asks again at each Flow above,
+    so the same subtrees come up over and over: each answer is kept for the
+    pass, keyed by the node and the brackets around it. The node is held with
+    its answer, so a key's ``id`` is never reused while the pass runs.
+    """
 
-def _has_uncovered_write(node: Nu, pass_scope: Hashable | None, enclosing: tuple) -> bool:
-    return any(is_w for _, is_w in iter_uncovered(node, pass_scope, enclosing))
+    def __init__(self, pass_scope: Hashable | None) -> None:
+        self.pass_scope = pass_scope
+        self.known: dict[tuple[int, tuple, bool], tuple[Nu, bool, bool]] = {}
+
+    def __call__(self, node: Nu, enclosing: tuple, top: bool = True) -> tuple[bool, bool]:
+        key = (id(node), enclosing, top)
+        hit = self.known.get(key)
+        if hit is not None and hit[0] is node:
+            return hit[1], hit[2]
+        touched, wrote = self._fold(node, enclosing, top)
+        self.known[key] = (node, touched, wrote)
+        return touched, wrote
+
+    def _fold(self, node: Nu, enclosing: tuple, top: bool) -> tuple[bool, bool]:
+        # The walk of ``coverage.iter_uncovered``, folded to two flags.
+        if nu.tree.is_dynamic(node):
+            return False, False
+        touched = wrote = False
+        if isinstance(node, (Snapshot, Transaction)):
+            inner = (*enclosing, node.scope)
+            for c in nu.tree.children(node):
+                t, w = self(c, inner, True)
+                touched, wrote = touched or t, wrote or w
+            return touched, wrote
+        for _, is_write in covered(node, self.pass_scope, enclosing, top):
+            touched, wrote = True, wrote or is_write
+        for c in nu.tree.children(node):
+            t, w = self(c, enclosing, False)
+            touched, wrote = touched or t, wrote or w
+        return touched, wrote
 
 
 def _wrap_kwargs(pass_scope: Hashable | None) -> dict:
@@ -64,8 +98,9 @@ def _effective_root_is_dyn(child: Nu) -> bool:
     return nu.tree.is_dynamic(node)
 
 
-def _wrap_flow_child(child: Nu, pass_scope: Hashable | None, enclosing: tuple) -> Nu:
+def _wrap_flow_child(child: Nu, uncovered: _Uncovered, enclosing: tuple) -> Nu:
     """Decide how a Flow's direct child gets wrapped."""
+    pass_scope = uncovered.pass_scope
     if _effective_root_is_dyn(child):
         # A dynamic subtree's effect surface is opaque at compile time. Leave the
         # branch alone; the runtime dispatcher owns any atomicity concerns.
@@ -80,26 +115,29 @@ def _wrap_flow_child(child: Nu, pass_scope: Hashable | None, enclosing: tuple) -
         # walk has already added internal wraps for anything the descent
         # found, so anything still uncovered here needs an outer wrap.
         inner = (*enclosing, child.scope)
-        if not _has_uncovered_ref(nu.tree.children(child)[0], pass_scope, inner):
+        touched, wrote = uncovered(nu.tree.children(child)[0], inner)
+        if not touched:
             return child
-        if _has_uncovered_write(nu.tree.children(child)[0], pass_scope, inner):
+        if wrote:
             return Transaction(child, **_wrap_kwargs(pass_scope))
         return Snapshot(child, **_wrap_kwargs(pass_scope))
 
-    if not _has_uncovered_ref(child, pass_scope, enclosing):
+    touched, wrote = uncovered(child, enclosing)
+    if not touched:
         return child
-    if _has_uncovered_write(child, pass_scope, enclosing):
+    if wrote:
         return Transaction(child, **_wrap_kwargs(pass_scope))
     return Snapshot(child, **_wrap_kwargs(pass_scope))
 
 
-def _walk(node: Nu, pass_scope: Hashable | None, enclosing: tuple) -> Nu:
+def _walk(node: Nu, uncovered: _Uncovered, enclosing: tuple) -> Nu:
+    pass_scope = uncovered.pass_scope
     if isinstance(node, (Snapshot, Transaction)):
         if dominates(node.scope, pass_scope):
             # Brace covers everything the pass cares about, skip descent.
             return node
         inner = (*enclosing, node.scope)
-        new_children = tuple(_walk(c, pass_scope, inner) for c in nu.tree.children(node))
+        new_children = tuple(_walk(c, uncovered, inner) for c in nu.tree.children(node))
         if all(n is o for n, o in zip(new_children, nu.tree.children(node), strict=True)):
             return node
         return node.evolve(children=new_children)
@@ -107,13 +145,13 @@ def _walk(node: Nu, pass_scope: Hashable | None, enclosing: tuple) -> Nu:
     if not nu.tree.children(node):
         return node
 
-    new_children = tuple(_walk(c, pass_scope, enclosing) for c in nu.tree.children(node))
+    new_children = tuple(_walk(c, uncovered, enclosing) for c in nu.tree.children(node))
     changed = any(n is not o for n, o in zip(new_children, nu.tree.children(node), strict=True))
     new_node = node.evolve(children=new_children) if changed else node
 
     if isinstance(new_node, Flow):
         wrapped = tuple(
-            _wrap_flow_child(c, pass_scope, enclosing) for c in nu.tree.children(new_node)
+            _wrap_flow_child(c, uncovered, enclosing) for c in nu.tree.children(new_node)
         )
         if any(w is not c for w, c in zip(wrapped, nu.tree.children(new_node), strict=True)):
             return new_node.evolve(children=wrapped)
@@ -168,5 +206,6 @@ def auto_flow_atomic(tree: Nu, scope: Hashable | None = None) -> Nu:
             ),
         )
     """
-    walked = _walk(tree, scope, ())
-    return _wrap_flow_child(walked, scope, ())
+    uncovered = _Uncovered(scope)
+    walked = _walk(tree, uncovered, ())
+    return _wrap_flow_child(walked, uncovered, ())
