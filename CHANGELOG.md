@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Add a tree rewriter that drops forms, so built trees compile and ship lighter
 - nustd.redis splits into server and client modules, each with its own exports
 - Add a redis client fabric: named refs get, set, list keys and publish
 - Add the redis key and value codec: ordered tuple keys, msgpack values
