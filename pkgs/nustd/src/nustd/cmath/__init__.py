@@ -24,6 +24,7 @@ fabric: ``nustd.cmath.mem`` for ``nu.mem``, loaded with this package, and
 from __future__ import annotations
 
 from nustd.cmath import mem
+from nustd.cmath.args import ComplexArg
 from nustd.cmath.forms import complex
 from nustd.cmath.functions import (
     acos,
@@ -57,6 +58,7 @@ from nustd.cmath.functions import (
 
 
 __all__ = [
+    "ComplexArg",
     "acos",
     "asin",
     "atan",

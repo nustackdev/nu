@@ -23,7 +23,7 @@ Module-level helpers and contexts (``getcontext``, ``localcontext``,
 from __future__ import annotations
 
 from decimal import Decimal as _Decimal
-from typing import TYPE_CHECKING, TypeAlias
+from typing import TYPE_CHECKING
 
 from nu.lang import Form, Surface
 
@@ -31,9 +31,9 @@ from nu.lang import Form, Surface
 if TYPE_CHECKING:
     from nu.forms.collections import Tuple
     from nu.forms.primitives import Bool, Int
-    from nu.lang import Arg, FloatArg, IntArg, StrArg
+    from nu.lang import FloatArg, IntArg, StrArg
 
-    DecimalArg: TypeAlias = "Arg[_Decimal]"
+    from .args import DecimalArg
 
 
 __all__ = ["Decimal"]

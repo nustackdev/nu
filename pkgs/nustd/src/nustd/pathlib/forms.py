@@ -26,7 +26,7 @@ plus the pure ``is_reserved`` / ``parents`` sequence.
 from __future__ import annotations
 
 from pathlib import PurePath as _PurePath
-from typing import TYPE_CHECKING, TypeAlias
+from typing import TYPE_CHECKING
 
 from nu.lang import Form, Surface
 
@@ -34,9 +34,9 @@ from nu.lang import Form, Surface
 if TYPE_CHECKING:
     from nu.forms.collections import List, Tuple
     from nu.forms.primitives import Bool, Str
-    from nu.lang import Arg, StrArg
+    from nu.lang import StrArg
 
-    PathArg: TypeAlias = "Arg[_PurePath]"
+    from .args import PurePathArg
 
 
 __all__ = ["Path"]
@@ -137,19 +137,19 @@ class PathSurface(Surface):
 
         return Path(PathWithSuffix(self, suffix))
 
-    def joinpath(self, *others: StrArg | PathArg) -> Path:
+    def joinpath(self, *others: StrArg | PurePathArg) -> Path:
         """Join one or more components onto the path."""
         from .interactions import PathJoinpath
 
         return Path(PathJoinpath(self, *others))
 
-    def relative_to(self, other: StrArg | PathArg) -> Path:
+    def relative_to(self, other: StrArg | PurePathArg) -> Path:
         """The path relative to ``other``."""
         from .interactions import PathRelativeTo
 
         return Path(PathRelativeTo(self, other))
 
-    def __truediv__(self, other: StrArg | PathArg) -> Path:
+    def __truediv__(self, other: StrArg | PurePathArg) -> Path:
         """Join with ``/``: ``Path.of("a") / "b"``."""
         from .interactions import PathJoinpath
 
@@ -195,7 +195,7 @@ class PathSurface(Surface):
 
         return Bool(PathIsAbsolute(self))
 
-    def is_relative_to(self, other: StrArg | PathArg) -> Bool:
+    def is_relative_to(self, other: StrArg | PurePathArg) -> Bool:
         """Whether the path is relative to ``other``."""
         from nu.forms import Bool
 
@@ -207,46 +207,46 @@ class PathSurface(Surface):
     # COMPARISON (reuse core comparison atoms)
     # =========================================================================
 
-    def __gt__(self, other: PathArg) -> Bool:
+    def __gt__(self, other: PurePathArg) -> Bool:
         from nu.core import Gt
         from nu.forms import Bool
 
         return Bool(Gt(self, other))
 
-    def __lt__(self, other: PathArg) -> Bool:
+    def __lt__(self, other: PurePathArg) -> Bool:
         from nu.core import Lt
         from nu.forms import Bool
 
         return Bool(Lt(self, other))
 
-    def __ge__(self, other: PathArg) -> Bool:
+    def __ge__(self, other: PurePathArg) -> Bool:
         from nu.core import Ge
         from nu.forms import Bool
 
         return Bool(Ge(self, other))
 
-    def __le__(self, other: PathArg) -> Bool:
+    def __le__(self, other: PurePathArg) -> Bool:
         from nu.core import Le
         from nu.forms import Bool
 
         return Bool(Le(self, other))
 
-    def __eq__(self, other: PathArg) -> Bool:  # type: ignore[override]
+    def __eq__(self, other: PurePathArg) -> Bool:  # type: ignore[override]
         """`==` builds the same term as `eq`: a value comparison, never identity."""
         return self.eq(other)
 
-    def __ne__(self, other: PathArg) -> Bool:  # type: ignore[override]
+    def __ne__(self, other: PurePathArg) -> Bool:  # type: ignore[override]
         """`!=` builds the same term as `ne`: a value comparison, never identity."""
         return self.ne(other)
 
-    def eq(self, other: PathArg) -> Bool:
+    def eq(self, other: PurePathArg) -> Bool:
         """Whether two paths are equal."""
         from nu.core import Eq
         from nu.forms import Bool
 
         return Bool(Eq(self, other))
 
-    def ne(self, other: PathArg) -> Bool:
+    def ne(self, other: PurePathArg) -> Bool:
         """Whether two paths differ."""
         from nu.core import Ne
         from nu.forms import Bool
@@ -264,7 +264,7 @@ class Path(PathSurface, Form[_PurePath]):
     """
 
     @classmethod
-    def of(cls, *segments: StrArg | PathArg) -> Path:
+    def of(cls, *segments: StrArg | PurePathArg) -> Path:
         """Build a path from segments: ``PurePath(*segments)``."""
         from .interactions import PathOf
 

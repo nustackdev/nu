@@ -17,7 +17,8 @@ fabric: ``nustd.decimal.mem`` for ``nu.mem``, loaded with this package, and
 from __future__ import annotations
 
 from nustd.decimal import mem
+from nustd.decimal.args import DecimalArg
 from nustd.decimal.forms import Decimal
 
 
-__all__ = ["Decimal", "mem"]
+__all__ = ["Decimal", "DecimalArg", "mem"]
