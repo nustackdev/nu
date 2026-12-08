@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- The browser's server check is a written, documented term, async only as before
 - Entry point listing is a written sys term, documented, with the same results
 - ACP agent name check at bind time is written in core terms, same refusal
 - Define Shapes faster: the slot name check reads each ref's names once

@@ -5,6 +5,8 @@ from __future__ import annotations
 import asyncio
 from typing import ClassVar
 
+import pytest
+
 import nu
 import nustd.webbrowser as webbrowser
 
@@ -43,6 +45,23 @@ def test_listening_sees_a_server():
         return up, down
 
     assert asyncio.run(main()) == (True, False)
+
+
+def test_listening_as_a_term_reads_host_and_port_when_it_runs():
+    async def main():
+        server = await asyncio.start_server(lambda r, w: w.close(), "127.0.0.1", 0)
+        port = server.sockets[0].getsockname()[1]
+        async with server:
+            up = await nu.arun(webbrowser.Listening(nu.Str("127.0.0") + ".1", nu.Int(port)))
+        down = await nu.arun(webbrowser.Listening("127.0.0.1", port))
+        return up[0], down[0]
+
+    assert asyncio.run(main()) == (True, False)
+
+
+def test_listening_is_async_only():
+    with pytest.raises(RuntimeError, match="async-only"):
+        nu.run(webbrowser.Listening("127.0.0.1", 1))
 
 
 def test_tab_opened_once_the_server_answers():

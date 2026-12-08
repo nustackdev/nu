@@ -65,5 +65,30 @@ async def listening(host: str, port: int) -> bool:
     return True
 
 
-#: ``Listening(host, port)``: :func:`listening` as a query, asked when the term runs. Async only.
-Listening = nu.host(listening)
+class Listening(nu.ScalarQuery):
+    """Whether a server takes connections on ``host:port`` now, asked when the term runs.
+
+    Args:
+        host: Where the server binds, a str or a term yielding one. A
+            wildcard bind (``""``, ``0.0.0.0``, ``::``) is reached on loopback.
+        port: The port it binds, an int or a term yielding one.
+
+    Notes:
+        - Async only: the look is a connection opened and closed at once.
+
+    Yields:
+        ``True`` when the connection opened, ``False`` when it was refused.
+    """
+
+    _requires_async = Declared(value=True, name="requires_async")
+
+    def __init__(self, host: nu.StrArg, port: nu.IntArg) -> None:
+        super().__init__(host, port)
+
+    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        host, port = children
+
+        async def athunk(rt: Runtime) -> bool:
+            return await listening(await host(rt), await port(rt))
+
+        return athunk
