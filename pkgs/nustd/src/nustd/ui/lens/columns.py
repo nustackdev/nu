@@ -24,10 +24,10 @@ The one hard trick is that the address arrives at runtime:
   class, a concrete cursor and a prefix it walks the Shape in python and
   returns a Nu term that reads whatever kv has to be read. A function, not an
   atom: it composes, and it introduces no thunk.
-- :data:`LensColumns` is that builder behind :func:`nu.host`, so the cursor can
-  be a runtime value. The callable is fixed at class definition time, which is
-  the sanctioned escape -- the callable is code, not data. Its children are the
-  shape and the prefix (both addresses), the cursor and the cap.
+- :class:`LensColumns` is that builder as a written term, so the cursor can
+  be a runtime value. The builder is code, fixed in the class, not data. Its
+  children are the shape and the prefix (both addresses), the cursor and the
+  cap.
 - :func:`columns` hands ``LensColumns`` to :class:`nu.MEval`, which compiles the
   produced term against the running program and drives it in the same ctx.
 
@@ -58,16 +58,19 @@ from nu.lang.null import is_null
 
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from nu.domains.shape import Shape
+    from nu.lang.runtime import Runtime
 
 
 __all__ = [
     "DEFAULT_MAX_ROWS",
     "LensCell",
     "LensColumns",
-    "LensFailed",
     "column_terms",
     "columns",
+    "failed",
 ]
 
 
@@ -307,38 +310,30 @@ def _leaf_term(ref: StructuredRef) -> nu.Nu:
     )
 
 
-def _failed(what: str) -> dict[str, Any]:
+def failed(what: nu.StrArg) -> nu.Nu:
     """One column, for a segment that could not be followed or read.
 
     Same shape as every other column, so the browser needs no second render
-    path for it and the cascade stays a list of columns.
+    path for it and the cascade stays a list of columns. ``what`` is a str
+    when the walk finds the failure while it builds, or a term when only a
+    run can find it (a caught error); one builder serves both.
     """
-    return {
-        "kind": "leaf",
-        "entries": [
-            {
-                "key": "error",
-                "kind": "leaf",
-                "preview": what[:PREVIEW],
-                "navigable": False,
-                "vtype": "error",
-                "text": what[:TEXT],
-                "clipped": len(what) > TEXT,
-            }
-        ],
-        "total": 1,
-    }
-
-
-#: :func:`_failed` as an atom, for the failure only a run can find. A column
-#: built at construction is a ``Literal``; this one is built from a caught
-#: error, so it needs a term.
-LensFailed = nu.host(_failed, name="LensFailed")
-
-
-def _broken(what: str) -> nu.Nu:
-    """A column saying the walk did not get there. Keeps the surface answering."""
-    return nu.Literal(_failed(what))
+    text = nu.Str(what)
+    return _column(
+        "leaf",
+        nu.List.of(
+            nu.Dict.of(
+                key=nu.Str("error"),
+                kind=nu.Str("leaf"),
+                preview=text[:PREVIEW],
+                navigable=nu.Bool(False),
+                vtype=nu.Str("error"),
+                text=text[:TEXT],
+                clipped=nu.Gt(nu.Len(text), TEXT),
+            )
+        ),
+        nu.Int(1),
+    )
 
 
 def _column_term(
@@ -358,7 +353,7 @@ def _column_term(
     try:
         ref = _descend(prefix, shape_cls, cursor)
     except Exception as exc:
-        return _broken(f"{'.'.join(cursor)}: {exc!r}")
+        return failed(f"{'.'.join(cursor)}: {exc!r}")
     if isinstance(ref, ShapeRef):
         return _shape_term(ref._shape_type, ref)
     if isinstance(ref, MappingRef):
@@ -392,12 +387,59 @@ def column_terms(
     return nu.List.of(*cols)
 
 
-#: :func:`column_terms` as an atom, so the cursor can be a value the browser
-#: sent. The callable is fixed at class time; the shape and the prefix ride as
-#: children because they are addresses. The prefix goes in wrapped in a
-#: ``Literal``: a Ref is itself a term, and an unwrapped one in a child slot
-#: would be read rather than pointed at.
-LensColumns = nu.host(column_terms, name="LensColumns")
+class LensColumns(nu.ScalarQuery):
+    """The column terms for a cursor known only when it runs: :func:`column_terms`, deferred.
+
+    Args:
+        shape: what to expect, and what the cursor is relative to. A Shape
+            class, fixed when the tree is built.
+        cursor: segments relative to ``shape``, a term read when it runs.
+        prefix: where ``shape`` lives, a Ref held as an address and never
+            read. Left out, the shape is read at the root of its store.
+        max_rows: how many rows one column ships.
+
+    Notes:
+        - It reads nothing: the walk is over the Shape in Python, and what
+          it yields is a term that does the reading. Hand it to
+          :class:`nu.MEval` to run that term, as :func:`columns` does.
+
+    Yields:
+        A term: the list of columns for the cursor, root first.
+    """
+
+    def __init__(
+        self,
+        shape: type[Shape],
+        cursor: object,
+        *,
+        prefix: StructuredRef | Unset = UNSET,
+        max_rows: nu.IntArg = DEFAULT_MAX_ROWS,
+    ) -> None:
+        # A Ref is itself a term: in a child slot unwrapped it would be read
+        # rather than pointed at, so the prefix rides in a Literal.
+        under = None if prefix is UNSET else prefix
+        super().__init__(nu.Literal(shape), cursor, nu.Literal(under), max_rows)
+
+    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        shape, cursor, prefix, max_rows = children
+
+        def thunk(rt: Runtime) -> nu.Nu:
+            return column_terms(shape(rt), cursor(rt), prefix=prefix(rt), max_rows=max_rows(rt))
+
+        return thunk
+
+    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        shape, cursor, prefix, max_rows = children
+
+        async def athunk(rt: Runtime) -> nu.Nu:
+            return column_terms(
+                await shape(rt),
+                await cursor(rt),
+                prefix=await prefix(rt),
+                max_rows=await max_rows(rt),
+            )
+
+        return athunk
 
 
 def columns(
@@ -427,11 +469,10 @@ def columns(
             its store.
         max_rows: how many rows one column ships.
     """
-    under = None if prefix is UNSET else prefix
     return nu.TryCatch(
         nu.MEval(
-            LensColumns(shape, cursor, prefix=nu.Literal(under), max_rows=max_rows),
+            LensColumns(shape, cursor, prefix=prefix, max_rows=max_rows),
             promise={"cardinality": Cardinality.SCALAR},
         ),
-        catch=lambda error: nu.List.of(LensFailed(nu.ToStr(error))),
+        catch=lambda error: nu.List.of(failed(nu.ToStr(error))),
     )

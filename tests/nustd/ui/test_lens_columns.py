@@ -256,6 +256,34 @@ async def test_a_read_that_fails_at_run_still_answers_with_a_cascade():
     assert cols[-1]["entries"][0]["vtype"] == "error"
 
 
+def test_a_failure_column_trims_its_preview_and_says_when_the_text_is_clipped():
+    from nustd.ui.lens.columns import PREVIEW, TEXT, failed
+
+    short, long_ = "no such slot", "x" * (TEXT + 1)
+    col = nu.run(failed(short))[0]
+    assert col == {
+        "kind": "leaf",
+        "entries": [
+            {
+                "key": "error",
+                "kind": "leaf",
+                "preview": short,
+                "navigable": False,
+                "vtype": "error",
+                "text": short,
+                "clipped": False,
+            }
+        ],
+        "total": 1,
+    }
+    (cell,) = nu.run(failed(nu.Str("") + long_))[0]["entries"]
+    assert (cell["preview"], cell["text"], cell["clipped"]) == (
+        long_[:PREVIEW],
+        long_[:TEXT],
+        True,
+    )
+
+
 # --- the prefix -------------------------------------------------------------
 
 
