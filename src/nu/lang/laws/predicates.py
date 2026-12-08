@@ -21,6 +21,8 @@ from nu.lang.attributes import Attr, Sort, subsort
 
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from nu.engine import Path, Program
     from nu.lang.attributes import Cardinality, Effect
 
@@ -45,24 +47,45 @@ def child_paths(program: Program, path: Path) -> list[Path]:
 # --- scope predicates ---------------------------------------------------
 
 
+def _by_kind(name: Attr, judge: Callable[[object], bool]) -> Predicate:
+    """``judge`` of the node's declared attribute ``name``, worked out once per kind.
+
+    A declared attribute is a constant of the node's kind under the program's
+    schema, so the answer is too. A law's scope reads one on every node of
+    every program it judges; asked once per kind, the rest are lookups.
+    """
+    known: dict[tuple[type, object], bool] = {}
+
+    def test(program: Program, path: Path) -> bool:
+        if name in program.attrs:  # a computed column: per node, not per kind
+            return judge(program.attr(path, name))
+        key = (type(program.terms[program.nid_of(path)]), program._schema)
+        answer = known.get(key)
+        if answer is None:
+            answer = known[key] = judge(program.attr(path, name))
+        return answer
+
+    return Predicate(test)
+
+
 def of_sort(sort: Sort) -> Predicate:
     """Nodes whose sort is ``sort`` or descends from it."""
-    return Predicate(lambda program, path: subsort(program.attr(path, Attr.SORT), sort))
+    return _by_kind(Attr.SORT, lambda own: subsort(own, sort))
 
 
 def cardinality_is(cardinality: Cardinality) -> Predicate:
     """Nodes whose sort declares the given cardinality."""
-    return Predicate(lambda program, path: program.attr(path, Attr.CARDINALITY) is cardinality)
+    return _by_kind(Attr.CARDINALITY, lambda own: own is cardinality)
 
 
 def attr_true(name: Attr) -> Predicate:
     """Nodes where the attribute ``name`` is truthy."""
-    return Predicate(lambda program, path: bool(program.attr(path, name)))
+    return _by_kind(name, bool)
 
 
 def attr_equals(name: Attr, value: object) -> Predicate:
     """Nodes where the attribute ``name`` equals ``value``."""
-    return Predicate(lambda program, path: program.attr(path, name) == value)
+    return _by_kind(name, lambda own: own == value)
 
 
 @predicate
