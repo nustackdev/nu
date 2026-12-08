@@ -32,7 +32,7 @@ Cardinality value spaces).
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Generic, TypeVar
+from typing import TYPE_CHECKING, ClassVar, Generic, TypeVar
 
 from nu.engine import Declared
 
@@ -85,6 +85,42 @@ class Ref(Nu[V_co], Generic[V_co]):  # PEP 695 has no variance markers
 
     _sort = Declared(value=Sort.REF, name="sort")
     _cardinality = Declared(value=Cardinality.SCALAR, name="cardinality")
+
+    _reserved: ClassVar[frozenset[str]]
+    """Every public name this Ref class answers with, methods and properties
+    alike, its bases' included. A Shape slot is reached as an attribute of its
+    ref, so the slot-name check refuses these names. Built once per class, when
+    it is made, from its own names and its bases' sets, so the check never
+    reads ``dir``. A public name set on a Ref class (or a base) after it is
+    made would be missed: none is, and the shape DSL tests hold every loaded
+    Ref class's set equal to its ``dir``."""
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        super().__init_subclass__(**kwargs)
+        own = frozenset(n for n in vars(cls) if not n.startswith("_"))
+        cls._reserved = own.union(*map(_reserved_of, cls.__bases__))
+
+
+_mixin_names: dict[type, frozenset[str]] = {}
+"""The public names of each non-Ref base a Ref class mixes in (its surface), read once."""
+
+
+def _reserved_of(base: type) -> frozenset[str]:
+    """A base's public names: a Ref's own set, any other class's read once and kept."""
+    if issubclass(base, Ref):
+        return base._reserved
+    names = _mixin_names.get(base)
+    if names is None:
+        names = _mixin_names[base] = _public_names(base)
+    return names
+
+
+def _public_names(cls: type) -> frozenset[str]:
+    """Every public attribute ``cls`` carries, methods and properties alike."""
+    return frozenset(n for n in dir(cls) if not n.startswith("_"))
+
+
+Ref._reserved = _public_names(Ref)
 
 
 class Interaction(Nu[V_co], Generic[V_co]):  # PEP 695 has no variance markers
