@@ -70,12 +70,12 @@ def _kinds(kinds: Sequence[IconKind]) -> list[str]:
     return out
 
 
-def _folded(value: object) -> object:
+@nu.host
+def FoldIcon(value: object) -> object:  # noqa: N802
     """An icon string in its one spelling; anything else rides for the browser to judge."""
     return normalize_icon(value) if isinstance(value, str) else value
 
 
-FoldIcon = nu.host(_folded, name="FoldIcon")
 IconKinds = nu.host(_kinds, name="IconKinds")
 
 

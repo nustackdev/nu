@@ -49,14 +49,14 @@ def _swatches(swatches: Sequence[str] | Palette | None) -> list[str] | str | Non
     return [normalize_hex(s) for s in swatches]
 
 
-def _folded_hex(value: object) -> object:
+@nu.host
+def FoldHex(value: object) -> object:  # noqa: N802
     """A hex string as lowercase ``#aabbcc``; anything else rides for the browser to judge."""
     if isinstance(value, str) and (_HEX6.match(value.strip()) or _HEX3.match(value.strip())):
         return normalize_hex(value)
     return value
 
 
-FoldHex = nu.host(_folded_hex, name="FoldHex")
 Swatches = nu.host(_swatches, name="Swatches")
 
 

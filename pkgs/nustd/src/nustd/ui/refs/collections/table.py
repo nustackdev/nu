@@ -118,11 +118,9 @@ class TableRowRef(CollectionRef):
         return type(parent).__name__ if parent is not None else "TableRef"
 
 
-def _table_columns(columns: object) -> object:
+@nu.host
+def TableColumns(columns: object) -> object:  # noqa: N802
     return normalize_columns("TableRef", columns)
-
-
-TableColumns = nu.host(_table_columns, name="TableColumns")
 
 
 class TableRef(ChildLayout, Laid, CollectionRef):

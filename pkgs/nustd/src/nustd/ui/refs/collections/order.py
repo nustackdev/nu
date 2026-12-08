@@ -54,7 +54,8 @@ __all__ = [
 # turns them to text when it runs.
 
 
-def _checked_keys(owner: str, keys: object) -> list[object]:
+@nu.host
+def CheckedKeys(owner: str, keys: object) -> list[object]:  # noqa: N802
     """``keys`` when it is a list of keys, else raise ``TypeError``.
 
     Each key goes out as the text segment of a child, so a position and its
@@ -74,9 +75,6 @@ def _checked_keys(owner: str, keys: object) -> list[object]:
 def _checked(check: Nu | None, op: Nu) -> Nu:
     """``op``, after ``check`` when there is one."""
     return op if check is None else check >> op
-
-
-CheckedKeys = nu.host(_checked_keys, name="CheckedKeys")
 
 
 def _position_checked(owner: str, value: object) -> Nu:

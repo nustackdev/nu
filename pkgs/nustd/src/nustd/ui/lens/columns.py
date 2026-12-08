@@ -104,7 +104,10 @@ def _text(value: object) -> str:
     return value if isinstance(value, str) else repr(value)
 
 
-def _cell(key: str, value: object, kind: str, navigable: bool, full: bool) -> dict[str, Any]:
+#: One row, from one value. NULL is an answer here, not a reason to stop: an
+#: unwritten slot renders as ``empty``, visibly.
+@nu.host
+def LensCell(key: str, value: object, kind: str, navigable: bool, full: bool) -> dict[str, Any]:  # noqa: N802
     """One wire row, plus the untruncated ``text`` when ``full``.
 
     A row is ``{key, kind, preview, navigable, vtype}``. ``full`` is the leaf
@@ -123,11 +126,6 @@ def _cell(key: str, value: object, kind: str, navigable: bool, full: bool) -> di
         row["text"] = body[:TEXT]
         row["clipped"] = len(body) > TEXT
     return row
-
-
-#: One row, from one value. NULL is an answer here, not a reason to stop: an
-#: unwritten slot renders as ``empty``, visibly.
-LensCell = nu.host(_cell, name="LensCell")
 
 
 def _door(key: nu.Nu, kind: str) -> nu.Nu:

@@ -355,7 +355,8 @@ def child_map(cls: type, name: str, value: object, **context: object) -> dict[st
 # ---- run time ----------------------------------------------------------------
 
 
-def _child_entry(cls: type, name: str, key: object, value: object) -> object:
+@nu.host
+def ChildEntry(cls: type, name: str, key: object, value: object) -> object:  # noqa: N802
     """A ``set_child`` entry checked: ``None`` drops it, and so does a 1 by 1 span."""
     if value is None:
         return None
@@ -363,15 +364,12 @@ def _child_entry(cls: type, name: str, key: object, value: object) -> object:
     return None if entry == {"cols": 1, "rows": 1} else entry
 
 
-def _laid_value(cls: type, name: str, value: object) -> object:
+@nu.host
+def LaidValue(cls: type, name: str, value: object) -> object:  # noqa: N802
     """A ``set_layout`` prop checked as the slot checks it; ``None`` unsets it."""
     if value is None:
         return None
     return layout_props(cls, {name: value}).get(name)
-
-
-ChildEntry = nu.host(_child_entry, name="ChildEntry")
-LaidValue = nu.host(_laid_value, name="LaidValue")
 
 
 class SetChild(Send):

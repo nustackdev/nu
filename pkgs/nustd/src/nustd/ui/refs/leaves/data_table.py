@@ -169,7 +169,8 @@ def _columns(columns: object) -> object:
     return columns
 
 
-def _table(table: object) -> object:
+@nu.host
+def NormalizeTable(table: object) -> object:  # noqa: N802
     """A ``set`` merge with its ``columns``, when it has them, as the wire carries them."""
     if isinstance(table, dict) and "columns" in table:
         return {**table, "columns": _columns(table["columns"])}
@@ -177,7 +178,6 @@ def _table(table: object) -> object:
 
 
 NormalizeColumns = nu.host(_columns, name="NormalizeColumns")
-NormalizeTable = nu.host(_table, name="NormalizeTable")
 
 
 def _looks(variant: object, density: object) -> dict[str, object]:
