@@ -37,6 +37,8 @@ else:
 
 from typing import TYPE_CHECKING, NamedTuple, TypeAlias
 
+from .predicate import Predicate
+
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -92,15 +94,38 @@ class Law:
         self.message = message
         self.severity = severity
 
+    # ``scope`` and ``holds`` as given; ``check`` calls the plain functions
+    # under them (a Predicate unwrapped), once per node of every program.
+
+    @property
+    def scope(self) -> Test:
+        """Which nodes the law judges."""
+        return self._scope_given
+
+    @scope.setter
+    def scope(self, test: Test) -> None:
+        self._scope_given = test
+        self._scope = test._test if isinstance(test, Predicate) else test
+
+    @property
+    def holds(self) -> Test:
+        """What each node in scope must satisfy."""
+        return self._holds_given
+
+    @holds.setter
+    def holds(self, test: Test) -> None:
+        self._holds_given = test
+        self._holds = test._test if isinstance(test, Predicate) else test
+
     def check(self, program: Program, path: Path) -> Violation | None:
         """The Violation this law yields at ``path``, or ``None`` if it holds.
 
         Returns ``None`` in two distinct cases: the node is out of scope, or
         the predicate holds. Otherwise returns the failure.
         """
-        if not self.scope(program, path):
+        if not self._scope(program, path):
             return None
-        if self.holds(program, path):
+        if self._holds(program, path):
             return None
         detail = self.message if isinstance(self.message, str) else self.message(program, path)
         return Violation(path, self.name, detail, self.severity)
