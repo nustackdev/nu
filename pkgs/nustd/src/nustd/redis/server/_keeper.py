@@ -20,9 +20,15 @@ starts the server with none blocked: a server spawned with SIGTERM blocked
 ignores every stop request, which is how servers leaked from mp workers.
 
 The server is the keeper's child, so the pid it signals cannot have been
-reused: it is not reaped until the keeper waits on it. If the server exits
-on its own, the keeper exits with its code. A unix socket nothing answers on
-any more is removed on the way out, so ``/tmp`` keeps no stale ``nu-redis-*``.
+reused: it is not reaped until the keeper waits on it. If the server dies
+on its own (a crash, the OOM killer, a stray kill: a signal or a non-zero
+code), the keeper starts it again on the same socket and config, after a short wait that doubles each
+time: every client reconnects to the same address. Past :data:`RESTARTS`
+restarts within :data:`WINDOW` seconds the server is crash looping, and the
+keeper exits with its code. A server that exits 0 was stopped on purpose
+(a SIGTERM, a ``SHUTDOWN``): the keeper exits with it, as before. Each
+restart is a line on stderr, the server's log. A unix socket nothing answers on any more is removed on the way out, so
+``/tmp`` keeps no stale ``nu-redis-*``.
 """
 
 from __future__ import annotations
@@ -37,6 +43,15 @@ import time
 _STOP_SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
 # How often the keeper checks it still has its owner, between wakeups.
 _WATCH_EVERY = 0.25
+
+#: Restarts of a server that exits on its own, at most this many within WINDOW
+#: seconds; one more and the keeper gives up.
+RESTARTS = 5
+WINDOW = 60.0
+#: The wait before a restart: FIRST_WAIT seconds, doubled with each restart in
+#: the window, at most MAX_WAIT.
+FIRST_WAIT = 0.05
+MAX_WAIT = 2.0
 
 
 def _reaped(pid: int) -> int | None:
@@ -65,6 +80,36 @@ def _stop(pid: int, grace: float) -> int:
     os.kill(pid, signal.SIGKILL)
     _, status = os.waitpid(pid, 0)
     return os.waitstatus_to_exitcode(status)
+
+
+def _spawn(command: list[str], devnull: int) -> int:
+    """Start the server with no signal blocked and default stop dispositions; its pid."""
+    return os.posix_spawn(
+        command[0],
+        command,
+        os.environ,
+        file_actions=[
+            (os.POSIX_SPAWN_DUP2, devnull, 0),
+            (os.POSIX_SPAWN_DUP2, devnull, 1),
+        ],
+        # The server starts with no signal blocked and default dispositions,
+        # whatever its owner's thread had, so a SIGTERM always stops it.
+        setsigmask=(),
+        setsigdef=(signal.SIGPIPE, signal.SIGXFSZ, signal.SIGTERM, signal.SIGINT, signal.SIGHUP),
+    )
+
+
+def _restart_wait(ended: list[float], now: float) -> float | None:
+    """The wait before restarting a server that just exited, or None to give up.
+
+    ``ended`` holds the times the server exited on its own; this exit is
+    added, those older than the window dropped.
+    """
+    ended[:] = [t for t in ended if now - t < WINDOW]
+    ended.append(now)
+    if len(ended) > RESTARTS:
+        return None
+    return min(FIRST_WAIT * 2 ** (len(ended) - 1), MAX_WAIT)
 
 
 def _drop_stale_socket(path: str) -> None:
@@ -104,27 +149,20 @@ def main(argv: list[str]) -> int:
     signal.pthread_sigmask(signal.SIG_SETMASK, ())
 
     devnull = os.open(os.devnull, os.O_RDWR)
-    pid = os.posix_spawn(
-        command[0],
-        command,
-        os.environ,
-        file_actions=[
-            (os.POSIX_SPAWN_DUP2, devnull, 0),
-            (os.POSIX_SPAWN_DUP2, devnull, 1),
-        ],
-        # The server starts with no signal blocked and default dispositions,
-        # whatever its owner's thread had, so a SIGTERM always stops it.
-        setsigmask=(),
-        setsigdef=(signal.SIGPIPE, signal.SIGXFSZ, signal.SIGTERM, signal.SIGINT, signal.SIGHUP),
-    )
+    pid: int | None = _spawn(command, devnull)
     sys.stdout.write(f"{pid}\n")
     sys.stdout.flush()
     os.dup2(devnull, 1)  # let go of the owner's pipe
 
     watching = [0, wake_r]
     code: int | None = None
+    ended: list[float] = []
+    respawn_at = 0.0
     while not stops:
-        ready, _, _ = select.select(watching, [], [], _WATCH_EVERY)
+        timeout = _WATCH_EVERY
+        if pid is None:
+            timeout = max(0.0, min(timeout, respawn_at - time.monotonic()))
+        ready, _, _ = select.select(watching, [], [], timeout)
         if wake_r in ready:
             os.read(wake_r, 512)
         if 0 in ready:
@@ -135,13 +173,38 @@ def main(argv: list[str]) -> int:
                 if watch:
                     break
                 watching.remove(0)
-        code = _reaped(pid)
-        if code is not None:
-            break
         if watch and os.getppid() != owner:
             break
-    if code is None:
+        if pid is None:
+            if time.monotonic() >= respawn_at:
+                try:
+                    pid = _spawn(command, devnull)
+                except OSError as e:
+                    sys.stderr.write(f"nu keeper: valkey-server could not start again: {e}\n")
+                    code = 1
+                    break
+                sys.stderr.write(f"nu keeper: valkey-server started again, pid {pid}\n")
+                sys.stderr.flush()
+            continue
+        code = _reaped(pid)
+        if code is None:
+            continue
+        if code == 0:
+            break  # stopped on purpose: not ours to undo
+        wait = _restart_wait(ended, time.monotonic())
+        if wait is None:
+            gave_up = f"exited ({code}) {len(ended)} times in {WINDOW:.0f} s, giving up"
+            sys.stderr.write(f"nu keeper: valkey-server {gave_up}\n")
+            sys.stderr.flush()
+            break
+        again = f"exited ({code}), starting it again in {wait:.2f} s"
+        sys.stderr.write(f"nu keeper: valkey-server {again}\n")
+        sys.stderr.flush()
+        pid, code, respawn_at = None, None, time.monotonic() + wait
+    if code is None and pid is not None:
         code = _stop(pid, grace)
+    if code is None:
+        code = 0
     _drop_stale_socket(sock_path)
     return code if code >= 0 else 128 - code
 

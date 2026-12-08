@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A crashed private valkey server restarts on its socket; only a crash loop ends it
 - Laws scoped by a declared attribute judge each kind once, not each node
 - Law checks call their tests directly, so validating large programs is quicker
 - Automatic store brackets skip subtrees that touch no store, so planes build faster
