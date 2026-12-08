@@ -14,10 +14,9 @@ Also usable as a plain wrapper on an existing callable::
 
     MintFromTx = nu.host(extract_mint, name="MintFromTx")
 
-A term holding the atom pickles (to a pool worker, say) when the atom sits at
-module level under the name pickle looks it up by: the function's own name
-when decorated, ``name`` when wrapped. Wrapping without ``name`` leaves the
-plain function at that name, so the atom does not pickle.
+A term holding the atom pickles (to a pool worker, say) when its function
+does: a module-level function, decorated or wrapped, whatever the atom is
+named. A lambda's atom does not.
 """
 
 from __future__ import annotations
@@ -59,11 +58,7 @@ def host(  # type: ignore[misc]
     def wrap(f: Callable[..., object]) -> type[Nu]:
         atom_name = name or _snake_to_camel(getattr(f, "__name__", "Host"))
         atom_base = base or ScalarQuery
-        atom = InteractionFactory(atom_base, atom_name, f, **attributes)
-        if name is None:
-            # Decorated, the atom takes the function's place in its module.
-            atom.__qualname__ = getattr(f, "__qualname__", atom_name)
-        return atom
+        return InteractionFactory(atom_base, atom_name, f, **attributes)
 
     if fn is None:
         return wrap

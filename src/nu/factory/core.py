@@ -62,7 +62,9 @@ synthesised class. Hand-write the class when IDE discoverability matters.
 
 from __future__ import annotations
 
+import copyreg
 import inspect
+import sys
 from typing import TYPE_CHECKING, TypeVar, cast
 
 from nu.engine.structure import Attribute, Declared
@@ -92,6 +94,46 @@ B = TypeVar("B", bound="Nu")
 
 _ALLOWED_BASES: tuple[type, ...] = (ScalarQuery, Command, ScalarAction)
 _REJECTED_BASES: tuple[type, ...] = (StreamQuery, StreamAction, Reduction, Flow, Span)
+
+
+# --- pickling -------------------------------------------------------------
+#
+# A built atom has no class statement to be found by. Decorated, it sits at
+# its function's name, and pickles as that reference. Otherwise its class
+# pickles as the recipe it was built from (base, name, function, attributes),
+# the function by reference, and unpickling returns the atom this process
+# already built from that recipe, or builds it. Either way a term holding one
+# reaches a pool worker as the same atom. A lambda has no reference to pickle
+# by, so its atom never does.
+
+#: Every atom built in this process, by recipe: unpickling hands back the same class.
+_BUILT: dict[tuple[object, type, str], type] = {}
+
+#: The metaclass built atoms take, one per base metaclass: what ``copyreg`` keys on.
+_METAS: dict[type, type] = {}
+
+
+def _built(base: type, name: str, fn: Callable[..., object], attributes: dict[str, object]) -> type:
+    """The atom built from this recipe: the one this process holds, else a fresh build."""
+    atom = _BUILT.get((fn, base, name))
+    return atom if atom is not None else InteractionFactory(base, name, fn, **attributes)
+
+
+def _reduce_built(cls: type) -> str | tuple[object, ...]:
+    _, name, fn, _ = cls._recipe  # type: ignore[attr-defined]
+    module = sys.modules.get(cls.__module__)
+    for at in (name, getattr(fn, "__name__", None)):
+        if at and getattr(module, at, None) is cls:
+            return at
+    return _built, cls._recipe  # type: ignore[attr-defined]
+
+
+def _meta_for(base: type) -> type:
+    meta = type(base)
+    if meta not in _METAS:
+        _METAS[meta] = type(f"Built{meta.__name__}", (meta,), {})
+        copyreg.pickle(_METAS[meta], _reduce_built)
+    return _METAS[meta]
 
 
 def InteractionFactory(  # noqa: N802 -- a class factory; reads as a class at the call site
@@ -129,9 +171,8 @@ def InteractionFactory(  # noqa: N802 -- a class factory; reads as a class at th
     is_command = issubclass(base, Command)
 
     namespace: dict[str, object] = {}
-    # The atom lives where its function does, under ``name``: assigned to that
-    # name there (``Name = InteractionFactory(..., "Name", fn)``), pickle finds it.
     namespace["__module__"] = getattr(fn, "__module__", None) or __name__
+    namespace["_recipe"] = (base, name, fn, dict(attributes))
     for attr_name, value in attributes.items():
         if isinstance(value, Attribute):
             if value.name is None:
@@ -178,4 +219,6 @@ def InteractionFactory(  # noqa: N802 -- a class factory; reads as a class at th
     namespace["_acompile"] = acompile_method
     namespace["__doc__"] = f"Built atom calling {getattr(fn, '__qualname__', fn)!r}."
 
-    return type(name, (base,), namespace)  # type: ignore[return-value]
+    atom = _meta_for(base)(name, (base,), namespace)
+    _BUILT.setdefault((fn, base, name), atom)
+    return atom  # type: ignore[return-value]
