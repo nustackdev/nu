@@ -366,9 +366,19 @@ def test_an_unpicklable_scope_value_is_our_failure_not_a_diagnostic(brace):
 # -- slow tier: a genuinely foreign venv ------------------------------------
 
 
-# The dependency the foreign venv gets and this interpreter does not. Small,
-# pure python, and stable enough to install in a test.
-FOREIGN_DEP = "six"
+# The dependency the foreign venv gets and this interpreter does not. Written
+# into the foreign venv's site-packages by the test itself, so no package index
+# can make it appear here (a real PyPI dep drifts in transitively: `six` did).
+FOREIGN_DEP = "nu_foreign_probe"
+
+FOREIGN_DEP_SOURCE = src("""
+    def text(value):
+        return f"{__name__}:{value}"
+
+
+    class Base:
+        kind = "foreign"
+""")
 
 
 def build_foreign_venv(root):
@@ -386,10 +396,11 @@ def build_foreign_venv(root):
         # snippets only touch kernel atoms (nu.Str / nu.Literal), so nustd is
         # not needed.
         str(REPO_ROOT),
-        FOREIGN_DEP,
     ]
     subprocess.run([uv, "venv", "--python", "3.12", str(root)], check=True)  # noqa: S603
     subprocess.run(install, check=True, env={**os.environ, "VIRTUAL_ENV": str(root)})  # noqa: S603
+    (site,) = (root / "lib").glob("python3.*/site-packages")
+    (site / f"{FOREIGN_DEP}.py").write_text(FOREIGN_DEP_SOURCE)
     return root
 
 
@@ -403,16 +414,16 @@ def test_a_foreign_venv_constructs_against_deps_we_do_not_have(tmp_path):
 
     source = src("""
         import nu
-        import six
+        import nu_foreign_probe
 
         def out():
-            return nu.Str(six.__name__ + ':' + six.text_type('ok'))
+            return nu.Str(nu_foreign_probe.text('ok'))
     """)
     with Venv(root) as brace:
         term = brace.construct(source)
     assert isinstance(term, nu.Nu)
     value, _ = nu.run(term)
-    assert value == "six:ok"
+    assert value == "nu_foreign_probe:ok"
 
 
 @pytest.mark.slow
@@ -421,9 +432,9 @@ def test_a_foreign_venv_ships_a_class_built_on_a_foreign_dep(tmp_path):
 
     source = src("""
         import nu
-        import six
+        import nu_foreign_probe
 
-        class Movie(six.with_metaclass(type, object)):
+        class Movie(nu_foreign_probe.Base):
             title = 'dune'
 
         def out():

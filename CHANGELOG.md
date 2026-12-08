@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Foreign venv tests use a probe module that can never leak into ours
 - Fix the re-rooting doctest to run its term the way terms now run
 - Valkey server address is built as a term, relative dirs read from the tree's process
 - Upload area left without a root now keeps files in a temp fs mount
