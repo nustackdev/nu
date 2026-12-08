@@ -19,7 +19,7 @@ import pytest
 
 import nu
 from nustd.os import FakeProcess
-from nustd.redis import (
+from nustd.redis.server import (
     Ping,
     RedisInUse,
     RedisServer,
@@ -29,7 +29,7 @@ from nustd.redis import (
     socket_path_for,
     url_for,
 )
-from nustd.redis.resources import aping, socket_path_at
+from nustd.redis.server.resources import aping, socket_path_at
 
 
 pytestmark = pytest.mark.slow
@@ -276,7 +276,7 @@ OWNER = textwrap.dedent(
     """
     import os, signal, sys, time
     import nu
-    from nustd.redis import RedisServer, server
+    from nustd.redis.server import RedisServer, server
 
     data_dir, mode = sys.argv[1], sys.argv[2]
 

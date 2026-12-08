@@ -1,9 +1,4 @@
-"""The refs of ``nustd.redis``: ``ServerRef`` for the server, ``RedisRef`` for a client.
-
-``ServerRef`` is a plain ``FabricRef``: the address is the fabric type, so
-the read is the untagged binding, same as an untagged pool ref. It also
-carries the server's fluent surface: ``ServerRef().url()`` and
-``Url(ServerRef())`` build the same term.
+"""``RedisRef``: a named client's ref, and the terms it builds.
 
 ``RedisRef(name)`` reads the ``RedisClient`` bound under a name, so several
 clients live in one tree without meeting, and builds the client's terms.
@@ -17,7 +12,8 @@ from nu.context import FabricRef
 from nu.lang import UNSET, Nu, Unset
 from nu.lang.null import Null
 
-from .client import (
+from .fabric import RedisClient
+from .interactions import (
     RedisDelete,
     RedisExists,
     RedisExpire,
@@ -27,8 +23,6 @@ from .client import (
     RedisSet,
     RedisTtl,
 )
-from .fabric import RedisClient
-from .resources import RedisServer
 
 
 if TYPE_CHECKING:
@@ -39,10 +33,9 @@ if TYPE_CHECKING:
     from nu.lang.runtime import Runtime
 
     from .args import KeyArg
-    from .interactions import Ping, Url
 
 
-__all__ = ["RedisRef", "ServerRef", "client_name"]
+__all__ = ["RedisRef", "client_name"]
 
 
 def client_name(client: object) -> str | Nu:
@@ -58,39 +51,6 @@ def client_name(client: object) -> str | Nu:
     if isinstance(client, str) and client:
         return client
     raise TypeError(f"a redis client is a RedisRef or its name, a non-empty str, got {client!r}")
-
-
-class ServerRef(FabricRef):
-    """The ``RedisServer`` bound on the Context.
-
-    Notes:
-        - Reading it is a lookup and nothing else; the server is not
-          contacted.
-        - The methods are a convenience over the constructors, each returning
-          the same term the matching ``Url(...)`` / ``Ping(...)`` call would.
-
-    Yields:
-        The bound ``RedisServer``. NULL when nothing is bound.
-
-    Example:
-        With(nustd.redis.server(".vk"), body=ServerRef().ping())
-    """
-
-    fabric = RedisServer
-
-    # The interactions import this module, so the imports below are lazy.
-
-    def url(self) -> Url:
-        """A ``Url`` read on this server: the ``unix://`` URL clients connect with."""
-        from .interactions import Url
-
-        return Url(self)
-
-    def ping(self) -> Ping:
-        """A ``Ping`` read on this server: does it answer right now."""
-        from .interactions import Ping
-
-        return Ping(self)
 
 
 class RedisRef(FabricRef):
@@ -111,7 +71,7 @@ class RedisRef(FabricRef):
           an unbound name raises ``RuntimeError`` naming it.
         - Keys are a ``str``, an ``int`` or a tuple (or list) of them,
           stored order preserving; values anything msgpack encodes. See
-          ``nustd.redis.codec``.
+          ``nustd.redis.client.codec``.
         - ``exists()`` with no key asks whether a client is bound, as on
           every ``FabricRef``; ``exists(key)`` asks the server about a key.
         - Every argument may be a term. An option left out is cut, so the
@@ -121,10 +81,10 @@ class RedisRef(FabricRef):
         The bound ``RedisClient``, or NULL when nothing is bound for the name.
 
     Example:
-        Cache = nustd.redis.RedisRef("cache")
+        Cache = nustd.redis.client.RedisRef("cache")
 
         app = nu.With(
-            nustd.redis.local(Cache, ".nu/redis"),
+            nustd.redis.client.local(Cache, ".nu/redis"),
             body=Cache.set(("user", 42), {"name": "Ada"}) >> Cache.get(("user", 42)),
         )
     """

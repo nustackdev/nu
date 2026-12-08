@@ -20,16 +20,10 @@ from virtuals_binary_codec import EncodeError
 
 import nu
 from nu.lang.null import is_null
-from nustd.redis import (
-    RedisClient,
-    RedisGet,
-    RedisRef,
-    RedisServer,
-    connect,
-    local,
-)
-from nustd.redis.codec import encode_key
-from nustd.redis.resources import socket_path_at
+from nustd.redis.client import RedisClient, RedisGet, RedisRef, connect, local
+from nustd.redis.client.codec import encode_key
+from nustd.redis.server import RedisServer
+from nustd.redis.server.resources import socket_path_at
 
 
 Cache = RedisRef("cache")

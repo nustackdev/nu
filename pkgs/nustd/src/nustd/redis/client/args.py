@@ -1,7 +1,7 @@
 """Argument aliases for ``nustd.redis``: a key, as a value or a term yielding one.
 
 Spelled like ``nu``'s own (``nu.StrArg``): strings, so they cost nothing at
-run time and read in any signature, as ``nustd.redis.KeyArg``.
+run time and read in any signature, as ``nustd.redis.client.KeyArg``.
 """
 
 from __future__ import annotations

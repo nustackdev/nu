@@ -47,7 +47,7 @@ def _server_node(server: Nu | Unset) -> Nu:
 def _require_server(value: object) -> RedisServer:
     """Unwrap the server slot's value, refusing NULL with a usable message."""
     if is_null(value) or value is None:
-        msg = "no RedisServer is bound on the Context; wrap the tree in nustd.redis.server(...)"
+        msg = "no RedisServer is bound on the Context; wrap the tree in nustd.redis.server.server(...)"
         raise RuntimeError(msg)
     if not isinstance(value, RedisServer):
         msg = f"the server slot yielded {type(value).__name__}, not a RedisServer"
@@ -63,7 +63,7 @@ class Url(ScalarQuery):
             untagged ``ServerRef``.
 
     Notes:
-        - The same string ``nustd.redis.url_for(data_dir)`` yields without a
+        - The same string ``nustd.redis.server.url_for(data_dir)`` yields without a
           server, which is what a kv preset built beside the server needs.
           This read is for the tree that wants it from the bound server itself.
         - A pure read; the server is not contacted.
@@ -72,7 +72,7 @@ class Url(ScalarQuery):
         The URL, a str.
 
     Example:
-        With(nustd.redis.server(".vk"), body=Print(STDOUT, Url()))
+        With(nustd.redis.server.server(".vk"), body=Print(STDOUT, Url()))
     """
 
     def __init__(self, server: Nu | Unset = UNSET) -> None:
@@ -111,7 +111,7 @@ class Ping(ScalarQuery):
         True or False.
 
     Example:
-        With(nustd.redis.server(".vk"), body=Ping())
+        With(nustd.redis.server.server(".vk"), body=Ping())
     """
 
     def __init__(self, server: Nu | Unset = UNSET) -> None:
@@ -140,7 +140,7 @@ class SocketPathAt(ScalarQuery):
     Args:
         data_dir: the node yielding the dir, absolute already: a relative one
             would be taken against the host's working directory, not the
-            process the tree runs in. ``nustd.redis.socket_path_for`` makes
+            process the tree runs in. ``nustd.redis.server.socket_path_for`` makes
             it absolute first.
 
     Notes:

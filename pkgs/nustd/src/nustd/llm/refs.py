@@ -1,7 +1,7 @@
 """``LLMRef``: the fabric ref that resolves the ``LLMFabric`` bound on ctx.
 
 A plain ``FabricRef``: the address is the fabric type, so the read is the
-untagged binding, same as ``nustd.redis.ServerRef``. It also carries this
+untagged binding, same as ``nustd.redis.server.ServerRef``. It also carries this
 fabric's fluent surface: ``LLMRef().chat(prompt=...)`` and
 ``Chat(LLMRef(), prompt=...)`` build the same term, and ``chat_stream`` does
 the same for ``ChatStream``.

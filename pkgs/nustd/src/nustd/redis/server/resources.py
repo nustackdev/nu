@@ -12,7 +12,7 @@ after a crash, so the parts that matter are done here instead:
   data dir's absolute path by hash, ``/tmp/nu-redis-<hash>.sock``, so every
   process can build the URL on its own and it stays under macOS's 104 byte
   socket path limit however deep the dir is. The tree builds it as a term
-  (``nustd.redis.url_for``); this module holds the plain function under it.
+  (``nustd.redis.server.url_for``); this module holds the plain function under it.
 - **No orphans.** The server runs under a keeper (``_keeper.py``), a small
   stdlib only Python process that is the server's parent. The keeper holds
   the read end of a pipe whose write end only the owner has. When the owner
@@ -88,7 +88,7 @@ def socket_path_at(data_dir: str | os.PathLike[str]) -> str:
     """The unix socket path the server for ``data_dir`` listens on: plain, host side.
 
     For a fabric or a host holding a plain path. The tree builds the same
-    string as a term with ``nustd.redis.socket_path_for``, which makes the
+    string as a term with ``nustd.redis.server.socket_path_for``, which makes the
     dir absolute against the process the tree runs in first.
 
     Deterministic: the same dir always maps to the same path, so any
@@ -227,7 +227,7 @@ class RedisServer(Fabric):
 
         With(
             Provide(RedisServer, kwargs={"data_dir": d}),
-            sqlite_navigator_redis(db, redis_url=nustd.redis.url_for(d)),
+            sqlite_navigator_redis(db, redis_url=nustd.redis.server.url_for(d)),
             body=program,
         )
 

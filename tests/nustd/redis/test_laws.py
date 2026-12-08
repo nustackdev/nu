@@ -5,8 +5,7 @@ from __future__ import annotations
 import pytest
 
 import nu
-from nustd.redis import (
-    Ping,
+from nustd.redis.client import (
     RedisDelete,
     RedisExists,
     RedisExpire,
@@ -16,13 +15,10 @@ from nustd.redis import (
     RedisRef,
     RedisSet,
     RedisTtl,
-    ServerRef,
-    Url,
     connect,
     local,
-    server,
-    url_for,
 )
+from nustd.redis.server import Ping, ServerRef, Url, server, url_for
 
 
 Cache = RedisRef("cache")
@@ -154,8 +150,8 @@ def test_importing_the_fabric_does_not_import_its_backends():
     import sys
 
     code = (
-        "import sys, nu, nustd; nu.run(nustd.redis.url_for('/x')); "
-        "nustd.redis.RedisRef('c').set(('a', 1), 2); "
+        "import sys, nu, nustd; nu.run(nustd.redis.server.url_for('/x')); "
+        "nustd.redis.client.RedisRef('c').set(('a', 1), 2); "
         "print(any(m in sys.modules for m in ('valkeylite', 'redis', 'msgpack', 'virtuals_binary_codec')))"
     )
     out = subprocess.run(  # noqa: S603

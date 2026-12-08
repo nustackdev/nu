@@ -1,11 +1,11 @@
-"""``nustd.redis.codec``: key normalization, ordering, prefix globs and value round trips."""
+"""``nustd.redis.client.codec``: key normalization, ordering, prefix globs and value round trips."""
 
 from __future__ import annotations
 
 import pytest
 from virtuals_binary_codec import EncodeError
 
-from nustd.redis.codec import (
+from nustd.redis.client.codec import (
     decode_key,
     decode_value,
     encode_key,

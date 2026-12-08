@@ -22,8 +22,8 @@ import nu
 import nustd
 from nustd.pool.pools import tasks
 from nustd.pool.pools.mp import Pool, ProcessPool
-from nustd.redis import RedisServer, url_for
-from nustd.redis.resources import socket_path_at
+from nustd.redis.server import RedisServer, url_for
+from nustd.redis.server.resources import socket_path_at
 
 
 pytestmark = pytest.mark.slow

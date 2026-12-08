@@ -1,7 +1,7 @@
 """``RedisClient``: the fabric that holds the connections to one Redis-protocol server.
 
 Plain Python at the fabric's edge: every method takes plain values, encodes
-keys and values with ``nustd.redis.codec`` and talks bytes to the server. The
+keys and values with ``nustd.redis.client.codec`` and talks bytes to the server. The
 sync methods use a ``redis.Redis``, the ``a``-prefixed twins a
 ``redis.asyncio.Redis``; both come from the one URL and pool their own
 connections.
@@ -51,12 +51,12 @@ def _decoded(raws: Iterable[bytes]) -> list[object]:
 class RedisClient(Fabric):
     """A client to one Redis-protocol server, open for a bracket's span.
 
-    Bound under a name by ``nustd.redis.connect`` (or ``local``) and reached
+    Bound under a name by ``nustd.redis.client.connect`` (or ``local``) and reached
     through ``RedisRef(name)``, whose terms call the methods below.
 
     Args:
         url: the server's URL: ``redis://host:port/db``, ``rediss://...`` or
-            ``unix:///path.sock`` (what ``nustd.redis.url_for`` builds).
+            ``unix:///path.sock`` (what ``nustd.redis.server.url_for`` builds).
 
     Notes:
         - Setup builds both clients and contacts nothing; the first command

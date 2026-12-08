@@ -1,40 +1,31 @@
-"""Presets over ``nustd.redis``: a server, its address, and a client to it.
+"""Presets of the server: the ``Provide`` that runs it, and its address as terms.
 
 ``server(data_dir)`` is the ``Provide`` a host puts at the top of its tree.
 ``url_for(data_dir)`` is the address that server will listen on, a term that
-starts nothing, so the kv stack that talks to it can be built in the same
-``With``, and a worker process can evaluate the same URL on its own::
+starts nothing, so whatever talks to it can be built in the same ``With``,
+and a worker process can evaluate the same URL on its own::
 
     d = ".nu/redis"
     app = nu.With(
-        nustd.redis.server(d),
-        nustd.kv.sqlite_navigator_redis(".nu/kv.sqlite", redis_url=nustd.redis.url_for(d)),
+        nustd.redis.server.server(d),
+        nustd.kv.sqlite_navigator_redis(".nu/kv.sqlite", redis_url=nustd.redis.server.url_for(d)),
         body=program,
     )
 
-``With`` opens its brackets in order, so the server is answering before the
-kv stack's Redis publisher and observer connect, and it is stopped after they
-have closed.
-
-``connect(ref, url)`` binds a ``RedisClient`` under a ``RedisRef``'s name;
-``local(ref, data_dir)`` is a private server and a client to it, in one::
-
-    Cache = nustd.redis.RedisRef("cache")
-    app = nustd.redis.local(Cache, ".nu/redis", body=Cache.get("token"))
+``With`` opens its brackets in order, so the server is answering before
+anything that connects to it, and it is stopped after they have closed.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.context import Provide, With
+from nu.context import Provide
 from nu.forms import Str
 from nu.lang import UNSET, Unset
 from nustd.pathlib import Path
 
-from .fabric import RedisClient
 from .interactions import SocketPathAt
-from .refs import client_name
 from .resources import RedisServer
 
 
@@ -44,10 +35,8 @@ if TYPE_CHECKING:
     from nu.lang import BoolArg, DictArg, FloatArg, NoneArg, Nu, StrArg
     from nustd.pathlib import PathLikeArg
 
-    from .refs import RedisRef
 
-
-__all__ = ["connect", "local", "server", "socket_path_for", "url_for"]
+__all__ = ["server", "socket_path_for", "url_for"]
 
 
 def socket_path_for(data_dir: PathLikeArg) -> Str:
@@ -60,14 +49,14 @@ def socket_path_for(data_dir: PathLikeArg) -> Str:
     Notes:
         - Starts and contacts nothing: the path is a hash of the absolute
           dir, ``/tmp/nu-redis-<hash>.sock``, the one the server derives.
-        - ``nustd.redis.resources.socket_path_at`` is the plain function
+        - ``nustd.redis.server.resources.socket_path_at`` is the plain function
           under it, for a host holding a plain path.
 
     Yields:
         The socket path, a str.
 
     Example:
-        nustd.redis.socket_path_for(".nu/redis")
+        nustd.redis.server.socket_path_for(".nu/redis")
     """
     return Str(SocketPathAt(Path.of(data_dir).absolute()))
 
@@ -85,7 +74,7 @@ def url_for(data_dir: PathLikeArg, *, socket_path: StrArg | Unset = UNSET) -> St
         The URL, a str.
 
     Example:
-        nustd.kv.sqlite_navigator_redis(".nu/kv.sqlite", redis_url=nustd.redis.url_for(".vk"))
+        nustd.kv.sqlite_navigator_redis(".nu/kv.sqlite", redis_url=nustd.redis.server.url_for(".vk"))
     """
     sock = socket_path_for(data_dir) if socket_path is UNSET else socket_path
     return Str("unix://") + sock
@@ -133,7 +122,7 @@ def server(
         A ``Provide`` bracket binding the ``RedisServer``.
 
     Example:
-        nu.With(nustd.redis.server(".vk"), body=program)
+        nu.With(nustd.redis.server.server(".vk"), body=program)
     """
     kwargs: dict[str, object] = {
         "data_dir": Path.of(data_dir).absolute(),
@@ -147,50 +136,3 @@ def server(
     if config is not UNSET:
         kwargs["config"] = config
     return Provide(RedisServer, kwargs=kwargs, tags=tuple(tags), body=body)
-
-
-def connect(client: RedisRef | StrArg, url: StrArg, *, body: Nu | Unset = UNSET) -> Provide:
-    """Binds a ``RedisClient`` to the server at ``url`` under a client's name.
-
-    Args:
-        client: the client the binding answers to, its ``RedisRef`` or its
-            name.
-        url: the server's URL: ``redis://host:port/db``, ``rediss://...`` or
-            ``unix:///path.sock``. May be a term, as ``url_for`` builds.
-        body: the tree that runs with the client open. Left out, the
-            bracket takes one from ``With``.
-
-    Notes:
-        - Opening the bracket contacts nothing; the first command connects.
-
-    Yields:
-        A ``Provide`` bracket binding the ``RedisClient`` under the name.
-
-    Example:
-        nustd.redis.connect(Cache, "redis://localhost:6379/0", body=Cache.get("token"))
-    """
-    return Provide(RedisClient, kwargs={"url": url}, tag=client_name(client), body=body)
-
-
-def local(client: RedisRef | StrArg, data_dir: PathLikeArg, *, body: Nu | Unset = UNSET) -> With:
-    """A private server for ``data_dir`` and a client to it, for the body's duration.
-
-    Args:
-        client: the client the binding answers to, its ``RedisRef`` or its
-            name.
-        data_dir: the server's dir, as ``server`` takes it.
-        body: the tree that runs with both open. Left out, the bracket takes
-            one from ``With``.
-
-    Notes:
-        - ``With(server(data_dir), connect(client, url_for(data_dir)))``: the
-          server is answering before the client is bound, and stopped after
-          it is closed. The server is bound untagged, as ``server`` binds it.
-
-    Yields:
-        A ``With`` bracket binding the ``RedisServer`` and the ``RedisClient``.
-
-    Example:
-        nustd.redis.local(Cache, ".nu/redis", body=Cache.set("token", "abc"))
-    """
-    return With(server(data_dir), connect(client, url_for(data_dir)), body=body)

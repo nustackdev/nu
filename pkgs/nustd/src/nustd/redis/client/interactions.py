@@ -72,7 +72,7 @@ def _client_of(value: object) -> RedisClient:
         name = value.hint if is_null(value) else ""
         msg = (
             f"no redis client {name!r} is bound on the Context; "
-            f"wrap the tree in nustd.redis.connect({name!r}, url) or nustd.redis.local({name!r}, data_dir)"
+            f"wrap the tree in nustd.redis.client.connect({name!r}, url) or nustd.redis.client.local({name!r}, data_dir)"
         )
         raise RuntimeError(msg)
     if not isinstance(value, RedisClient):
