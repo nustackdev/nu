@@ -26,20 +26,16 @@ from datetime import datetime as _datetime
 from datetime import time as _time
 from datetime import timedelta as _timedelta
 from datetime import timezone as _timezone
-from typing import TYPE_CHECKING, TypeAlias, overload
+from typing import TYPE_CHECKING, overload
 
 from nu.lang import UNSET, Form, Surface, Unset
 
 
 if TYPE_CHECKING:
     from nu.forms.primitives import Bool, Float, Int, None_, Str
-    from nu.lang import Arg, FloatArg, IntArg, StrArg
+    from nu.lang import FloatArg, IntArg, StrArg
 
-    DateArg: TypeAlias = "Arg[_date]"
-    DatetimeArg: TypeAlias = "Arg[_datetime]"
-    TimeArg: TypeAlias = "Arg[_time]"
-    TimedeltaArg: TypeAlias = "Arg[_timedelta]"
-    TimezoneArg: TypeAlias = "Arg[_timezone]"
+    from .args import DateArg, DatetimeArg, TimeArg, TimedeltaArg, TimezoneArg
 
 
 __all__ = ["date", "datetime", "time", "timedelta", "timezone"]

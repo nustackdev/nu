@@ -15,7 +15,7 @@ core wherever it already expresses the op.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, TypeAlias
+from typing import TYPE_CHECKING
 from uuid import UUID as _UUID
 
 from nu.lang import Form, Surface
@@ -23,9 +23,9 @@ from nu.lang import Form, Surface
 
 if TYPE_CHECKING:
     from nu.forms.primitives import Bool, Bytes, Int, Str
-    from nu.lang import Arg, BytesArg, IntArg, StrArg
+    from nu.lang import BytesArg, IntArg, StrArg
 
-    UUIDArg: TypeAlias = "Arg[_UUID]"
+    from .args import UUIDArg
 
 
 __all__ = ["UUID"]

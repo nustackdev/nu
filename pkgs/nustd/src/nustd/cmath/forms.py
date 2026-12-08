@@ -21,16 +21,16 @@ The class name is lowercase ``complex`` to mirror the builtin (hence
 from __future__ import annotations
 
 from builtins import complex as _complex
-from typing import TYPE_CHECKING, TypeAlias
+from typing import TYPE_CHECKING
 
 from nu.lang import Form, Surface
 
 
 if TYPE_CHECKING:
     from nu.forms.primitives import Bool, Float
-    from nu.lang import Arg, FloatArg
+    from nu.lang import FloatArg
 
-    ComplexArg: TypeAlias = "Arg[_complex]"
+    from .args import ComplexArg
 
 
 __all__ = ["complex"]

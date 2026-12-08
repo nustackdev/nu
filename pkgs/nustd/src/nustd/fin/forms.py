@@ -15,7 +15,7 @@ Each Form is the typed access surface over its native dataclass
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, TypeAlias
+from typing import TYPE_CHECKING
 
 from nu.lang import Form, Surface
 from nustd.fin.native import PyBasisPoint, PyPercentage
@@ -23,10 +23,9 @@ from nustd.fin.native import PyBasisPoint, PyPercentage
 
 if TYPE_CHECKING:
     from nu.forms.primitives import Bool, Float, Int
-    from nu.lang import Arg, FloatArg, IntArg
+    from nu.lang import FloatArg, IntArg
 
-    PercentageArg: TypeAlias = "Arg[PyPercentage] | FloatArg"
-    BasisPointArg: TypeAlias = "Arg[PyBasisPoint] | IntArg"
+    from .args import BasisPointArg, PercentageArg
 
 
 __all__ = ["BasisPoint", "Percentage"]

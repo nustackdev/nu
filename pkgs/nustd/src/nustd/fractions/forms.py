@@ -21,20 +21,18 @@ the typed access surface for the stdlib type:
 from __future__ import annotations
 
 from fractions import Fraction as _Fraction
-from typing import TYPE_CHECKING, TypeAlias
+from typing import TYPE_CHECKING
 
 from nu.lang import Form, Surface
 
 
 if TYPE_CHECKING:
-    from decimal import Decimal as _Decimal
-
     from nu.forms.collections import Tuple
     from nu.forms.primitives import Bool, Int
-    from nu.lang import Arg, FloatArg, IntArg, StrArg
+    from nu.lang import FloatArg, IntArg, StrArg
+    from nustd.decimal.args import DecimalArg
 
-    FractionArg: TypeAlias = "Arg[_Fraction]"
-    DecimalArg: TypeAlias = "Arg[_Decimal]"
+    from .args import FractionArg
 
 
 __all__ = ["Fraction"]

@@ -3,7 +3,8 @@
 The name is ``Path`` to mirror ``from pathlib import Path``, but it is backed by
 ``PurePath`` (``from pathlib import PurePath as _PurePath``) so it models the
 *pure* surface - the lexical path operations that never touch the filesystem.
-Filesystem I/O (``exists``, ``read_text``, ``iterdir`` ...) is deferred.
+Filesystem I/O (``exists``, ``read_text``, ``iterdir`` ...) is the ``nustd.fs``
+fabric's, never this form's.
 
 The operations split the two ways the model intends:
 
@@ -18,15 +19,16 @@ The operations split the two ways the model intends:
 - **constructors** are ``host`` atoms in ``interactions``; the
   literal constructor is ``.of(...)`` since ``__init__`` wraps a Nu term.
 
-Deferred (filesystem I/O, same template when added): ``exists``, ``is_file``,
-``is_dir``, ``resolve``, ``absolute``, ``read_text``, ``iterdir``, ``glob``,
-plus the pure ``is_reserved`` / ``parents`` sequence.
+What depends on the process rather than the filesystem (``cwd``, ``home``,
+``expanduser``, ``absolute``) reads it through ``nustd.os``'s process slot, so
+a bound ``FakeProcess`` answers for it. ``resolve`` reads symlinks, so it
+waits for the fs fabric.
 """
 
 from __future__ import annotations
 
 from pathlib import PurePath as _PurePath
-from typing import TYPE_CHECKING, TypeAlias
+from typing import TYPE_CHECKING
 
 from nu.lang import Form, Surface
 
@@ -34,9 +36,9 @@ from nu.lang import Form, Surface
 if TYPE_CHECKING:
     from nu.forms.collections import List, Tuple
     from nu.forms.primitives import Bool, Str
-    from nu.lang import Arg, StrArg
+    from nu.lang import StrArg
 
-    PathArg: TypeAlias = "Arg[_PurePath]"
+    from .args import PurePathArg
 
 
 __all__ = ["Path"]
@@ -94,6 +96,14 @@ class PathSurface(Surface):
 
         return Path(GetAttr(self, "parent"))
 
+    def parents(self) -> List:
+        """The logical ancestors, nearest first: ``list(p.parents)``."""
+        from nu.forms import List
+
+        from .interactions import PathParents
+
+        return List(PathParents(self))
+
     def root(self) -> Str:
         """The root (e.g. ``/`` on POSIX)."""
         from nu.core import GetAttr
@@ -137,23 +147,47 @@ class PathSurface(Surface):
 
         return Path(PathWithSuffix(self, suffix))
 
-    def joinpath(self, *others: StrArg | PathArg) -> Path:
+    def joinpath(self, *others: StrArg | PurePathArg) -> Path:
         """Join one or more components onto the path."""
         from .interactions import PathJoinpath
 
         return Path(PathJoinpath(self, *others))
 
-    def relative_to(self, other: StrArg | PathArg) -> Path:
+    def relative_to(self, other: StrArg | PurePathArg) -> Path:
         """The path relative to ``other``."""
         from .interactions import PathRelativeTo
 
         return Path(PathRelativeTo(self, other))
 
-    def __truediv__(self, other: StrArg | PathArg) -> Path:
+    def __truediv__(self, other: StrArg | PurePathArg) -> Path:
         """Join with ``/``: ``Path.of("a") / "b"``."""
         from .interactions import PathJoinpath
 
         return Path(PathJoinpath(self, other))
+
+    def __rtruediv__(self, other: StrArg | PurePathArg) -> Path:
+        """Join with ``/`` from the left: ``"a" / Path.of("b")``."""
+        from .interactions import PathOf
+
+        return Path(PathOf(other, self))
+
+    # =========================================================================
+    # PROCESS-DEPENDENT (read the process through nustd.os)
+    # =========================================================================
+
+    def expanduser(self) -> Path:
+        """A leading ``~`` replaced by the home directory of the process the tree runs in."""
+        from nustd.os.interactions import Expanduser
+        from nustd.os.refs import PROCESS
+
+        return Path(Expanduser(PROCESS, self))
+
+    def absolute(self) -> Path:
+        """Made absolute against the working directory of the process the tree runs in; never resolved."""
+        from nustd.os.interactions import Absolute
+        from nustd.os.refs import PROCESS
+
+        return Path(Absolute(PROCESS, self))
 
     # =========================================================================
     # STRING CONVERSIONS (factory atoms)
@@ -195,7 +229,7 @@ class PathSurface(Surface):
 
         return Bool(PathIsAbsolute(self))
 
-    def is_relative_to(self, other: StrArg | PathArg) -> Bool:
+    def is_relative_to(self, other: StrArg | PurePathArg) -> Bool:
         """Whether the path is relative to ``other``."""
         from nu.forms import Bool
 
@@ -207,46 +241,46 @@ class PathSurface(Surface):
     # COMPARISON (reuse core comparison atoms)
     # =========================================================================
 
-    def __gt__(self, other: PathArg) -> Bool:
+    def __gt__(self, other: PurePathArg) -> Bool:
         from nu.core import Gt
         from nu.forms import Bool
 
         return Bool(Gt(self, other))
 
-    def __lt__(self, other: PathArg) -> Bool:
+    def __lt__(self, other: PurePathArg) -> Bool:
         from nu.core import Lt
         from nu.forms import Bool
 
         return Bool(Lt(self, other))
 
-    def __ge__(self, other: PathArg) -> Bool:
+    def __ge__(self, other: PurePathArg) -> Bool:
         from nu.core import Ge
         from nu.forms import Bool
 
         return Bool(Ge(self, other))
 
-    def __le__(self, other: PathArg) -> Bool:
+    def __le__(self, other: PurePathArg) -> Bool:
         from nu.core import Le
         from nu.forms import Bool
 
         return Bool(Le(self, other))
 
-    def __eq__(self, other: PathArg) -> Bool:  # type: ignore[override]
+    def __eq__(self, other: PurePathArg) -> Bool:  # type: ignore[override]
         """`==` builds the same term as `eq`: a value comparison, never identity."""
         return self.eq(other)
 
-    def __ne__(self, other: PathArg) -> Bool:  # type: ignore[override]
+    def __ne__(self, other: PurePathArg) -> Bool:  # type: ignore[override]
         """`!=` builds the same term as `ne`: a value comparison, never identity."""
         return self.ne(other)
 
-    def eq(self, other: PathArg) -> Bool:
+    def eq(self, other: PurePathArg) -> Bool:
         """Whether two paths are equal."""
         from nu.core import Eq
         from nu.forms import Bool
 
         return Bool(Eq(self, other))
 
-    def ne(self, other: PathArg) -> Bool:
+    def ne(self, other: PurePathArg) -> Bool:
         """Whether two paths differ."""
         from nu.core import Ne
         from nu.forms import Bool
@@ -264,7 +298,7 @@ class Path(PathSurface, Form[_PurePath]):
     """
 
     @classmethod
-    def of(cls, *segments: StrArg | PathArg) -> Path:
+    def of(cls, *segments: StrArg | PurePathArg) -> Path:
         """Build a path from segments: ``PurePath(*segments)``."""
         from .interactions import PathOf
 
@@ -272,14 +306,15 @@ class Path(PathSurface, Form[_PurePath]):
 
     @classmethod
     def cwd(cls) -> Path:
-        """The current working directory: ``Path.cwd()``."""
-        from .interactions import PathCwd
+        """The working directory of the process the tree runs in: ``Path.cwd()``."""
+        from nustd.os import getcwd
 
-        return Path(PathCwd())
+        return Path.of(getcwd())
 
     @classmethod
     def home(cls) -> Path:
-        """The user's home directory: ``Path.home()``."""
-        from .interactions import PathHome
+        """The home directory of the process the tree runs in: ``Path.home()``."""
+        from nustd.os.interactions import Expanduser
+        from nustd.os.refs import PROCESS
 
-        return Path(PathHome())
+        return Path(Expanduser(PROCESS, "~"))
