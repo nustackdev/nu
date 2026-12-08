@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Core arguments left out are spelled UNSET; None given is now a real value
 - Store, index and server presets take paths as terms, read when the bracket opens
 - nustd optional arguments where None means something now accept terms yielding None
 - Core optional arguments accept terms yielding None; enumerate and key paging take UNSET

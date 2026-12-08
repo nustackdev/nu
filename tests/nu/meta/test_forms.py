@@ -20,6 +20,7 @@ import pytest
 import nu
 from nu.engine import Law, Program
 from nu.engine.validation import ValidationError
+from nu.lang import UNSET
 from nu.lang.laws.predicates import of_sort
 from nu.meta import (
     ConstructionError,
@@ -82,9 +83,7 @@ TIMES_TEN = src("""
 """)
 
 
-def venv_brace(body: nu.Nu, tag: object = None) -> nu.Nu:
-    if tag is None:
-        return nu.Provide(PyBrace, kwargs={"python": sys.executable}, body=body)
+def venv_brace(body: nu.Nu, tag: object = UNSET) -> nu.Nu:
     return nu.Provide(PyBrace, kwargs={"python": sys.executable}, body=body, tag=tag)
 
 

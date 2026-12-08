@@ -24,7 +24,7 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING
 
-from nu.lang import Literal, Nu
+from nu.lang import UNSET, Literal, Nu
 from nu.lang._stream import aiter_any
 
 
@@ -103,14 +103,17 @@ def schedule_terms(owner: str, after: object, every: object) -> tuple[object, ob
 
     A plain value is checked now and kept normalised, so a schedule that
     cannot run is refused at build time. A term is kept as given, never looked
-    into, and checked by ``read_schedule`` when it runs.
+    into, and checked by ``read_schedule`` when it runs. An ``every`` left
+    out (UNSET) is held as None, the period that never wakes.
 
     Raises:
         ValueError: a plain schedule that cannot run.
     """
     if not isinstance(after, Nu):
         after = Literal(check_after(owner, after))
-    if not isinstance(every, Nu):
+    if every is UNSET:
+        every = Literal(None)
+    elif not isinstance(every, Nu):
         every = Literal(check_every(owner, every))
     return after, every
 

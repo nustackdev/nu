@@ -11,15 +11,15 @@ live while inner ones tear down.
 
 Three primitives, one per attach shape:
 
-    Provide(cls, *, args=(), kwargs=None, body=None, tag=None, tags=(), predicate=None)
+    Provide(cls, *, args=(), kwargs=UNSET, body=UNSET, tag=UNSET, tags=(), predicate=UNSET)
         # bind ONE instance keyed by (cls, *tags)
 
     ProvideList(cls, *, specs=[kwargs_a, kwargs_b, ...], body=body,
-                base_tag=0, extra_tags=(), predicate=None)
+                base_tag=0, extra_tags=(), predicate=UNSET)
         # bind N instances at (cls, base_tag+0, *extra_tags), ...
 
     ProvideDict(cls, *, specs={"k1": kwargs_a, ...}, body=body,
-                extra_tags=(), predicate=None)
+                extra_tags=(), predicate=UNSET)
         # bind N instances at (cls, "k1", *extra_tags), ...
 
 Tag knobs (all optional, they compose):
@@ -57,7 +57,7 @@ from __future__ import annotations
 from contextlib import AsyncExitStack, ExitStack, asynccontextmanager, contextmanager
 from typing import TYPE_CHECKING, cast
 
-from nu.lang import Bracket
+from nu.lang import UNSET, Bracket, Unset
 from nu.lang.nu import Nu
 
 from .fabric import Fabric
@@ -232,9 +232,9 @@ async def _atorn_down(lives: list[_Life]) -> AsyncIterator[None]:
 
 
 def _merge_tags(tag: object, tags: Sequence[object]) -> tuple[object, ...]:
-    """Fold ``tag=`` sugar + ``tags=`` seq into one positional tuple."""
+    """Fold ``tag=`` sugar + ``tags=`` seq into one positional tuple; UNSET adds no tag."""
     seq = tuple(tags)
-    return seq if tag is None else (tag, *seq)
+    return seq if tag is UNSET else (tag, *seq)
 
 
 def _forms() -> tuple[Callable[..., Nu], Callable[..., Nu], Callable[..., Nu]]:
@@ -249,16 +249,21 @@ def _forms() -> tuple[Callable[..., Nu], Callable[..., Nu], Callable[..., Nu]]:
     )
 
 
-def _kwargs_child(kwargs: Mapping[str, object] | Nu | None) -> Nu:
+def _kwargs_child(kwargs: Mapping[str, object] | Nu | Unset) -> Nu:
     """A kwargs child: a term stays as given, a mapping is built from its fields.
 
     Each field is its own child, so one field can be computed while the rest
-    stay plain. None gives the empty mapping.
+    stay plain. UNSET gives the empty mapping.
     """
     if isinstance(kwargs, Nu):
         return kwargs
     dict_of, _, _ = _forms()
-    return dict_of(**(kwargs or {}))
+    return dict_of(**({} if kwargs is UNSET else kwargs))
+
+
+def _optional_child(value: object) -> object:
+    """A ``predicate`` / ``bind_as`` child: UNSET is held as None, the open's "not given"."""
+    return None if value is UNSET else value
 
 
 def _tuple_child(items: Sequence[object] | Nu) -> Nu:
@@ -329,7 +334,8 @@ class Provide(Bracket):
         kwargs: passed straight to the constructor. A mapping whose values
             may each be a term, or a term that yields the whole mapping
             (computed, or read from a store); evaluated on entry.
-        body: the tree that runs with the fabric bound.
+        body: the tree that runs with the fabric bound. Left out when the
+            bracket sits inside ``nu.With``, which fills the slot.
 
     Notes:
         - Every config value is a child, so any of them can be computed: a
@@ -389,12 +395,12 @@ class Provide(Bracket):
         cls: type | Nu,
         *,
         args: Sequence[object] | Nu = (),
-        kwargs: Mapping[str, object] | Nu | None = None,
-        body: Nu | None = None,
-        tag: object = None,
+        kwargs: Mapping[str, object] | Nu | Unset = UNSET,
+        body: Nu | Unset = UNSET,
+        tag: object = UNSET,
         tags: Sequence[object] = (),
-        predicate: Callable | Nu | None = None,
-        bind_as: type | Nu | None = None,
+        predicate: Callable | Nu | Unset = UNSET,
+        bind_as: type | Nu | Unset = UNSET,
     ) -> None:
         if not isinstance(cls, Nu):
             _require_class(cls, type(self).__name__)
@@ -405,8 +411,8 @@ class Provide(Bracket):
             _tuple_child(args),
             _kwargs_child(kwargs),
             _tuple_child(_merge_tags(tag, tags)),
-            predicate,
-            bind_as,
+            _optional_child(predicate),
+            _optional_child(bind_as),
         )
 
     @contextmanager
@@ -496,11 +502,11 @@ class ProvideList(Bracket):
         cls: type | Nu,
         *,
         specs: Sequence[Mapping[str, object] | Nu] | Nu,
-        body: Nu | None = None,
+        body: Nu | Unset = UNSET,
         base_tag: int | Nu = 0,
         extra_tags: Sequence[object] | Nu = (),
-        predicate: Callable | Nu | None = None,
-        bind_as: type | Nu | None = None,
+        predicate: Callable | Nu | Unset = UNSET,
+        bind_as: type | Nu | Unset = UNSET,
     ) -> None:
         if not isinstance(cls, Nu):
             _require_class(cls, type(self).__name__)
@@ -511,8 +517,8 @@ class ProvideList(Bracket):
             _list_specs_child(specs),
             base_tag,
             _tuple_child(extra_tags),
-            predicate,
-            bind_as,
+            _optional_child(predicate),
+            _optional_child(bind_as),
         )
 
     @contextmanager
@@ -610,10 +616,10 @@ class ProvideDict(Bracket):
         cls: type | Nu,
         *,
         specs: Mapping[object, Mapping[str, object] | Nu] | Nu,
-        body: Nu | None = None,
+        body: Nu | Unset = UNSET,
         extra_tags: Sequence[object] | Nu = (),
-        predicate: Callable | Nu | None = None,
-        bind_as: type | Nu | None = None,
+        predicate: Callable | Nu | Unset = UNSET,
+        bind_as: type | Nu | Unset = UNSET,
         parallel: bool | Nu = False,
     ) -> None:
         if not isinstance(cls, Nu):
@@ -624,8 +630,8 @@ class ProvideDict(Bracket):
             cls,
             _dict_specs_child(specs),
             _tuple_child(extra_tags),
-            predicate,
-            bind_as,
+            _optional_child(predicate),
+            _optional_child(bind_as),
             parallel,
         )
 
@@ -745,7 +751,7 @@ class With(Bracket):
     def __init__(
         self,
         *brackets: Bracket,
-        body: Nu | None = None,
+        body: Nu | Unset = UNSET,
     ) -> None:
         inner: object = body
         for b in reversed(brackets):

@@ -90,7 +90,7 @@ async def test_the_absent_sentinel_counts_as_false() -> None:
 
 async def test_a_recheck_reads_the_condition_again() -> None:
     feed, state, reads, log = Feed(), {"on": True}, [], []
-    term = ReconcileWhile(FEED, _cond(state, reads), _pass(log), after=(0.05,), every=None)
+    term = ReconcileWhile(FEED, _cond(state, reads), _pass(log), after=(0.05,))
     task = start(term, feed=feed)
     await until(lambda: reads == [True])
     state["on"] = False

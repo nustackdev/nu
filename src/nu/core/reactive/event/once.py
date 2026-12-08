@@ -6,7 +6,7 @@ import asyncio
 from typing import TYPE_CHECKING
 
 from nu.engine.structure import Declared
-from nu.lang import Control
+from nu.lang import UNSET, Control, Unset
 from nu.lang.binding import Binding
 
 from .._body import async_only, drain_body
@@ -52,8 +52,8 @@ class ReactOnce(Control):
     _requires_async = Declared(value=True, name="requires_async")
     _param_slots = Declared(value=frozenset({0}), name="param_slots")
 
-    def __init__(self, change: object, body: object = None) -> None:
-        if body is None:
+    def __init__(self, change: object, body: object | Unset = UNSET) -> None:
+        if body is UNSET:
             self._binding = Binding.none()
             super().__init__(change)
         else:
