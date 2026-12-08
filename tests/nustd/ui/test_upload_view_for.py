@@ -13,7 +13,8 @@ import pytest
 
 import nu
 from nu.lang import ScalarQuery
-from nustd.ui.uploads import UploadArea, UploadView, UploadViewFor
+from nustd.ui.hosting.uploads import UploadArea, UploadViewFor
+from nustd.ui.uploads import UploadView
 from nustd.ws_server.session import SessionId
 
 

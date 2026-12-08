@@ -5,7 +5,7 @@ statically for its body, a frame of its own per arm, so arms never see each
 other's id. Trees read it through the ref, ``SessionId.sid``; Python bracket
 code reads it off the Context with :func:`session_id`.
 
-A reader such as ``nustd.ui.uploads`` imports it without the web stack:
+A reader such as ``nustd.ui.hosting.uploads`` imports it without the web stack:
 importing ``nustd.ws_server`` loads neither uvicorn nor starlette, only
 starting a server does.
 """

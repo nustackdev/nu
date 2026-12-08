@@ -7,7 +7,7 @@ included, inside the kit's AnchorCatcher.
 
 ``driver`` stacks the ws server, the upload intake, the session driver and
 the per-tab fold into one tree as ``serve``, assembling the uploads from
-``nustd.ui.uploads``; ``telemetry`` decides whether the SPA may send
+``nustd.ui.hosting.uploads``; ``telemetry`` decides whether the SPA may send
 its one opt-out launch ping, and hands it what to send with.
 The wire protocol and the shared ws session live in ``nustd.ui.core``, the
 connection lifecycle in ``nustd.ws_server``, and the Vite SPA + PyPI wheel

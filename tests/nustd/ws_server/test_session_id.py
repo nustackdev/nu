@@ -83,7 +83,7 @@ async def test_each_arm_of_the_fold_reads_its_own_id_once() -> None:
 
 def test_the_shape_imports_without_the_web_stack() -> None:
     code = (
-        "import sys, nustd.ws_server.session, nustd.ui.uploads; "
+        "import sys, nustd.ws_server.session, nustd.ui.hosting.uploads; "
         "assert 'starlette' not in sys.modules and 'uvicorn' not in sys.modules"
     )
     subprocess.run([sys.executable, "-c", code], check=True)  # noqa: S603 - our own code
@@ -100,5 +100,13 @@ def test_the_package_imports_without_its_backend_and_serving_names_the_extra() -
         "    assert 'nustd[ws_server]' in str(exc), exc\n"
         "else:\n"
         "    raise AssertionError('served without uvicorn')\n"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)  # noqa: S603 - our own code
+
+
+def test_the_ui_program_side_imports_no_ws_server() -> None:
+    code = (
+        "import sys, nustd.ui, nustd.ui.uploads, nustd.ui.refs; "
+        "assert not [m for m in sys.modules if m.startswith('nustd.ws_server')]"
     )
     subprocess.run([sys.executable, "-c", code], check=True)  # noqa: S603 - our own code

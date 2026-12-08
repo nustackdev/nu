@@ -22,16 +22,10 @@ from starlette.testclient import TestClient
 import nu
 from nu.context import FabricRef
 from nu.lang.runtime import Context
+from nustd.ui.hosting.uploads import STALE_AFTER, UploadArea, upload_view, uploads
+from nustd.ui.hosting.uploads.intake import same_origin
 from nustd.ui.nudle import serve
-from nustd.ui.uploads import (
-    STALE_AFTER,
-    UPLOAD_PREFIX,
-    UploadArea,
-    UploadView,
-    upload_view,
-    uploads,
-)
-from nustd.ui.uploads.intake import same_origin
+from nustd.ui.uploads import UPLOAD_PREFIX, UploadView
 from nustd.ws_server import WebServer
 from nustd.ws_server.fabric import _Connection
 from nustd.ws_server.session import SessionId

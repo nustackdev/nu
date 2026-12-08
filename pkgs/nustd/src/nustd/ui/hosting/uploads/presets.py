@@ -16,9 +16,10 @@ from typing import TYPE_CHECKING, cast
 import nu
 from nu.lang import UNSET, Bracket, Unset
 from nustd import fs
+from nustd.ui.uploads.view import UploadView
+from nustd.ws_server.session import session_id
 
-from ...ws_server.session import session_id
-from .area import _PREFIX, UploadArea, UploadView
+from .area import _PREFIX, UploadArea
 
 
 if TYPE_CHECKING:
