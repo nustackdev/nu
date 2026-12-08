@@ -68,6 +68,9 @@ class Slot(Generic[_RefT]):
         self.props: dict[str, object] = props or {}
         self._owner_cls: type | None = None
         self._type_info = type_info
+        # Set once the owner's annotations resolved and named nothing for this
+        # slot: a slot read on every ref built off it asks only once.
+        self._no_annotation = False
 
     def create_ref(
         self,
@@ -106,7 +109,7 @@ class Slot(Generic[_RefT]):
         """
         if self._type_info is not None:
             return self._type_info
-        if self._owner_cls is None or self.name is None:
+        if self._no_annotation or self._owner_cls is None or self.name is None:
             return None
         try:
             hints = typing.get_type_hints(self._owner_cls)
@@ -114,6 +117,7 @@ class Slot(Generic[_RefT]):
             return None
         ann = hints.get(self.name)
         if ann is None:
+            self._no_annotation = True
             return None
         self._type_info = TypeInfo.from_annotation(ann)
         return self._type_info

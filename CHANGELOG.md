@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Shape slots without an annotation no longer re-read their class's type hints
 - Compiling and shipping big trees no longer stalls on repeated garbage collection
 - A subtree shared in several places is analysed once, not once per place
 - Compile finds nodes without hashing their paths, so deep trees compile faster
