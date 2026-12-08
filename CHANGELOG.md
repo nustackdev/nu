@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Fix an exhausted kv conflict retry on async losing the write instead of raising
 - Add nustd.os: the process a tree runs in, its cwd, environment and pid, real or faked
 - Path gains expanduser, absolute, parents and left division; cwd and home read the process
 - Export each std module's argument types, so signatures can name nustd.pathlib.PathArg and kin
