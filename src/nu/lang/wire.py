@@ -18,6 +18,8 @@ from typing import TYPE_CHECKING, Any
 
 import cloudpickle
 
+from nu.engine.collector import paused
+
 
 if TYPE_CHECKING:
     from multiprocessing.connection import Connection
@@ -28,13 +30,15 @@ __all__ = ["dumps", "loads", "recv", "send"]
 
 def dumps(obj: object) -> bytes:
     """``obj`` as pickle bytes, with the unimportable parts written by value."""
-    data: bytes = cloudpickle.dumps(obj)
+    with paused():
+        data: bytes = cloudpickle.dumps(obj)
     return data
 
 
 def loads(data: bytes) -> Any:  # noqa: ANN401 -- unpickled data has no static type
     """The object ``data`` holds, from a trusted peer."""
-    return cloudpickle.loads(data)
+    with paused():
+        return cloudpickle.loads(data)
 
 
 def send(conn: Connection, obj: object) -> None:
