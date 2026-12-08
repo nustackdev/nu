@@ -1,13 +1,13 @@
 """The session id: which connection an arm of the ws fold belongs to.
 
-``SessionId`` is the Shape the id lives under. ``nustd.ws_server.session_for``
-binds it statically for its body, a frame of its own per arm, so arms never
-see each other's id. Trees read it through the ref, ``SessionId.sid``;
-Python bracket code reads it off the Context with :func:`session_id`.
+``SessionId`` is the Shape the id lives under. ``session_for`` binds it
+statically for its body, a frame of its own per arm, so arms never see each
+other's id. Trees read it through the ref, ``SessionId.sid``; Python bracket
+code reads it off the Context with :func:`session_id`.
 
-Its own module, holding nothing but the Shape, so a reader such as
-``nustd.ui.uploads`` imports it without loading the web server that
-``nustd.ws_server`` brings in.
+A reader such as ``nustd.ui.hosting.uploads`` imports it without the web stack:
+importing ``nustd.ws_server`` loads neither uvicorn nor starlette, only
+starting a server does.
 """
 
 from __future__ import annotations

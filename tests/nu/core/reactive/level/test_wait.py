@@ -57,7 +57,7 @@ async def test_until_returns_on_the_change_that_makes_it_true() -> None:
 
 async def test_until_returns_on_a_recheck_when_the_notification_was_dropped() -> None:
     feed, state, reads = Feed(), {"done": False}, []
-    term = WaitUntil(FEED, _cond(state, reads), after=(0.05,), every=None)
+    term = WaitUntil(FEED, _cond(state, reads), after=(0.05,))
     task = start(term, feed=feed)
     await until(lambda: reads == [False])
     state["done"] = True

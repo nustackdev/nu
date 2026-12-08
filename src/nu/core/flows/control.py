@@ -38,7 +38,7 @@ from nu.lang import Control
 from nu.lang._stream import aiter_any, sync_iter
 from nu.lang.attributes.execution import ExecOrder
 from nu.lang.binding import Binding
-from nu.lang.sentinels import UNSET
+from nu.lang.sentinels import UNSET, Unset
 
 
 if TYPE_CHECKING:
@@ -62,7 +62,7 @@ __all__ = [
 
 
 class IfDo(Control):
-    """``IfDo(cond, then, else_=None)`` - runs ``then`` or ``else_`` based on ``cond``.
+    """``IfDo(cond, then, else_=UNSET)`` - runs ``then`` or ``else_`` based on ``cond``.
 
     Args:
         cond: the condition to test.
@@ -82,8 +82,8 @@ class IfDo(Control):
 
     _param_slots = Declared(value=frozenset({0}), name="param_slots")
 
-    def __init__(self, cond: object, then: object, else_: object = None) -> None:
-        if else_ is not None:
+    def __init__(self, cond: object, then: object, else_: object | Unset = UNSET) -> None:
+        if else_ is not UNSET:
             super().__init__(cond, then, else_)
         else:
             super().__init__(cond, then)
@@ -458,7 +458,7 @@ class DelayedDo(Control):
 
 
 class SwitchDo(Control):
-    """``SwitchDo(selector, cases, default=None)`` - runs the case body keyed by ``selector``'s value.
+    """``SwitchDo(selector, cases, default=UNSET)`` - runs the case body keyed by ``selector``'s value.
 
     Args:
         selector: the value to match against the case keys.
@@ -487,10 +487,10 @@ class SwitchDo(Control):
         self,
         selector: object,
         cases: Mapping[object, Term],
-        default: object = None,
+        default: object | Unset = UNSET,
     ) -> None:
         bodies = list(cases.values())
-        if default is not None:
+        if default is not UNSET:
             bodies.append(default)
         super().__init__(selector, case_labels(cases), *bodies)
         self.n_cases = len(cases)

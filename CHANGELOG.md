@@ -12,6 +12,21 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- ui's program side knows no server; the upload area and intake move to ui hosting
+- Foreign venv tests use a probe module that can never leak into ours
+- Fix the re-rooting doctest to run its term the way terms now run
+- Valkey server address is built as a term, relative dirs read from the tree's process
+- Upload area left without a root now keeps files in a temp fs mount
+- Lens error columns are built from core terms; the deferred column walk is a written term
+- Table rules are written, documented terms that pickle; fresh keys are plain string terms
+- The browser's server check is a written, documented term, async only as before
+- Entry point listing is a written sys term, documented, with the same results
+- ACP agent name check at bind time is written in core terms, same refusal
+- Define Shapes faster: the slot name check reads each ref's names once
+- The session id joins the ws server, which now imports without uvicorn or starlette
+- The message a pool ships to its workers now lives with the pool fabric
+- nustd brackets and presets pass a left out body straight to core
+- Core arguments left out are spelled UNSET; None given is now a real value
 - Store, index and server presets take paths as terms, read when the bracket opens
 - nustd optional arguments where None means something now accept terms yielding None
 - Core optional arguments accept terms yielding None; enumerate and key paging take UNSET

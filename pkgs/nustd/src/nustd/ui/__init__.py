@@ -19,9 +19,12 @@ Layout under ``src/nustd/ui/``:
 - ``shapes/`` -- layer 2, a declarative DSL over the container Refs: one
                  ``Section`` per container (``Row``, ``Card``, ...) that points
                  ``_ref_cls`` at its Ref and adds named child slots.
-- ``uploads/`` -- a picked file's trip from tab to program: the temp area,
-                 its intake route, the reads and commands the upload refs
-                 hand out, their errors, and the presets a host assembles.
+- ``uploads/`` -- the program side of a picked file: each tab's view, the
+                 reads and commands the upload refs hand out, their errors.
+- ``hosting/`` -- what a host (nudle, nuspace's web) wires around the
+                 program: the upload area, its intake route, the per-tab
+                 view. The only part of ``nustd.ui`` that knows a ws server,
+                 imported by the host, never by this package.
 - ``flows.py`` -- the terms a program is framed by: ``boot`` (start the
                  tab's tree over, bring the given Refs up in order) and
                  ``route`` (run the branch the page's pathname names).
@@ -45,8 +48,8 @@ a widget, and a surface split between two names is worse than one more dot.
 
 **The host half loads on first use.** Building Refs and serving them are two
 different jobs and only one of them needs a web server: ``nudle`` reaches
-``nustd.ws_server``, which reaches uvicorn and starlette, and that was most of
-what ``import nustd.ui`` cost. Plenty of processes only ever build Refs. The
+starlette through its routes and the server that boots uvicorn, and that was
+most of what ``import nustd.ui`` cost. Plenty of processes only ever build Refs. The
 case that made this worth doing is a worker drawing on a connection it holds
 a proxy to: it pays the import on every launch and serves nothing, ever. So
 ``nudle`` and ``serve`` come through ``__getattr__`` below, and naming either

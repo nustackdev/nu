@@ -62,6 +62,10 @@ def test_switch_without_default_still_raises_on_a_miss() -> None:
         _framed(nu.Switch("z", {Cfg.label: "hit"}), label="b")
 
 
+def test_switch_default_none_yields_none_on_a_miss() -> None:
+    assert _framed(nu.Switch("z", {Cfg.label: "hit"}, default=None), label="b") is None
+
+
 def test_switchdo_labels_come_from_a_mem_read(capsys: pytest.CaptureFixture[str]) -> None:
     switch = nu.SwitchDo(nu.Literal("b"), {Cfg.label: nu.print("hit")}, default=nu.print("miss"))
     _framed(switch, label="b")

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, ClassVar
 
-from nu.lang import Ref
+from nu.lang import UNSET, Ref
 from nu.lang.null import Null
 
 
@@ -89,8 +89,8 @@ class FabricRef(Ref):
             msg = f"{cls.__name__}.fabric must be a class, got {named!r}"
             raise TypeError(msg)
 
-    def __init__(self, address: object = None, *config: object) -> None:
-        if address is None:
+    def __init__(self, address: object = UNSET, *config: object) -> None:
+        if address is UNSET:
             address = type(self).fabric
             if address is None:
                 msg = f"{type(self).__name__} has no bound fabric; pass one or set `fabric`"

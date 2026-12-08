@@ -47,10 +47,21 @@ def _schedule(term: object) -> tuple:
 
 def test_schedule_defaults_and_normalisation() -> None:
     assert _schedule(Reconcile(FEED, nu.Noop())) == ((), None)
-    wait = WaitUntil(FEED, nu.Literal(True), after=[1, 0.5], every=None)
+    wait = WaitUntil(FEED, nu.Literal(True), after=[1, 0.5])
     assert _schedule(wait) == ((0.5, 1.0), None)
     fold = ReconcileLatestEach(nu.Iter([1]), FEED, nu.Noop(), every=2)
     assert _schedule(fold) == ((), 2.0)
+
+
+def test_every_left_out_is_no_standing_recheck() -> None:
+    for flow in (
+        Reconcile(FEED, nu.Noop(), after=(0.1,)),
+        WaitUntil(FEED, nu.Literal(True)),
+        ReconcileLatestEach(nu.Iter([1]), FEED, nu.Noop()),
+    ):
+        assert _schedule(flow)[1] is None
+    # A None given as a value reads the same: the period that never wakes.
+    assert _schedule(Reconcile(FEED, nu.Noop(), every=None)) == ((), None)
 
 
 def test_rechecks_are_opt_in_with_the_standard_schedule() -> None:
@@ -132,7 +143,7 @@ async def test_a_literal_schedule_that_cannot_run_is_refused_when_read() -> None
 
 async def test_a_dropped_notification_is_caught_by_an_after_recheck() -> None:
     feed, state, seen = Feed(), {"v": 0}, []
-    term = Reconcile(FEED, _passes(state, seen), after=(0.05,), every=None)
+    term = Reconcile(FEED, _passes(state, seen), after=(0.05,))
     task = start(term, feed=feed)
     await until(lambda: seen == [0])
     state["v"] = 1
@@ -157,7 +168,7 @@ async def test_a_dropped_notification_is_caught_by_the_standing_recheck() -> Non
 
 async def test_rechecks_follow_the_schedule_and_stop_when_it_ends() -> None:
     feed, state, seen = Feed(), {"v": 0}, []
-    term = Reconcile(FEED, _passes(state, seen), after=(0.01, 0.02), every=None)
+    term = Reconcile(FEED, _passes(state, seen), after=(0.01, 0.02))
     task = start(term, feed=feed)
     await until(lambda: len(seen) == 3)
     await until(lambda: not live_rechecks())
@@ -203,7 +214,7 @@ async def test_a_recheck_during_a_pass_merges_with_notifications() -> None:
             started.set()
             await gate.wait()
 
-    term = Reconcile(FEED, Body(fn), after=(0.01,), every=None)
+    term = Reconcile(FEED, Body(fn), after=(0.01,))
     task = start(term, feed=feed)
     await asyncio.wait_for(started.wait(), 5)
     feed.fire()

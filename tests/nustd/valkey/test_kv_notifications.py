@@ -22,7 +22,8 @@ import nu
 import nustd
 from nustd.pool.pools import tasks
 from nustd.pool.pools.mp import Pool, ProcessPool
-from nustd.valkey import ValkeyServer, socket_path_for, url_for
+from nustd.valkey import ValkeyServer, url_for
+from nustd.valkey.resources import socket_path_at
 
 
 pytestmark = pytest.mark.slow
@@ -45,7 +46,7 @@ def data_dir():
     try:
         yield d
     finally:
-        sock = Path(socket_path_for(d))
+        sock = Path(socket_path_at(d))
         if sock.exists():
             sock.unlink()
         shutil.rmtree(d, ignore_errors=True)

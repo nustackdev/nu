@@ -85,4 +85,4 @@ def pool(
     }
     if ctx is not UNSET:
         kwargs["ctx"] = quoted(ctx)
-    return Provide(TaskPool, kwargs=kwargs, body=None if body is UNSET else body, tags=tuple(tags))
+    return Provide(TaskPool, kwargs=kwargs, body=body, tags=tuple(tags))

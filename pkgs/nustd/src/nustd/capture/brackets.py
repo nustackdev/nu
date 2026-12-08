@@ -46,7 +46,7 @@ class Capture(Bracket):
           so captures open side by side keep their lines apart.
     """
 
-    def __init__(self, cap: IntArg | Unset = UNSET, *, body: Nu | None = None) -> None:
+    def __init__(self, cap: IntArg | Unset = UNSET, *, body: Nu | Unset = UNSET) -> None:
         # Children: [body, cap]. Left out, cap is None: every line is held.
         super().__init__(body, None if cap is UNSET else cap)
 
@@ -65,6 +65,6 @@ class Capture(Bracket):
                 current.reset(token)
 
 
-def capture(cap: IntArg | Unset = UNSET, *, body: Nu | None = None) -> Capture:
+def capture(cap: IntArg | Unset = UNSET, *, body: Nu | Unset = UNSET) -> Capture:
     """Catch what ``body`` writes to stdout and stderr; see :class:`Capture`."""
     return Capture(cap, body=body)

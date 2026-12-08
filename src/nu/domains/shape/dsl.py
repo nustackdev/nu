@@ -204,17 +204,12 @@ class ShapeMeta(ABCMeta):
         return cls
 
 
-def _public_names(cls: type) -> set[str]:
-    """Every public attribute ``cls`` carries, methods and properties alike."""
-    return {n for n in dir(cls) if not n.startswith("_")}
-
-
-def _shape_ref_classes() -> list[type]:
+def _shape_ref_classes() -> list[type[Ref]]:
     """Every ShapeRef class defined so far: the nu blueprint and each fabric's."""
     from nu.domains.shape.shape import ShapeRef
 
-    found: list[type] = []
-    todo: list[type] = [ShapeRef]
+    found: list[type[Ref]] = []
+    todo: list[type[Ref]] = [ShapeRef]
     while todo:
         ref_cls = todo.pop()
         if ref_cls not in found:
@@ -226,7 +221,7 @@ def _shape_ref_classes() -> list[type]:
 def _check_slot_names(
     shape: str,
     slots: dict[str, Slot],
-    host_refs: tuple[tuple[type, frozenset[str]], ...] = (),
+    host_refs: tuple[tuple[type[Ref], frozenset[str]], ...] = (),
 ) -> None:
     """Refuse a slot named after a method or attribute of a ref.
 
@@ -245,7 +240,7 @@ def _check_slot_names(
         for ref_cls, free in (*shape_refs, *host_refs):
             if field_name in free:
                 continue
-            if field_name in _public_names(ref_cls):
+            if field_name in ref_cls._reserved:
                 msg = (
                     f"Shape {shape}: slot {field_name!r} clashes with "
                     f"{ref_cls.__qualname__}.{field_name}. A slot is reached as an "
@@ -316,7 +311,7 @@ class Shape(metaclass=ShapeMeta):
     _slots: ClassVar[dict[str, Slot]] = {}
 
     @classmethod
-    def _slot_host_refs(cls) -> tuple[tuple[type, frozenset[str]], ...]:
+    def _slot_host_refs(cls) -> tuple[tuple[type[Ref], frozenset[str]], ...]:
         """Refs this shape's slots are reached through as attributes, beyond ShapeRef.
 
         A fabric whose shapes are reached through a ref of its own (ui's

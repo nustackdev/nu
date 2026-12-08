@@ -38,7 +38,7 @@ from starlette.requests import ClientDisconnect
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from .area import UPLOAD_PREFIX, check_token, tab_dir
+from nustd.ui.uploads.view import UPLOAD_PREFIX, check_token, tab_dir
 
 
 if TYPE_CHECKING:

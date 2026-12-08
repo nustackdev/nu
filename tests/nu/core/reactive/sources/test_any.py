@@ -209,7 +209,7 @@ async def test_on_any_wakes_a_level_flow_from_any_member():
     async def body(rt: Runtime) -> None:
         passes.append(len(passes))
 
-    task = start(Reconcile(OnAny(Src.a, Src.b), Body(body), after=(), every=None), **feeds)
+    task = start(Reconcile(OnAny(Src.a, Src.b), Body(body), after=()), **feeds)
     await until(lambda: len(passes) == 1)  # the pass right after subscribing
     feeds["b"].fire("kb")
     await until(lambda: len(passes) == 2)

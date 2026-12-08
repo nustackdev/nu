@@ -24,6 +24,7 @@ from nu.core.cast import (
 )
 from nu.core.repr import Format
 from nu.core.transform import Sorted
+from nu.lang.sentinels import UNSET, Unset
 
 
 if TYPE_CHECKING:
@@ -128,7 +129,7 @@ def sorted(x: object) -> List:  # shadowing the builtin is intended
     return List(Sorted(x))
 
 
-def format(value: object, spec: object = None) -> Str:  # shadowing the builtin is intended
+def format(value: object, spec: object | Unset = UNSET) -> Str:  # shadowing the builtin is intended
     """Format ``value`` under ``spec`` into a Nu ``Str`` term. ``Str(Format(...))`` in one call.
 
     Args:
@@ -148,4 +149,4 @@ def format(value: object, spec: object = None) -> Str:  # shadowing the builtin 
     """
     from nu.forms.primitives import Str
 
-    return Str(Format(value) if spec is None else Format(value, spec))
+    return Str(Format(value) if spec is UNSET else Format(value, spec))

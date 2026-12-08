@@ -26,7 +26,7 @@ from contextlib import asynccontextmanager, contextmanager
 from typing import TYPE_CHECKING, cast
 
 from nu.forms.collections_interactions import DictOf
-from nu.lang import Bracket
+from nu.lang import UNSET, Bracket, Unset
 
 from .client import InvisiblesClient
 
@@ -90,7 +90,7 @@ class InvisiblesProxy(Bracket):
     def __init__(
         self,
         target: type | Nu,
-        body: Nu | None = None,
+        body: Nu | Unset = UNSET,
         *,
         address: str | Nu,
         tag: object = None,

@@ -22,19 +22,13 @@ from starlette.testclient import TestClient
 import nu
 from nu.context import FabricRef
 from nu.lang.runtime import Context
-from nustd.session import SessionId
+from nustd.ui.hosting.uploads import STALE_AFTER, UploadArea, upload_view, uploads
+from nustd.ui.hosting.uploads.intake import same_origin
 from nustd.ui.nudle import serve
-from nustd.ui.uploads import (
-    STALE_AFTER,
-    UPLOAD_PREFIX,
-    UploadArea,
-    UploadView,
-    upload_view,
-    uploads,
-)
-from nustd.ui.uploads.intake import same_origin
+from nustd.ui.uploads import UPLOAD_PREFIX, UploadView
 from nustd.ws_server import WebServer
 from nustd.ws_server.fabric import _Connection
+from nustd.ws_server.session import SessionId
 
 
 if TYPE_CHECKING:
@@ -622,23 +616,38 @@ def test_setup_outside_a_server_says_where_it_goes(tmp_path: Path):
         area.setup(Context())
 
 
-def test_the_default_root_is_fresh_per_opening_and_made_at_setup(
+def _root_while_open(bracket: object) -> nu.Nu:
+    """A run of ``bracket`` yielding its area's root and whether it is a dir, read inside."""
+    seen = nu.host(lambda area: (area.root, area.root.is_dir()), name="SeenRoot")
+    return nu.With(bracket, body=seen(FabricRef(UploadArea)))
+
+
+def test_the_default_root_is_a_fresh_temp_mount_per_opening(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     bracket, _ = uploads()
-    first, second = config(bracket)["root"], config(bracket)["root"]
+    ctx = Context().bind(WebServer, WebServer(session_cls=_Session))
+    (first, made), _ = nu.run(_root_while_open(bracket), ctx)
+    (second, _), _ = nu.run(_root_while_open(bracket), ctx)
+    assert made is True
     assert first != second
-    area: UploadArea = bracket.area
-    area.place(first)
-    assert area.root.parent == tmp_path
-    assert area.root.name.startswith("nu-uploads-")
-    assert not area.root.exists()
-    server = WebServer(session_cls=_Session)
-    area.setup(Context().bind(WebServer, server))
-    assert area.root.is_dir()
-    area.cleanup()
-    assert not area.root.exists()
+    assert first.parent == tmp_path
+    assert first.name.startswith("nu-uploads-")
+    assert not first.exists()
+    assert not second.exists()
+
+
+async def test_the_default_root_follows_the_process_temp_dir_under_the_async_runner(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    bracket, _ = uploads()
+    ctx = Context().bind(WebServer, WebServer(session_cls=_Session))
+    (root, made), _ = await nu.arun(_root_while_open(bracket), ctx)
+    assert made is True
+    assert root.parent == tmp_path
+    assert not root.exists()
 
 
 def test_an_unplaced_area_has_no_root():
@@ -742,9 +751,10 @@ def test_serve_always_mounts_the_intake(tmp_path: Path):
 
 def test_serve_defaults_to_a_temp_root_and_no_cap():
     tree = serve(nu.Str("x"), static=None, open_browser=False)
-    held = config(tree.brackets[1])
-    assert held["root"].name.startswith("nu-uploads-")
-    assert held["cap"] is None
+    mount, area = tree.brackets[1].brackets
+    assert config(mount)["kwargs"]["prefix"] == "nu-uploads-"
+    # The root is the mount's where, read inside it; the cap is a plain child.
+    assert area._children[-1].value is None
 
 
 def test_uploads_pickle_for_another_process(tmp_path):

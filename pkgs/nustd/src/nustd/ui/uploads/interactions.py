@@ -1,7 +1,7 @@
 """The upload interactions: the commands a program sends a tab, and the reads.
 
 Bytes never ride the ws. A read sends a small command to the tab, the tab
-POSTs the bytes to the intake (``nustd.ui.uploads.intake``) into the host's
+POSTs the bytes to the intake (``nustd.ui.hosting.uploads``) into the host's
 temp area and answers with a token, and the program reads the file the token
 names through the tab's ``UploadView``. The temp file is a cache: before a
 pull, a slice comes from the browser and is dropped once read; after a pull,
@@ -30,8 +30,8 @@ from nustd.ui.core import EVENT, Frame, Send, Session
 from nustd.ui.core.events import PROGRESS, UPLOAD
 from nustd.ui.core.protocol import _op_name
 
-from .area import UploadView
 from .errors import UploadRefused, _check_answer
+from .view import UploadView
 
 
 if TYPE_CHECKING:
@@ -81,7 +81,7 @@ def _view(rt: Runtime) -> UploadView:
     """This tab's ``UploadView``, or a ``LookupError`` saying who binds it."""
     if not rt.ctx.has(UploadView):
         msg = (
-            "upload refs need the tab's UploadView on the Context; nustd.ui.uploads.upload_view"
+            "upload refs need the tab's UploadView on the Context; nustd.ui.hosting.uploads.upload_view"
             " binds it (nudle.serve does),"
             " a host of its own binds UploadView(root, sid) beside the Session"
         )

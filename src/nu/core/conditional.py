@@ -107,7 +107,8 @@ class Switch(ScalarQuery):
         selector: the value to match against the case keys.
         cases: a mapping from key to case value.
         default: yielded when no key matches. Optional: leave it out to
-            raise KeyError on no match instead, like a dict lookup.
+            raise KeyError on no match instead, like a dict lookup. Any
+            value counts as given, None included.
 
     Notes:
         - Children: ``[selector, labels, *values, default?]``. ``labels`` is
@@ -132,16 +133,18 @@ class Switch(ScalarQuery):
         'two'
         >>> nu.run(nu.Switch(9, {1: "one", 2: "two"}, default="none"))[0]
         'none'
+        >>> nu.run(nu.Switch(9, {1: "one", 2: "two"}, default=None))[0] is None
+        True
     """
 
     def __init__(
         self,
         selector: object,
         cases: Mapping[object, Term],
-        default: object = None,
+        default: object | Unset = UNSET,
     ) -> None:
         values = list(cases.values())
-        if default is not None:
+        if default is not UNSET:
             values.append(default)
         super().__init__(selector, case_labels(cases), *values)
         self.n_cases = len(cases)

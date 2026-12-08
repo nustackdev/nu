@@ -10,17 +10,16 @@ which ``upload_view`` binds in each arm.
 
 from __future__ import annotations
 
-import tempfile
-import uuid
 from contextlib import asynccontextmanager, contextmanager
-from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import nu
 from nu.lang import UNSET, Bracket, Unset
+from nustd import fs
+from nustd.ui.uploads.view import UploadView
+from nustd.ws_server.session import session_id
 
-from ...session import session_id
-from .area import _PREFIX, UploadArea, UploadView
+from .area import _PREFIX, UploadArea
 
 
 if TYPE_CHECKING:
@@ -35,6 +34,10 @@ if TYPE_CHECKING:
 
 
 __all__ = ["UploadViewFor", "upload_view", "uploads"]
+
+
+#: The fs mount a left out root is a fresh temp dir of.
+_TMP = fs.FsRef("nu-uploads")
 
 
 class _OpenArea(Bracket):
@@ -60,7 +63,7 @@ class _OpenArea(Bracket):
         area: UploadArea,
         root: object,
         cap: object = None,
-        body: Nu | None = None,
+        body: Nu | Unset = UNSET,
     ) -> None:
         super().__init__(body, area, root, cap)
 
@@ -92,16 +95,24 @@ class _OpenArea(Bracket):
             await area.acleanup()
 
 
-def _fresh_root() -> Path:
-    """A fresh ``nu-uploads-<hex>`` in the system temp dir, minted per run."""
-    return Path(tempfile.gettempdir()) / f"{_PREFIX}{uuid.uuid4().hex}"
+class _TmpArea(nu.With):
+    """The area opened over a fresh temp mount: ``fs.tmp`` then ``_OpenArea`` at its root.
+
+    A ``nu.With`` like any other, used where the bare ``_OpenArea`` is, with
+    the same ``area`` read.
+    """
+
+    @property
+    def area(self) -> UploadArea:
+        """The area this bracket opens, the same instance its route writes to."""
+        return cast("_OpenArea", self.brackets[-1]).area
 
 
 def uploads(
     root: PathLikeArg | Unset = UNSET,
     *,
     cap: nu.IntArg | Unset = UNSET,
-) -> tuple[_OpenArea, list[Route]]:
+) -> tuple[_OpenArea | _TmpArea, list[Route]]:
     """The temp area's bracket and its intake route, sharing one area.
 
     The area is built here, so its route can be handed to the server, but
@@ -110,8 +121,9 @@ def uploads(
 
     Args:
         root: the folder for posted files, made at setup if missing and
-            removed at cleanup. Not given, each opening picks a fresh
-            ``nu-uploads-<hex>`` in the system temp dir.
+            removed at cleanup. Not given, each opening mounts a fresh
+            ``nu-uploads-*`` temp dir (``nustd.fs.tmp``) and keeps the files
+            there; the mount removes it at close.
         cap: the most bytes one file may carry, whole or in pieces. A
             bigger file is answered 413, before reading when its size is
             declared, at the first byte past the cap otherwise. Not given,
@@ -138,9 +150,13 @@ def uploads(
     from .intake import _route
 
     area = UploadArea()
-    held_root = nu.Literal(factory=_fresh_root) if root is UNSET else root
     held_cap = None if cap is UNSET else cap
-    return _OpenArea(area, held_root, held_cap), [_route(area)]
+    routes = [_route(area)]
+    if root is UNSET:
+        return _TmpArea(
+            fs.tmp(tag=_TMP, prefix=_PREFIX), _OpenArea(area, _TMP.where(), held_cap)
+        ), routes
+    return _OpenArea(area, root, held_cap), routes
 
 
 # ---- the program side -------------------------------------------------------
@@ -150,7 +166,7 @@ class UploadViewFor(Bracket):
     """Bind this arm's ``UploadView``: the area, seen from one tab.
 
     Reads the session id ``session_for`` bound for the arm
-    (``nustd.session.SessionId``) and binds the area's view for it, so the
+    (``nustd.ws_server.session.SessionId``) and binds the area's view for it, so the
     upload refs under it reach their tab's files and url without knowing
     the area or the host.
 
@@ -158,7 +174,7 @@ class UploadViewFor(Bracket):
         body: the tree that runs with the view bound.
     """
 
-    def __init__(self, body: Nu | None = None) -> None:
+    def __init__(self, body: Nu | Unset = UNSET) -> None:
         super().__init__(body)
 
     @asynccontextmanager
@@ -170,7 +186,7 @@ class UploadViewFor(Bracket):
         yield ctx.bind(UploadView, ctx.get(UploadArea).view(sid))
 
 
-def upload_view(body: Nu | None = None) -> UploadViewFor:
+def upload_view(body: Nu | Unset = UNSET) -> UploadViewFor:
     """``UploadViewFor`` over ``body``, inside ``session_for``.
 
     Example:

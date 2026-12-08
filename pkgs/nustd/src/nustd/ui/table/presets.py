@@ -59,7 +59,6 @@ from .values import (
     Moved,
     Ordered,
     Settled,
-    ShortKey,
     SortedKeys,
     SortOf,
     TableProps,
@@ -115,7 +114,7 @@ def _depth(ref: StructuredRef) -> int:
 
 def _new_key() -> nu.Nu:
     """A fresh key, eight random hex digits: unique enough for one table's rows or columns."""
-    return ShortKey(uuid4().hex())
+    return uuid4().hex()[:8]
 
 
 def sync(

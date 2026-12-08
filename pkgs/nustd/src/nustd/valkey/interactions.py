@@ -1,6 +1,7 @@
 """The interactions of the ``nustd.valkey`` fabric.
 
-Two reads over one ``ValkeyServer``: ``Url`` and ``Ping``. Starting and
+Two reads over one ``ValkeyServer``: ``Url`` and ``Ping``. One pure step
+with no server: ``SocketPathAt``, the address a dir's server listens on. Starting and
 stopping are not interactions. The server's whole lifecycle is its ``Provide``
 bracket, because everything that
 talks to it (a kv stack's publisher and observer) is bound inside that bracket
@@ -9,12 +10,13 @@ and a server stopped mid-body would pull the floor out from under them.
 The server address is a **child**, never a field, so it can come from any Ref
 or query.
 
-==========  =========  ===========
-atom        slots      sort
-==========  =========  ===========
-Url         (server,)  ScalarQuery
-Ping        (server,)  ScalarQuery
-==========  =========  ===========
+============  ===========  ===========
+atom          slots        sort
+============  ===========  ===========
+Url           (server,)    ScalarQuery
+Ping          (server,)    ScalarQuery
+SocketPathAt  (data_dir,)  ScalarQuery
+============  ===========  ===========
 """
 
 from __future__ import annotations
@@ -25,7 +27,7 @@ from nu.lang import UNSET, Nu, ScalarQuery, Unset
 from nu.lang.null import is_null
 
 from .refs import ValkeyRef
-from .resources import ValkeyServer
+from .resources import ValkeyServer, socket_path_at
 
 
 if TYPE_CHECKING:
@@ -34,7 +36,7 @@ if TYPE_CHECKING:
     from nu.lang.runtime import Runtime
 
 
-__all__ = ["Ping", "Url"]
+__all__ = ["Ping", "SocketPathAt", "Url"]
 
 
 def _server_node(server: Nu | Unset) -> Nu:
@@ -61,9 +63,9 @@ class Url(ScalarQuery):
             untagged ``ValkeyRef``.
 
     Notes:
-        - The same string ``nustd.valkey.url_for(data_dir)`` builds without a
-          server, which is what a kv preset built outside the tree needs. This
-          read is for the tree that wants it from the bound server itself.
+        - The same string ``nustd.valkey.url_for(data_dir)`` yields without a
+          server, which is what a kv preset built beside the server needs.
+          This read is for the tree that wants it from the bound server itself.
         - A pure read; the server is not contacted.
 
     Yields:
@@ -128,5 +130,45 @@ class Ping(ScalarQuery):
 
         async def athunk(rt: Runtime) -> object:
             return await _require_server(await children[0](rt)).aping()
+
+        return athunk
+
+
+class SocketPathAt(ScalarQuery):
+    """The unix socket path the server for an absolute data dir listens on.
+
+    Args:
+        data_dir: the node yielding the dir, absolute already: a relative one
+            would be taken against the host's working directory, not the
+            process the tree runs in. ``nustd.valkey.socket_path_for`` makes
+            it absolute first.
+
+    Notes:
+        - Pure: a hash of the normalized path, the same one the server
+          derives, so no server is contacted or needed.
+
+    Yields:
+        The socket path, a str.
+
+    Example:
+        SocketPathAt(nustd.pathlib.Path.of(".vk").absolute())
+    """
+
+    def __init__(self, data_dir: object) -> None:
+        super().__init__(data_dir)
+
+    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        """Build the sync socket path thunk."""
+
+        def thunk(rt: Runtime) -> object:
+            return socket_path_at(children[0](rt))
+
+        return thunk
+
+    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        """Build the async socket path thunk."""
+
+        async def athunk(rt: Runtime) -> object:
+            return socket_path_at(await children[0](rt))
 
         return athunk

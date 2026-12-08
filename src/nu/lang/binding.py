@@ -262,10 +262,10 @@ def _generated(
     gives the same Shapes and equal trees.
     """
     from nu.domains.shape import Shape
-    from nu.domains.shape.dsl import _public_names, _shape_ref_classes
+    from nu.domains.shape.dsl import _shape_ref_classes
     from nu.mem.refs import ObjectRef
 
-    reserved = set().union(*(_public_names(c) for c in _shape_ref_classes()))
+    reserved = set().union(*(c._reserved for c in _shape_ref_classes()))
     slots: list[str] = []
     for p in params:
         name = p

@@ -3,7 +3,7 @@
 The four atoms take a ``ServerRef`` in slot 0 and read the ``WebServer`` it
 resolves to; with no server bracket open the ref reads NULL and the
 atom fails on it like any Python call would. ``SessionFor`` is the bracket an arm runs inside, holding that
-connection's transport and its id (``nustd.session.SessionId``).
+connection's transport and its id (``nustd.ws_server.session.SessionId``).
 """
 
 from __future__ import annotations
@@ -12,12 +12,12 @@ from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING
 
 from nu.engine.structure import Declared
-from nu.lang import Bracket, Command, ScalarQuery
+from nu.lang import UNSET, Bracket, Command, ScalarQuery, Unset
 from nu.lang.binding import Binding
 from nu.lang.null import is_null
 
-from ..session import SessionId
 from .fabric import WebServer
+from .session import SessionId
 
 
 if TYPE_CHECKING:
@@ -146,7 +146,7 @@ class SessionFor(Bracket):
             hands its lambda). Evaluated on entry.
     """
 
-    def __init__(self, body: Nu | None = None, *, sid: StrArg) -> None:
+    def __init__(self, body: Nu | Unset = UNSET, *, sid: StrArg) -> None:
         self._binding = Binding.of(SessionId)
         super().__init__(body, sid)
 

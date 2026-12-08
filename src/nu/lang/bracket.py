@@ -35,6 +35,7 @@ from ._stream import aiter_any, sync_iter
 from .attributes import Attr, Cardinality
 from .kinds import _Bracket
 from .nu import Nu
+from .sentinels import UNSET
 
 
 if TYPE_CHECKING:
@@ -45,6 +46,11 @@ if TYPE_CHECKING:
 V_co = TypeVar("V_co", covariant=True)
 
 __all__ = ["Bracket"]
+
+
+#: What the body slot of a bracket built with no body holds, auto-wrapped as a
+#: Literal like any plain child: the placeholder ``nu.With`` replaces.
+_EMPTY_BODY = None
 
 
 def _inside(rt: Runtime, ctx: Context | None) -> Runtime:
@@ -126,7 +132,15 @@ class Bracket(_Bracket[V_co], Generic[V_co]):  # PEP 695 has no variance markers
         - Per-run handles (open snapshots, open transactions) live in the
           context manager's own frame, never on ``self``: a Term is
           immutable and shared across every execution.
+        - A bracket built with no body (``UNSET`` in the body slot), to sit
+          inside ``nu.With`` which fills the slot, holds an empty placeholder
+          there. Every subclass passes its ``body`` straight through.
     """
+
+    def __init__(self, *children: object) -> None:
+        if children and children[0] is UNSET:
+            children = (_EMPTY_BODY, *children[1:])
+        super().__init__(*children)
 
     @contextmanager
     def _open(self, ctx: Context, *config: object) -> Iterator[Context]:
@@ -183,6 +197,8 @@ class Bracket(_Bracket[V_co], Generic[V_co]):  # PEP 695 has no variance markers
         """
         from nu.lang.literal import Literal
 
+        if body is UNSET:
+            body = _EMPTY_BODY
         child = body if isinstance(body, Nu) else Literal(body)
         return self.evolve(children=(child, *self._children[1:]))
 

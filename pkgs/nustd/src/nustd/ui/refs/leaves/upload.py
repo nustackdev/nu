@@ -11,7 +11,7 @@ is an interaction on the ref.
 - ``UploadedFileRef``: one entry of an ``UploadFilesRef``, the same reads.
 
 Only the refs live here. The commands and reads they hand out, the errors
-those raise, the temp area and its intake are ``nustd.ui.uploads``.
+those raise, the temp area and its intake are ``nustd.ui.hosting.uploads``.
 """
 
 from __future__ import annotations

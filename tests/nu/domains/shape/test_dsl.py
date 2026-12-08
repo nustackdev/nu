@@ -164,9 +164,52 @@ def test_a_fabric_shape_ref_method_is_reserved_too() -> None:
 
 
 def test_the_reserved_names_come_from_the_classes() -> None:
-    reserved = set().union(*(dsl._public_names(c) for c in dsl._shape_ref_classes()))
+    reserved = set().union(*(c._reserved for c in dsl._shape_ref_classes()))
     assert {"iter", "len", "contains", "items", "update", "on_change"} <= reserved
     assert {n for n in dir(ShapeRef) if not n.startswith("_")} <= reserved
+
+
+def _public(cls: type) -> set[str]:
+    return {n for n in dir(cls) if not n.startswith("_")}
+
+
+def test_each_ref_class_reserves_exactly_its_public_names() -> None:
+    # Read once at class creation: a name added to a Ref class later would be
+    # missed by the slot check, so every Ref class loaded must still agree.
+    todo, seen = [nu.Ref], set()
+    while todo:
+        ref_cls = todo.pop()
+        if ref_cls in seen:
+            continue
+        seen.add(ref_cls)
+        todo.extend(ref_cls.__subclasses__())
+        assert ref_cls._reserved == _public(ref_cls), ref_cls.__qualname__
+    assert ShapeRef in seen
+    assert nustd.kv.ShapeRef in seen
+
+
+class _ProbeShapeRef(ShapeRef):
+    def probe_base_name(self) -> None: ...
+
+
+class _ProbeShapeRefChild(_ProbeShapeRef):
+    def probe_child_name(self) -> None: ...
+
+
+def test_a_ref_subclass_reserves_its_bases_names_and_its_own() -> None:
+    assert "probe_base_name" in _ProbeShapeRefChild._reserved
+    assert "probe_child_name" in _ProbeShapeRefChild._reserved
+    assert "probe_child_name" not in _ProbeShapeRef._reserved
+    assert ShapeRef._reserved <= _ProbeShapeRefChild._reserved
+
+
+@pytest.mark.parametrize(
+    ("name", "owner"),
+    [("probe_base_name", "_ProbeShapeRef"), ("probe_child_name", "_ProbeShapeRefChild")],
+)
+def test_a_name_from_any_shape_ref_subclass_clashes(name: str, owner: str) -> None:
+    with pytest.raises(TypeError, match=rf"slot '{name}' clashes with {owner}\.{name}"):
+        type("Bad", (Shape,), {name: Slot(ItemRef)})
 
 
 class _Leafy(Shape):

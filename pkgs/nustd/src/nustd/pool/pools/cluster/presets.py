@@ -109,4 +109,4 @@ def pool(
     }
     # An omitted knob is no child: the fabric's own default applies.
     kwargs = {k: v for k, v in given.items() if v is not UNSET}
-    return Provide(ActorPool, kwargs=kwargs, body=None if body is UNSET else body, tags=tuple(tags))
+    return Provide(ActorPool, kwargs=kwargs, body=body, tags=tuple(tags))

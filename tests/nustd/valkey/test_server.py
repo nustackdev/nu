@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 
 import nu
+from nustd.os import FakeProcess
 from nustd.valkey import (
     Ping,
     Url,
@@ -28,7 +29,7 @@ from nustd.valkey import (
     socket_path_for,
     url_for,
 )
-from nustd.valkey.resources import aping
+from nustd.valkey.resources import aping, socket_path_at
 
 
 pytestmark = pytest.mark.slow
@@ -71,7 +72,7 @@ def data_dir():
     try:
         yield d
     finally:
-        sock = socket_path_for(d)
+        sock = socket_path_at(d)
         if Path(sock).exists():
             Path(sock).unlink()
         shutil.rmtree(d, ignore_errors=True)
@@ -80,19 +81,37 @@ def data_dir():
 # --- addressing ---------------------------------------------------------------
 
 
+def _value(term: nu.Nu, cwd: str | None = None) -> object:
+    """``term``'s value, under a process whose working directory is ``cwd`` when given."""
+    tree = term if cwd is None else nu.Provide(FakeProcess, kwargs={"cwd": cwd}, body=term)
+    return nu.run(tree)[0]
+
+
 def test_socket_path_is_short_and_deterministic_for_a_very_long_dir(tmp_path):
     deep = tmp_path.joinpath(*(["a_rather_long_directory_name"] * 12))
     assert len(str(deep)) > 300
-    path = socket_path_for(deep)
+    path = socket_path_at(deep)
     assert len(path) < 104
-    assert path == socket_path_for(str(deep))
-    assert path == socket_path_for(deep / "x" / "..")
-    assert path != socket_path_for(deep / "other")
-    assert url_for(deep) == f"unix://{path}"
+    assert path == socket_path_at(str(deep))
+    assert path == socket_path_at(deep / "x" / "..")
+    assert path != socket_path_at(deep / "other")
+    assert _value(socket_path_for(deep)) == path
+    assert _value(socket_path_for(nu.Str(str(deep)) + "/x/..")) == path
+    assert _value(url_for(deep)) == f"unix://{path}"
+
+
+def test_a_relative_dir_is_taken_against_the_process_the_tree_runs_in(tmp_path):
+    path = socket_path_at(tmp_path / "vk")
+    assert _value(socket_path_for("vk"), cwd=str(tmp_path)) == path
+    assert _value(url_for("vk"), cwd=str(tmp_path)) == f"unix://{path}"
+    assert _value(url_for("vk"), cwd=str(tmp_path / "other")) != f"unix://{path}"
 
 
 def test_url_for_takes_an_explicit_socket():
-    assert url_for("/anything", socket_path="/tmp/mine.sock") == "unix:///tmp/mine.sock"
+    assert _value(url_for("/anything", socket_path="/tmp/mine.sock")) == "unix:///tmp/mine.sock"
+    assert (
+        _value(url_for("vk", socket_path=nu.Str("/tmp/") + "mine.sock")) == "unix:///tmp/mine.sock"
+    )
 
 
 def test_a_very_long_data_dir_starts_a_server(data_dir):
@@ -101,7 +120,7 @@ def test_a_very_long_data_dir_starts_a_server(data_dir):
     srv.setup(None)
     try:
         assert srv.ping()
-        assert srv.url == url_for(deep)
+        assert srv.url == _value(url_for(deep))
     finally:
         srv.cleanup()
 
@@ -123,16 +142,16 @@ async def _silent_server(path: str) -> tuple[asyncio.Server, asyncio.Event]:
 
 
 async def test_aping_times_out_on_a_silent_server_and_hangs_up(data_dir):
-    srv, hung_up = await _silent_server(socket_path_for(data_dir))
+    srv, hung_up = await _silent_server(socket_path_at(data_dir))
     async with srv:
-        assert await aping(socket_path_for(data_dir), timeout=0.05) is False
+        assert await aping(socket_path_at(data_dir), timeout=0.05) is False
         await asyncio.wait_for(hung_up.wait(), 1.0)
 
 
 async def test_aping_cancelled_raises_the_cancel_and_hangs_up(data_dir):
-    srv, hung_up = await _silent_server(socket_path_for(data_dir))
+    srv, hung_up = await _silent_server(socket_path_at(data_dir))
     async with srv:
-        task = asyncio.ensure_future(aping(socket_path_for(data_dir), timeout=5.0))
+        task = asyncio.ensure_future(aping(socket_path_at(data_dir), timeout=5.0))
         await asyncio.sleep(0.05)
         task.cancel()
         await asyncio.wait({task})
@@ -159,7 +178,7 @@ def test_start_ping_stop(data_dir):
         srv.cleanup()
     assert _wait_gone(pid)
     assert not srv.ping()
-    assert not Path(socket_path_for(data_dir)).exists()
+    assert not Path(socket_path_at(data_dir)).exists()
     assert not Path(data_dir, "valkey.pid").exists()
     assert not Path(data_dir, "valkey.owner").exists()
 
@@ -179,7 +198,7 @@ def test_explicit_socket_path(data_dir):
     srv = ValkeyServer(data_dir=data_dir, socket_path=sock)
     srv.setup(None)
     try:
-        assert srv.url == url_for(data_dir, socket_path=sock)
+        assert srv.url == f"unix://{sock}"
         assert Path(sock).exists()
         assert srv.ping()
     finally:
@@ -193,8 +212,8 @@ def test_the_bracket_starts_answers_and_stops(data_dir):
         body=nu.Dict.of(url=Url(), up=ValkeyRef().ping()),
     )
     value, _ = nu.run(tree)
-    assert value == {"url": url_for(data_dir), "up": True}
-    assert not Path(socket_path_for(data_dir)).exists()
+    assert value == {"url": _value(url_for(data_dir)), "up": True}
+    assert not Path(socket_path_at(data_dir)).exists()
 
 
 async def test_the_bracket_starts_answers_and_stops_async(data_dir):
@@ -203,8 +222,8 @@ async def test_the_bracket_starts_answers_and_stops_async(data_dir):
         body=nu.Dict.of(url=ValkeyRef().url(), up=Ping()),
     )
     value, _ = await nu.arun(tree)
-    assert value == {"url": url_for(data_dir), "up": True}
-    assert not Path(socket_path_for(data_dir)).exists()
+    assert value == {"url": _value(url_for(data_dir)), "up": True}
+    assert not Path(socket_path_at(data_dir)).exists()
 
 
 def test_the_bracket_reads_its_config_when_it_opens(data_dir):
@@ -217,7 +236,20 @@ def test_the_bracket_reads_its_config_when_it_opens(data_dir):
         d=nu.Literal(factory=str, object=data_dir),
     )
     value, _ = nu.run(tree)
-    assert value == {"url": url_for(data_dir), "up": True}
+    assert value == {"url": _value(url_for(data_dir)), "up": True}
+
+
+def test_the_bracket_and_url_for_agree_on_a_relative_dir(data_dir):
+    # Both take "vk" against the tree's process, a fake one rooted in the dir.
+    tree = nu.Provide(
+        FakeProcess,
+        kwargs={"cwd": data_dir},
+        body=nu.With(server("vk"), body=nu.Dict.of(url=Url(), want=url_for("vk"), up=Ping())),
+    )
+    value, _ = nu.run(tree)
+    assert value["url"] == value["want"] == f"unix://{socket_path_at(Path(data_dir, 'vk'))}"
+    assert value["up"] is True
+    assert Path(data_dir, "vk", "valkey.conf").exists()
 
 
 def test_reads_without_a_server_bound_say_so():
@@ -315,7 +347,7 @@ def _assert_no_server_left(data_dir: str, server_pid: int, keeper_pid: int) -> N
     try:
         assert _wait_gone(server_pid), "valkey-server outlived its owner"
         assert _wait_gone(keeper_pid)
-        assert not Path(socket_path_for(data_dir)).exists(), "stale socket left in /tmp"
+        assert not Path(socket_path_at(data_dir)).exists(), "stale socket left in /tmp"
     finally:
         for pid in (server_pid, keeper_pid):
             if _pid_alive(pid):

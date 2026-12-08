@@ -122,7 +122,7 @@ async def test_an_empty_read_runs_nothing_and_holds() -> None:
 
 async def test_a_recheck_runs_a_pass_when_the_notification_was_dropped() -> None:
     feed, elems, log, reads = Feed(), ["a"], [], []
-    task = start(_rounds(elems, log, reads=reads, after=(0.05,), every=None), feed=feed)
+    task = start(_rounds(elems, log, reads=reads, after=(0.05,)), feed=feed)
     await until(lambda: ("end", "a") in log)
     elems[:] = ["b"]
     feed.dropping = 1

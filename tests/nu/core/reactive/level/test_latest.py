@@ -203,7 +203,7 @@ async def test_a_stream_read_that_yields_more_than_one_id_is_a_clear_error() -> 
 
 async def test_a_recheck_catches_a_dropped_change_of_id() -> None:
     feed, state, log = Feed(), {"id": "a"}, []
-    task = start(_hold(state, log, after=(0.05,), every=None), feed=feed)
+    task = start(_hold(state, log, after=(0.05,)), feed=feed)
     await until(lambda: ("start", "a") in log)
     state["id"] = "b"
     feed.dropping = 1

@@ -18,7 +18,6 @@ slot. The lifetime of an arm is the lifetime of a socket, in both directions.
 
 from __future__ import annotations
 
-from ..session import SessionId
 from .driver import run_once, session_for, sessions_fold
 from .fabric import DEFAULT_PORT, PortTaken, SessionProtocol, WebServer
 from .interactions import (
@@ -30,6 +29,7 @@ from .interactions import (
 )
 from .preset import listen
 from .ref import ServerRef
+from .session import SessionId
 
 
 __all__ = [

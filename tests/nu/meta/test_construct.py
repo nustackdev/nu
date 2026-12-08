@@ -373,13 +373,13 @@ def test_the_pipeline_runs_a_program_authored_against_a_foreign_dep(tmp_path) ->
     root = build_foreign_venv(tmp_path / "foreign")
     source = src("""
         import nu
-        import six
+        import nu_foreign_probe
 
         class Tagged:
-            tag = six.text_type('dune')
+            tag = nu_foreign_probe.text('dune')
 
         def out():
             return nu.Str(Tagged.tag)
     """)
     tree = nu.Provide(PyBrace, kwargs={"python": str(root)}, body=nu.MEval(MConstruct(source)))
-    assert nu.run(tree)[0] == "dune"
+    assert nu.run(tree)[0] == "nu_foreign_probe:dune"

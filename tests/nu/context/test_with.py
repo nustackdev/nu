@@ -275,3 +275,34 @@ def test_with_enter_opens_every_layer_outside_a_tree():
         assert inner.get(Counter).name == "a"
         assert inner.get(Counter, "b").name == "b"
     assert Counter.events == [("setup", "a"), ("setup", "b"), ("close", "b"), ("close", "a")]
+
+
+# --- a bracket with its body left out --------------------------------------
+
+
+def test_a_provide_with_its_body_left_out_holds_the_empty_placeholder():
+    bare = Provide(Counter, kwargs={"name": "a"})
+    slot = nu.tree.children(bare)[0]
+    assert isinstance(slot, nu.Literal)
+    assert slot.value is None
+
+
+def test_brackets_with_their_body_left_out_cascade_inside_with():
+    tree = With(
+        Provide(Counter, kwargs={"name": "a"}, tag="a"),
+        ProvideList(Counter, specs=[{"name": "b"}]),
+        ProvideDict(Counter, specs={"c": {"name": "c"}}),
+        Provide(Counter, kwargs={"name": "d"}),
+        body=FabricRef(Counter),
+    )
+    value, _ = run(tree)
+    assert value.name == "d"
+    with tree._enter(Context()) as ctx:
+        assert [ctx.get(Counter, t).name for t in ("a", 0, "c")] == ["a", "b", "c"]
+
+
+def test_a_with_left_without_a_body_nests_in_an_outer_with():
+    inner = With(Provide(Counter, kwargs={"name": "a"}))
+    assert nu.tree.children(nu.tree.children(inner)[0])[0].value is None
+    value, _ = run(With(inner, body=FabricRef(Counter)))
+    assert value.name == "a"

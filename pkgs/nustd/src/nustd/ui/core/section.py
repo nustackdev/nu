@@ -122,7 +122,7 @@ class Section(Shape):
     _wire_type: ClassVar[str] = ""
 
     @classmethod
-    def _slot_host_refs(cls) -> tuple[tuple[type, frozenset[str]], ...]:
+    def _slot_host_refs(cls) -> tuple[tuple[type[Ref], frozenset[str]], ...]:
         """Slots are reached as attributes of ``_ref_cls``: check names against its surface.
 
         A slot named ``hide``, ``to`` or ``set_title`` would reach the Ref's

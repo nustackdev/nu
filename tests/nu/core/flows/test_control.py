@@ -24,6 +24,7 @@ from nu.core.flows.control import (
     SwitchDo,
     WhileDo,
 )
+from nu.engine.validation import ValidationError
 from nu.lang import Attr, Cardinality, Context, Control, Literal
 from nu.lang.helpers import arun, compile, run, validate
 
@@ -97,6 +98,15 @@ def test_ifdo_runs_else_when_falsy():
     run(IfDo(Literal(False), _set("a", 1), _set("b", 2)), ctx)
     assert "a" not in data
     assert data["b"] == 2
+
+
+def test_ifdo_else_left_out_holds_no_branch_and_none_is_a_branch():
+    assert len(nu.tree.children(IfDo(Literal(True), _set("a", 1)))) == 2
+    with_none = IfDo(S.a, _set("a", 1), None)
+    assert len(nu.tree.children(with_none)) == 3
+    # A None branch is a value, not a body: the laws refuse it.
+    with pytest.raises(ValidationError, match="flow_body_is_mutator"):
+        validate(compile(with_none))
 
 
 async def test_ifdo_async_runs_then():
@@ -226,6 +236,15 @@ def test_switch_without_default_runs_nothing_on_miss():
     data, ctx = _seed()
     run(SwitchDo(Literal("z"), {"a": _set("a", 1)}), ctx)
     assert "a" not in data
+
+
+def test_switch_default_left_out_holds_no_branch_and_none_is_a_branch():
+    bare = SwitchDo(Literal("z"), {"a": _set("a", 1)})
+    assert len(nu.tree.children(bare)) == 3  # selector, labels, one case
+    with_none = SwitchDo(Literal("z"), {"a": _set("a", 1)}, default=None)
+    assert len(nu.tree.children(with_none)) == 4
+    with pytest.raises(ValidationError, match="flow_body_is_mutator"):
+        validate(compile(with_none))
 
 
 async def test_switch_async_runs_the_matching_case():

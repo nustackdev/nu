@@ -22,9 +22,7 @@ def entry_points(group: StrArg, name: StrArg | Unset = UNSET) -> Tuple:
     """
     from .interactions import EntryPoints
 
-    if name is UNSET:
-        return Tuple(EntryPoints(group))
-    return Tuple(EntryPoints(group, name=name))
+    return Tuple(EntryPoints(group, name))
 
 
 def load_entry_point(ep: object) -> Object:

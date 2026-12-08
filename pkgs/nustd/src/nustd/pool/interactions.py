@@ -73,8 +73,8 @@ from nu.lang._stream import aiter_any, sync_iter
 from nu.lang.binding import Binding
 from nu.lang.null import is_null
 from nu.lang.sentinels import UNSET, Unset
-from nustd._shipped import shipped
 
+from ._shipped import shipped
 from .fabric import (
     CarrierHandle,
     Handle,

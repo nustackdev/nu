@@ -61,7 +61,7 @@ class IndexRef(FabricRef):
 
     def __init__(self, name: StrArg) -> None:
         # Children: [fabric, name].
-        super().__init__(None, name)
+        super().__init__(UNSET, name)
 
     @property
     def name(self) -> object:

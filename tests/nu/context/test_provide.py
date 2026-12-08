@@ -443,7 +443,7 @@ def test_provide_passes_positional_args_before_kwargs():
 
 
 def test_provide_takes_computed_positional_args():
-    value, _ = run(Provide(Plain, kwargs=None, body=FabricRef(Plain), args=(nu.int(1) + 1,)))
+    value, _ = run(Provide(Plain, body=FabricRef(Plain), args=(nu.int(1) + 1,)))
     assert value.args == (2,)
 
 

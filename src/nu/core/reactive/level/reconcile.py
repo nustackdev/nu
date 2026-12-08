@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from nu.engine.structure import Declared
-from nu.lang import Control
+from nu.lang import UNSET, Control, Unset
 from nu.lang.binding import Binding
 
 from .._body import async_only, drain_body
@@ -15,6 +15,7 @@ from ._wakes import Wakes, read_schedule, schedule_terms
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
+    from nu.lang import FloatArg
     from nu.lang.runtime import Runtime
 
 __all__ = ["Reconcile"]
@@ -37,7 +38,7 @@ class Reconcile(Control):
             iterable of floats, or a literal one. Empty by default: re-checks
             are opt in (``after=nu.RECHECK_AFTER``).
         every: seconds between standing re-checks once ``after`` is spent.
-            ``None`` (the default) turns them off; opt in with
+            Left out (the default), they are off; opt in with
             ``every=nu.RECHECK_EVERY``. A term yielding a float or None, or a
             literal one.
 
@@ -70,7 +71,7 @@ class Reconcile(Control):
         body: object,
         *,
         after: Iterable[float] | object = (),
-        every: float | object | None = None,
+        every: FloatArg | Unset = UNSET,
     ) -> None:
         body, _ = Binding.of_lambda("Reconcile", body, 0)
         super().__init__(change, body, *schedule_terms("Reconcile", after, every))

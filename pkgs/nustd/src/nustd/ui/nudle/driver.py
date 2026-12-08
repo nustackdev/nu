@@ -5,7 +5,7 @@ the ui program per connection the server holds open. Each layer is public on
 its own for a hand-assembled tree; this is the arrangement that covers the
 normal case. nudle adds its own telemetry config route to the server, which
 the SPA reads before its one launch ping (see ``telemetry``), and by default
-mounts the upload intake with its temp area (see ``nustd.ui.uploads``),
+mounts the upload intake with its temp area (see ``nustd.ui.hosting.uploads``),
 binding each arm its tab's view of that area.
 """
 
@@ -17,8 +17,8 @@ import nu
 from nu.lang import UNSET, Unset
 from nustd.blob.http.serving import serve_blobs
 from nustd.ui.core.session import WsSession
-from nustd.ui.uploads import upload_view
-from nustd.ui.uploads import uploads as upload_pair
+from nustd.ui.hosting.uploads import upload_view
+from nustd.ui.hosting.uploads import uploads as upload_pair
 from nustd.ws_server import listen, run_once, session_for, sessions_fold
 
 from . import telemetry
@@ -89,7 +89,7 @@ def serve(
         upload_root: the folder the upload intake writes posted files to,
             made if missing and removed when the server stops; a term is
             read when the server opens. Not given, a fresh
-            ``nu-uploads-<hex>`` in the system temp dir.
+            ``nu-uploads-*`` temp dir, mounted for the server's run.
         upload_cap: the most bytes one uploaded file may carry. Not given,
             any size the disk holds.
         host: uvicorn bind host.

@@ -56,7 +56,7 @@ def test_building_the_preset_starts_nothing():
     """A preset is a spec; the server exists only while the bracket is open."""
     bracket = server("/nonexistent/vk")
     assert isinstance(bracket, nu.Provide)
-    assert url_for("/nonexistent/vk").startswith("unix:///tmp/nu-vk-")
+    assert nu.run(url_for("/nonexistent/vk"))[0].startswith("unix:///tmp/nu-vk-")
 
 
 def test_importing_the_fabric_does_not_import_the_binary_package():
@@ -64,7 +64,7 @@ def test_importing_the_fabric_does_not_import_the_binary_package():
     import subprocess
     import sys
 
-    code = "import sys, nustd; nustd.valkey.url_for('/x'); print('valkeylite' in sys.modules)"
+    code = "import sys, nu, nustd; nu.run(nustd.valkey.url_for('/x')); print('valkeylite' in sys.modules)"
     out = subprocess.run(  # noqa: S603
         [sys.executable, "-c", code],
         capture_output=True,

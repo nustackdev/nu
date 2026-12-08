@@ -8,6 +8,7 @@ navigator are two tabs on one store, which is what "live" is about.
 from __future__ import annotations
 
 import asyncio
+import pickle
 from contextlib import asynccontextmanager
 
 import pytest
@@ -99,6 +100,25 @@ def test_settled_clears_only_what_was_shipped():
     assert values.settled(owed, owed)["keys"] == []
     later = values.marked(owed, "rows", ("/", "rows", "b"), 2)
     assert values.settled(later, owed)["keys"] == ["a", "b"]
+
+
+def test_the_rule_terms_read_their_children_on_both_paths():
+    cols = nu.Literal([{"key": "n", "kind": "number"}, "t"])
+    terms = (
+        values.Blanks(cols),
+        values.Coerce(nu.Str("4") + "2", values.KindOf(cols, "n")),
+        values.ColumnsOf(nu.Literal(None), ["x"]),
+    )
+    expected = ({"n": None, "t": ""}, 42, [{"key": "x"}])
+    for term, want in zip(terms, expected, strict=True):
+        assert nu.run(term)[0] == want
+        assert asyncio.run(nu.arun(term))[0] == want
+
+
+def test_a_rule_term_pickles():
+    term = values.Blanks(nu.Literal(["a"]))
+    back = pickle.loads(pickle.dumps(term))  # noqa: S301 - our own bytes
+    assert nu.run(back)[0] == {"a": ""}
 
 
 # ---- the preset -------------------------------------------------------------

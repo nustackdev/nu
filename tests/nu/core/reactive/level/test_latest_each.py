@@ -62,7 +62,7 @@ async def test_fold_starts_arms_right_after_binding() -> None:
 
 async def test_fold_catches_a_missed_birth_on_an_after_recheck() -> None:
     feed, elems, log = Feed(), {"a"}, []
-    task = start(_fold(elems, log, after=(0.05,), every=None), feed=feed)
+    task = start(_fold(elems, log, after=(0.05,)), feed=feed)
     await until(lambda: ("start", "a") in log)
     elems.add("b")
     feed.dropping = 1

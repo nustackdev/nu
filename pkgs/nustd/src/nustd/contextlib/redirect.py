@@ -6,7 +6,7 @@ import sys
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, ClassVar
 
-from nu.lang import Bracket
+from nu.lang import UNSET, Bracket, Unset
 
 
 if TYPE_CHECKING:
@@ -24,7 +24,7 @@ class _Redirect(Bracket):
 
     _stream: ClassVar[str]
 
-    def __init__(self, target: object, *, body: Nu | None = None) -> None:
+    def __init__(self, target: object, *, body: Nu | Unset = UNSET) -> None:
         # Children: [body, target].
         super().__init__(body, target)
 
@@ -74,11 +74,11 @@ class RedirectStderr(_Redirect):
     _stream = "stderr"
 
 
-def redirect_stdout(target: object, *, body: Nu | None = None) -> RedirectStdout:
+def redirect_stdout(target: object, *, body: Nu | Unset = UNSET) -> RedirectStdout:
     """``sys.stdout`` pointed at ``target`` for the body's span; see :class:`RedirectStdout`."""
     return RedirectStdout(target, body=body)
 
 
-def redirect_stderr(target: object, *, body: Nu | None = None) -> RedirectStderr:
+def redirect_stderr(target: object, *, body: Nu | Unset = UNSET) -> RedirectStderr:
     """``sys.stderr`` pointed at ``target`` for the body's span; see :class:`RedirectStderr`."""
     return RedirectStderr(target, body=body)

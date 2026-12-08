@@ -1,39 +1,26 @@
-"""nustd.ui.uploads -- every part of a picked file's trip from tab to program.
+"""nustd.ui.uploads -- what a program reads of a picked file, through its tab's view.
 
 A file the person picks in the browser stays there until the program asks
 for bytes. Then the browser POSTs them on a second connection beside the ws,
 into a temp area the host owns, and the program hears a token back over the
 ws. Bytes never ride the ws and the browser never learns a server path.
 
-All of it lives here; a host (nudle, nuspace) only assembles it.
+This package is the program side only, and knows no server:
 
-- ``area``         -- ``UploadArea``, the temp folder and its lifecycle, and
-                      ``UploadView``, one tab's resolve only view of it.
-- ``intake``       -- the ``POST /_nu/upload/{sid}`` route that fills the area.
+- ``view``         -- ``UploadView``, one tab's resolve only view of the area,
+                      and the ``root / sid / token`` layout it shares with it.
 - ``interactions`` -- the commands a program sends a tab (``Pull``, ``Slice``,
                       ``Cancel``, ``Discard``, ``RemoveFile``) and the reads
                       (``ReadSlice``, ``ReadBytes``, ``OpenFile``).
 - ``errors``       -- ``UploadError`` and its subclasses, one per failure code.
-- ``presets``      -- ``uploads``, the area's bracket and route as one pair,
-                      and ``upload_view``, binding each arm its tab's view.
 
-The refs that hand these out are in ``nustd.ui.refs``. Importing this package
-never loads a web server: starlette is ``intake``'s alone, and ``uploads``
-imports it only when it builds the route.
+The host side (the area, the intake route, the bracket that opens them and
+the per-tab binding of the view) is ``nustd.ui.hosting.uploads``. The refs
+that hand these out are in ``nustd.ui.refs``.
 """
 
 from __future__ import annotations
 
-from .area import (
-    STALE_AFTER,
-    UPLOAD_PREFIX,
-    UploadArea,
-    UploadView,
-    check_sid,
-    check_token,
-    tab_dir,
-    upload_file,
-)
 from .errors import (
     FileGone,
     NoFile,
@@ -56,12 +43,11 @@ from .interactions import (
     RemoveFile,
     Slice,
 )
-from .presets import UploadViewFor, upload_view, uploads
+from .view import UPLOAD_PREFIX, UploadView, check_sid, check_token, tab_dir, upload_file
 
 
 __all__ = [
     "BYTES_WARN",
-    "STALE_AFTER",
     "STEP",
     "UPLOAD_PREFIX",
     "Cancel",
@@ -74,7 +60,6 @@ __all__ = [
     "ReadSlice",
     "RemoveFile",
     "Slice",
-    "UploadArea",
     "UploadCanceled",
     "UploadError",
     "UploadFailed",
@@ -82,11 +67,8 @@ __all__ = [
     "UploadRefused",
     "UploadTooLarge",
     "UploadView",
-    "UploadViewFor",
     "check_sid",
     "check_token",
     "tab_dir",
     "upload_file",
-    "upload_view",
-    "uploads",
 ]

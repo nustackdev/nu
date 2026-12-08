@@ -162,7 +162,7 @@ def rerooter(
         >>> store = {}
         >>> ctx = nu.Context().bind(dict, store, Page)
         >>> moved = nu.MNu.of(Section.inp.set(7)).transform(rerooter(Page.sections["form"]))
-        >>> nu.run(moved.run(), ctx)[0]
+        >>> nu.run(nu.mrun(moved), ctx)[0]
         >>> store
         {'sections': {'form': {'inp': 7}}}
     """
