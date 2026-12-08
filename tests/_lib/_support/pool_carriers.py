@@ -47,6 +47,7 @@ __all__ = [
     "HoldAfterHangup",
     "IgnoreTerm",
     "LeftThread",
+    "LoseParentAtLookup",
     "Marker",
     "NestedSpawn",
     "Shell",
@@ -55,6 +56,7 @@ __all__ = [
     "SlowTouch",
     "Spin",
     "Stubborn",
+    "TermAtHangup",
     "Touch",
     "carrier_handle",
     "runs_on",
@@ -498,6 +500,44 @@ class LeftThread(_Patch):
 
     def _rig(self) -> None:
         threading.Thread(target=time.sleep, args=(self._seconds,), daemon=False).start()
+
+
+class TermAtHangup(_Patch):
+    """Makes the carrier SIGTERM itself as it closes its pipe on the way out.
+
+    A stop signal landing while the carrier is already leaving: the
+    parent's SIGTERM rung, or the parent watch firing, a moment too late.
+    """
+
+    def _rig(self) -> None:
+        close = Connection.close
+
+        def hangup(conn: Connection) -> None:
+            Connection.close = close  # type: ignore[method-assign]
+            os.kill(os.getpid(), signal.SIGTERM)
+            close(conn)
+
+        Connection.close = hangup  # type: ignore[method-assign]
+
+
+class LoseParentAtLookup(_Patch):
+    """Makes the carrier's next ``os.getppid`` SIGKILL the parent first, and answer once it is gone.
+
+    The parent dying exactly as the carrier, on its way out, looks it up.
+    """
+
+    def _rig(self) -> None:
+        getppid = os.getppid
+
+        def lookup() -> int:
+            os.getppid = getppid
+            parent = getppid()
+            os.kill(parent, signal.SIGKILL)
+            while getppid() == parent:
+                time.sleep(0.001)
+            return getppid()
+
+        os.getppid = lookup
 
 
 # A body that never terminates: the thing Dispatch exists for. It holds no

@@ -36,6 +36,7 @@ from _support.pool_carriers import (
     SlowTouch,
     Spin,
     Stubborn,
+    TermAtHangup,
     Touch,
     carrier_handle,
 )
@@ -183,6 +184,26 @@ def test_a_carrier_stopping_as_its_host_dies_takes_its_group_with_it():
         host.proc.wait(timeout=10)
         assert _wait(lambda: _dead(carrier), timeout=10)
         assert _wait(lambda: _dead(sleeper), timeout=5), "the subprocess outlived its carrier"
+    finally:
+        host.close()
+        with contextlib.suppress(Exception):
+            os.kill(state["sleeper"], signal.SIGKILL)
+
+
+def test_a_host_dying_as_its_carrier_looks_it_up_still_gets_the_group_swept():
+    """The parent goes between the carrier's check and its step into the parent's group.
+
+    There is no group left to step into then, and no one left to sweep at
+    the reap: the carrier takes its own group, itself with it.
+    """
+    host = _Host("die_at_sweep", own_group=True)
+    try:
+        state = host.line()
+        sleeper, carrier = state["sleeper"], state["carrier"]
+        assert os.getpgid(sleeper) == state["pgid"] == carrier
+        assert host.proc.wait(timeout=10) == -signal.SIGKILL  # the carrier got as far as its sweep
+        assert _wait(lambda: _dead(carrier), timeout=10)
+        assert _wait(lambda: _dead(sleeper), timeout=0.5), "the subprocess outlived its carrier"
     finally:
         host.close()
         with contextlib.suppress(Exception):
@@ -481,6 +502,24 @@ def test_a_carrier_held_up_on_its_way_out_can_still_be_killed(pool):
     pool.kill(w)
     assert _wait(lambda: _dead(carrier), timeout=3.0)
     assert time.monotonic() - t < 3.0
+
+
+def test_a_sigterm_landing_as_the_carrier_leaves_does_not_cut_its_sweep(pool, monkeypatch):
+    """A stop signal that arrives once the carrier is on its way out finds it leaving anyway.
+
+    Raised there it would skip the sweep, and with the parent's sweep off
+    (a parent killed meanwhile) the subprocess would be left running.
+    """
+    monkeypatch.setattr(fabric._Carrier, "_sweep", lambda self: None)
+    w = pool.launch()
+    sleeper = pool.teleport(Sleeper(600), w)
+    pool.teleport(TermAtHangup(), w)
+    pool.stop(w)
+    assert _wait(lambda: _dead(sleeper), timeout=5.0)
+    status = pool.status(w)
+    assert (status.exitcode, status.cause) == (0, "stopped")
+
+
 def test_kill_reaches_a_carrier_held_up_after_its_sweep(pool):
     """A carrier that swept its group on its way out is still the pool's to kill.
 

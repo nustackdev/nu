@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A carrier's exit sweep survives a late stop signal and its parent dying mid-sweep
 - Kill and stop still end a carrier held up after sweeping its group
 - A carrier takes the subprocesses its bodies left with it as it exits
 - The web server logs no error traceback when it is cancelled mid stop

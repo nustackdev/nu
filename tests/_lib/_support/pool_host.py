@@ -17,6 +17,9 @@ Modes:
 - ``stop_then_die``: one carrier whose body started a ``sleep`` deaf to
   SIGTERM. Prints the pids, asks the carrier to stop, and SIGKILLs itself at
   once: the carrier exits on the stop with no parent left to sweep its group.
+- ``die_at_sweep``: the same carrier, rigged to SIGKILL this host the moment
+  it looks its parent up on its way out, then asked to stop: the parent goes
+  in the middle of the carrier's own sweep.
 - ``exit``: two carriers, one holding its loop in a sync sleep, and no cleanup
   at all: the host just returns. Carriers are not daemon processes, so without
   the pool's own atexit hook the interpreter would join them forever.
@@ -30,7 +33,7 @@ import sys
 import time
 
 import nu
-from _support.pool_carriers import Block, Sleeper, Spin
+from _support.pool_carriers import Block, LoseParentAtLookup, Sleeper, Spin
 from nustd.pool.pools.mp import ProcessPool
 
 
@@ -101,6 +104,18 @@ def _stop_then_die_mode() -> None:
     os.kill(os.getpid(), signal.SIGKILL)
 
 
+def _die_at_sweep_mode() -> None:
+    pool = ProcessPool(name="host", grace=5.0)
+    pool.setup(None)
+    w = pool.launch()
+    sleeper = pool.teleport(Sleeper(600, deaf=True), w)
+    handle = pool.status(w).handle
+    _say(host=os.getpid(), carrier=handle["pid"], pgid=handle.get("pgid"), sleeper=sleeper)
+    pool.teleport(LoseParentAtLookup(), w)
+    pool.stop(w)
+    time.sleep(600)  # not reached when the carrier looked its parent up: it killed us
+
+
 def _exit_mode() -> None:
     pool = ProcessPool(name="host")
     pool.setup(None)
@@ -119,4 +134,5 @@ if __name__ == "__main__":
         "sigint": _sigint_mode,
         "exit": _exit_mode,
         "stop_then_die": _stop_then_die_mode,
+        "die_at_sweep": _die_at_sweep_mode,
     }[sys.argv[1]]()
