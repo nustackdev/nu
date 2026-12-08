@@ -12,6 +12,9 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Laws scoped by a declared attribute judge each kind once, not each node
+- Law checks call their tests directly, so validating large programs is quicker
+- Automatic store brackets skip subtrees that touch no store, so planes build faster
 - Automatic store brackets decide each branch once, so large planes build about twice as fast
 - Effect analysis reads each kind's slot declarations once, so building trees is faster
 - Shape slots without an annotation no longer re-read their class's type hints
