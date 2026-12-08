@@ -7,13 +7,12 @@ method (a plain callable whose first argument is the receiver, so
 ``GetAttr`` from the Form. Comparison reuses the core atoms.
 
 Everything is backed by ``PurePath`` - the pure (no filesystem I/O) half of
-``pathlib``. ``cwd`` / ``home`` are the two exceptions: they read the process
-environment, so they bind the concrete ``Path`` classmethods.
+``pathlib``. What depends on the process (``cwd``, ``home``, ``expanduser``,
+``absolute``) reads it through ``nustd.os``'s process slot instead.
 """
 
 from __future__ import annotations
 
-from pathlib import Path as _Path
 from pathlib import PurePath as _PurePath
 
 from nu.factory import host
@@ -22,13 +21,12 @@ from nu.factory import host
 __all__ = [
     "PathAsPosix",
     "PathAsUri",
-    "PathCwd",
-    "PathHome",
     "PathIsAbsolute",
     "PathIsRelativeTo",
     "PathJoinpath",
     "PathMatch",
     "PathOf",
+    "PathParents",
     "PathRelativeTo",
     "PathWithName",
     "PathWithStem",
@@ -39,10 +37,15 @@ __all__ = [
 # --- constructors -----------------------------------------------------------
 
 PathOf = host(_PurePath, name="PathOf")
-PathCwd = host(_Path.cwd, name="PathCwd")
-PathHome = host(_Path.home, name="PathHome")
 
 # --- path-returning methods -------------------------------------------------
+
+
+@host
+def PathParents(path: _PurePath) -> list[_PurePath]:  # noqa: N802
+    """``path.parents`` as a list, nearest first."""
+    return list(path.parents)
+
 
 PathWithName = host(_PurePath.with_name, name="PathWithName")
 PathWithStem = host(_PurePath.with_stem, name="PathWithStem")

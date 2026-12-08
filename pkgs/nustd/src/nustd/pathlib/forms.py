@@ -3,7 +3,8 @@
 The name is ``Path`` to mirror ``from pathlib import Path``, but it is backed by
 ``PurePath`` (``from pathlib import PurePath as _PurePath``) so it models the
 *pure* surface - the lexical path operations that never touch the filesystem.
-Filesystem I/O (``exists``, ``read_text``, ``iterdir`` ...) is deferred.
+Filesystem I/O (``exists``, ``read_text``, ``iterdir`` ...) is the ``nustd.fs``
+fabric's, never this form's.
 
 The operations split the two ways the model intends:
 
@@ -18,9 +19,10 @@ The operations split the two ways the model intends:
 - **constructors** are ``host`` atoms in ``interactions``; the
   literal constructor is ``.of(...)`` since ``__init__`` wraps a Nu term.
 
-Deferred (filesystem I/O, same template when added): ``exists``, ``is_file``,
-``is_dir``, ``resolve``, ``absolute``, ``read_text``, ``iterdir``, ``glob``,
-plus the pure ``is_reserved`` / ``parents`` sequence.
+What depends on the process rather than the filesystem (``cwd``, ``home``,
+``expanduser``, ``absolute``) reads it through ``nustd.os``'s process slot, so
+a bound ``FakeProcess`` answers for it. ``resolve`` reads symlinks, so it
+waits for the fs fabric.
 """
 
 from __future__ import annotations
@@ -94,6 +96,14 @@ class PathSurface(Surface):
 
         return Path(GetAttr(self, "parent"))
 
+    def parents(self) -> List:
+        """The logical ancestors, nearest first: ``list(p.parents)``."""
+        from nu.forms import List
+
+        from .interactions import PathParents
+
+        return List(PathParents(self))
+
     def root(self) -> Str:
         """The root (e.g. ``/`` on POSIX)."""
         from nu.core import GetAttr
@@ -154,6 +164,30 @@ class PathSurface(Surface):
         from .interactions import PathJoinpath
 
         return Path(PathJoinpath(self, other))
+
+    def __rtruediv__(self, other: StrArg | PurePathArg) -> Path:
+        """Join with ``/`` from the left: ``"a" / Path.of("b")``."""
+        from .interactions import PathOf
+
+        return Path(PathOf(other, self))
+
+    # =========================================================================
+    # PROCESS-DEPENDENT (read the process through nustd.os)
+    # =========================================================================
+
+    def expanduser(self) -> Path:
+        """A leading ``~`` replaced by the home directory of the process the tree runs in."""
+        from nustd.os.interactions import Expanduser
+        from nustd.os.refs import PROCESS
+
+        return Path(Expanduser(PROCESS, self))
+
+    def absolute(self) -> Path:
+        """Made absolute against the working directory of the process the tree runs in; never resolved."""
+        from nustd.os.interactions import Absolute
+        from nustd.os.refs import PROCESS
+
+        return Path(Absolute(PROCESS, self))
 
     # =========================================================================
     # STRING CONVERSIONS (factory atoms)
@@ -272,14 +306,15 @@ class Path(PathSurface, Form[_PurePath]):
 
     @classmethod
     def cwd(cls) -> Path:
-        """The current working directory: ``Path.cwd()``."""
-        from .interactions import PathCwd
+        """The working directory of the process the tree runs in: ``Path.cwd()``."""
+        from nustd.os import getcwd
 
-        return Path(PathCwd())
+        return Path.of(getcwd())
 
     @classmethod
     def home(cls) -> Path:
-        """The user's home directory: ``Path.home()``."""
-        from .interactions import PathHome
+        """The home directory of the process the tree runs in: ``Path.home()``."""
+        from nustd.os.interactions import Expanduser
+        from nustd.os.refs import PROCESS
 
-        return Path(PathHome())
+        return Path(Expanduser(PROCESS, "~"))
