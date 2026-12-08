@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Provide brackets type their computable config with arg types, behavior unchanged
 - Meta verbs mark left-out options as unset, never None, and type term-capable arguments
 - Surface params for attribute names, joins and missing_ok are typed to take terms
 - print options, range bounds, format spec and re-check schedules accept terms in their types
