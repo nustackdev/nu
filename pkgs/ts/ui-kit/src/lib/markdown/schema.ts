@@ -36,6 +36,7 @@ import {
 	Schema,
 } from "prosemirror-model";
 
+import { anchorProps, sameOrigin } from "../anchor";
 import { heading, list, table } from "../recipes";
 
 /** Per-element class recipes handed to `toDOM`. Empty means "inherit". */
@@ -105,7 +106,7 @@ export function safeUrl(url: string): string {
 }
 
 /** `{ class: x }` only when x is a non-empty string, so `class=""` never ships. */
-function attrs(cls: string | undefined, extra: Record<string, string> = {}) {
+function attrs(cls: string | undefined, extra: Record<string, string | undefined> = {}) {
 	return cls ? { ...extra, class: cls } : extra;
 }
 
@@ -357,15 +358,13 @@ export function createProseSchema(classes: ProseClasses = {}): ProseSchema {
 					}),
 				},
 			],
-			toDOM: (mark) => [
-				"a",
-				attrs(classes.link, {
-					href: safeUrl(String(mark.attrs.href)),
-					target: "_blank",
-					rel: "noreferrer",
-				}),
-				0,
-			],
+			// Another site opens in a new tab; a page of this app stays in
+			// this one, so a host's AnchorCatcher routes it in-app.
+			toDOM: (mark) => {
+				const href = safeUrl(String(mark.attrs.href));
+				const { target, rel } = anchorProps(href, sameOrigin(href) ? "_self" : "_blank");
+				return ["a", attrs(classes.link, { href, target, rel }), 0];
+			},
 		},
 
 		strong: {

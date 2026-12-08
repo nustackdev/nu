@@ -38,7 +38,8 @@ function settles(md: string): string {
 
 describe("empty lines", () => {
 	const { schema, nodeType } = proseSchema;
-	const p = (text?: string) => nodeType.paragraph.create(null, text ? schema.text(text) : undefined);
+	const p = (text?: string) =>
+		nodeType.paragraph.create(null, text ? schema.text(text) : undefined);
 	const doc = (...blocks: ReturnType<typeof p>[]) => schema.node("doc", null, blocks);
 	const shape = (md: string) => parseMarkdown(md).doc.toString();
 
@@ -46,7 +47,9 @@ describe("empty lines", () => {
 		expect(serializeMarkdown(doc(p("one"), p(), p(), p("two")))).toBe("one\n\n\n\ntwo\n"));
 
 	it("reads extra blank lines back as empty paragraphs", () =>
-		expect(shape("one\n\n\n\ntwo\n")).toBe('doc(paragraph("one"), paragraph, paragraph, paragraph("two"))'));
+		expect(shape("one\n\n\n\ntwo\n")).toBe(
+			'doc(paragraph("one"), paragraph, paragraph, paragraph("two"))',
+		));
 
 	it("keeps empty lines between paragraphs", () => stable("one\n\n\ntwo\n"));
 
@@ -683,6 +686,25 @@ describe("urls", () => {
 	it("passes web, mail and relative urls", () => {
 		for (const u of ["https://x.dev", "http://x.dev", "mailto:a@b.c", "/a", "a.png", "#top"]) {
 			expect(safeUrl(u)).toBe(u);
+		}
+	});
+
+	it("opens another site in a new tab and keeps a page of this app in this one", () => {
+		const anchor = (md: string) => {
+			const mark = parseMarkdown(md).doc.firstChild?.firstChild?.marks[0];
+			const toDOM = mark?.type.spec.toDOM;
+			if (!mark || !toDOM) throw new Error(`no link mark in ${md}`);
+			return (toDOM(mark, true) as [string, Record<string, string>])[1];
+		};
+		expect(anchor("[a](https://other.dev/x)")).toMatchObject({
+			target: "_blank",
+			rel: "noopener noreferrer",
+		});
+		for (const href of ["/c/@x", `${window.location.origin}/c/@x`]) {
+			const attrs = anchor(`[a](${href})`);
+			expect(attrs.href).toBe(href);
+			expect(attrs.target).toBeUndefined();
+			expect(attrs.rel).toBeUndefined();
 		}
 	});
 
