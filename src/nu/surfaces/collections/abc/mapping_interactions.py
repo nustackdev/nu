@@ -23,6 +23,7 @@ from .paged_mapping import PagedMapping
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable, Iterator
 
+    from nu.lang import BoolArg
     from nu.lang.runtime import Runtime
 
 
@@ -411,7 +412,7 @@ class DeleteItem(Command):
     _creates = Declared(value=frozenset(), name="creates")
     """Acts on an absent container as on an empty one, and leaves it absent."""
 
-    def __init__(self, target: object, key: object, *, missing_ok: object = False) -> None:
+    def __init__(self, target: object, key: object, *, missing_ok: BoolArg = False) -> None:
         super().__init__(target, key, missing_ok)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:

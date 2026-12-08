@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Surface params for attribute names, joins and missing_ok are typed to take terms
 - print options, range bounds, format spec and re-check schedules accept terms in their types
 - Raise, retry, parallel mode and level re-check checks run when the term runs
 - ui's program side knows no server; the upload area and intake move to ui hosting

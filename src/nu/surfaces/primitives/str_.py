@@ -8,8 +8,10 @@ from nu.lang import Surface
 
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from nu.forms import Bool, Bytes, Int, List, Str, Tuple
-    from nu.lang import BoolArg, DictArg, IntArg, NoneArg, StrArg
+    from nu.lang import Arg, BoolArg, DictArg, IntArg, NoneArg, StrArg
 
 
 __all__ = [
@@ -1324,7 +1326,7 @@ class StrSurface(Surface):
     # JOINING
     # =========================================================================
 
-    def join(self, iterable: object) -> Str:
+    def join(self, iterable: Arg[Iterable[str]]) -> Str:
         """Elements of iterable joined together with self as separator.
 
         Args:

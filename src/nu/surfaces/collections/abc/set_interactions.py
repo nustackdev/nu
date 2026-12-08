@@ -27,6 +27,7 @@ from nu.lang.null import is_null
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from nu.lang import BoolArg
     from nu.lang.runtime import Runtime
 
 
@@ -309,7 +310,7 @@ class Remove(Command):
     _creates = Declared(value=frozenset(), name="creates")
     """Acts on an absent container as on an empty one, and leaves it absent."""
 
-    def __init__(self, target: object, value: object, *, missing_ok: object = False) -> None:
+    def __init__(self, target: object, value: object, *, missing_ok: BoolArg = False) -> None:
         super().__init__(target, value, missing_ok)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
