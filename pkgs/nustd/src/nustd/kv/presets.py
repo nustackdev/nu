@@ -1083,7 +1083,7 @@ def proxy_observer(
 
     return InvisiblesProxy(
         ObserverProtocol,
-        *(() if body is UNSET else (body,)),
+        body,
         address=address,
         **_given(tag=tag),
         transport=transport,

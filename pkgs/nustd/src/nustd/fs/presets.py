@@ -21,7 +21,6 @@ from nu.lang.binding import is_builder, lambda_params
 from nu.lang.sentinels import UNSET, Unset
 from nu.mem import let
 
-from .brackets import bracket_body
 from .fabric import FsFabric
 from .refs import FsRef, check_tag
 
@@ -80,7 +79,7 @@ def mount(
     }
     if mode is not UNSET:
         options["mode"] = mode
-    return Provide(FsFabric, kwargs=options, body=bracket_body(body), tags=_tags(tag))
+    return Provide(FsFabric, kwargs=options, body=body, tags=_tags(tag))
 
 
 def tmp(
@@ -122,7 +121,7 @@ def tmp(
     """
     options = {"temp": True, "prefix": prefix, "keep": keep}
     tags = _tags(tag)
-    return Provide(FsFabric, kwargs=options, body=bracket_body(_rooted(body, tags)), tags=tags)
+    return Provide(FsFabric, kwargs=options, body=_rooted(body, tags), tags=tags)
 
 
 def _rooted(body: object, tags: tuple[object, ...]) -> object:

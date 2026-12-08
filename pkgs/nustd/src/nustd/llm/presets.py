@@ -80,8 +80,6 @@ def endpoint(
     }
     if headers is not UNSET:
         kwargs["headers"] = headers
-    if body is UNSET:
-        return Provide(LLMFabric, kwargs=kwargs, tags=tuple(tags))
     return Provide(LLMFabric, kwargs=kwargs, body=body, tags=tuple(tags))
 
 

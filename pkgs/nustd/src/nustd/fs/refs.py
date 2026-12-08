@@ -103,7 +103,7 @@ class FsRef(FabricRef):
 
     def __init__(self, tag: StrArg = "") -> None:
         # Children: [fabric, tag].
-        super().__init__(None, check_tag(tag))
+        super().__init__(UNSET, check_tag(tag))
 
     @property
     def tag(self) -> Nu:

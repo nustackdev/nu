@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from .fabric import FsFabric
 
 
-__all__ = ["POLL", "Hold", "Lock", "bracket_body"]
+__all__ = ["POLL", "Hold", "Lock"]
 
 
 #: Seconds between tries while a waiting ``Lock`` finds the lock taken.
@@ -105,7 +105,7 @@ class Lock(Bracket):
     ) -> None:
         file = _file(file, "Lock")
         # Children: [body, ref, p, what, wait].
-        super().__init__(bracket_body(body), file.fs, file.p, what, wait)
+        super().__init__(body, file.fs, file.p, what, wait)
 
     @contextmanager
     def _open(  # pyright: ignore[reportIncompatibleMethodOverride] - config named
@@ -173,7 +173,7 @@ class Hold(Bracket):
     def __init__(self, file: FileRef, text: StrArg, *, body: Nu | Unset = UNSET) -> None:
         file = _file(file, "Hold")
         # Children: [body, ref, p, text].
-        super().__init__(bracket_body(body), file.fs, file.p, text)
+        super().__init__(body, file.fs, file.p, text)
 
     @contextmanager
     def _open(  # pyright: ignore[reportIncompatibleMethodOverride] - config named
@@ -199,11 +199,6 @@ class Hold(Bracket):
 
 
 # --- helpers ----------------------------------------------------------------
-
-
-def bracket_body(body: object) -> Nu | None:
-    """The bracket's body, ``None`` for one left out: the bracket then sits in a ``With``."""
-    return None if body is UNSET else body  # type: ignore[return-value]
 
 
 def _check_wait(wait: object) -> None:

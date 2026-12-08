@@ -69,7 +69,7 @@ class PoolRef(FabricRef):
             )
             raise TypeError(msg)
         # Children: [fabric, tag]; the tag is always present, Literal(UNSET) when omitted.
-        super().__init__(None, tag)
+        super().__init__(UNSET, tag)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         fabric, tag = children[0], children[1]

@@ -97,7 +97,7 @@ class AgentRef(FabricRef):
 
     def __init__(self, name: StrArg) -> None:
         # Children: [fabric, name]. The name is checked each time it is evaluated.
-        super().__init__(None, name)
+        super().__init__(UNSET, name)
 
     @property
     def name(self) -> Nu:

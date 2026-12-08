@@ -60,7 +60,7 @@ class _OpenArea(Bracket):
         area: UploadArea,
         root: object,
         cap: object = None,
-        body: Nu | None = None,
+        body: Nu | Unset = UNSET,
     ) -> None:
         super().__init__(body, area, root, cap)
 
@@ -158,7 +158,7 @@ class UploadViewFor(Bracket):
         body: the tree that runs with the view bound.
     """
 
-    def __init__(self, body: Nu | None = None) -> None:
+    def __init__(self, body: Nu | Unset = UNSET) -> None:
         super().__init__(body)
 
     @asynccontextmanager
@@ -170,7 +170,7 @@ class UploadViewFor(Bracket):
         yield ctx.bind(UploadView, ctx.get(UploadArea).view(sid))
 
 
-def upload_view(body: Nu | None = None) -> UploadViewFor:
+def upload_view(body: Nu | Unset = UNSET) -> UploadViewFor:
     """``UploadViewFor`` over ``body``, inside ``session_for``.
 
     Example:

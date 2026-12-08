@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 from nu.context import FabricRef
-from nu.lang import Nu
+from nu.lang import UNSET, Nu
 from nu.lang.null import Null
 
 from .fabric import BlobFabric
@@ -97,7 +97,7 @@ class StoreRef(FabricRef):
     def __init__(self, name: str | Nu) -> None:
         # Children: [fabric, name]. A plain name is checked here, a computed
         # one each time it is evaluated.
-        super().__init__(None, store_name(name))
+        super().__init__(UNSET, store_name(name))
 
     @property
     def name(self) -> Nu:

@@ -111,6 +111,6 @@ def route(
         cases[key] = body
     return nu.ReactLatest(
         history.on_path_change(),
-        nu.SwitchDo(RoutePath(history), cases, default=None if fallback is UNSET else fallback),
+        nu.SwitchDo(RoutePath(history), cases, default=fallback),
         initial=True,
     )

@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING
 
 from nu.engine.structure import Declared
-from nu.lang import Bracket, Command, ScalarQuery
+from nu.lang import UNSET, Bracket, Command, ScalarQuery, Unset
 from nu.lang.binding import Binding
 from nu.lang.null import is_null
 
@@ -146,7 +146,7 @@ class SessionFor(Bracket):
             hands its lambda). Evaluated on entry.
     """
 
-    def __init__(self, body: Nu | None = None, *, sid: StrArg) -> None:
+    def __init__(self, body: Nu | Unset = UNSET, *, sid: StrArg) -> None:
         self._binding = Binding.of(SessionId)
         super().__init__(body, sid)
 

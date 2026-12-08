@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 
 import nu
 from nu.core.io import STDOUT
+from nu.lang import UNSET
 
 from ..session import SessionId
 from .interactions import SessionFor
@@ -26,7 +27,7 @@ from .ref import ServerRef
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from nu.lang import Nu, StrArg
+    from nu.lang import Nu, StrArg, Unset
 
 
 __all__ = [
@@ -57,7 +58,7 @@ def sessions_fold(arm: Nu | Callable[..., Nu]) -> Nu:
     return nu.ReconcileLatestEach(ServerRef().sessions(), ServerRef().on_change(), arm)
 
 
-def session_for(sid: StrArg, body: Nu | None = None) -> SessionFor:
+def session_for(sid: StrArg, body: Nu | Unset = UNSET) -> SessionFor:
     """``SessionFor`` in call order: the session id first, then what runs under it.
 
     The body reads the id as ``SessionId.sid``.
