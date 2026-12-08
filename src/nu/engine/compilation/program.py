@@ -150,6 +150,11 @@ class Program:
         # elsewhere falls back to ``id_of``. Filled by ``build_index``.
         self._nid_of_held: dict[int, int] = {}
 
+        # ``nid -> nid`` of the last occurrence of the same Term (itself when
+        # it is the only one, or the last). A shared subtree's synthesized
+        # attributes are computed there and copied. Filled by ``build_index``.
+        self._last_of: list[int] = []
+
         # --- attribute column store (filled by ``sweep_attributes``) ---------
 
         # ``name -> per-nid column of values``. One column per *computed*

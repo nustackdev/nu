@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A subtree shared in several places is analysed once, not once per place
 - Compile finds nodes without hashing their paths, so deep trees compile faster
 - Add a tree rewriter that drops forms, so built trees compile and ship lighter
 - nustd.redis splits into server and client modules, each with its own exports

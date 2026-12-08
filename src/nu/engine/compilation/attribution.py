@@ -26,12 +26,19 @@ def sweep_attributes(program: Program) -> None:
 
     schema = program._schema
     n = len(program.terms)
+    # Whether an attribute's value can depend on where its node sits: an
+    # inherited one, or one whose rules read one, at any remove. In topo
+    # order every read is settled before the attribute reading it.
+    positional: dict[str, bool] = {}
     for name in schema.topo_order():
         spec = schema[name]
+        positional[name] = isinstance(spec, Inherited) or any(
+            positional.get(read, False) for read in spec.reads
+        )
         column: list[object] = [None] * n
         program.attrs[name] = column
         if isinstance(spec, Synthesized):
-            _synthesize(program, spec, column)
+            _synthesize(program, spec, column, shared=not positional[name])
         elif isinstance(spec, Inherited):
             _inherit(program, spec, column)
         else:
@@ -39,13 +46,30 @@ def sweep_attributes(program: Program) -> None:
             raise TypeError(msg)
 
 
-def _synthesize(program: Program, spec: Synthesized, column: list[object]) -> None:
-    """Fill a synthesized attribute, children before parents (reverse preorder)."""
+def _synthesize(
+    program: Program, spec: Synthesized, column: list[object], *, shared: bool = False
+) -> None:
+    """Fill a synthesized attribute, children before parents (reverse preorder).
+
+    A synthesized value is a fold of the node's own subtree: ``base`` over
+    the node (its kind, fields and the attributes its rules read there) and
+    ``combine`` over its children's values. When no read leads, at any
+    remove, to an inherited attribute (``shared``), that fold depends on the
+    subtree alone, so every occurrence of one Term (a subtree shared by
+    identity, reached by several paths) gets the same value: it is computed
+    at one occurrence and the others take it. Each occurrence still has its
+    own entry in the column.
+    """
     children = program.children
     path_of = program.path_of
+    last_of = program._last_of
     base = spec.base
     combine = spec.combine
-    for nid in range(len(program.terms) - 1, -1, -1):
+    for nid in range(len(path_of) - 1, -1, -1):
+        # The last occurrence comes first in reverse preorder: done already.
+        if shared and (done := last_of[nid]) != nid:
+            column[nid] = column[done]
+            continue
         own = base(program, path_of[nid])
         column[nid] = combine(own, [column[cnid] for cnid in children[nid]])
 

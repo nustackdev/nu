@@ -143,3 +143,76 @@ def test_an_unsupported_attribute_kind_raises_type_error(schema):
     schema.finalize()
     with pytest.raises(TypeError, match="unsupported attribute kind"):
         compile(Leaf(), schema)
+
+
+# --- shared subtrees ------------------------------------------------------
+
+
+def test_a_shared_subtree_gets_one_synthesized_value_per_occurrence(schema):
+    calls: list[tuple[int, ...]] = []
+
+    def base(program, path):
+        calls.append(path)
+        return 1
+
+    schema.register(Synthesized(name="size", base=base, combine=lambda own, cs: own + sum(cs)))
+    schema.finalize()
+    shared = Node(Leaf(), Leaf())
+    p = compile(Node(shared, Node(shared)), schema)
+    # Every occurrence has its value, the same at each: the subtree's size.
+    assert [p.attr(path, "size") for path in [(0,), (1, 0)]] == [3, 3]
+    assert p.attrs["size"][0] == 1 + 3 + (1 + 3)
+    # Computed at one occurrence of the shared subtree only.
+    assert len(calls) == len(p.terms) - 3
+
+
+def _depth(schema):
+    schema.register(
+        Inherited(
+            name="depth",
+            root=lambda program, path: 0,
+            derive=lambda program, parent_path, slot, parent_value: parent_value + 1,
+        ),
+    )
+
+
+def test_a_synthesized_attribute_reading_an_inherited_one_is_computed_per_occurrence(schema):
+    _depth(schema)
+    schema.register(
+        Synthesized(
+            name="deepest",
+            base=lambda program, path: program.attr(path, "depth"),
+            combine=lambda own, cs: max([own, *cs]),
+            reads=("depth",),
+        ),
+    )
+    schema.finalize()
+    shared = Leaf()
+    p = compile(Node(shared, Node(shared)), schema)
+    assert p.attr((0,), "deepest") == 1
+    assert p.attr((1, 0), "deepest") == 2
+
+
+def test_a_read_of_an_inherited_attribute_at_one_remove_counts_too(schema):
+    _depth(schema)
+    schema.register(
+        Synthesized(
+            name="deepest",
+            base=lambda program, path: program.attr(path, "depth"),
+            combine=lambda own, cs: max([own, *cs]),
+            reads=("depth",),
+        ),
+    )
+    schema.register(
+        Synthesized(
+            name="deepest_twice",
+            base=lambda program, path: 2 * program.attr(path, "deepest"),
+            combine=lambda own, cs: own,
+            reads=("deepest",),
+        ),
+    )
+    schema.finalize()
+    shared = Leaf()
+    p = compile(Node(shared, Node(shared)), schema)
+    assert p.attr((0,), "deepest_twice") == 2
+    assert p.attr((1, 0), "deepest_twice") == 4
