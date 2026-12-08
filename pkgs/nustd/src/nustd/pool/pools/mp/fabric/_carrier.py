@@ -33,11 +33,13 @@ fails that run alone. Frames::
 
 Every frame past ``ready`` carries its run's token, so the parent matches a
 reply, or a late frame from a run it already answered for, to its run. The ``ack``
-always goes out *before* anything the job sends: the job's task is created
-and put on the books first, so an interrupt arriving as the parent reads the
-ack finds it, but the send lock is taken for the ack before the task's first
-step runs, so the parent can never observe ``done`` ahead of the ``ack``
-that opened the token.
+always goes out *before* anything the job sends, and before its body gets
+the loop: the job's task is created and put on the books first, so an
+interrupt arriving as the parent reads the ack finds it, and then it waits
+for the ack to be written before it starts. The send lock alone does not
+order them: the previous run's last frame may still hold it (the parent
+sends the next run the moment it has that frame), and a body that never
+yields, started ahead of the ack, would keep the ack from ever going out.
 
 A cancel names a token the parent sent before it, so the task is always
 there to cancel, unless it already finished, and then the cancel is dropped.
@@ -583,15 +585,19 @@ async def _serve(
             reply = kind == "exec"
             sig = RunSignal()
             _serving.signals[token] = sig
-            task = _spawn(tasks, _run_one(bind_signal(ctx, sig), tree, token, send, reply=reply))
+            acked = None if reply else asyncio.Event()
+            task = _spawn(
+                tasks, _run_one(bind_signal(ctx, sig), tree, token, send, reply=reply, acked=acked)
+            )
             jobs[token] = task
             task.add_done_callback(lambda t, token=token: over(token, t))
-            if not reply:
-                # The ack goes out first: the send lock is taken here, before
-                # the task's first step can run, so nothing the job sends can
-                # pass it. The job is on the books before the ack, so an
-                # interrupt landing the moment the parent has the ack finds it.
+            if acked is not None:
+                # The ack goes out first: the job waits for it, so neither a
+                # frame of its nor a body that holds the loop can pass it.
+                # The job is on the books before the ack, so an interrupt
+                # landing the moment the parent has the ack finds it.
                 await send(("ack", token))
+                acked.set()
     finally:
         closing = True
         for task in tasks:
@@ -636,8 +642,11 @@ async def _run_one(
     send: Callable,
     *,
     reply: bool,
+    acked: asyncio.Event | None = None,
 ) -> None:
     """Compile and evaluate one request, then report its outcome upstream.
+
+    A dispatched one starts only once its ack is written (``acked``).
 
     The task is in ``bodies`` exactly while the body runs, which is where a
     SIGINT may raise ``KeyboardInterrupt``; that ends the job (a cancel, to
@@ -649,6 +658,8 @@ async def _run_one(
 
     task = asyncio.current_task()
     try:
+        if acked is not None:
+            await acked.wait()
         program = compile_term(wire.loads(tree) if isinstance(tree, bytes) else tree)
         _serving.bodies.add(task)  # type: ignore[arg-type]
         marked = _IN_BODY.set(True)

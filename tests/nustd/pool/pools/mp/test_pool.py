@@ -8,7 +8,7 @@ import threading
 import time
 
 import pytest
-from _support.pool_carriers import RESIDENT, Marker, carrier_handle
+from _support.pool_carriers import RESIDENT, Block, LingerAfterSend, Marker, carrier_handle
 
 import nu
 from nustd.pool import RunHandle
@@ -121,6 +121,22 @@ def test_dispatch_returns_promptly(pool):
     # The body never terminates; if Dispatch awaited it this would hang.
     assert elapsed < 1.0
     assert _running(pool, w) is True
+
+
+def test_the_ack_goes_out_before_a_body_that_holds_the_loop(pool):
+    """A run sent the moment the last one's reply is in is acked before its body gets the loop.
+
+    The carrier may still be inside that reply's send then. A body that
+    never yields, started ahead of the ack, would keep the ack from ever
+    going out.
+    """
+    w = pool.launch()
+    pool.teleport(LingerAfterSend(0.3), w)  # its own reply is the first frame to linger
+    start = time.monotonic()
+    pool.dispatch(Block(5), w)
+    assert time.monotonic() - start < 2.0
+    assert _running(pool, w) is True
+    pool.kill(w)
 
 
 def test_a_teleport_to_a_busy_carrier_waits_for_the_run_on_it(pool):

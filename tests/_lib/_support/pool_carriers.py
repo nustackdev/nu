@@ -48,6 +48,7 @@ __all__ = [
     "HoldAfterHangup",
     "IgnoreTerm",
     "LeftThread",
+    "LingerAfterSend",
     "LoseParentAtLookup",
     "Marker",
     "NestedSpawn",
@@ -509,6 +510,27 @@ class LeftThread(_Patch):
 
     def _rig(self) -> None:
         threading.Thread(target=time.sleep, args=(self._seconds,), daemon=False).start()
+
+
+class LingerAfterSend(_Patch):
+    """Makes every frame the carrier sends take ``seconds`` more, after it is written.
+
+    A sender thread descheduled right after its write: the parent has the
+    frame and acts on it while the carrier still holds its send lock.
+    """
+
+    def __init__(self, seconds: float) -> None:
+        super().__init__()
+        self._seconds = seconds
+
+    def _rig(self) -> None:
+        send, seconds = Connection.send_bytes, self._seconds
+
+        def linger(conn: Connection, *args: object, **kwargs: object) -> None:
+            send(conn, *args, **kwargs)  # type: ignore[arg-type]
+            time.sleep(seconds)
+
+        Connection.send_bytes = linger  # type: ignore[method-assign]
 
 
 class TermAtHangup(_Patch):
