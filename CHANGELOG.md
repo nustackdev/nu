@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Add a redis client fabric: named refs get, set, list keys and publish
 - Add the redis key and value codec: ordered tuple keys, msgpack values
 - Rename the valkey fabric to redis, named for the protocol rather than the binary
 - Add nustd.re: regular expressions as terms, patterns and matches mirroring Python's re

@@ -38,7 +38,7 @@ A fabric binds Refs to a real system. Bind one and every Ref inside the bracket 
 | [`nustd.service`](https://nustack.dev/docs/nustd/reference/service) | Exposes a Python object as a nu service: its methods become Refs | - |
 | [`nustd.queue`](https://nustack.dev/docs/nustd/reference/queue) | A bounded queue between the event loop and threads | `queue` |
 | [`nustd.ws_server`](https://nustack.dev/docs/nustd/reference/ws_server) | Serves websocket connections. It owns the connection lifecycle, the session class owns the protocol | `ws_server` |
-| [`nustd.redis`](https://nustack.dev/docs/nustd/reference/redis) | Runs a private Redis-protocol server, bundled, on a unix socket for the span of a tree. kv uses it for change notifications across processes | `redis` |
+| [`nustd.redis`](https://nustack.dev/docs/nustd/reference/redis) | Runs a private Redis-protocol server, bundled, on a unix socket, and a client whose terms get, set, list keys and publish. kv uses the server for change notifications across processes | `redis` |
 | `nustd.webbrowser` | Opens a browser tab on a url once a server there answers | - |
 
 ## Standard library

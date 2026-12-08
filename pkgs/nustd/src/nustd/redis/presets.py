@@ -1,4 +1,4 @@
-"""Presets over ``nustd.redis``: the bracket that brings a server up, and its address.
+"""Presets over ``nustd.redis``: a server, its address, and a client to it.
 
 ``server(data_dir)`` is the ``Provide`` a host puts at the top of its tree.
 ``url_for(data_dir)`` is the address that server will listen on, a term that
@@ -15,29 +15,39 @@ starts nothing, so the kv stack that talks to it can be built in the same
 ``With`` opens its brackets in order, so the server is answering before the
 kv stack's Redis publisher and observer connect, and it is stopped after they
 have closed.
+
+``connect(ref, url)`` binds a ``RedisClient`` under a ``RedisRef``'s name;
+``local(ref, data_dir)`` is a private server and a client to it, in one::
+
+    Cache = nustd.redis.RedisRef("cache")
+    app = nustd.redis.local(Cache, ".nu/redis", body=Cache.get("token"))
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.context import Provide
+from nu.context import Provide, With
 from nu.forms import Str
 from nu.lang import UNSET, Unset
 from nustd.pathlib import Path
 
+from .fabric import RedisClient
 from .interactions import SocketPathAt
+from .refs import client_name
 from .resources import RedisServer
 
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from nu.lang import BoolArg, DictArg, FloatArg, NoneArg, StrArg
+    from nu.lang import BoolArg, DictArg, FloatArg, NoneArg, Nu, StrArg
     from nustd.pathlib import PathLikeArg
 
+    from .refs import RedisRef
 
-__all__ = ["server", "socket_path_for", "url_for"]
+
+__all__ = ["connect", "local", "server", "socket_path_for", "url_for"]
 
 
 def socket_path_for(data_dir: PathLikeArg) -> Str:
@@ -91,6 +101,7 @@ def server(
     grace: FloatArg = 2.0,
     watchdog: BoolArg = True,
     tags: Sequence[object] = (),
+    body: Nu | Unset = UNSET,
 ) -> Provide:
     """Brings up a private Redis-protocol server for ``data_dir`` for the body's duration.
 
@@ -110,6 +121,8 @@ def server(
         watchdog: have the server's keeper stop it if this process dies
             without cleanup.
         tags: tags for the binding, so two servers can be told apart.
+        body: the tree that runs with the server up. Left out, the bracket
+            takes one from ``With``.
 
     Notes:
         - Every value but ``tags`` may be a term, read when the bracket opens.
@@ -133,4 +146,51 @@ def server(
         kwargs["socket_path"] = socket_path
     if config is not UNSET:
         kwargs["config"] = config
-    return Provide(RedisServer, kwargs=kwargs, tags=tuple(tags))
+    return Provide(RedisServer, kwargs=kwargs, tags=tuple(tags), body=body)
+
+
+def connect(client: RedisRef | StrArg, url: StrArg, *, body: Nu | Unset = UNSET) -> Provide:
+    """Binds a ``RedisClient`` to the server at ``url`` under a client's name.
+
+    Args:
+        client: the client the binding answers to, its ``RedisRef`` or its
+            name.
+        url: the server's URL: ``redis://host:port/db``, ``rediss://...`` or
+            ``unix:///path.sock``. May be a term, as ``url_for`` builds.
+        body: the tree that runs with the client open. Left out, the
+            bracket takes one from ``With``.
+
+    Notes:
+        - Opening the bracket contacts nothing; the first command connects.
+
+    Yields:
+        A ``Provide`` bracket binding the ``RedisClient`` under the name.
+
+    Example:
+        nustd.redis.connect(Cache, "redis://localhost:6379/0", body=Cache.get("token"))
+    """
+    return Provide(RedisClient, kwargs={"url": url}, tag=client_name(client), body=body)
+
+
+def local(client: RedisRef | StrArg, data_dir: PathLikeArg, *, body: Nu | Unset = UNSET) -> With:
+    """A private server for ``data_dir`` and a client to it, for the body's duration.
+
+    Args:
+        client: the client the binding answers to, its ``RedisRef`` or its
+            name.
+        data_dir: the server's dir, as ``server`` takes it.
+        body: the tree that runs with both open. Left out, the bracket takes
+            one from ``With``.
+
+    Notes:
+        - ``With(server(data_dir), connect(client, url_for(data_dir)))``: the
+          server is answering before the client is bound, and stopped after
+          it is closed. The server is bound untagged, as ``server`` binds it.
+
+    Yields:
+        A ``With`` bracket binding the ``RedisServer`` and the ``RedisClient``.
+
+    Example:
+        nustd.redis.local(Cache, ".nu/redis", body=Cache.set("token", "abc"))
+    """
+    return With(server(data_dir), connect(client, url_for(data_dir)), body=body)

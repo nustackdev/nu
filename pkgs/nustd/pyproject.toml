@@ -90,7 +90,7 @@ mp = []
 # values msgpack.
 redis = [
     "valkeylite>=9.1.2",
-    "redis>=5.0",
+    "redis>=5.0.1",
     "msgpack>=1.0",
     "virtuals-binary-codec>=0.1.2",
 ]
