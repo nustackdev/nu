@@ -18,7 +18,8 @@ fabric: ``nustd.pathlib.mem`` for ``nu.mem``, loaded with this package, and
 from __future__ import annotations
 
 from nustd.pathlib import mem
+from nustd.pathlib.args import PathArg, PathLikeArg, PurePathArg
 from nustd.pathlib.forms import Path
 
 
-__all__ = ["Path", "mem"]
+__all__ = ["Path", "PathArg", "PathLikeArg", "PurePathArg", "mem"]

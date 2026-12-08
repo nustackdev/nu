@@ -17,7 +17,8 @@ fabric: ``nustd.fractions.mem`` for ``nu.mem``, loaded with this package, and
 from __future__ import annotations
 
 from nustd.fractions import mem
+from nustd.fractions.args import FractionArg
 from nustd.fractions.forms import Fraction
 
 
-__all__ = ["Fraction", "mem"]
+__all__ = ["Fraction", "FractionArg", "mem"]

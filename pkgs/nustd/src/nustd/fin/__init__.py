@@ -17,8 +17,17 @@ fabric: ``nustd.fin.mem`` for ``nu.mem``, loaded with this package, and
 from __future__ import annotations
 
 from nustd.fin import mem
+from nustd.fin.args import BasisPointArg, PercentageArg
 from nustd.fin.forms import BasisPoint, Percentage
 from nustd.fin.native import PyBasisPoint, PyPercentage
 
 
-__all__ = ["BasisPoint", "Percentage", "PyBasisPoint", "PyPercentage", "mem"]
+__all__ = [
+    "BasisPoint",
+    "BasisPointArg",
+    "Percentage",
+    "PercentageArg",
+    "PyBasisPoint",
+    "PyPercentage",
+    "mem",
+]

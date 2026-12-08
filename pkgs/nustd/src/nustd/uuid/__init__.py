@@ -16,8 +16,9 @@ fabric: ``nustd.uuid.mem`` for ``nu.mem``, loaded with this package, and
 from __future__ import annotations
 
 from nustd.uuid import mem
+from nustd.uuid.args import UUIDArg
 from nustd.uuid.forms import UUID
 from nustd.uuid.functions import uuid1, uuid3, uuid4, uuid5
 
 
-__all__ = ["UUID", "mem", "uuid1", "uuid3", "uuid4", "uuid5"]
+__all__ = ["UUID", "UUIDArg", "mem", "uuid1", "uuid3", "uuid4", "uuid5"]
