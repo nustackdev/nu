@@ -30,11 +30,24 @@ def _bare(x: int) -> int:
 Bare = nu.host(_bare)
 
 
+def _renamed(x: int) -> int:
+    return x + 1
+
+
+Short = nu.host(_renamed, name="LongerAtomName")
+
+Anonymous = nu.host(lambda x: x, name="Anonymous")
+
+
 def _ran(term: nu.Nu) -> object:
     return nu.run(term)[0]
 
 
-@pytest.mark.parametrize("term", [doubled(2), Tripled(2)], ids=["decorated", "named"])
+@pytest.mark.parametrize(
+    "term",
+    [doubled(2), Tripled(2), Bare(2), Short(2), Anonymous(2)],
+    ids=["decorated", "named", "unnamed", "renamed", "lambda-at-its-name"],
+)
 def test_a_host_atom_pickles_as_itself(term):
     back = pickle.loads(pickle.dumps(term))  # noqa: S301 - our own bytes
     assert type(back) is type(term)
@@ -43,7 +56,7 @@ def test_a_host_atom_pickles_as_itself(term):
 
 def test_a_host_atom_runs_in_a_spawned_worker():
     with ProcessPoolExecutor(1, mp_context=multiprocessing.get_context("spawn")) as pool:
-        assert pool.submit(_ran, doubled(Tripled(1))).result() == 6
+        assert pool.submit(_ran, Short(doubled(Tripled(1)))).result() == 7
 
 
 def test_the_decorated_atom_keeps_its_camel_name():
@@ -51,6 +64,7 @@ def test_the_decorated_atom_keeps_its_camel_name():
     assert doubled.__module__ == __name__
 
 
-def test_wrapped_without_a_name_does_not_pickle():
-    with pytest.raises(pickle.PicklingError):
-        pickle.dumps(Bare(1))
+def test_an_inline_lambda_atom_does_not_pickle():
+    inline = nu.host(lambda x: x, name="Inline")
+    with pytest.raises((pickle.PicklingError, AttributeError)):
+        pickle.dumps(inline(1))
