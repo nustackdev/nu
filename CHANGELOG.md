@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Note why a nested shape's bracket lookup takes only a literal slot name
 - Re-kinding a ref keeps a None key, never falling back to the slot name
 - Provide brackets type their computable config with arg types, behavior unchanged
 - Meta verbs mark left-out options as unset, never None, and type term-capable arguments

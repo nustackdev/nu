@@ -52,6 +52,7 @@ class ShapeRef(MappingSurface, StructuredRef):
 
     def __getitem__(self, key: object) -> StructuredRef:
         """Navigate into shape slots via bracket access; mirror of __getattr__."""
+        # Structural: the slot picks the ref class, so only a literal name can name one.
         if isinstance(key, str):
             shape_type = self._shape_type
             if hasattr(shape_type, "_slots") and key in shape_type._slots:
