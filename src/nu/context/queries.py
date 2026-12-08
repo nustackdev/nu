@@ -3,7 +3,7 @@
 The dual-role read of a ``FabricRef`` yields the bound fabric or ``NULL``.
 That aliases a bound ``NULL``, so existence needs an explicit query.
 ``FabricExists`` holds a ``FabricRef`` in a read slot and answers
-whether its fabric type is bound on the Context.
+whether its binding, the fabric type and any tags, is on the Context.
 """
 
 from __future__ import annotations
@@ -23,10 +23,11 @@ __all__ = ["FabricExists"]
 
 
 class FabricExists(ScalarQuery):
-    """Whether the fabric type of its ``FabricRef`` is bound on the Context.
+    """Whether the binding of its ``FabricRef`` is on the Context.
 
     Args:
-        ref: the ``FabricRef`` whose address is resolved and looked up.
+        ref: the ``FabricRef`` whose binding (``_binding``: the fabric type,
+            and the tags a named ref reads under) is resolved and looked up.
 
     Notes:
         - Normally written as ``FabricRef(...).exists()`` rather than built by
@@ -50,7 +51,7 @@ class FabricExists(ScalarQuery):
         ref = self._children[0]
 
         def thunk(rt: Runtime) -> object:
-            return rt.ctx.has(ref._address(rt, rt.program.children[nid][0]))
+            return rt.ctx.has(*ref._binding(rt, rt.program.children[nid][0]))
 
         return thunk
 
@@ -58,6 +59,6 @@ class FabricExists(ScalarQuery):
         ref = self._children[0]
 
         async def athunk(rt: Runtime) -> object:
-            return rt.ctx.has(await ref._aaddress(rt, rt.program.children[nid][0]))
+            return rt.ctx.has(*(await ref._abinding(rt, rt.program.children[nid][0])))
 
         return athunk

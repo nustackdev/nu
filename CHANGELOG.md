@@ -12,12 +12,15 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Host atoms pickle, so terms holding them reach pool workers
 - Group raising, checks and failure policies in one errors home, mirrored checks Ensure/Reject
 - Add Require and StepUntil: a checked value and a walk to its end as queries
 - Keep UNSET the same object across pickles, so workers still recognize it
-- Add a check that raises with a message built from parts when a condition holds
 - Callables become plain values passed around the tree; callable check is now IsCallable
 - Branches on a literal bool or None fold away at compile, dead branch never built
+- Blob stores and ACP agents check their named binding through the shared exists query
+- Add nustd.fts, full text search on SQLite FTS5: ranked pages with snippets
+- Edit FabricRef.exists to check the tagged binding a named fabric ref reads
 - Shape subclasses take any class keyword, including name, passed to init_subclass
 - Meta level mirrors run, compile, validate, eval; runs can skip law validation
 - Print and input mirror Python; add stream redirects and per-body output capture

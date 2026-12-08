@@ -32,7 +32,7 @@ def test_unset_survives_a_pickle_as_the_same_object() -> None:
     import pickle
 
     held = {"arg": UNSET}
-    assert pickle.loads(pickle.dumps(held))["arg"] is UNSET
+    assert pickle.loads(pickle.dumps(held))["arg"] is UNSET  # noqa: S301 - our own bytes
     assert copy.deepcopy(held)["arg"] is UNSET
 
 

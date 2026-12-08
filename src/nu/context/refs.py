@@ -123,6 +123,19 @@ class FabricRef(Ref):
         """Async sibling of :meth:`_address`."""
         return await rt.aeval(rt.program.children[nid][0])
 
+    def _binding(self, rt: Runtime, nid: int) -> tuple[object, ...]:
+        """The fabric type and tags this Ref's binding sits under: the address alone here.
+
+        A subclass reading a tagged binding (a named store, an index)
+        overrides it with the type and its tags, so ``exists()`` asks the
+        same binding the read does.
+        """
+        return (self._address(rt, nid),)
+
+    async def _abinding(self, rt: Runtime, nid: int) -> tuple[object, ...]:
+        """Async sibling of :meth:`_binding`."""
+        return (await self._aaddress(rt, nid),)
+
     def is_set_falsy(self) -> Bool:
         """True when the binding holds a falsy value; False when nothing is bound. Never raises."""
         from nu.core import And, Not
@@ -131,7 +144,7 @@ class FabricRef(Ref):
         return Bool(And(self.exists(), Not(self)))
 
     def exists(self) -> Bool:
-        """Whether this Ref's fabric type is bound on the Context, as a ``Bool``.
+        """Whether this Ref's binding is on the Context, as a ``Bool``.
 
         Notes:
             - The plain read cannot answer this: an unbound type yields NULL

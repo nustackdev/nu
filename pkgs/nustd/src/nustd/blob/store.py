@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 from nu.context import FabricRef
-from nu.lang import Nu, ScalarQuery
-from nu.lang.null import Null, is_null
+from nu.lang import Nu
+from nu.lang.null import Null
 
 from .fabric import BlobFabric
 from .interactions import (
@@ -103,6 +103,14 @@ class StoreRef(FabricRef):
     def name(self) -> Nu:
         """The store's name, the tag its backend binds under: the name child, a term."""
         return self._children[1]
+
+    def _binding(self, rt: Runtime, nid: int) -> tuple[object, ...]:
+        kids = rt.program.children[nid]
+        return rt.eval(kids[0]), rt.eval(kids[1])
+
+    async def _abinding(self, rt: Runtime, nid: int) -> tuple[object, ...]:
+        kids = rt.program.children[nid]
+        return await rt.aeval(kids[0]), await rt.aeval(kids[1])
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         fabric, name_of = children[0], children[1]
@@ -253,41 +261,3 @@ class StoreRef(FabricRef):
     def delete(self, blob_id: StrArg) -> BlobDelete:
         """Remove the blob; a missing one is a no-op."""
         return BlobDelete(self, blob_id)
-
-    def exists(self) -> Bool:
-        """Whether a backend is bound under this store's name, as a ``Bool``.
-
-        Notes:
-            - Overrides the base check, which looks only at the untagged
-              binding: a store's backend is always bound under its name.
-        """
-        from nu.forms.primitives import Bool
-
-        return Bool(_StoreBound(self))
-
-
-class _StoreBound(ScalarQuery):
-    """Whether its ``StoreRef`` reads a bound backend rather than NULL.
-
-    Args:
-        ref: the ``StoreRef`` to read.
-
-    Yields:
-        True or False.
-    """
-
-    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        (ref,) = children
-
-        def thunk(rt: Runtime) -> bool:
-            return not is_null(ref(rt))
-
-        return thunk
-
-    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        (ref,) = children
-
-        async def athunk(rt: Runtime) -> bool:
-            return not is_null(await ref(rt))
-
-        return athunk
