@@ -6,10 +6,10 @@ Iterative preorder walk over the Term DAG read as a tree
 Term reached by two paths becomes two distinct nids with independent
 decoration.
 
-A branch on a literal ``bool`` or ``None`` is folded on the way in: an
-``If`` or ``IfDo`` whose condition is such a literal is indexed as the
-branch it takes (``Noop`` for an ``IfDo`` with no ``else_``), so the dead
-branch is never attributed, validated or emitted.
+Every node is folded on the way in (:meth:`~nu.engine.structure.Term._fold`):
+a node that reduces at build time, a branch on a literal condition say, is
+indexed as what it reduces to, so a dead branch is never attributed,
+validated or emitted.
 """
 
 from __future__ import annotations
@@ -26,29 +26,9 @@ __all__ = ["build_index"]
 
 
 def folded(node: Term) -> Term:
-    """``node``, or the branch it takes when it is an ``If``/``IfDo`` on a literal ``bool`` or ``None``.
-
-    Folds again while the taken branch is itself foldable. A factory literal
-    is a runtime value and is never folded.
-    """
-    # Here, not at the top: the core terms import the engine.
-    from nu.core.conditional import If
-    from nu.core.flows.control import IfDo
-    from nu.core.flows.noop import Noop
-    from nu.lang.literal import Literal
-
-    while type(node) is If or type(node) is IfDo:
-        cond, *branches = node._children
-        if type(cond) is not Literal or cond.factory is not None:
-            return node
-        if cond.value is not None and not isinstance(cond.value, bool):
-            return node
-        if cond.value:
-            node = branches[0]
-        elif len(branches) > 1:
-            node = branches[1]
-        else:
-            node = Noop()
+    """``node``, or what it folds to, folded again until it holds."""
+    while (into := node._fold()) is not node:
+        node = into
     return node
 
 

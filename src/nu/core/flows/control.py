@@ -38,6 +38,7 @@ from nu.lang import Control
 from nu.lang._stream import aiter_any, sync_iter
 from nu.lang.attributes.execution import ExecOrder
 from nu.lang.binding import Binding
+from nu.lang.sentinels import UNSET
 
 
 if TYPE_CHECKING:
@@ -86,6 +87,19 @@ class IfDo(Control):
             super().__init__(cond, then, else_)
         else:
             super().__init__(cond, then)
+
+    def _fold(self) -> Term:
+        from nu.core.conditional import literal_truth
+
+        from .noop import Noop
+
+        cond, *branches = self._children
+        truth = literal_truth(cond)
+        if truth is UNSET:
+            return self
+        if truth:
+            return branches[0]
+        return branches[1] if len(branches) > 1 else Noop()
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         cond = children[0]
