@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING
 from nu.lang import ScalarQuery, StreamQuery
 from nu.lang._stream import aiter_any, sync_iter
 from nu.lang.binding import Binding
-from nu.lang.sentinels import UNSET
+from nu.lang.sentinels import UNSET, Unset
 
 
 if TYPE_CHECKING:
@@ -744,8 +744,8 @@ class Accumulate(StreamQuery):
     item (it may take only the running value), or a tree that reads none.
     """
 
-    def __init__(self, source: Arg, func: Nu | Callable[..., Nu] | None = None) -> None:
-        if func is None:
+    def __init__(self, source: Arg, func: Nu | Callable[..., Nu] | Unset = UNSET) -> None:
+        if func is UNSET:
             self._binding = Binding.none()
             super().__init__(source)
         else:
@@ -852,8 +852,8 @@ class GroupBy(StreamQuery):
     a key.
     """
 
-    def __init__(self, source: Arg, key: Nu | Callable[..., Nu] | None = None) -> None:
-        if key is None:
+    def __init__(self, source: Arg, key: Nu | Callable[..., Nu] | Unset = UNSET) -> None:
+        if key is UNSET:
             self._binding = Binding.none()
             super().__init__(source)
         else:

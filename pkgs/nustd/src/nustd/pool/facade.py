@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, ClassVar
 
-from nu.lang.sentinels import UNSET
+from nu.lang.sentinels import UNSET, Unset
 
 from . import ops
 from .fabric import PoolFabric
@@ -29,7 +29,9 @@ from .refs import PoolRef
 
 if TYPE_CHECKING:
     import nu
-    from nu.lang import Bracket, Nu
+    from nu.lang import Bracket, FloatArg, NoneArg, Nu
+
+    from .interactions import HandleArg
 
 
 __all__ = ["Pool"]
@@ -75,8 +77,8 @@ class Pool:
 
     # --- carriers -------------------------------------------------------
 
-    def launch(self, ctx: Bracket | Nu | None = None) -> nu.Dict:
-        """Provision a carrier and hold it; yields its carrier handle."""
+    def launch(self, ctx: Bracket | Nu | Unset = UNSET) -> nu.Dict:
+        """Provision a carrier and hold it; yields its carrier handle. ``ctx`` overrides the pool's."""
         return ops.launch(self._ref, ctx)
 
     def carriers(self) -> nu.Iterator:
@@ -85,41 +87,43 @@ class Pool:
 
     # --- runs -----------------------------------------------------------
 
-    def dispatch(self, body: object, carrier: object = None, /, **args: object) -> nu.Dict:
+    def dispatch(
+        self, body: object, carrier: HandleArg | NoneArg = None, /, **args: object
+    ) -> nu.Dict:
         """Start a run of ``body`` (on ``carrier`` when given); yields its run handle."""
         return ops.dispatch(self._ref, body, carrier, **args)
 
-    def teleport(self, body: object, carrier: object = None, /, **args: object) -> Nu:
+    def teleport(self, body: object, carrier: HandleArg | NoneArg = None, /, **args: object) -> Nu:
         """Start a run of ``body`` (on ``carrier`` when given) and yield its value."""
         return ops.teleport(self._ref, body, carrier, **args)
 
-    def revoke(self, run: object) -> nu.Bool:
+    def revoke(self, run: HandleArg) -> nu.Bool:
         """Drop a pending run; yields whether it was."""
         return ops.revoke(self._ref, run)
 
-    def interrupt(self, run: object) -> Nu:
+    def interrupt(self, run: HandleArg) -> Nu:
         """Set the run's interrupt flag; the body decides."""
         return ops.interrupt(self._ref, run)
 
-    def cancel(self, run: object) -> Nu:
+    def cancel(self, run: HandleArg) -> Nu:
         """Raise into the run's body."""
         return ops.cancel(self._ref, run)
 
     # --- either ---------------------------------------------------------
 
-    def stop(self, target: object, grace: object = None) -> nu.Object:
+    def stop(self, target: HandleArg, grace: FloatArg | NoneArg = None) -> nu.Object:
         """End a run or a carrier gracefully within ``grace``; yields its status."""
         return ops.stop(self._ref, target, grace)
 
-    def kill(self, target: object) -> Nu:
+    def kill(self, target: HandleArg) -> Nu:
         """End a carrier (a run's carrier) by force, now."""
         return ops.kill(self._ref, target)
 
-    def status(self, target: object) -> nu.Object:
+    def status(self, target: HandleArg) -> nu.Object:
         """The run's or carrier's status."""
         return ops.status(self._ref, target)
 
-    def wait(self, target: object, timeout: object = None) -> nu.Object:
+    def wait(self, target: HandleArg, timeout: FloatArg | NoneArg = None) -> nu.Object:
         """Wait until ended, at most ``timeout``; yields the status."""
         return ops.wait(self._ref, target, timeout)
 

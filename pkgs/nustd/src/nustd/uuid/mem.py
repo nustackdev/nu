@@ -12,17 +12,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.core import ToStr
-from nu.domains.shape import SetCmd
-from nu.lang import Nu
 from nu.mem.refs import ItemRef
 from nustd.uuid.forms import UUIDSurface
 
 
 if TYPE_CHECKING:
     from uuid import UUID
-
-    from nu.lang import Arg
 
 
 __all__ = ["UUIDRef"]
@@ -61,12 +56,9 @@ class UUIDRef(ItemRef, UUIDSurface):
 
         return raw if isinstance(raw, uuid.UUID) else uuid.UUID(str(raw))
 
-    def set(self, value: Arg[UUID | str]) -> SetCmd:
-        """Write a UUID into the slot as its hyphenated string.
+    def _lower(self, value: object) -> object:
+        """Store the value as its str form.
 
-        Notes:
-            - A plain Python value goes through ``str`` at tree-build time; a
-              Nu operand gets a ``ToStr`` node.
+        Runs on the value when the write runs, so a literal and a term take one path.
         """
-        val = ToStr(value) if isinstance(value, Nu) else str(value)
-        return SetCmd(self, val)
+        return str(value)

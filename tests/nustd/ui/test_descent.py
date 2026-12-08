@@ -250,8 +250,9 @@ def test_accordion_refuses_a_header_for_an_unknown_section():
 def test_accordion_refuses_a_section_id_under_the_header_prefix():
     with pytest.raises(ValueError, match="takes; pick another id"):
         ui.AccordionRef.slot(sections=[{"id": "header:x", "label": "X"}])
+    write = ui.AccordionRef("a").set_sections([{"id": "header:x", "label": "X"}])
     with pytest.raises(ValueError, match="pick another id"):
-        ui.AccordionRef("a").set_sections([{"id": "header:x", "label": "X"}])
+        _frames(write)
 
 
 def test_a_tabs_shape_still_builds_its_slots():

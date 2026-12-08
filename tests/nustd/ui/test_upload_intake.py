@@ -55,8 +55,11 @@ class _Rig:
 
     def __init__(self, root: Path, cap: int | None = 1 << 20) -> None:
         self.server = WebServer(session_cls=_Session)
-        bracket, routes = uploads(root, cap=cap)
-        self.area: UploadArea = bracket.area
+        bracket, routes = uploads(root, **({} if cap is None else {"cap": cap}))
+        # What the bracket does on entry: place the area at its config values.
+        held = config(bracket)
+        self.area: UploadArea = held["area"]
+        self.area.place(held["root"], held["cap"])
         self.ctx = Context().bind(WebServer, self.server)
         self.area.setup(self.ctx)
         self.app = Starlette(routes=routes)
@@ -269,7 +272,7 @@ def test_a_total_over_the_cap_is_refused_before_reading(tmp_path: Path):
 
 def test_no_cap_by_default_takes_any_total(tmp_path: Path):
     bracket, _ = uploads(tmp_path / "area")
-    assert bracket.area.cap is None
+    assert config(bracket)["cap"] is None
     r = _Rig(tmp_path / "area", cap=None)
     try:
         with TestClient(r.app) as c:
@@ -619,12 +622,15 @@ def test_setup_outside_a_server_says_where_it_goes(tmp_path: Path):
         area.setup(Context())
 
 
-def test_the_default_root_is_fixed_at_build_and_made_at_setup(
+def test_the_default_root_is_fresh_per_opening_and_made_at_setup(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     bracket, _ = uploads()
+    first, second = config(bracket)["root"], config(bracket)["root"]
+    assert first != second
     area: UploadArea = bracket.area
+    area.place(first)
     assert area.root.parent == tmp_path
     assert area.root.name.startswith("nu-uploads-")
     assert not area.root.exists()
@@ -635,9 +641,26 @@ def test_the_default_root_is_fixed_at_build_and_made_at_setup(
     assert not area.root.exists()
 
 
-def test_a_negative_cap_is_refused(tmp_path: Path):
+def test_an_unplaced_area_has_no_root():
+    bracket, _ = uploads()
+    with pytest.raises(LookupError, match="no root"):
+        _ = bracket.area.root
+
+
+def test_a_negative_cap_is_refused_when_the_bracket_opens(tmp_path: Path):
+    bracket, _ = uploads(tmp_path, cap=-1)
+    ctx = Context().bind(WebServer, WebServer(session_cls=_Session))
     with pytest.raises(ValueError, match="byte count"):
-        uploads(tmp_path, cap=-1)
+        nu.run(nu.With(bracket, body=FabricRef(UploadArea).exists()), ctx)
+
+
+def test_root_and_cap_may_be_terms_read_on_entry(tmp_path: Path):
+    bracket, _ = uploads(nu.Str(str(tmp_path)) + "/area", cap=nu.Int(3) * 2)
+    ctx = Context().bind(WebServer, WebServer(session_cls=_Session))
+    exists, _ = nu.run(nu.With(bracket, body=FabricRef(UploadArea).exists()), ctx)
+    assert exists is True
+    assert bracket.area.root == tmp_path / "area"
+    assert bracket.area.cap == 6
 
 
 # ---- the bracket and the program side ---------------------------------------
@@ -712,16 +735,16 @@ def test_serve_always_mounts_the_intake(tmp_path: Path):
     )
     paths = [r.path for r in _routes_of(tree)]
     assert f"{UPLOAD_PREFIX}/{{sid}}" in paths
-    area = tree.brackets[1].area
-    assert area.root == (tmp_path / "up").absolute()
-    assert area.cap == 7
+    held = config(tree.brackets[1])
+    assert held["root"] == tmp_path / "up"
+    assert held["cap"] == 7
 
 
 def test_serve_defaults_to_a_temp_root_and_no_cap():
     tree = serve(nu.Str("x"), static=None, open_browser=False)
-    area = tree.brackets[1].area
-    assert area.root.name.startswith("nu-uploads-")
-    assert area.cap is None
+    held = config(tree.brackets[1])
+    assert held["root"].name.startswith("nu-uploads-")
+    assert held["cap"] is None
 
 
 def test_uploads_pickle_for_another_process(tmp_path):

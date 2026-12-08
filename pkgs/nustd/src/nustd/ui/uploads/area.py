@@ -184,7 +184,9 @@ class UploadArea(Fabric):
 
     Args:
         root: the folder to keep files in. Made at setup if missing, removed
-            whole at cleanup, so give it a dir of its own.
+            whole at cleanup, so give it a dir of its own. None leaves the
+            area unplaced until ``place``, which the bracket ``uploads``
+            returns does on entry.
         cap: the most bytes one file may carry, whole or in pieces. None,
             the default, takes any size: the disk is the limit, and a write
             that finds it full is answered as such.
@@ -204,18 +206,40 @@ class UploadArea(Fabric):
         nu.With(listen(..., routes=routes), bracket, body=...)
     """
 
-    def __init__(self, root: str | os.PathLike[str], cap: int | None = None) -> None:
+    def __init__(self, root: str | os.PathLike[str] | None = None, cap: int | None = None) -> None:
+        self._root: Path | None = None
+        self._cap: int | None = None
+        self._server: WebServer | None = None
+        self._sub: _Subscription | None = None
+        if root is not None:
+            self.place(root, cap)
+
+    def place(self, root: str | os.PathLike[str], cap: int | None = None) -> None:
+        """Set where the area keeps its files and how big one may be.
+
+        ``uploads`` builds the area unplaced and its bracket places it on
+        entry, from config values a program may compute; a host building
+        the area by hand gives both to the constructor instead.
+
+        Raises:
+            ValueError: ``cap`` is not a byte count.
+        """
         if cap is not None and (isinstance(cap, bool) or not isinstance(cap, int) or cap < 0):
             msg = f"cap is a byte count, got {cap!r}"
             raise ValueError(msg)
         self._root = Path(root).absolute()
         self._cap = cap
-        self._server: WebServer | None = None
-        self._sub: _Subscription | None = None
 
     @property
     def root(self) -> Path:
-        """The folder the area keeps its files in."""
+        """The folder the area keeps its files in.
+
+        Raises:
+            LookupError: the area is not placed yet: its bracket has not opened.
+        """
+        if self._root is None:
+            msg = "the upload area has no root yet: open its bracket first"
+            raise LookupError(msg)
         return self._root
 
     @property
@@ -240,7 +264,7 @@ class UploadArea(Fabric):
         if not ctx.has(WebServer):
             msg = "UploadArea opens inside a ws server; put it after listen(...) in the nu.With"
             raise LookupError(msg)
-        self._root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
         self._sweep_stale(time.time() - STALE_AFTER)
         server = ctx.get(WebServer)
         sub = server.subscribe()
@@ -254,7 +278,8 @@ class UploadArea(Fabric):
             self._sub.close()
         self._sub = None
         self._server = None
-        shutil.rmtree(self._root, ignore_errors=True)
+        if self._root is not None:
+            shutil.rmtree(self._root, ignore_errors=True)
 
     def _on_book(self, sid: object) -> None:
         """A connection opened or closed. A closed one loses its files."""
@@ -262,11 +287,11 @@ class UploadArea(Fabric):
             self.sweep(sid)
 
     def _sweep_stale(self, before: float) -> None:
-        here = self._root.resolve()
+        here = self.root.resolve()
         for old in Path(tempfile.gettempdir()).glob(f"{_PREFIX}*"):
             if old.resolve() != here and old.is_dir() and _touched(old) < before:
                 shutil.rmtree(old, ignore_errors=True)
-        for old in self._root.iterdir():
+        for old in self.root.iterdir():
             if _touched(old) < before:
                 _remove(old)
 
@@ -279,14 +304,14 @@ class UploadArea(Fabric):
 
     def new(self, sid: str) -> tuple[str, Path]:
         """A fresh token for ``sid`` and the ``.part`` path to write it to."""
-        home = tab_dir(self._root, sid)
+        home = tab_dir(self.root, sid)
         home.mkdir(mode=0o700, parents=True, exist_ok=True)
         token = uuid.uuid4().hex
         return token, home / f"{token}{_PART}"
 
     def land(self, sid: str, token: str) -> Path:
         """Rename ``token.part`` to ``token``: the file is whole."""
-        home = tab_dir(self._root, sid)
+        home = tab_dir(self.root, sid)
         final = home / check_token(token)
         (home / f"{token}{_PART}").rename(final)
         return final
@@ -299,22 +324,22 @@ class UploadArea(Fabric):
                 ``root / sid``.
             FileNotFoundError: nothing landed under it.
         """
-        return upload_file(self._root, sid, token)
+        return upload_file(self.root, sid, token)
 
     def drop(self, sid: str, token: str) -> None:
         """Remove one file, and its ``.part`` if it is still being written."""
-        home = tab_dir(self._root, sid)
+        home = tab_dir(self.root, sid)
         check_token(token)
         (home / token).unlink(missing_ok=True)
         (home / f"{token}{_PART}").unlink(missing_ok=True)
 
     def sweep(self, sid: str) -> None:
         """Remove everything ``sid`` posted."""
-        shutil.rmtree(tab_dir(self._root, sid), ignore_errors=True)
+        shutil.rmtree(tab_dir(self.root, sid), ignore_errors=True)
 
     def view(self, sid: str) -> UploadView:
         """The resolve only view of this area for one tab."""
-        return UploadView(self._root, sid)
+        return UploadView(self.root, sid)
 
     def __repr__(self) -> str:
         return f"UploadArea(root={str(self._root)!r}, cap={self._cap})"

@@ -49,9 +49,8 @@ def test_a_print_separator_can_be_read_from_the_tree() -> None:
 def test_log_extra_is_always_the_last_child() -> None:
     plain = Log("info", "nu.t", "hi %s", "x")
     with_extra = Log("info", "nu.t", "hi %s", "x", extra={"k": 1})
-    # A mapping is built field by field: an empty one when none was given.
-    assert nu.tree.children(nu.tree.children(plain)[-1]) == ()
-    assert [c.value for c in nu.tree.children(nu.tree.children(with_extra)[-1])] == [1]
+    # The extra is one dict child: an empty one when none was given.
+    assert nu.run(nu.tree.children(plain)[-1])[0] == {}
     assert nu.run(nu.tree.children(with_extra)[-1])[0] == {"k": 1}
     # the args sit between msg and extra
     assert [c.value for c in nu.tree.children(with_extra)[4:-1]] == ["x"]
@@ -77,14 +76,16 @@ def test_queue_capacity_is_a_child_after_the_address() -> None:
 
 def test_a_placed_op_anchor_is_its_last_child() -> None:
     lst = nustd.ui.ListRef("l")
-    assert nu.tree.children(lst.insert("a", at=0))[-1].value == "at"
+    # a position is checked first when it runs: the op is the last step
+    placed = nu.tree.children(lst.insert("a", at=0))[-1]
+    assert nu.tree.children(placed)[-1].value == "at"
     assert nu.tree.children(lst.insert("a", before=2))[-1].value == "before"
     assert nu.tree.children(lst.insert("a"))[-1].value is None
-    assert not nu.tree.fields(lst.insert("a", at=0))
+    assert not nu.tree.fields(placed)
 
 
 def test_log_one_extra_field_can_be_read_from_the_tree(caplog) -> None:
-    tree = nu.let(Opts, Log("info", "nu.t", "hi", extra={"who": Opts.tag}), tag="computed")
+    tree = nu.let(Opts, Log("info", "nu.t", "hi", extra=nu.Dict.of(who=Opts.tag)), tag="computed")
     with caplog.at_level(pylogging.INFO, logger="nu.t"):
         nu.run(tree)
     (record,) = caplog.records
@@ -159,7 +160,8 @@ def test_an_agent_ref_preset_tags_its_bind_with_the_name_child() -> None:
     agent = nustd.acp.AgentRef(Opts.tag)
     spec = nustd.acp.claude(agent, cwd="/srv")
     tags = nu.tree.children(spec)[4]  # [body, cls, args, kwargs, tags, ...]
-    assert nu.tree.children(tags)[0] is agent.name
+    checked = nu.tree.children(tags)[0]  # the name, checked when the bind opens
+    assert nu.tree.children(checked)[0] is agent.name
     assert nu.run(nu.let(Opts, tags, tag="claude"))[0] == ("claude",)
 
 

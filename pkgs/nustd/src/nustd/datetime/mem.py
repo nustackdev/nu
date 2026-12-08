@@ -11,11 +11,7 @@ class holds these.
 from __future__ import annotations
 
 from datetime import date, datetime, time, timedelta, timezone
-from typing import TYPE_CHECKING
 
-from nu.core import ToStr
-from nu.domains.shape import SetCmd
-from nu.lang import Nu
 from nu.mem.refs import ItemRef
 from nustd.datetime._iso import datetime_from_iso, time_from_iso
 from nustd.datetime._offset import UTC, parse_timezone
@@ -26,11 +22,6 @@ from nustd.datetime.forms import (
     TimeSurface,
     TimezoneSurface,
 )
-from nustd.datetime.interactions import TimedeltaTotalSeconds
-
-
-if TYPE_CHECKING:
-    from nu.lang import Arg
 
 
 __all__ = ["DateRef", "DatetimeRef", "TimeRef", "TimedeltaRef", "TimezoneRef"]
@@ -69,20 +60,12 @@ class DateRef(ItemRef, DateSurface):
         """Parse the stored ISO str back to a date."""
         return raw if isinstance(raw, date) else date.fromisoformat(str(raw))
 
-    def set(self, value: Arg[date | str]) -> SetCmd:
-        """Write a date into the slot as an ISO string.
+    def _lower(self, value: object) -> object:
+        """Store a date as its ISO str; a str is taken as ISO already.
 
-        Notes:
-            - A date is formatted at tree-build time and anything else is
-              passed through ``str``; a Nu operand gets a ``ToStr`` node, so
-              what it yields has to be something ``date.fromisoformat``
-              accepts.
+        Runs on the value when the write runs, so a literal and a term take one path.
         """
-        if isinstance(value, Nu):
-            val = ToStr(value)
-        else:
-            val = value.isoformat() if isinstance(value, date) else str(value)
-        return SetCmd(self, val)
+        return value.isoformat() if isinstance(value, date) else str(value)
 
 
 class DatetimeRef(ItemRef, DatetimeSurface):
@@ -122,18 +105,12 @@ class DatetimeRef(ItemRef, DatetimeSurface):
             return datetime.fromtimestamp(raw, tz=UTC)
         return datetime_from_iso(str(raw))
 
-    def set(self, value: Arg[datetime | str]) -> SetCmd:
-        """Write a datetime into the slot as an ISO string.
+    def _lower(self, value: object) -> object:
+        """Store a datetime as its ISO str; a str is taken as ISO already.
 
-        Notes:
-            - A datetime is formatted at tree-build time and anything else is
-              passed through ``str``; a Nu operand gets a ``ToStr`` node.
+        Runs on the value when the write runs, so a literal and a term take one path.
         """
-        if isinstance(value, Nu):
-            val = ToStr(value)
-        else:
-            val = value.isoformat() if isinstance(value, datetime) else str(value)
-        return SetCmd(self, val)
+        return value.isoformat() if isinstance(value, datetime) else str(value)
 
 
 class TimeRef(ItemRef, TimeSurface):
@@ -167,18 +144,12 @@ class TimeRef(ItemRef, TimeSurface):
         """Parse the stored ISO str back to a time."""
         return raw if isinstance(raw, time) else time_from_iso(str(raw))
 
-    def set(self, value: Arg[time | str]) -> SetCmd:
-        """Write a time into the slot as an ISO string.
+    def _lower(self, value: object) -> object:
+        """Store a time as its ISO str; a str is taken as ISO already.
 
-        Notes:
-            - A time is formatted at tree-build time and anything else is
-              passed through ``str``; a Nu operand gets a ``ToStr`` node.
+        Runs on the value when the write runs, so a literal and a term take one path.
         """
-        if isinstance(value, Nu):
-            val = ToStr(value)
-        else:
-            val = value.isoformat() if isinstance(value, time) else str(value)
-        return SetCmd(self, val)
+        return value.isoformat() if isinstance(value, time) else str(value)
 
 
 class TimedeltaRef(ItemRef, TimedeltaSurface):
@@ -214,21 +185,12 @@ class TimedeltaRef(ItemRef, TimedeltaSurface):
         """Rebuild the timedelta from the stored total-seconds float."""
         return raw if isinstance(raw, timedelta) else timedelta(seconds=float(raw))  # type: ignore[arg-type]
 
-    def set(self, value: Arg[timedelta | float]) -> SetCmd:
-        """Write a timedelta into the slot as a float of total seconds.
+    def _lower(self, value: object) -> object:
+        """Store a timedelta as its total seconds; a number is taken as seconds already.
 
-        Notes:
-            - A timedelta is converted at tree-build time and a plain number
-              is taken as seconds already; a Nu operand gets a
-              ``TimedeltaTotalSeconds`` node, so it must yield a timedelta.
+        Runs on the value when the write runs, so a literal and a term take one path.
         """
-        if isinstance(value, Nu):
-            val = TimedeltaTotalSeconds(value)
-        elif isinstance(value, timedelta):
-            val = value.total_seconds()
-        else:
-            val = float(value)
-        return SetCmd(self, val)
+        return value.total_seconds() if isinstance(value, timedelta) else float(value)  # type: ignore[arg-type]
 
 
 class TimezoneRef(ItemRef, TimezoneSurface):
@@ -265,12 +227,9 @@ class TimezoneRef(ItemRef, TimezoneSurface):
         """Parse the stored offset str back to a timezone."""
         return raw if isinstance(raw, timezone) else parse_timezone(str(raw))
 
-    def set(self, value: Arg[timezone | str]) -> SetCmd:
-        """Write a timezone into the slot as its offset string.
+    def _lower(self, value: object) -> object:
+        """Store the value as its str form.
 
-        Notes:
-            - A plain Python value goes through ``str`` at tree-build time; a
-              Nu operand gets a ``ToStr`` node.
+        Runs on the value when the write runs, so a literal and a term take one path.
         """
-        val = ToStr(value) if isinstance(value, Nu) else str(value)
-        return SetCmd(self, val)
+        return str(value)

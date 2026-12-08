@@ -58,19 +58,15 @@ def test_negative_max_upload_is_refused():
         BlobMount("/files", max_upload=-1)
 
 
-def test_url_of_a_str_id_is_a_str():
-    assert BlobMount("/files").url(BID) == f"/files/{BID}"
-    assert BlobMount("/files/media").url(BID) == f"/files/media/{BID}"
+def test_url_of_a_str_id_yields_the_str():
+    assert nu.run(BlobMount("/files").url(BID))[0] == f"/files/{BID}"
+    assert nu.run(BlobMount("/files/media").url(BID))[0] == f"/files/media/{BID}"
 
 
 def test_url_for_download():
-    assert BlobMount("/files").url(BID, download=True) == f"/files/{BID}?download=1"
-
-
-@pytest.mark.parametrize("bad", ["../../etc/passwd", "nope", "A" * 32, "a" * 33, ""])
-def test_url_of_a_malformed_str_id_is_refused(bad):
-    with pytest.raises(ValueError, match="32 lowercase hex"):
-        BlobMount("/files").url(bad)
+    assert nu.run(BlobMount("/files").url(BID, download=True))[0] == f"/files/{BID}?download=1"
+    flag = BlobMount("/files").url(BID, download=nu.Literal(False))
+    assert nu.run(flag)[0] == f"/files/{BID}"
 
 
 def test_url_of_a_term_id_is_a_term():

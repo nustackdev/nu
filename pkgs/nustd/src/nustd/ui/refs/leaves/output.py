@@ -15,14 +15,15 @@ from typing_extensions import Self
 from nu.lang.sentinels import UNSET
 from nustd.ui.core import ACTION, DISMISS, Changed, Emits, Write
 
-from ..vocab import HeadingTone, StatusTone, Target, TextAlign, Tone, one_of
+from ..vocab import HeadingTone, StatusTone, Target, TextAlign, Tone, one_of, spelled
 from ..vocab import set_href as _set_href
 from .base import LeafRef
 
 
 if TYPE_CHECKING:
     from nu.lang import Nu
-    from nu.lang.args import Arg, BoolArg, DictArg, FloatArg, IntArg, ListArg, StrArg
+    from nu.lang.args import Arg, BoolArg, DictArg, FloatArg, IntArg, ListArg, NoneArg, StrArg
+    from nu.lang.sentinels import Unset
 
 
 Variant = Literal["neutral", "info", "warn", "ok", "danger"]
@@ -54,7 +55,7 @@ class AlertRef(Emits, LeafRef):
     def set_variant(self, name: Variant | StrArg) -> Nu:
         from nu.forms import Dict
 
-        return Write(self, Dict.of(variant=one_of("AlertRef", "variant", name, Variant)))
+        return spelled("AlertRef", "variant", name, Variant) >> Write(self, Dict.of(variant=name))
 
     def set_title(self, text: StrArg) -> Nu:
         from nu.forms import Dict
@@ -84,10 +85,13 @@ class AlertRef(Emits, LeafRef):
         if body is not UNSET:
             payload["body"] = body
         if variant is not UNSET:
-            payload["variant"] = one_of("AlertRef", "variant", variant, Variant)
+            payload["variant"] = variant
         if dismissible is not UNSET:
             payload["dismissible"] = dismissible
-        return Write(self, Dict.of(**payload))
+        write = Write(self, Dict.of(**payload))
+        if variant is UNSET:
+            return write
+        return spelled("AlertRef", "variant", variant, Variant) >> write
 
     def on_dismiss(self) -> Changed:
         """``{event: "dismiss"}``: the person closed the banner."""
@@ -125,7 +129,9 @@ class BadgeRef(LeafRef):
     def set_variant(self, name: BadgeVariant | StrArg) -> Nu:
         from nu.forms import Dict
 
-        return Write(self, Dict.of(variant=one_of("BadgeRef", "variant", name, BadgeVariant)))
+        return spelled("BadgeRef", "variant", name, BadgeVariant) >> Write(
+            self, Dict.of(variant=name)
+        )
 
     def set_size(self, name: BadgeSize | StrArg) -> Nu:
         from nu.forms import Dict
@@ -141,8 +147,11 @@ class BadgeRef(LeafRef):
 
         payload: dict[str, object] = {"label": label}
         if variant is not UNSET:
-            payload["variant"] = one_of("BadgeRef", "variant", variant, BadgeVariant)
-        return Write(self, Dict.of(**payload))
+            payload["variant"] = variant
+        write = Write(self, Dict.of(**payload))
+        if variant is UNSET:
+            return write
+        return spelled("BadgeRef", "variant", variant, BadgeVariant) >> write
 
 
 class DividerRef(LeafRef):
@@ -304,7 +313,9 @@ class GaugeRef(LeafRef):
     def set_variant(self, variant: GaugeVariant | StrArg) -> Nu:
         from nu.forms import Dict
 
-        return Write(self, Dict.of(variant=one_of("GaugeRef", "variant", variant, GaugeVariant)))
+        return spelled("GaugeRef", "variant", variant, GaugeVariant) >> Write(
+            self, Dict.of(variant=variant)
+        )
 
     def set(
         self,
@@ -318,8 +329,11 @@ class GaugeRef(LeafRef):
         if caption is not UNSET:
             payload["caption"] = caption
         if variant is not UNSET:
-            payload["variant"] = one_of("GaugeRef", "variant", variant, GaugeVariant)
-        return Write(self, Dict.of(**payload))
+            payload["variant"] = variant
+        write = Write(self, Dict.of(**payload))
+        if variant is UNSET:
+            return write
+        return spelled("GaugeRef", "variant", variant, GaugeVariant) >> write
 
 
 CalendarTone = Literal["accent", "accent-2"]
@@ -709,10 +723,10 @@ class LinkRef(LeafRef):
 
     def set(
         self,
-        href: StrArg = UNSET,
-        label: StrArg = UNSET,
-        target: Target | StrArg = UNSET,
-        external: BoolArg | None = UNSET,
+        href: StrArg | Unset = UNSET,
+        label: StrArg | Unset = UNSET,
+        target: Target | StrArg | Unset = UNSET,
+        external: BoolArg | NoneArg | Unset = UNSET,
     ) -> Nu:
         # Sentinel-based kwargs so callers can pass `external=None` (auto)
         # without conflating it with "do not touch this field".
@@ -867,12 +881,12 @@ class StatusDotRef(LeafRef):
     ) -> Nu:
         from nu.forms import Dict
 
-        payload: dict[str, object] = {"tone": one_of("StatusDotRef", "tone", tone, StatusTone)}
+        payload: dict[str, object] = {"tone": tone}
         if label is not UNSET:
             payload["label"] = label
         if pulse is not UNSET:
             payload["pulse"] = pulse
-        return Write(self, Dict.of(**payload))
+        return spelled("StatusDotRef", "tone", tone, StatusTone) >> Write(self, Dict.of(**payload))
 
 
 SquareTone = Literal["danger", "warn", "info", "ok", "neutral", "empty"]

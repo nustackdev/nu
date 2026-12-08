@@ -51,6 +51,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from typing_extensions import Self, Unpack
 
+import nu
 from nustd.ui.core import ItemRef, Ref, Write, as_spec, check_key, child_at
 from nustd.ui.core.places import place, place_of, plain_place
 
@@ -115,6 +116,11 @@ class TableRowRef(CollectionRef):
     def _table_name(self) -> str:
         parent = self._parent
         return type(parent).__name__ if parent is not None else "TableRef"
+
+
+@nu.host
+def TableColumns(columns: object) -> object:  # noqa: N802
+    return normalize_columns("TableRef", columns)
 
 
 class TableRef(ChildLayout, Laid, CollectionRef):
@@ -234,7 +240,10 @@ class TableRef(ChildLayout, Laid, CollectionRef):
     # --- chrome --------------------------------------------------------------
 
     def set_columns(self, columns: ListArg[object]) -> Nu:
-        """Replace the column records; header cells with content keep it."""
+        """Replace the column records; header cells with content keep it.
+
+        Raises when it runs on a column record it cannot read (see ``columns``).
+        """
         from nu.forms import Dict
 
-        return Write(self, Dict.of(columns=normalize_columns("TableRef", columns)))
+        return Write(self, Dict.of(columns=TableColumns(columns)))

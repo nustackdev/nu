@@ -16,6 +16,7 @@ import pytest
 import nu
 from nu import Literal, Shape, arun, run
 from nustd.kv import IntRef, Kh57Ref
+from nustd.kv.interactions.kh57 import Kh57Sample
 from nustd.kv.refs.base import Facet
 
 
@@ -182,6 +183,26 @@ async def test_a_null_arg_is_refused_before_the_view_async(ctx, name) -> None:
 def test_none_bounds_stay_open(ctx) -> None:
     _load_range(ctx, [1, 2, 3])
     assert len(run(Ledger.entries.sample(10, None, None), ctx)[0]) == 3
+
+
+def test_left_out_bounds_are_no_children() -> None:
+    assert len(Kh57Sample(Ledger.entries, 10)._children) == 2
+    assert len(Kh57Sample(Ledger.entries, 10, end=5, seed=1)._children) == 4
+
+
+def test_left_out_begin_with_end_given(ctx) -> None:
+    _load_range(ctx, [1, 2, 3])
+    got = run(Kh57Sample(Ledger.entries, 10, end=3, seed=0), ctx)[0]
+    assert sorted(k for k, _ in got) == [1, 2]
+
+
+def test_a_bound_opened_at_run_time(ctx) -> None:
+    _load_range(ctx, [1, 2, 3])
+    run(Ledger.height.set(0), ctx)
+    begin = nu.If(nu.Int(Ledger.height) > 0, Ledger.height, None)
+    assert len(run(Ledger.entries.sample(10, begin), ctx)[0]) == 3
+    run(Ledger.height.set(3), ctx)
+    assert [k for k, _ in run(Ledger.entries.sample(10, begin), ctx)[0]] == [3]
 
 
 # ============================================================================

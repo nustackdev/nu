@@ -46,7 +46,7 @@ from .base import LeafRef
 
 if TYPE_CHECKING:
     from nu.lang import Nu
-    from nu.lang.args import Arg, DictArg, IntArg, ListArg, StrArg
+    from nu.lang.args import Arg, DictArg, IntArg, ListArg, NoneArg, StrArg
 
 
 __all__ = [
@@ -381,7 +381,7 @@ class Chart(Emits, LeafRef):
         """Push points onto one series, keeping the newest ``max_points``."""
         return _Append(self, points, series)
 
-    def clear(self, series: StrArg | IntArg | None = None) -> Nu:
+    def clear(self, series: StrArg | IntArg | NoneArg = None) -> Nu:
         """Empty one series' data (a position or a name), or every series'."""
         return _Clear(self, series)
 

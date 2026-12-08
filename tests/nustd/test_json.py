@@ -111,3 +111,8 @@ def test_dumps_unencodable_raises_type_error() -> None:
 
 def test_decode_error_is_stdlib_class() -> None:
     assert json.JSONDecodeError is pyjson.JSONDecodeError
+
+
+def test_dumps_option_computed_at_run() -> None:
+    value, _ = run(json.dumps(DOC, indent=Literal(factory=lambda: 2), sort_keys=Literal(True)))
+    assert value == pyjson.dumps(DOC, indent=2, sort_keys=True)

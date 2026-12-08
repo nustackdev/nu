@@ -256,6 +256,34 @@ async def test_every_run_sees_what_its_carriers_ctx_bound(tmp_path):
     assert [o.read_text() for o in outs] == ["ctx", "ctx"]
 
 
+def _marked(label: str) -> nu.Provide:
+    return nu.Provide(Marker, kwargs={"label": label})
+
+
+async def test_the_knobs_and_the_ctx_are_values_read_when_the_pool_opens(tmp_path):
+    out = tmp_path / "label"
+    seen, keep = keeper()
+    probe = Mark(str(out), nu.GetAttr(nu.FabricRef(Marker), "label"))
+    await nu.arun(
+        nu.let(
+            lambda label, n: tasks.pool(
+                name=nu.Str(label) + "-pool",
+                limit=nu.Int(n) + 1,
+                grace=nu.Float(n),
+                # A term yielding the bracket: built from the run's values, not quoted.
+                ctx=nu.Literal(factory=_marked, label=label),
+                body=nu.let(
+                    lambda h: nu.Sequential(keep(h), keep(POOL.wait(h, 5))), h=POOL.dispatch(probe)
+                ),
+            ),
+            label="computed",
+            n=1,
+        )
+    )
+    assert out.read_text() == "computed"
+    assert seen[0]["pool"] == "computed-pool"
+
+
 async def test_a_run_does_not_see_the_pool_that_runs_it(tmp_path):
     out = tmp_path / "out"
     await nu.arun(

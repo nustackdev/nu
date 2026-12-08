@@ -351,8 +351,9 @@ def test_set_child_refuses_what_the_container_does_not_keep():
         ui.GridRef("g").set_child("a", grow=1)
     with pytest.raises(TypeError, match="changes nothing"):
         ui.RowRef("r").set_child("a")
+    write = ui.GridRef("g").set_child("a", span=(2, 1))
     with pytest.raises(TypeError, match="not tuple"):
-        ui.GridRef("g").set_child("a", span=(2, 1))
+        _one(write)
 
 
 def test_set_layout_writes_checked_layer_props():
@@ -360,8 +361,13 @@ def test_set_layout_writes_checked_layer_props():
         "write",
         {"gap": 2, "max_height": None},
     )
+    write = ui.CardRef("c").set_layout(gap=20)
     with pytest.raises(ValueError, match="0 to 16"):
-        ui.CardRef("c").set_layout(gap=20)
+        _one(write)
+    assert _one(ui.CardRef("c").set_layout(gap=nu.Int(1) + 1)) == ("write", {"gap": 2})
+    write = ui.CardRef("c").set_layout(gap=nu.Int(19) + 1)
+    with pytest.raises(ValueError, match="0 to 16"):
+        _one(write)
     with pytest.raises(TypeError, match="set_layout takes"):
         ui.TabsRef("t").set_layout(gap=2)
 
@@ -380,10 +386,12 @@ def test_set_layout_takes_family_and_surface_props():
         "write",
         {"variant": "striped", "density": "compact"},
     )
+    write = ui.RowRef("r").set_layout(wrap=1)
     with pytest.raises(TypeError, match="wrap is True or False"):
-        ui.RowRef("r").set_layout(wrap=1)
+        _one(write)
+    write = ui.CardRef("c").set_layout(variant="loud")
     with pytest.raises(ValueError, match="variant is one of"):
-        ui.CardRef("c").set_layout(variant="loud")
+        _one(write)
 
 
 def test_set_layout_names_what_it_takes_on_an_unknown_name():

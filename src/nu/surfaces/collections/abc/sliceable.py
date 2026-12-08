@@ -11,7 +11,7 @@ from nu.lang import Surface
 
 
 if TYPE_CHECKING:
-    from nu.lang import IntArg, Nu
+    from nu.lang import IntArg, NoneArg, Nu
 
 
 __all__ = [
@@ -40,7 +40,7 @@ class SliceableSurface(Surface, Generic[ResultT]):
         raise NotImplementedError()
 
     def slice(
-        self, start: IntArg | None, stop: IntArg | None, step: IntArg | None = None
+        self, start: IntArg | NoneArg, stop: IntArg | NoneArg, step: IntArg | NoneArg = None
     ) -> ResultT:
         """Slice of self from start to stop, stepping by step.
 

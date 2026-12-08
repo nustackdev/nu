@@ -12,6 +12,9 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Store, index and server presets take paths as terms, read when the bracket opens
+- nustd optional arguments where None means something now accept terms yielding None
+- Core optional arguments accept terms yielding None; enumerate and key paging take UNSET
 - Fix an exhausted kv conflict retry on async losing the write instead of raising
 - Add nustd.os: the process a tree runs in, its cwd, environment and pid, real or faked
 - Path gains expanduser, absolute, parents and left division; cwd and home read the process

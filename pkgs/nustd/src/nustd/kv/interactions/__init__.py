@@ -33,7 +33,8 @@ from .ordered import (
     OrderedInsertAfterCmd,
     OrderedInsertBeforeCmd,
     OrderedLast,
-    OrderedMoveCmd,
+    OrderedMoveAfterCmd,
+    OrderedMoveBeforeCmd,
 )
 
 
@@ -53,7 +54,8 @@ __all__ = [
     "OrderedInsertAfterCmd",
     "OrderedInsertBeforeCmd",
     "OrderedLast",
-    "OrderedMoveCmd",
+    "OrderedMoveAfterCmd",
+    "OrderedMoveBeforeCmd",
     "RetryOnConflict",
     "ScanPrimitivesUnsafe",
     "Snapshot",

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Generic, TypeVar, overload
 
+from nu.lang.sentinels import UNSET
+
 from .abc import MutableOrderedMappingSurface
 
 
@@ -24,6 +26,7 @@ if TYPE_CHECKING:
         Str,
     )
     from nu.lang import Arg, DictArg, Nu
+    from nu.lang.sentinels import Unset
 
 
 __all__ = [
@@ -122,9 +125,9 @@ class DictSurface(
     @overload  # type: ignore[override]
     def keys(self) -> DictKeys[K]: ...  # type: ignore[overload-overlap]
     @overload
-    def keys(self, *, after: Arg[K] | None = ..., limit: Arg[int] | None = ...) -> List[K]: ...
+    def keys(self, *, after: Arg[K] | Unset = ..., limit: Arg[int] | Unset = ...) -> List[K]: ...
     def keys(
-        self, *, after: Arg[K] | None = None, limit: Arg[int] | None = None
+        self, *, after: Arg[K] | Unset = UNSET, limit: Arg[int] | Unset = UNSET
     ) -> DictKeys[K] | List[K]:
         """Self's keys as a live view, or one page of them as a List.
 

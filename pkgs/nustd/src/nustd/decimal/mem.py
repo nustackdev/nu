@@ -12,17 +12,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.core import ToStr
-from nu.domains.shape import SetCmd
-from nu.lang import Nu
 from nu.mem.refs import ItemRef
 from nustd.decimal.forms import DecimalSurface
 
 
 if TYPE_CHECKING:
     from decimal import Decimal
-
-    from nu.lang import Arg
 
 
 __all__ = ["DecimalRef"]
@@ -63,13 +58,9 @@ class DecimalRef(ItemRef, DecimalSurface):
 
         return raw if isinstance(raw, DecimalCls) else DecimalCls(raw)  # type: ignore[arg-type]
 
-    def set(self, value: Arg[Decimal | str]) -> SetCmd:
-        """Write a Decimal into the slot as its string form.
+    def _lower(self, value: object) -> object:
+        """Store the value as its str form.
 
-        Notes:
-            - A plain Python value is serialised now, at tree-build time; a
-              Nu operand gets a ``ToStr`` node instead, serialised when the
-              tree runs.
+        Runs on the value when the write runs, so a literal and a term take one path.
         """
-        val = ToStr(value) if isinstance(value, Nu) else str(value)
-        return SetCmd(self, val)
+        return str(value)

@@ -9,7 +9,7 @@ from nu.lang import Surface
 
 if TYPE_CHECKING:
     from nu.forms import Bool, Bytes, Int, List, Str, Tuple
-    from nu.lang import BoolArg, DictArg, IntArg, StrArg
+    from nu.lang import BoolArg, DictArg, IntArg, NoneArg, StrArg
 
 
 __all__ = [
@@ -487,7 +487,7 @@ class StrSurface(Surface):
     # STRIPPING
     # =========================================================================
 
-    def strip(self, chars: StrArg | None = None) -> Str:
+    def strip(self, chars: StrArg | NoneArg = None) -> Str:
         """Self with leading and trailing characters removed.
 
         Args:
@@ -510,7 +510,7 @@ class StrSurface(Surface):
 
         return Str(Strip(self, chars))
 
-    def lstrip(self, chars: StrArg | None = None) -> Str:
+    def lstrip(self, chars: StrArg | NoneArg = None) -> Str:
         """Self with leading characters removed.
 
         Args:
@@ -530,7 +530,7 @@ class StrSurface(Surface):
 
         return Str(LStrip(self, chars))
 
-    def rstrip(self, chars: StrArg | None = None) -> Str:
+    def rstrip(self, chars: StrArg | NoneArg = None) -> Str:
         """Self with trailing characters removed.
 
         Args:
@@ -554,7 +554,7 @@ class StrSurface(Surface):
     # SPLITTING
     # =========================================================================
 
-    def split(self, sep: StrArg | None = None, maxsplit: IntArg = -1) -> List:
+    def split(self, sep: StrArg | NoneArg = None, maxsplit: IntArg = -1) -> List:
         """Self split into a list on sep, from the left.
 
         Args:
@@ -578,7 +578,7 @@ class StrSurface(Surface):
 
         return List(Split(self, sep, maxsplit))
 
-    def rsplit(self, sep: StrArg | None = None, maxsplit: IntArg = -1) -> List:
+    def rsplit(self, sep: StrArg | NoneArg = None, maxsplit: IntArg = -1) -> List:
         """Self split into a list on sep, from the right.
 
         Args:
@@ -675,7 +675,7 @@ class StrSurface(Surface):
     # SEARCHING
     # =========================================================================
 
-    def find(self, sub: StrArg, start: IntArg = 0, end: IntArg | None = None) -> Int:
+    def find(self, sub: StrArg, start: IntArg = 0, end: IntArg | NoneArg = None) -> Int:
         """Lowest index in self where sub is found, searching from the left.
 
         Args:
@@ -700,7 +700,7 @@ class StrSurface(Surface):
 
         return Int(Find(self, sub, start, end))
 
-    def rfind(self, sub: StrArg, start: IntArg = 0, end: IntArg | None = None) -> Int:
+    def rfind(self, sub: StrArg, start: IntArg = 0, end: IntArg | NoneArg = None) -> Int:
         """Highest index in self where sub is found, searching from the right.
 
         Args:
@@ -722,7 +722,7 @@ class StrSurface(Surface):
 
         return Int(RFind(self, sub, start, end))
 
-    def index(self, sub: StrArg, start: IntArg = 0, end: IntArg | None = None) -> Int:
+    def index(self, sub: StrArg, start: IntArg = 0, end: IntArg | NoneArg = None) -> Int:
         """Lowest index in self where sub is found, searching from the left.
 
         Args:
@@ -748,7 +748,7 @@ class StrSurface(Surface):
 
         return Int(Index(self, sub, start, end))
 
-    def rindex(self, sub: StrArg, start: IntArg = 0, end: IntArg | None = None) -> Int:
+    def rindex(self, sub: StrArg, start: IntArg = 0, end: IntArg | NoneArg = None) -> Int:
         """Highest index in self where sub is found, searching from the right.
 
         Args:

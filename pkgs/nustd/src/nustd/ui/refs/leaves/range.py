@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from typing_extensions import Self
 
+import nu
 from nu.lang.sentinels import UNSET
 from nustd.ui.core import Moves, Write
 
@@ -52,6 +53,9 @@ def _normalize_marks(marks: Sequence[Mark]) -> list[dict[str, object]]:
         else:
             out.append({"value": float(m)})
     return out
+
+
+NormalizeMarks = nu.host(_normalize_marks, name="NormalizeMarks")
 
 
 class RangeSliderRef(Moves, InputLeaf):
@@ -126,10 +130,11 @@ class RangeSliderRef(Moves, InputLeaf):
 
         return Write(self, Dict.of(step=value))
 
-    def set_marks(self, marks: Sequence[Mark]) -> Nu:
+    def set_marks(self, marks: ListArg[Mark]) -> Nu:
+        """Put ``marks`` under the track, each normalized when it runs."""
         from nu.forms import Dict
 
-        return Write(self, Dict.of(marks=_normalize_marks(marks)))
+        return Write(self, Dict.of(marks=NormalizeMarks(marks)))
 
     def set_format(self, template: StrArg) -> Nu:
         from nu.forms import Dict
@@ -152,8 +157,7 @@ class RangeSliderRef(Moves, InputLeaf):
         """Write the pair; with bounds, write them in the same frame."""
         from nu.forms import Dict
 
-        if isinstance(value, tuple):
-            value = list(value)
+        value = nu.list(value)
         if all(x is UNSET for x in (min, max, step, label)):
             return Write(self, value)
         payload: dict[str, object] = {"value": value}

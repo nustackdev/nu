@@ -90,7 +90,7 @@ class PercentageSurface(Surface):
 
     # --- validation ----------------------------------------------------------
 
-    def is_valid(self, min_val: float = 0.0, max_val: float = 100.0) -> Bool:
+    def is_valid(self, min_val: FloatArg = 0.0, max_val: FloatArg = 100.0) -> Bool:
         """Whether the value falls within ``[min_val, max_val]``."""
         from nu.forms import Bool
 
@@ -98,7 +98,7 @@ class PercentageSurface(Surface):
 
         return Bool(PercentageIsValid(self, min_val, max_val))
 
-    def clamp(self, min_val: float = 0.0, max_val: float = 100.0) -> Percentage:
+    def clamp(self, min_val: FloatArg = 0.0, max_val: FloatArg = 100.0) -> Percentage:
         """This percentage clamped to ``[min_val, max_val]``."""
         from .interactions import PercentageClamp
 

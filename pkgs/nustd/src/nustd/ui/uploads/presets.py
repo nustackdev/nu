@@ -16,7 +16,8 @@ from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-from nu.lang import Bracket
+import nu
+from nu.lang import UNSET, Bracket, Unset
 
 from ...session import session_id
 from .area import _PREFIX, UploadArea, UploadView
@@ -30,27 +31,38 @@ if TYPE_CHECKING:
 
     from nu.lang import Literal, Nu
     from nu.lang.runtime import Context
+    from nustd.pathlib import PathLikeArg
 
 
 __all__ = ["UploadViewFor", "upload_view", "uploads"]
 
 
 class _OpenArea(Bracket):
-    """Open an area built already: set it up, bind it under ``UploadArea``, clean it up.
+    """Place an area built already, set it up, bind it under ``UploadArea``, clean it up.
 
     ``uploads`` builds the area at tree build time, since its route needs the
-    same instance before any server is up. This bracket is what opens that
-    one instance for the body, through the area's own fabric lifecycle:
-    ``setup`` / ``cleanup`` under ``nu.run``, ``asetup`` / ``acleanup`` under
-    ``nu.arun``. Cleanup only runs when setup completed.
+    same instance before any server is up. Its root and cap are config
+    children, evaluated when this bracket opens, so either may be a term.
+    On entry the bracket places the area at them, then opens it through the
+    area's own fabric lifecycle: ``setup`` / ``cleanup`` under ``nu.run``,
+    ``asetup`` / ``acleanup`` under ``nu.arun``. Cleanup only runs when setup
+    completed.
 
     Args:
         area: the area to open. A config child, carried as given.
+        root: the folder for posted files, a term or a path.
+        cap: the most bytes one file may carry, or None for any size.
         body: the tree that runs with the area bound.
     """
 
-    def __init__(self, area: UploadArea, body: Nu | None = None) -> None:
-        super().__init__(body, area)
+    def __init__(
+        self,
+        area: UploadArea,
+        root: object,
+        cap: object = None,
+        body: Nu | None = None,
+    ) -> None:
+        super().__init__(body, area, root, cap)
 
     @property
     def area(self) -> UploadArea:
@@ -58,7 +70,10 @@ class _OpenArea(Bracket):
         return cast("UploadArea", cast("Literal", self._children[1]).value)
 
     @contextmanager
-    def _open(self, ctx: Context, area: UploadArea) -> Iterator[Context]:
+    def _open(
+        self, ctx: Context, area: UploadArea, root: str | os.PathLike[str], cap: int | None
+    ) -> Iterator[Context]:
+        area.place(root, cap)
         area.setup(ctx)
         try:
             yield ctx.bind(UploadArea, area)
@@ -66,7 +81,10 @@ class _OpenArea(Bracket):
             area.cleanup()
 
     @asynccontextmanager
-    async def _aopen(self, ctx: Context, area: UploadArea) -> AsyncIterator[Context]:
+    async def _aopen(
+        self, ctx: Context, area: UploadArea, root: str | os.PathLike[str], cap: int | None
+    ) -> AsyncIterator[Context]:
+        area.place(root, cap)
         await area.asetup(ctx)
         try:
             yield ctx.bind(UploadArea, area)
@@ -74,31 +92,38 @@ class _OpenArea(Bracket):
             await area.acleanup()
 
 
+def _fresh_root() -> Path:
+    """A fresh ``nu-uploads-<hex>`` in the system temp dir, minted per run."""
+    return Path(tempfile.gettempdir()) / f"{_PREFIX}{uuid.uuid4().hex}"
+
+
 def uploads(
-    root: str | os.PathLike[str] | None = None,
+    root: PathLikeArg | Unset = UNSET,
     *,
-    cap: int | None = None,
+    cap: nu.IntArg | Unset = UNSET,
 ) -> tuple[_OpenArea, list[Route]]:
     """The temp area's bracket and its intake route, sharing one area.
 
-    The root is fixed here, when the tree is built, not when the bracket
-    opens: a host that hands workers the same root (nuspace) decides it
-    before any server is up.
+    The area is built here, so its route can be handed to the server, but
+    its root and cap are read when the bracket opens: either may be a term
+    (a store read, a ``let`` slot) as well as a literal.
 
     Args:
         root: the folder for posted files, made at setup if missing and
-            removed at cleanup. None picks a fresh ``nu-uploads-<hex>`` in
-            the system temp dir, made at setup.
+            removed at cleanup. Not given, each opening picks a fresh
+            ``nu-uploads-<hex>`` in the system temp dir.
         cap: the most bytes one file may carry, whole or in pieces. A
             bigger file is answered 413, before reading when its size is
-            declared, at the first byte past the cap otherwise. None, the
-            default, takes any size; a disk that fills mid write is
-            answered 507.
+            declared, at the first byte past the cap otherwise. Not given,
+            any size goes; a disk that fills mid write is answered 507.
 
     Returns:
         ``(bracket, routes)``. The bracket goes in the ``nu.With`` after the
         ws server's (it follows that server's connections); the routes go in
         that server's ``routes=``. ``bracket.area`` is the area both share.
+
+    Raises:
+        ValueError: when the bracket opens, ``cap`` is not a byte count.
 
     Example:
         bracket, routes = uploads()
@@ -108,14 +133,14 @@ def uploads(
             body=sessions_fold(lambda sid: session_for(sid, upload_view(program))),
         )
     """
-    if root is None:
-        root = Path(tempfile.gettempdir()) / f"{_PREFIX}{uuid.uuid4().hex}"
     # Here, not at the top: the route is starlette's, and importing this
     # package must not load it.
     from .intake import _route
 
-    area = UploadArea(root, cap)
-    return _OpenArea(area), [_route(area)]
+    area = UploadArea()
+    held_root = nu.Literal(factory=_fresh_root) if root is UNSET else root
+    held_cap = None if cap is UNSET else cap
+    return _OpenArea(area, held_root, held_cap), [_route(area)]
 
 
 # ---- the program side -------------------------------------------------------

@@ -19,6 +19,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import nu
+from nu.lang.sentinels import UNSET, Unset
 
 from .interactions import (
     Cancel,
@@ -38,7 +39,9 @@ from .interactions import (
 
 
 if TYPE_CHECKING:
-    from nu.lang import Bracket, Nu
+    from nu.lang import Bracket, FloatArg, NoneArg, Nu
+
+    from .interactions import HandleArg
 
 
 __all__ = [
@@ -58,8 +61,12 @@ __all__ = [
 ]
 
 
-def launch(pool: Nu, ctx: Bracket | Nu | None = None) -> nu.Dict:
-    """Provision a carrier and hold it; yields its carrier handle. ``ctx`` overrides the pool's."""
+def launch(pool: Nu, ctx: Bracket | Nu | Unset = UNSET) -> nu.Dict:
+    """Provision a carrier and hold it; yields its carrier handle.
+
+    ``ctx`` overrides the pool's: a bracket written here is quoted, any other
+    term yields the bracket when the launch runs.
+    """
     return nu.Dict(Launch(pool, ctx))
 
 
@@ -68,47 +75,49 @@ def carriers(pool: Nu) -> nu.Iterator:
     return nu.Iterator(Carriers(pool))
 
 
-def teleport(pool: Nu, body: object, carrier: object = None, /, **args: object) -> Nu:
+def teleport(pool: Nu, body: object, carrier: HandleArg | NoneArg = None, /, **args: object) -> Nu:
     """Start a run of ``body`` (on ``carrier`` when given) and yield its value. Keeps the body's form."""
     return Teleport(pool, body, carrier, **args)
 
 
-def dispatch(pool: Nu, body: object, carrier: object = None, /, **args: object) -> nu.Dict:
+def dispatch(
+    pool: Nu, body: object, carrier: HandleArg | NoneArg = None, /, **args: object
+) -> nu.Dict:
     """Start a run of ``body`` (on ``carrier`` when given); yields its run handle."""
     return nu.Dict(Dispatch(pool, body, carrier, **args))
 
 
-def revoke(pool: Nu, run: object) -> nu.Bool:
+def revoke(pool: Nu, run: HandleArg) -> nu.Bool:
     """Drop a pending run (cap ``revoke``); yields whether it was."""
     return nu.Bool(Revoke(pool, run))
 
 
-def interrupt(pool: Nu, run: object) -> Nu:
+def interrupt(pool: Nu, run: HandleArg) -> Nu:
     """Set the run's interrupt flag (cap ``interrupt``); the body decides."""
     return Interrupt(pool, run)
 
 
-def cancel(pool: Nu, run: object) -> Nu:
+def cancel(pool: Nu, run: HandleArg) -> Nu:
     """Raise into the run's body (cap ``cancel``)."""
     return Cancel(pool, run)
 
 
-def stop(pool: Nu, target: object, grace: object = None) -> nu.Object:
+def stop(pool: Nu, target: HandleArg, grace: FloatArg | NoneArg = None) -> nu.Object:
     """End a run or a carrier gracefully within ``grace`` (cap ``stop``); yields its status."""
     return nu.Object(Stop(pool, target, grace))
 
 
-def kill(pool: Nu, target: object) -> Nu:
+def kill(pool: Nu, target: HandleArg) -> Nu:
     """End a carrier (a run's carrier) by force, now (cap ``kill``). Nothing bound: ``reap`` by handle."""
     return Kill(pool, target)
 
 
-def status(pool: Nu, target: object) -> nu.Object:
+def status(pool: Nu, target: HandleArg) -> nu.Object:
     """The run's or carrier's status. Nothing bound: the ref's fabric ``probe`` reads a handle of its kind."""
     return nu.Object(Status(pool, target))
 
 
-def wait(pool: Nu, target: object, timeout: object = None) -> nu.Object:
+def wait(pool: Nu, target: HandleArg, timeout: FloatArg | NoneArg = None) -> nu.Object:
     """Wait until the run or carrier ended, at most ``timeout``; yields its status."""
     return nu.Object(Wait(pool, target, timeout))
 

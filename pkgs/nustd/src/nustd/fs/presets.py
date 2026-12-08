@@ -13,34 +13,38 @@ of its own, the way ``nu.TryCatch`` hands its error. The path is a plain
 
 from __future__ import annotations
 
-import os
 from typing import TYPE_CHECKING
 
 from nu.context import Provide
 from nu.lang import Literal, Nu
 from nu.lang.binding import is_builder, lambda_params
+from nu.lang.sentinels import UNSET, Unset
 from nu.mem import let
 
-from .fabric import FsFabric, check_follow
+from .brackets import bracket_body
+from .fabric import FsFabric
 from .refs import FsRef, check_tag
 
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable
+
+    from nu.lang import BoolArg, IntArg, StrArg
+    from nustd.pathlib import PathLikeArg
 
 
 __all__ = ["mount", "tmp"]
 
 
 def mount(
-    path: str | os.PathLike[str] | Nu,
+    path: PathLikeArg,
     *,
-    tag: str | Nu | FsRef = "",
-    readonly: bool | Nu = False,
-    create: bool | Nu = True,
-    mode: int | Nu | None = None,
-    follow: str | Nu = "inside",
-    body: Nu | None = None,
+    tag: StrArg | FsRef = "",
+    readonly: BoolArg = False,
+    create: BoolArg = True,
+    mode: IntArg | Unset = UNSET,
+    follow: StrArg = "inside",
+    body: Nu | Unset = UNSET,
 ) -> Provide:
     """Mount the directory at ``path`` for the body's duration.
 
@@ -51,11 +55,15 @@ def mount(
             binds the untagged mount ``FsRef()`` reads.
         readonly: refuse every write with ``FsReadOnly``.
         create: make the directory, with its parents, when it is missing.
-        mode: permission bits for the directory when it is made.
+        mode: permission bits for the directory when it is made. Left out,
+            the process's default.
         follow: the symlink rule, ``"inside"`` (default), ``"never"`` or
             ``"any"``; see ``FsFabric``.
         body: the tree that runs with the mount bound. Leave it out to use
             the preset inside a ``With``.
+
+    Raises:
+        ValueError: when it runs, for a ``follow`` that is none of the three.
 
     Yields:
         A ``Provide`` bracket binding the ``FsFabric``.
@@ -64,26 +72,23 @@ def mount(
         data = fs.FsRef("data")
         nu.run(fs.mount("./data", tag="data", body=data.read_text("notes.md")))
     """
-    if isinstance(follow, str):
-        check_follow(follow)
-    if not isinstance(path, Nu):
-        path = os.fspath(path)
-    options: Mapping[str, object] = {
+    options: dict[str, object] = {
         "path": path,
         "readonly": readonly,
         "create": create,
-        "mode": mode,
         "follow": follow,
     }
-    return Provide(FsFabric, kwargs=options, body=body, tags=_tags(tag))
+    if mode is not UNSET:
+        options["mode"] = mode
+    return Provide(FsFabric, kwargs=options, body=bracket_body(body), tags=_tags(tag))
 
 
 def tmp(
     *,
-    tag: str | Nu | FsRef = "",
-    prefix: str | Nu = "nu-",
-    keep: bool | Nu = False,
-    body: Nu | Callable[..., Nu] | None = None,
+    tag: StrArg | FsRef = "",
+    prefix: StrArg = "nu-",
+    keep: BoolArg = False,
+    body: Nu | Callable[..., Nu] | Unset = UNSET,
 ) -> Provide:
     """Mount a fresh temp dir for the body's duration, removed at exit.
 
@@ -115,9 +120,9 @@ def tmp(
 
         fs.tmp(prefix="app-", body=lambda root: nu.print("working in", root))
     """
-    options: Mapping[str, object] = {"temp": True, "prefix": prefix, "keep": keep}
+    options = {"temp": True, "prefix": prefix, "keep": keep}
     tags = _tags(tag)
-    return Provide(FsFabric, kwargs=options, body=_rooted(body, tags), tags=tags)
+    return Provide(FsFabric, kwargs=options, body=bracket_body(_rooted(body, tags)), tags=tags)
 
 
 def _rooted(body: object, tags: tuple[object, ...]) -> object:

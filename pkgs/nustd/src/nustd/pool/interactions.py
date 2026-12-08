@@ -29,8 +29,9 @@ UntilInterrupted    ()                            Control       -        in a ru
 A missing verb fails loudly, never by degrading: at build when slot 0 is a
 pool ref (its fabric is known: ``Unsupported`` from the constructor), at
 run in the thunk before any effect when the pool is computed. A run verb
-given a carrier handle, or ``carrier=`` given a run handle, is refused the
-same way. A handle value is typed once where it enters, by ``as_handle``,
+given a carrier handle, or ``carrier=`` given a run handle, is refused when
+the verb runs, before any effect, whether the handle was written in code
+or computed. A handle value is typed once where it enters, by ``as_handle``,
 so a handle read back as plain data (a stored record, JSON) works too.
 
 ``Status`` and ``Kill`` work by handle from a process that never opened the
@@ -53,12 +54,15 @@ from typing import TYPE_CHECKING
 
 from nu.engine.structure import Declared
 from nu.lang import (
+    Arg,
     Attr,
     Bracket,
     Cardinality,
     Command,
     Control,
+    FloatArg,
     Literal,
+    NoneArg,
     Nu,
     Policy,
     ScalarAction,
@@ -68,6 +72,7 @@ from nu.lang import (
 from nu.lang._stream import aiter_any, sync_iter
 from nu.lang.binding import Binding
 from nu.lang.null import is_null
+from nu.lang.sentinels import UNSET, Unset
 from nustd._shipped import shipped
 
 from .fabric import (
@@ -110,29 +115,45 @@ __all__ = [
 
 # --- helpers -----------------------------------------------------------------
 
+HandleArg = Arg[dict]
+"""A run or carrier handle: a ``Handle``, plain data read back, or a term yielding either."""
+
 
 def fabric_of(pool: object) -> type[PoolFabric] | None:
     """The fabric class slot 0 names at build: its ref's, when it is a pool ref."""
     return type(pool).fabric if isinstance(pool, PoolRef) else None
 
 
-def _gate(pool: object, verb: str, *, run: object = None, carrier: object = None) -> None:
-    """Build-time gate: slot 0 is given, and the verb's cap and the handle types when its fabric is known."""
+def _gate(pool: object, verb: str) -> None:
+    """Build-time gate on structure: slot 0 is given, and the verb's cap when its fabric is known.
+
+    Handle values are never looked at here: a literal handle and a computed
+    one are both checked by ``_shape`` in the thunk, when the verb runs.
+    """
     if pool is None:
         msg = f"{verb}: slot 0 names no pool; pass the pool's ref, e.g. <module>.Pool().{verb}(...)"
         raise TypeError(msg)
     fabric = fabric_of(pool)
     if fabric is not None:
         require(fabric, verb)
-        _shape(fabric.kind, verb, run=run, carrier=carrier)
 
 
 def _shape(kind: str, verb: str, *, run: object = None, carrier: object = None) -> None:
-    """A run verb refuses a carrier handle; ``carrier=`` refuses a run handle."""
+    """Run-time check: a run verb refuses a carrier handle; ``carrier=`` refuses a run handle."""
     if isinstance(run, CarrierHandle):
         raise Unsupported(kind, verb, f"{verb} takes a run handle, not a carrier handle")
     if isinstance(carrier, RunHandle):
         raise Unsupported(kind, verb, "carrier= takes a carrier handle, not a run handle")
+
+
+def quoted(ctx: object) -> object:
+    """A ctx child: a bracket is code the carrier opens, so it is quoted; anything else is a value slot.
+
+    The one structural branch on a ctx: a bracket in a value slot would be
+    run here, so it is held as data. A term yielding a bracket (a Ref, a
+    ``Literal(factory=...)``) stays a child and is read when its slot is.
+    """
+    return Literal(ctx) if isinstance(ctx, Bracket) else ctx
 
 
 def _unbound(verb: str) -> RuntimeError:
@@ -179,7 +200,11 @@ class Launch(ScalarAction):
     Args:
         pool: the pool's ref (or a node yielding the pool).
         ctx: the bracket this carrier keeps open for its whole life,
-            overriding the pool's; carried as a value, so a Ref works too.
+            overriding the pool's. A bracket written here is quoted (the
+            carrier opens it, this tree does not run it); any other term is
+            a value yielding the bracket, read when the launch runs, so a
+            Ref works too. Omit it, or let the term yield None, for the
+            pool's.
 
     Yields:
         A ``CarrierHandle``.
@@ -187,9 +212,9 @@ class Launch(ScalarAction):
 
     _mutates = Declared(value=frozenset({0}), name="mutates")
 
-    def __init__(self, pool: Nu, ctx: Bracket | Nu | None = None) -> None:
+    def __init__(self, pool: Nu, ctx: Bracket | Nu | Unset = UNSET) -> None:
         _gate(pool, "launch")
-        super().__init__(pool, Literal(ctx) if isinstance(ctx, Bracket) else ctx)
+        super().__init__(pool, quoted(None if ctx is UNSET else ctx))
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         def thunk(rt: Runtime) -> object:
@@ -259,10 +284,16 @@ class Teleport(Policy):
 
     Yields:
         The body's value.
+
+    Raises:
+        Unsupported: when it runs, before the body ships, if ``carrier``
+            yields a run handle.
     """
 
-    def __init__(self, pool: Nu, body: object, carrier: object = None, /, **args: object) -> None:
-        _gate(pool, "teleport", carrier=carrier)
+    def __init__(
+        self, pool: Nu, body: object, carrier: HandleArg | NoneArg = None, /, **args: object
+    ) -> None:
+        _gate(pool, "teleport")
         tree, self._ship, terms = Binding.of_named("Teleport", body, args)
         super().__init__(tree, pool, carrier, *terms)
 
@@ -325,12 +356,19 @@ class Dispatch(ScalarAction):
 
     Yields:
         A ``RunHandle``.
+
+    Raises:
+        TypeError: at build, when ``body`` is not a Nu.
+        Unsupported: when it runs, before the body ships, if ``carrier``
+            yields a run handle.
     """
 
     _mutates = Declared(value=frozenset({0}), name="mutates")
 
-    def __init__(self, pool: Nu, body: object, carrier: object = None, /, **args: object) -> None:
-        _gate(pool, "dispatch", carrier=carrier)
+    def __init__(
+        self, pool: Nu, body: object, carrier: HandleArg | NoneArg = None, /, **args: object
+    ) -> None:
+        _gate(pool, "dispatch")
         tree, self._ship, terms = Binding.of_named("Dispatch", body, args)
         if not isinstance(tree, Nu):
             msg = f"Dispatch needs a Nu body, got {type(tree).__name__}"
@@ -378,12 +416,16 @@ class Revoke(ScalarAction):
 
     Yields:
         A bool.
+
+    Raises:
+        Unsupported: when it runs, before any effect, if ``run`` yields a
+            carrier handle.
     """
 
     _mutates = Declared(value=frozenset({0}), name="mutates")
 
-    def __init__(self, pool: Nu, run: object) -> None:
-        _gate(pool, "revoke", run=run)
+    def __init__(self, pool: Nu, run: HandleArg) -> None:
+        _gate(pool, "revoke")
         super().__init__(pool, run)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
@@ -411,8 +453,8 @@ class _RunCommand(Command):
     _mutates = Declared(value=frozenset({0}), name="mutates")
     _verb = ""
 
-    def __init__(self, pool: Nu, run: object) -> None:
-        _gate(pool, self._verb, run=run)
+    def __init__(self, pool: Nu, run: HandleArg) -> None:
+        _gate(pool, self._verb)
         super().__init__(pool, run)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
@@ -448,6 +490,10 @@ class Interrupt(_RunCommand):
     Args:
         pool: the pool's ref.
         run: the node yielding a run handle.
+
+    Raises:
+        Unsupported: when it runs, before any effect, if ``run`` yields a
+            carrier handle.
     """
 
     _verb = "interrupt"
@@ -461,6 +507,10 @@ class Cancel(_RunCommand):
     Args:
         pool: the pool's ref.
         run: the node yielding a run handle.
+
+    Raises:
+        Unsupported: when it runs, before any effect, if ``run`` yields a
+            carrier handle.
     """
 
     _verb = "cancel"
@@ -485,7 +535,7 @@ class Stop(ScalarAction):
 
     _mutates = Declared(value=frozenset({0}), name="mutates")
 
-    def __init__(self, pool: Nu, target: object, grace: object = None) -> None:
+    def __init__(self, pool: Nu, target: HandleArg, grace: FloatArg | NoneArg = None) -> None:
         _gate(pool, "stop")
         super().__init__(pool, target, grace)
 
@@ -521,7 +571,7 @@ class Kill(Command):
 
     _mutates = Declared(value=frozenset({0}), name="mutates")
 
-    def __init__(self, pool: Nu, target: object) -> None:
+    def __init__(self, pool: Nu, target: HandleArg) -> None:
         _gate(pool, "kill")
         super().__init__(pool, target)
 
@@ -570,7 +620,7 @@ class Status(ScalarQuery):
         A ``RunStatus`` or a ``CarrierStatus``.
     """
 
-    def __init__(self, pool: Nu, target: object) -> None:
+    def __init__(self, pool: Nu, target: HandleArg) -> None:
         _gate(pool, "status")
         super().__init__(pool, target)
 
@@ -613,7 +663,7 @@ class Wait(ScalarQuery):
         A ``RunStatus`` or a ``CarrierStatus``.
     """
 
-    def __init__(self, pool: Nu, target: object, timeout: object = None) -> None:
+    def __init__(self, pool: Nu, target: HandleArg, timeout: FloatArg | NoneArg = None) -> None:
         _gate(pool, "wait")
         super().__init__(pool, target, timeout)
 

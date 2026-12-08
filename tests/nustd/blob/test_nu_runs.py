@@ -150,6 +150,25 @@ def test_put_under_a_minted_id(media, run):
     assert run(media(Media.get(out["minted"]))) == b"x"
 
 
+@pytest.mark.parametrize(
+    "build",
+    [
+        lambda: Media.get("nope"),
+        lambda: Media.open("NOPE"),
+        lambda: Media.meta("x" * 32),
+        lambda: Media.has(""),
+        lambda: Media.delete("../x"),
+        lambda: Media.put(b"x", blob_id="short"),
+        lambda: Media.put_stream(nu.Iter([b"x"]), blob_id="short"),
+        lambda: Media.get(nu.Literal("nope")),
+    ],
+)
+def test_malformed_id_is_refused_when_it_runs(build, media, run):
+    term = build()
+    with pytest.raises(ValueError, match="32 lowercase hex"):
+        run(media(nu.Collect(term) if isinstance(term, nu.Iterator) else term))
+
+
 def test_put_under_a_taken_id_raises(media, run):
     bid = run(media(Media.put(b"first")))
     with pytest.raises(BlobExists):
@@ -321,6 +340,17 @@ def test_every_argument_may_be_a_term(media, run):
     assert out["has"] is True
     assert out["url"] == f"/media/{bid}"
     assert out["part"] == [DATA[20:30], DATA[30:40]]
+
+
+@pytest.mark.parametrize("preset", ["lmdb", "files"])
+def test_preset_options_may_be_terms(preset, tmp_path, run):
+    where = nu.Add(str(tmp_path), "/computed")
+    spec = getattr(nustd.blob, preset)(Media, where, batch_size=nu.Add(1 << 16, 0))
+    bid = run(nu.With(spec, body=Media.put(DATA)))
+    assert (
+        run(nu.With(getattr(nustd.blob, preset)(Media, tmp_path / "computed"), body=Media.get(bid)))
+        == DATA
+    )
 
 
 # --- two stores ------------------------------------------------------------------

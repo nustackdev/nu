@@ -22,15 +22,16 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from nu.context import Provide
-from nu.lang import Literal
+from nu.lang.sentinels import UNSET, Unset
+from nustd.pool.interactions import quoted
 
 from .fabric import ActorPool
 
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Sequence
 
-    from nu.lang import Bracket, Nu
+    from nu.lang import BoolArg, Bracket, DictArg, FloatArg, IntArg, NoneArg, Nu, StrArg
 
 
 __all__ = ["pool"]
@@ -38,27 +39,29 @@ __all__ = ["pool"]
 
 def pool(
     *,
-    ctx: Bracket | None = None,
-    limit: int | None = None,
-    name: str = "nu",
-    grace: float = 5.0,
-    ready_timeout: float = 60.0,
-    ack_timeout: float = 30.0,
-    num_cpus: float | None = None,
-    num_gpus: float | None = None,
-    node: str | None = None,
-    resources: Mapping[str, float] | None = None,
-    namespace: str | None = None,
-    detached: bool = False,
+    ctx: Bracket | Nu | Unset = UNSET,
+    limit: IntArg | NoneArg = None,
+    name: StrArg = "nu",
+    grace: FloatArg = 5.0,
+    ready_timeout: FloatArg = 60.0,
+    ack_timeout: FloatArg = 30.0,
+    num_cpus: FloatArg | Unset = UNSET,
+    num_gpus: FloatArg | Unset = UNSET,
+    node: StrArg | Unset = UNSET,
+    resources: DictArg[str, float] | Unset = UNSET,
+    namespace: StrArg | Unset = UNSET,
+    detached: BoolArg = False,
     tags: Sequence[object] = (),
-    body: Nu | None = None,
+    body: Nu | Unset = UNSET,
 ) -> Provide:
     """Stands up an ``ActorPool`` for the body's duration and stops every actor at the end.
 
     Args:
         ctx: the bracket each actor enters once, on the actor, and tears
             down when it stops; each actor holds its own. ``Launch`` can
-            override it per carrier.
+            override it per carrier. A bracket written here is quoted;
+            any other term yields the bracket when the pool opens. Omit it
+            for none.
         limit: the most actors the pool places itself at once; None for no
             limit. Runs the pool places itself wait pending in the pool
             queue over it. Held actors (``launch``) never count.
@@ -67,12 +70,13 @@ def pool(
         ready_timeout: how long a launch waits for an actor to be placed
             and ready.
         ack_timeout: how long a dispatch waits for the actor's ack.
-        num_cpus: CPUs each actor reserves.
-        num_gpus: GPUs each actor reserves.
-        node: place every actor on this node (``"red"``, ``"blue"``).
+        num_cpus: CPUs each actor reserves; Ray's default when omitted.
+        num_gpus: GPUs each actor reserves; none when omitted.
+        node: place every actor on this node (``"red"``, ``"blue"``); any
+            node when omitted.
         resources: custom Ray resources each actor reserves.
         namespace: the Ray namespace the actors are named in; the
-            driver's when None.
+            driver's when omitted.
         detached: actors outlive their driver. Off by default, so nothing
             outlives the host.
         tags: tags for the binding, so two pools in one scope can be told
@@ -81,18 +85,17 @@ def pool(
 
     Notes:
         - Every knob is a config child of the ``Provide``, so each can be
-          computed. ``ctx`` and ``resources`` are quoted as Literals: the
-          bracket runs on the actors, the dict is data.
+          computed; each is read when the pool opens. ``ctx`` is a bracket
+          the actors open, so a bracket given as is is quoted as a Literal.
         - Async only: run the tree with ``nu.arun``.
 
     Yields:
         A ``Provide`` bracket binding the ``ActorPool``; transparent, it
         yields whatever ``body`` yields.
     """
-    kwargs = {
-        # Terms handed to the pool as data, not evaluated in this tree.
-        "ctx": Literal(ctx),
-        "resources": Literal(dict(resources) if resources else None),
+    given = {
+        "ctx": UNSET if ctx is UNSET else quoted(ctx),
+        "resources": resources,
         "limit": limit,
         "name": name,
         "grace": grace,
@@ -104,4 +107,6 @@ def pool(
         "namespace": namespace,
         "detached": detached,
     }
-    return Provide(ActorPool, kwargs=kwargs, body=body, tags=tuple(tags))
+    # An omitted knob is no child: the fabric's own default applies.
+    kwargs = {k: v for k, v in given.items() if v is not UNSET}
+    return Provide(ActorPool, kwargs=kwargs, body=None if body is UNSET else body, tags=tuple(tags))

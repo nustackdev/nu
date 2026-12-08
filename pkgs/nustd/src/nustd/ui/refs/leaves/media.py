@@ -44,7 +44,8 @@ from .base import LeafRef
 
 if TYPE_CHECKING:
     from nu.lang import Nu
-    from nu.lang.args import BoolArg, IntArg, StrArg
+    from nu.lang.args import BoolArg, IntArg, NoneArg, StrArg
+    from nu.lang.sentinels import Unset
 
 
 __all__ = ["AudioRef", "FileRef", "ImageRef", "VideoRef"]
@@ -404,10 +405,10 @@ class FileRef(LeafRef):
     def set(
         self,
         src: StrArg,
-        name: StrArg = UNSET,
-        size: IntArg | None = UNSET,
-        mime: StrArg = UNSET,
-        download: StrArg = UNSET,
+        name: StrArg | Unset = UNSET,
+        size: IntArg | NoneArg | Unset = UNSET,
+        mime: StrArg | Unset = UNSET,
+        download: StrArg | Unset = UNSET,
     ) -> Nu:
         from nu.forms import Dict
 

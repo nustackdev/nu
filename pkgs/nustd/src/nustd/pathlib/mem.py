@@ -12,17 +12,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.core import ToStr
-from nu.domains.shape import SetCmd
-from nu.lang import Nu
 from nu.mem.refs import ItemRef
 from nustd.pathlib.forms import PathSurface
 
 
 if TYPE_CHECKING:
     from pathlib import PurePath
-
-    from nu.lang import Arg
 
 
 __all__ = ["PathRef"]
@@ -64,12 +59,9 @@ class PathRef(ItemRef, PathSurface):
 
         return raw if isinstance(raw, PurePath) else PurePath(str(raw))
 
-    def set(self, value: Arg[PurePath | str]) -> SetCmd:
-        """Write a path into the slot as a plain string.
+    def _lower(self, value: object) -> object:
+        """Store the value as its str form.
 
-        Notes:
-            - A plain Python value goes through ``str`` at tree-build time; a
-              Nu operand gets a ``ToStr`` node.
+        Runs on the value when the write runs, so a literal and a term take one path.
         """
-        val = ToStr(value) if isinstance(value, Nu) else str(value)
-        return SetCmd(self, val)
+        return str(value)

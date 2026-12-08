@@ -12,17 +12,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.core import ToStr
-from nu.domains.shape import SetCmd
-from nu.lang import Nu
 from nu.mem.refs import ItemRef
 from nustd.fractions.forms import FractionSurface
 
 
 if TYPE_CHECKING:
     from fractions import Fraction
-
-    from nu.lang import Arg
 
 
 __all__ = ["FractionRef"]
@@ -61,12 +56,9 @@ class FractionRef(ItemRef, FractionSurface):
 
         return raw if isinstance(raw, FractionCls) else FractionCls(raw)  # type: ignore[arg-type]
 
-    def set(self, value: Arg[Fraction | str]) -> SetCmd:
-        """Write a Fraction into the slot as its string form.
+    def _lower(self, value: object) -> object:
+        """Store the value as its str form.
 
-        Notes:
-            - A plain Python value is serialised at tree-build time; a Nu
-              operand gets a ``ToStr`` node instead.
+        Runs on the value when the write runs, so a literal and a term take one path.
         """
-        val = ToStr(value) if isinstance(value, Nu) else str(value)
-        return SetCmd(self, val)
+        return str(value)

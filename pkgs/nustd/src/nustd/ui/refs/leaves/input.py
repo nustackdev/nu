@@ -46,6 +46,7 @@ from typing import TYPE_CHECKING, Any, Literal, get_args
 
 from typing_extensions import Self
 
+import nu
 from nu.lang.null import NULL
 from nu.lang.sentinels import UNSET
 from nustd.ui.core import (
@@ -69,7 +70,8 @@ from .base import LeafRef
 
 if TYPE_CHECKING:
     from nu.lang import Nu
-    from nu.lang.args import BoolArg, FloatArg, ListArg, StrArg
+    from nu.lang.args import BoolArg, FloatArg, ListArg, NoneArg, StrArg
+    from nu.lang.sentinels import Unset
 
 
 Variant = Literal["primary", "secondary", "outline", "ghost", "soft", "danger", "link"]
@@ -524,7 +526,7 @@ class CodeRef(Moves, Submits, InputLeaf):
             clear_on_submit=bool(clear_on_submit),
         )
 
-    def set(self, value: StrArg, original: StrArg | None = UNSET) -> Nu:
+    def set(self, value: StrArg, original: StrArg | NoneArg | Unset = UNSET) -> Nu:
         # Scalar shortcut: just the text when the old side stays put. Both
         # sides in one write, so a diff never draws against a stale original.
         from nu.forms import Dict
@@ -688,7 +690,7 @@ class MarkdownRef(Moves, Submits, _Placeholder, InputLeaf):
 
 def _normalize_options(opts: object) -> list[dict[str, str]]:
     """Accept ["a", "b"] or [{"value": "a", "label": "A"}] and return the dict form."""
-    if not isinstance(opts, list):
+    if not isinstance(opts, (list, tuple)):
         return []
     out: list[dict[str, str]] = []
     for item in opts:
@@ -701,15 +703,14 @@ def _normalize_options(opts: object) -> list[dict[str, str]]:
     return out
 
 
+NormalizeOptions = nu.host(_normalize_options, name="NormalizeOptions")
+
+
 def _options_write(ref: InputLeaf, opts: object) -> Nu:
-    """The ``set_options`` write: a literal list normalized here, a term as it is."""
+    """The ``set_options`` write, the options normalized when it runs."""
     from nu.forms import Dict
 
-    if isinstance(opts, list):
-        payload: object = {"options": _normalize_options(opts)}
-    else:
-        payload = {"options": opts}
-    return Write(ref, Dict.of(**payload))
+    return Write(ref, Dict.of(options=NormalizeOptions(opts)))
 
 
 Orientation = Literal["vertical", "horizontal"]
@@ -908,6 +909,9 @@ def _normalize_elements(raw: object) -> list[dict[str, Any]]:
     return [el for item in raw if (el := _normalize_element(item)) is not None]
 
 
+NormalizeElements = nu.host(_normalize_elements, name="NormalizeElements")
+
+
 def _subset(name: str, given: object, allowed: tuple[str, ...]) -> list[str]:
     if given is None:
         return list(allowed)
@@ -1013,9 +1017,8 @@ class SketchRef(Moves, InputLeaf):
         return _normalize_elements(raw)
 
     def set(self, elements: ListArg[dict[str, Any]]) -> Nu:
-        if isinstance(elements, list | tuple):
-            return Write(self, _normalize_elements(elements))
-        return Write(self, elements)
+        """Draw ``elements``, normalized when it runs (see the class)."""
+        return Write(self, NormalizeElements(elements))
 
     def clear(self) -> Nu:
         return Write(self, [])

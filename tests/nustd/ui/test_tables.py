@@ -230,6 +230,9 @@ def test_column_record(table):
 def test_column_record_refuses(table, column, error, match):
     with pytest.raises(error, match=match):
         table.slot(columns=[column])
+    write = table("t").set_columns([column])
+    with pytest.raises(error, match=match):
+        _frames(write)
 
 
 def test_content_table_takes_no_data_keys():
@@ -290,6 +293,17 @@ def test_column_cell_spec_on_set_columns_and_set():
     frames = _frames(t.set_columns(cols) >> t.set({"columns": cols, "rows": []}))
     assert frames[0].payload["columns"][0]["cell"]["kind"] == "StatusDotRef"
     assert frames[1].payload["columns"][0]["cell"]["prop"] == "tone"
+
+
+def test_computed_columns_are_normalized_and_checked_when_they_run():
+    t = ui.DataTableRef("t")
+    cols = nu.List.of(nu.Str("na") + "me", {"key": "s", "cell": ui.StatusDotRef})
+    [frame] = _frames(t.set_columns(cols))
+    assert frame.payload["columns"][0] == {"key": "name"}
+    assert frame.payload["columns"][1]["cell"]["prop"] == "tone"
+    write = t.set_columns([{"key": "a", "cell": ui.ButtonRef}])
+    with pytest.raises(TypeError, match="cannot draw as ButtonRef"):
+        _frames(write)
 
 
 def test_lowered_cell_spec_passes_through():

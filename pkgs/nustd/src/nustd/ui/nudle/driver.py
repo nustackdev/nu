@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import nu
+from nu.lang import UNSET, Unset
 from nustd.blob.http.serving import serve_blobs
 from nustd.ui.core.session import WsSession
 from nustd.ui.uploads import upload_view
@@ -24,7 +25,6 @@ from . import telemetry
 
 
 if TYPE_CHECKING:
-    import os
     from collections.abc import Mapping, Sequence
 
     from starlette.routing import BaseRoute
@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from nu.lang import Bracket, Nu
     from nustd.blob import BlobBackend
     from nustd.blob.http import BlobMount
+    from nustd.pathlib import PathLikeArg
 
 
 __all__ = ["serve"]
@@ -40,18 +41,18 @@ __all__ = ["serve"]
 def serve(
     program: Nu,
     *,
-    static: str | None = "nudle",
+    static: nu.StrArg | nu.NoneArg = "nudle",
     routes: Sequence[BaseRoute] = (),
-    blobs: Mapping[BlobMount, BlobBackend] | None = None,
+    blobs: Mapping[BlobMount, BlobBackend] | Unset = UNSET,
     uploads: bool = True,
-    upload_root: str | os.PathLike[str] | None = None,
-    upload_cap: int | None = None,
-    host: str = "127.0.0.1",
-    port: int | None = None,
-    log_level: str = "warning",
-    open_browser: bool = True,
-    ready_timeout: float = 10.0,
-    shutdown_timeout: float = 5.0,
+    upload_root: PathLikeArg | Unset = UNSET,
+    upload_cap: nu.IntArg | Unset = UNSET,
+    host: nu.StrArg = "127.0.0.1",
+    port: nu.IntArg | Unset = UNSET,
+    log_level: nu.StrArg = "warning",
+    open_browser: nu.BoolArg = True,
+    ready_timeout: nu.FloatArg = 10.0,
+    shutdown_timeout: nu.FloatArg = 5.0,
 ) -> Nu:
     """Serve ``program`` in the browser, one live arm per open tab.
 
@@ -79,19 +80,21 @@ def serve(
             or ``S3Backend``): the server takes reads and uploads under each
             mount and holds each backend open while it runs. The program
             binds its own spec (``nustd.blob.lmdb``, ``files`` or ``s3``)
-            with the same path or bucket to reach the same store. None
-            serves no blobs.
+            with the same path or bucket to reach the same store. Not
+            given, no blobs are served.
         uploads: mount the upload intake and its temp area, and bind each
             arm its tab's view of it. False mounts no route, opens no area
-            and binds no view, so the upload refs cannot read.
+            and binds no view, so the upload refs cannot read. Structure,
+            not a value: it decides which routes and brackets exist.
         upload_root: the folder the upload intake writes posted files to,
-            made if missing and removed when the server stops. None picks a
-            fresh ``nu-uploads-<hex>`` in the system temp dir.
-        upload_cap: the most bytes one uploaded file may carry. None, the
-            default, takes any size the disk holds.
+            made if missing and removed when the server stops; a term is
+            read when the server opens. Not given, a fresh
+            ``nu-uploads-<hex>`` in the system temp dir.
+        upload_cap: the most bytes one uploaded file may carry. Not given,
+            any size the disk holds.
         host: uvicorn bind host.
         port: the port to bind; taken, the server raises ``PortTaken``
-            on the way up. None takes the first free one from 8080.
+            on the way up. Not given, the first free one from 8080.
         log_level: uvicorn log level. The default silences uvicorn's own
             chatter so only the ready / stopped banner is printed.
         open_browser: open the bound URL once the server signals ready.
@@ -107,7 +110,7 @@ def serve(
             ),
         )
     """
-    blob_brackets, blob_routes = serve_blobs(blobs) if blobs else ([], [])
+    blob_brackets, blob_routes = ([], []) if blobs is UNSET else serve_blobs(blobs)
     arm = run_once(program)
     upload_brackets: list[Bracket] = []
     upload_routes: Sequence[BaseRoute] = ()
@@ -115,6 +118,7 @@ def serve(
         upload_area, upload_routes = upload_pair(upload_root, cap=upload_cap)
         upload_brackets.append(upload_area)
         arm = upload_view(arm)
+    given = {} if port is UNSET else {"port": port}
     return nu.With(
         *blob_brackets,
         listen(
@@ -122,12 +126,12 @@ def serve(
             static=static,
             routes=(telemetry.route(), *upload_routes, *routes, *blob_routes),
             host=host,
-            port=port,
             log_level=log_level,
             banner="Nu UI server",
             open_browser=open_browser,
             ready_timeout=ready_timeout,
             shutdown_timeout=shutdown_timeout,
+            **given,
         ),
         *upload_brackets,
         body=sessions_fold(lambda sid: session_for(sid, arm)),

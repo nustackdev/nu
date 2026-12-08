@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable
     from pathlib import Path
 
-    from nu.lang.args import IntArg
+    from nu.lang.args import IntArg, NoneArg
     from nu.lang.runtime import Runtime
     from nustd.ui.core import Ref
 
@@ -367,7 +367,7 @@ class ReadSlice(ScalarQuery):
 
     _requires_async = Declared(value=True, name="requires_async")
 
-    def __init__(self, ref: Ref, start: IntArg = 0, end: IntArg | None = None) -> None:
+    def __init__(self, ref: Ref, start: IntArg = 0, end: IntArg | NoneArg = None) -> None:
         super().__init__(ref, start, end)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
@@ -467,7 +467,7 @@ class OpenFile(StreamQuery):
     _requires_async = Declared(value=True, name="requires_async")
 
     def __init__(
-        self, ref: Ref, start: IntArg = 0, end: IntArg | None = None, step: IntArg = STEP
+        self, ref: Ref, start: IntArg = 0, end: IntArg | NoneArg = None, step: IntArg = STEP
     ) -> None:
         super().__init__(ref, start, end, step)
 

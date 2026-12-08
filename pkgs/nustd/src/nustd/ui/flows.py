@@ -32,6 +32,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import nu
+from nu.lang import UNSET, Unset
 from nustd.ui.core import Clear
 from nustd.ui.refs.structural import RoutePath, trim_slash
 
@@ -72,7 +73,7 @@ def boot(*refs: Ref) -> Nu:
 def route(
     history: HistoryRef,
     branches: Mapping[str, Nu],
-    fallback: Nu | None = None,
+    fallback: Nu | Unset = UNSET,
 ) -> Nu:
     """Run the branch the page's pathname names, and switch when it moves.
 
@@ -82,7 +83,7 @@ def route(
     that changes the pathname cancels the running branch, waits for it to
     unwind (its ``finally_``, which is where ``showing`` takes its page away),
     and starts the one the new pathname names. ``fallback`` runs when no
-    branch does; None runs nothing.
+    branch does; not given, nothing runs.
 
     The query, the hash and the state are the branch's. A move that only
     touches them (``set_query`` on a filter, say) does not rerun anything: a
@@ -110,6 +111,6 @@ def route(
         cases[key] = body
     return nu.ReactLatest(
         history.on_path_change(),
-        nu.SwitchDo(RoutePath(history), cases, default=fallback),
+        nu.SwitchDo(RoutePath(history), cases, default=None if fallback is UNSET else fallback),
         initial=True,
     )

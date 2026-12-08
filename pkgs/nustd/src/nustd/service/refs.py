@@ -24,6 +24,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from nu.domains.service import Method, MethodRef
+from nu.lang import UNSET, Unset
 
 from .interactions import (
     ServiceAction,
@@ -46,6 +47,11 @@ __all__ = [
     "StreamActionRef",
     "StreamQueryRef",
 ]
+
+
+def _named(name: str | Unset) -> dict[str, str]:
+    """The target attribute, when one was given; left out, the field name is used."""
+    return {} if name is UNSET else {"target_attr": name}
 
 
 class QueryRef(MethodRef):
@@ -73,7 +79,7 @@ class QueryRef(MethodRef):
     """
 
     @classmethod
-    def method(cls, name: str | None = None, **defaults: object) -> QueryRef:  # type: ignore[override]
+    def method(cls, name: str | Unset = UNSET, **defaults: object) -> QueryRef:  # type: ignore[override]
         """Declare a read-only scalar endpoint in a Service class body.
 
         Args:
@@ -86,7 +92,7 @@ class QueryRef(MethodRef):
             A ``Method`` declaration, despite the annotation. ``ServiceMeta``
             turns it into a descriptor that yields a ``QueryRef`` on access.
         """
-        return Method(cls, target_attr=name, defaults=defaults)  # type: ignore[return-value]
+        return Method(cls, **_named(name), defaults=defaults)  # type: ignore[return-value]
 
     def __call__(self, **kwargs: object) -> Nu:
         """Build the ServiceQuery that calls this endpoint with the given kwargs.
@@ -124,7 +130,7 @@ class StreamQueryRef(MethodRef):
     """
 
     @classmethod
-    def method(cls, name: str | None = None, **defaults: object) -> StreamQueryRef:  # type: ignore[override]
+    def method(cls, name: str | Unset = UNSET, **defaults: object) -> StreamQueryRef:  # type: ignore[override]
         """Declare a read-only stream endpoint in a Service class body.
 
         Args:
@@ -137,7 +143,7 @@ class StreamQueryRef(MethodRef):
             A ``Method`` declaration, despite the annotation. ``ServiceMeta``
             turns it into a descriptor that yields a ``StreamQueryRef``.
         """
-        return Method(cls, target_attr=name, defaults=defaults)  # type: ignore[return-value]
+        return Method(cls, **_named(name), defaults=defaults)  # type: ignore[return-value]
 
     def __call__(self, **kwargs: object) -> Iterator:
         """Build the ServiceStreamQuery that calls this endpoint with the kwargs.
@@ -175,7 +181,7 @@ class ActionRef(MethodRef):
     """
 
     @classmethod
-    def method(cls, name: str | None = None, **defaults: object) -> ActionRef:  # type: ignore[override]
+    def method(cls, name: str | Unset = UNSET, **defaults: object) -> ActionRef:  # type: ignore[override]
         """Declare a mutating scalar endpoint in a Service class body.
 
         Args:
@@ -188,7 +194,7 @@ class ActionRef(MethodRef):
             A ``Method`` declaration, despite the annotation. ``ServiceMeta``
             turns it into a descriptor that yields an ``ActionRef``.
         """
-        return Method(cls, target_attr=name, defaults=defaults)  # type: ignore[return-value]
+        return Method(cls, **_named(name), defaults=defaults)  # type: ignore[return-value]
 
     def __call__(self, **kwargs: object) -> Nu:
         """Build the ServiceAction that calls this endpoint with the given kwargs.
@@ -227,7 +233,7 @@ class StreamActionRef(MethodRef):
     """
 
     @classmethod
-    def method(cls, name: str | None = None, **defaults: object) -> StreamActionRef:  # type: ignore[override]
+    def method(cls, name: str | Unset = UNSET, **defaults: object) -> StreamActionRef:  # type: ignore[override]
         """Declare a mutating stream endpoint in a Service class body.
 
         Args:
@@ -240,7 +246,7 @@ class StreamActionRef(MethodRef):
             A ``Method`` declaration, despite the annotation. ``ServiceMeta``
             turns it into a descriptor that yields a ``StreamActionRef``.
         """
-        return Method(cls, target_attr=name, defaults=defaults)  # type: ignore[return-value]
+        return Method(cls, **_named(name), defaults=defaults)  # type: ignore[return-value]
 
     def __call__(self, **kwargs: object) -> Iterator:
         """Build the ServiceStreamAction that calls this endpoint with the kwargs.
@@ -278,7 +284,7 @@ class CommandRef(MethodRef):
     """
 
     @classmethod
-    def method(cls, name: str | None = None, **defaults: object) -> CommandRef:  # type: ignore[override]
+    def method(cls, name: str | Unset = UNSET, **defaults: object) -> CommandRef:  # type: ignore[override]
         """Declare a mutating void endpoint in a Service class body.
 
         Args:
@@ -291,7 +297,7 @@ class CommandRef(MethodRef):
             A ``Method`` declaration, despite the annotation. ``ServiceMeta``
             turns it into a descriptor that yields a ``CommandRef``.
         """
-        return Method(cls, target_attr=name, defaults=defaults)  # type: ignore[return-value]
+        return Method(cls, **_named(name), defaults=defaults)  # type: ignore[return-value]
 
     def __call__(self, **kwargs: object) -> Nu:
         """Build the ServiceCommand that calls this endpoint with the given kwargs.

@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 
 from nu.context import FabricRef
-from nu.lang import Nu, Ref
+from nu.factory import host
+from nu.lang import UNSET, Nu, Ref, Unset
 from nu.lang.null import Null, is_null
 
 from .fabric import AcpFabric
@@ -32,26 +33,30 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from nu.forms import Iterator
-    from nu.lang import StrArg
+    from nu.lang import BoolArg, DictArg, ListArg, Nu, StrArg
     from nu.lang.runtime import Runtime
 
 
-__all__ = ["AgentRef", "SessionRef", "agent_name"]
+__all__ = ["AgentRef", "CheckedName", "SessionRef", "agent_name", "checked_name"]
 
 
-def agent_name(agent: object) -> str | Nu:
-    """The agent's name: an ``AgentRef``'s name term, a non-empty ``str``, or a term computing it.
+def checked_name(name: object) -> str:
+    """The agent's name as the tag it binds under: a non-empty ``str``, else refused.
 
-    A term is returned as given, never looked into; its value is checked when it
-    is evaluated.
+    Runs on the evaluated name, when a ref is read or a bind opens.
     """
-    if isinstance(agent, AgentRef):
-        return agent.name
-    if isinstance(agent, Nu):
-        return agent
-    if isinstance(agent, str) and agent:
-        return agent
-    raise TypeError(f"an ACP agent is an AgentRef or its name, a non-empty str, got {agent!r}")
+    if isinstance(name, str) and name:
+        return name
+    raise TypeError(f"an ACP agent is an AgentRef or its name, a non-empty str, got {name!r}")
+
+
+#: ``checked_name`` as a term, for a name read when a bracket opens.
+CheckedName = host(checked_name, name="CheckedName")
+
+
+def agent_name(agent: AgentRef | StrArg) -> Nu:
+    """The agent's name as a term: an ``AgentRef``'s name, or the name given; checked when it runs."""
+    return CheckedName(agent.name if isinstance(agent, AgentRef) else agent)
 
 
 class AgentRef(FabricRef):
@@ -63,11 +68,13 @@ class AgentRef(FabricRef):
 
     Args:
         name: the Agent's name, any non-empty ``str``, or a term yielding
-            one, evaluated each time the ref is read.
+            one, evaluated and checked each time the ref is read.
 
     Notes:
         - Reading it is a lookup and nothing else: the bound ``AcpFabric``,
           or NULL when nothing is bound under the name.
+        - A name that is not a non-empty ``str`` raises ``TypeError`` when
+          the ref is read.
         - ``agent[session_id]`` addresses one of its Sessions; the id may be
           any term, such as a kv slot holding it.
 
@@ -88,10 +95,9 @@ class AgentRef(FabricRef):
 
     fabric = AcpFabric
 
-    def __init__(self, name: str | Nu) -> None:
-        # Children: [fabric, name]. A plain name is checked here, a computed
-        # one each time it is evaluated.
-        super().__init__(None, agent_name(name))
+    def __init__(self, name: StrArg) -> None:
+        # Children: [fabric, name]. The name is checked each time it is evaluated.
+        super().__init__(None, name)
 
     @property
     def name(self) -> Nu:
@@ -100,18 +106,18 @@ class AgentRef(FabricRef):
 
     def _binding(self, rt: Runtime, nid: int) -> tuple[object, ...]:
         kids = rt.program.children[nid]
-        return rt.eval(kids[0]), rt.eval(kids[1])
+        return rt.eval(kids[0]), checked_name(rt.eval(kids[1]))
 
     async def _abinding(self, rt: Runtime, nid: int) -> tuple[object, ...]:
         kids = rt.program.children[nid]
-        return await rt.aeval(kids[0]), await rt.aeval(kids[1])
+        return await rt.aeval(kids[0]), checked_name(await rt.aeval(kids[1]))
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         fabric, name_of = children[0], children[1]
 
         def thunk(rt: Runtime) -> object:
             f = fabric(rt)
-            name = cast("str", agent_name(name_of(rt)))
+            name = checked_name(name_of(rt))
             if rt.ctx.has(f, name):
                 return rt.ctx.get(f, name)
             return Null(name)
@@ -123,7 +129,7 @@ class AgentRef(FabricRef):
 
         async def athunk(rt: Runtime) -> object:
             f = await fabric(rt)
-            name = cast("str", agent_name(await name_of(rt)))
+            name = checked_name(await name_of(rt))
             if rt.ctx.has(f, name):
                 return rt.ctx.get(f, name)
             return Null(name)
@@ -151,26 +157,26 @@ class AgentRef(FabricRef):
     def new_session(
         self,
         *,
-        cwd: StrArg | None = None,
-        mcp_servers: object = None,
-        additional_directories: object = None,
-        system_prompt: object = None,
+        cwd: StrArg | Unset = UNSET,
+        mcp_servers: ListArg[dict] | Unset = UNSET,
+        additional_directories: ListArg[str] | Unset = UNSET,
+        system_prompt: StrArg | DictArg[str, object] | Unset = UNSET,
     ) -> AcpNewSession:
         """Start a Session and yield ``{session_id, modes, config_options}``; see ``AcpNewSession``.
 
         Args:
-            cwd: None takes the bind's.
-            mcp_servers: None takes the bind's.
+            cwd: left out, the bind's.
+            mcp_servers: left out, the bind's.
             additional_directories: more roots beside ``cwd``.
             system_prompt: a ``str`` to append, or ACP's ``{mode, content}``.
         """
         return AcpNewSession(self, cwd, mcp_servers, additional_directories, system_prompt)
 
-    def list_sessions(self, *, cwd: StrArg | None = None) -> Iterator:
+    def list_sessions(self, *, cwd: StrArg | Unset = UNSET) -> Iterator:
         """Every Session the Agent keeps, one dict each; see ``AcpListSessions``.
 
         Args:
-            cwd: only those under this directory; None lists all.
+            cwd: only those under this directory; left out, all.
         """
         from nu.forms import Iterator
 
@@ -233,10 +239,10 @@ class SessionRef(Ref):
     def load(
         self,
         *,
-        cwd: StrArg | None = None,
-        mcp_servers: object = None,
-        additional_directories: object = None,
-        system_prompt: object = None,
+        cwd: StrArg | Unset = UNSET,
+        mcp_servers: ListArg[dict] | Unset = UNSET,
+        additional_directories: ListArg[str] | Unset = UNSET,
+        system_prompt: StrArg | DictArg[str, object] | Unset = UNSET,
     ) -> Iterator:
         """Restore the Session: its replayed updates, then ``{modes, config_options}``; see ``AcpLoad``."""
         from nu.forms import Iterator
@@ -246,15 +252,15 @@ class SessionRef(Ref):
     def resume(
         self,
         *,
-        cwd: StrArg | None = None,
-        mcp_servers: object = None,
-        additional_directories: object = None,
-        system_prompt: object = None,
+        cwd: StrArg | Unset = UNSET,
+        mcp_servers: ListArg[dict] | Unset = UNSET,
+        additional_directories: ListArg[str] | Unset = UNSET,
+        system_prompt: StrArg | DictArg[str, object] | Unset = UNSET,
     ) -> AcpResume:
         """Restore the Session without a replay; see ``AcpResume``."""
         return AcpResume(self, cwd, mcp_servers, additional_directories, system_prompt)
 
-    def prompt(self, prompt: object) -> Iterator:
+    def prompt(self, prompt: StrArg | ListArg[dict]) -> Iterator:
         """One Prompt Turn, streamed; see ``AcpPrompt``.
 
         Args:
@@ -276,7 +282,7 @@ class SessionRef(Ref):
         """Switch the Session's mode."""
         return AcpSetMode(self, mode_id)
 
-    def set_config_option(self, config_id: StrArg, value: object) -> AcpSetConfigOption:
+    def set_config_option(self, config_id: StrArg, value: StrArg | BoolArg) -> AcpSetConfigOption:
         """Set one config option and yield the complete ``config_options``."""
         return AcpSetConfigOption(self, config_id, value)
 

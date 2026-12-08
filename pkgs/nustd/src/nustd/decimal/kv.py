@@ -12,17 +12,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.core import ToStr
-from nu.domains.shape import SetCmd
-from nu.lang import Nu
 from nustd.decimal.forms import DecimalSurface
 from nustd.kv.refs import ItemRef
 
 
 if TYPE_CHECKING:
     from decimal import Decimal
-
-    from nu.lang import Arg
 
 
 __all__ = ["DecimalRef"]
@@ -50,20 +45,9 @@ class DecimalRef(ItemRef, DecimalSurface):
 
         return raw if isinstance(raw, DecimalCls) else DecimalCls(raw)  # type: ignore[arg-type]
 
-    def set(self, value: Arg[Decimal | str]) -> SetCmd:
-        """Write a Decimal to the leaf, serialized to its str form.
+    def _lower(self, value: object) -> object:
+        """Store the value as its str form.
 
-        Args:
-            value: a Decimal, a str spelling one, or an expression yielding
-                either.
-
-        Notes:
-            - A plain value is stringified before the write; an expression
-              is wrapped in a ToStr so the conversion happens at run time.
-            - The str is whatever ``str()`` gives, so it parses back exactly.
-
-        Example:
-            run(Order.price.set(Decimal("19.99")), ctx)
+        Runs on the value when the write runs, so a literal and a term take one path.
         """
-        val = ToStr(value) if isinstance(value, Nu) else str(value)
-        return SetCmd(self, val)
+        return str(value)

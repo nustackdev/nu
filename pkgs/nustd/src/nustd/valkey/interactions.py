@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.lang import Nu, ScalarQuery
+from nu.lang import UNSET, Nu, ScalarQuery, Unset
 from nu.lang.null import is_null
 
 from .refs import ValkeyRef
@@ -37,9 +37,9 @@ if TYPE_CHECKING:
 __all__ = ["Ping", "Url"]
 
 
-def _server_node(server: Nu | None) -> Nu:
+def _server_node(server: Nu | Unset) -> Nu:
     """The server slot: whatever was passed, or the untagged ``ValkeyRef``."""
-    return ValkeyRef() if server is None else server
+    return ValkeyRef() if server is UNSET else server
 
 
 def _require_server(value: object) -> ValkeyServer:
@@ -73,7 +73,7 @@ class Url(ScalarQuery):
         With(nustd.valkey.server(".vk"), body=Print(STDOUT, Url()))
     """
 
-    def __init__(self, server: Nu | None = None) -> None:
+    def __init__(self, server: Nu | Unset = UNSET) -> None:
         super().__init__(_server_node(server))
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
@@ -112,7 +112,7 @@ class Ping(ScalarQuery):
         With(nustd.valkey.server(".vk"), body=Ping())
     """
 
-    def __init__(self, server: Nu | None = None) -> None:
+    def __init__(self, server: Nu | Unset = UNSET) -> None:
         super().__init__(_server_node(server))
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:

@@ -44,7 +44,7 @@ from nu.lang.sentinels import UNSET, Unset
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Callable, Iterator
 
-    from nu.lang import Command, FloatArg, Flow, IntArg, Span
+    from nu.lang import Command, FloatArg, Flow, IntArg, NoneArg, Span
     from nu.lang.runtime import Runtime
 
 __all__ = ["CaughtError", "Retry", "Timeout", "TryCatch"]
@@ -471,11 +471,11 @@ class Retry(Policy):
         self,
         body: Nu,
         *,
-        max_attempts: IntArg | None = 3,
+        max_attempts: IntArg | NoneArg = 3,
         delay: FloatArg = 0.0,
         backoff: FloatArg = 1.0,
         jitter: FloatArg = 0.0,
-        max_delay: FloatArg | None = None,
+        max_delay: FloatArg | NoneArg = None,
         errors: tuple[type[Exception], ...] | type[Exception] | Nu | Unset = UNSET,
         on_attempt_fail: Flow | Command | Span | Unset = UNSET,
         on_success: Flow | Command | Span | Unset = UNSET,

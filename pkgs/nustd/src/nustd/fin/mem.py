@@ -10,18 +10,9 @@ class holds these.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-from nu.core import ToFloat, ToInt
-from nu.domains.shape import SetCmd
-from nu.lang import Nu
 from nu.mem.refs import ItemRef
 from nustd.fin.forms import BasisPointSurface, PercentageSurface
 from nustd.fin.native import PyBasisPoint, PyPercentage
-
-
-if TYPE_CHECKING:
-    from nu.lang import Arg
 
 
 __all__ = ["BasisPointRef", "PercentageRef"]
@@ -58,15 +49,12 @@ class BasisPointRef(ItemRef, BasisPointSurface):
         """Wrap the stored int back as a BasisPoint."""
         return raw if isinstance(raw, PyBasisPoint) else PyBasisPoint(int(raw))  # type: ignore[arg-type]
 
-    def set(self, value: Arg[PyBasisPoint | int]) -> SetCmd:
-        """Write a BasisPoint into the slot as a raw int of bps.
+    def _lower(self, value: object) -> object:
+        """Store the value as a plain int; a fractional input truncates toward zero.
 
-        Notes:
-            - A plain Python value is converted at tree-build time; a Nu
-              operand gets a ``ToInt`` node instead.
+        Runs on the value when the write runs, so a literal and a term take one path.
         """
-        val = ToInt(value) if isinstance(value, Nu) else int(value)
-        return SetCmd(self, val)
+        return int(value)  # type: ignore[call-overload]
 
 
 class PercentageRef(ItemRef, PercentageSurface):
@@ -100,12 +88,9 @@ class PercentageRef(ItemRef, PercentageSurface):
         """Wrap the stored float back as a Percentage."""
         return raw if isinstance(raw, PyPercentage) else PyPercentage(float(raw))  # type: ignore[arg-type]
 
-    def set(self, value: Arg[PyPercentage | float]) -> SetCmd:
-        """Write a Percentage into the slot as a raw float.
+    def _lower(self, value: object) -> object:
+        """Store the value as a plain float, the percentage itself: 12.5 for 12.5 percent.
 
-        Notes:
-            - A plain Python value is converted at tree-build time; a Nu
-              operand gets a ``ToFloat`` node instead.
+        Runs on the value when the write runs, so a literal and a term take one path.
         """
-        val = ToFloat(value) if isinstance(value, Nu) else float(value)
-        return SetCmd(self, val)
+        return float(value)  # type: ignore[arg-type]

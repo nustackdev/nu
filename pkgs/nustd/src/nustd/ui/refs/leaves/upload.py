@@ -44,7 +44,7 @@ if TYPE_CHECKING:
 
     from nu.forms import Iterator
     from nu.lang import Nu
-    from nu.lang.args import IntArg, StrArg
+    from nu.lang.args import IntArg, NoneArg, StrArg
     from nu.lang.runtime import Runtime
 
     from ..vocab import ControlSize
@@ -73,7 +73,7 @@ class _FileReads:
     server's cache and are read there, so a read never holds the ws.
     """
 
-    def slice(self, start: IntArg = 0, end: IntArg | None = None) -> ReadSlice:
+    def slice(self, start: IntArg = 0, end: IntArg | NoneArg = None) -> ReadSlice:
         """The bytes of ``[start:end]``, python slice semantics, clamped. See ``ReadSlice``."""
         return ReadSlice(self, start, end)  # type: ignore[arg-type]
 
@@ -81,7 +81,9 @@ class _FileReads:
         """The whole file in memory; warns past 16 MiB. See ``ReadBytes``."""
         return ReadBytes(self)  # type: ignore[arg-type]
 
-    def open(self, start: IntArg = 0, end: IntArg | None = None, step: IntArg = STEP) -> Iterator:
+    def open(
+        self, start: IntArg = 0, end: IntArg | NoneArg = None, step: IntArg = STEP
+    ) -> Iterator:
         """A lazy stream of ``bytes`` pieces of ``[start:end]``, pulling first. See ``OpenFile``."""
         from nu.forms import Iterator
 

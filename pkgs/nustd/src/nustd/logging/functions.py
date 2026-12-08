@@ -31,8 +31,14 @@ machinery is the sink and needs no Nu wrapper.
 from __future__ import annotations
 
 import logging as _pylogging
+from typing import TYPE_CHECKING
 
+from nu.lang import UNSET, Unset
 from nustd.logging.interactions import Log
+
+
+if TYPE_CHECKING:
+    from nu.lang import DictArg, IntArg, StrArg
 
 
 __all__ = [
@@ -91,44 +97,48 @@ class Logger:
 
     __slots__ = ("_name",)
 
-    def __init__(self, name: str) -> None:
+    def __init__(self, name: StrArg) -> None:
         self._name = name
 
     @property
-    def name(self) -> str:
-        """The logger name this instance is bound to."""
+    def name(self) -> StrArg:
+        """The logger name this instance is bound to, a str or a term yielding one."""
         return self._name
 
     def log(
         self,
-        level: int | str,
+        level: IntArg | StrArg,
         msg: object,
         *args: object,
-        extra: dict[str, object] | None = None,
+        extra: DictArg[str, object] | Unset = UNSET,
     ) -> Log:
         """Build a ``Log`` at ``level``."""
         return Log(level, self._name, msg, *args, extra=extra)
 
-    def debug(self, msg: object, *args: object, extra: dict[str, object] | None = None) -> Log:
+    def debug(self, msg: object, *args: object, extra: DictArg[str, object] | Unset = UNSET) -> Log:
         """Build a ``Log`` at DEBUG."""
         return Log(DEBUG, self._name, msg, *args, extra=extra)
 
-    def info(self, msg: object, *args: object, extra: dict[str, object] | None = None) -> Log:
+    def info(self, msg: object, *args: object, extra: DictArg[str, object] | Unset = UNSET) -> Log:
         """Build a ``Log`` at INFO."""
         return Log(INFO, self._name, msg, *args, extra=extra)
 
-    def warning(self, msg: object, *args: object, extra: dict[str, object] | None = None) -> Log:
+    def warning(
+        self, msg: object, *args: object, extra: DictArg[str, object] | Unset = UNSET
+    ) -> Log:
         """Build a ``Log`` at WARNING."""
         return Log(WARNING, self._name, msg, *args, extra=extra)
 
     # `warn` is the stdlib alias (deprecated in stdlib but universally used).
     warn = warning
 
-    def error(self, msg: object, *args: object, extra: dict[str, object] | None = None) -> Log:
+    def error(self, msg: object, *args: object, extra: DictArg[str, object] | Unset = UNSET) -> Log:
         """Build a ``Log`` at ERROR."""
         return Log(ERROR, self._name, msg, *args, extra=extra)
 
-    def critical(self, msg: object, *args: object, extra: dict[str, object] | None = None) -> Log:
+    def critical(
+        self, msg: object, *args: object, extra: DictArg[str, object] | Unset = UNSET
+    ) -> Log:
         """Build a ``Log`` at CRITICAL."""
         return Log(CRITICAL, self._name, msg, *args, extra=extra)
 
@@ -139,13 +149,13 @@ class Logger:
         return f"nustd.logging.Logger(name={self._name!r})"
 
 
-def getLogger(name: str | None = None) -> Logger:  # noqa: N802 -- stdlib name
+def getLogger(name: StrArg | Unset = UNSET) -> Logger:  # noqa: N802 -- stdlib name
     """Return a bound :class:`Logger`. Mirrors ``logging.getLogger(name)``.
 
-    Passing ``None`` (or omitting the argument) returns the root logger, same
-    as the stdlib.
+    Omitting the argument returns the root logger, same as the stdlib. The
+    name may be a term, read when a record is written.
     """
-    return Logger(name if name is not None else "root")
+    return Logger("root" if name is UNSET else name)
 
 
 # --- module-level shortcuts (mirror ``logging.debug`` / ``logging.info`` etc.) ---
@@ -156,17 +166,17 @@ def getLogger(name: str | None = None) -> Logger:  # noqa: N802 -- stdlib name
 _root = Logger("root")
 
 
-def debug(msg: object, *args: object, extra: dict[str, object] | None = None) -> Log:
+def debug(msg: object, *args: object, extra: DictArg[str, object] | Unset = UNSET) -> Log:
     """Root-logger DEBUG shortcut."""
     return _root.debug(msg, *args, extra=extra)
 
 
-def info(msg: object, *args: object, extra: dict[str, object] | None = None) -> Log:
+def info(msg: object, *args: object, extra: DictArg[str, object] | Unset = UNSET) -> Log:
     """Root-logger INFO shortcut."""
     return _root.info(msg, *args, extra=extra)
 
 
-def warning(msg: object, *args: object, extra: dict[str, object] | None = None) -> Log:
+def warning(msg: object, *args: object, extra: DictArg[str, object] | Unset = UNSET) -> Log:
     """Root-logger WARNING shortcut."""
     return _root.warning(msg, *args, extra=extra)
 
@@ -174,18 +184,18 @@ def warning(msg: object, *args: object, extra: dict[str, object] | None = None) 
 warn = warning  # stdlib alias
 
 
-def error(msg: object, *args: object, extra: dict[str, object] | None = None) -> Log:
+def error(msg: object, *args: object, extra: DictArg[str, object] | Unset = UNSET) -> Log:
     """Root-logger ERROR shortcut."""
     return _root.error(msg, *args, extra=extra)
 
 
-def critical(msg: object, *args: object, extra: dict[str, object] | None = None) -> Log:
+def critical(msg: object, *args: object, extra: DictArg[str, object] | Unset = UNSET) -> Log:
     """Root-logger CRITICAL shortcut."""
     return _root.critical(msg, *args, extra=extra)
 
 
 def log(
-    level: int | str, msg: object, *args: object, extra: dict[str, object] | None = None
+    level: IntArg | StrArg, msg: object, *args: object, extra: DictArg[str, object] | Unset = UNSET
 ) -> Log:
     """Root-logger shortcut at ``level``."""
     return _root.log(level, msg, *args, extra=extra)

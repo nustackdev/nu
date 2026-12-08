@@ -12,17 +12,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.core import ToStr
-from nu.domains.shape import SetCmd
-from nu.lang import Nu
 from nustd.fractions.forms import FractionSurface
 from nustd.kv.refs import ItemRef
 
 
 if TYPE_CHECKING:
     from fractions import Fraction
-
-    from nu.lang import Arg
 
 
 __all__ = ["FractionRef"]
@@ -50,19 +45,9 @@ class FractionRef(ItemRef, FractionSurface):
 
         return raw if isinstance(raw, FractionCls) else FractionCls(raw)  # type: ignore[arg-type]
 
-    def set(self, value: Arg[Fraction | str]) -> SetCmd:
-        """Write a Fraction to the leaf, serialized to its str form.
+    def _lower(self, value: object) -> object:
+        """Store the value as its str form.
 
-        Args:
-            value: a Fraction, a str spelling one, or an expression yielding
-                either.
-
-        Notes:
-            - A plain value is stringified before the write; an expression
-              is wrapped in a ToStr so the conversion happens at run time.
-
-        Example:
-            run(Split.share.set(Fraction(1, 3)), ctx)
+        Runs on the value when the write runs, so a literal and a term take one path.
         """
-        val = ToStr(value) if isinstance(value, Nu) else str(value)
-        return SetCmd(self, val)
+        return str(value)

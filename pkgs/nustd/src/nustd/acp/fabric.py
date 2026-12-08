@@ -237,6 +237,8 @@ class AcpFabric(Fabric):
         env: Mapping[str, str] | None = None,
         permissions: str = DEFAULT_PERMISSIONS,
     ) -> None:
+        if isinstance(command, str):
+            raise TypeError(f"command is the Agent's argv, a list of str, got {command!r}")
         if not command:
             raise ValueError("an ACP agent needs a command to spawn it, got an empty one")
         if permissions not in PERMISSIONS:

@@ -5,15 +5,15 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from nu.context import Provide
-from nu.lang import Nu
+from nu.lang import UNSET, Unset
 
 from . import CLAUDE, CODEX, GEMINI, OPENCODE
-from .fabric import DEFAULT_PERMISSIONS, PERMISSIONS, AcpFabric
+from .fabric import DEFAULT_PERMISSIONS, AcpFabric
 from .refs import agent_name
 
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from nu.lang import DictArg, ListArg, StrArg
 
     from .refs import AgentRef
 
@@ -22,13 +22,13 @@ __all__ = ["CLAUDE", "CODEX", "GEMINI", "OPENCODE", "bind", "claude", "codex", "
 
 
 def bind(
-    agent: AgentRef | str | Nu,
+    agent: AgentRef | StrArg,
     *,
-    command: Sequence[str] | Nu,
-    cwd: str | Nu | None = None,
-    mcp_servers: Sequence[Mapping[str, object]] | Nu | None = None,
-    env: Mapping[str, str] | Nu | None = None,
-    permissions: str | Nu = DEFAULT_PERMISSIONS,
+    command: ListArg[str],
+    cwd: StrArg | Unset = UNSET,
+    mcp_servers: ListArg[dict] | Unset = UNSET,
+    env: DictArg[str, str] | Unset = UNSET,
+    permissions: StrArg = DEFAULT_PERMISSIONS,
 ) -> Provide:
     """Run any ACP Agent under ``agent``'s name: spawned on enter, stopped on exit.
 
@@ -36,8 +36,8 @@ def bind(
         agent: the Agent the fabric binds under, its ``AgentRef`` or its name.
         command: the Agent's command line, argv style.
         cwd: the default ``cwd`` of new_session, load and resume, and where
-            the process starts; the current directory when None. A per-call
-            ``cwd`` wins.
+            the process starts; left out (or None), the current directory.
+            A per-call ``cwd`` wins.
         mcp_servers: the default ACP McpServer dicts of new_session, load and
             resume. A per-call list wins, an empty one included.
         env: set for the Agent on top of this process's environment, such as
@@ -59,40 +59,37 @@ def bind(
     Notes:
         - Async only: run the tree with ``nu.arun``.
         - Any argument may be a term, such as a slot read from a store: it
-          is evaluated when the bracket opens, and its value is checked
-          then, by the fabric, the same as a plain one is checked here.
+          is evaluated when the bracket opens, and checked then, a plain
+          value the same as a computed one.
         - The Agent's capabilities gate what is sent: a method, argument or
           Content Block it did not advertise raises ``AcpError`` (-32601)
           before anything goes out.
 
+    Raises:
+        TypeError: when the bracket opens, for a name that is not a non-empty
+            ``str``, or a ``command`` that is a ``str`` rather than argv.
+        ValueError: when the bracket opens, for an empty ``command`` or a
+            ``permissions`` that is none of ``PERMISSIONS``.
+
     Example:
         nu.With(nustd.acp.bind(Goose, command=["goose", "acp"]), body=...)
     """
-    if not isinstance(command, Nu) and (isinstance(command, str) or not command):
-        raise TypeError(f"command is the Agent's argv, a non-empty list of str, got {command!r}")
-    if not isinstance(permissions, Nu) and permissions not in PERMISSIONS:
-        raise ValueError(f"permissions is one of {', '.join(PERMISSIONS)}, got {permissions!r}")
+    given = {"cwd": cwd, "mcp_servers": mcp_servers, "env": env}
     spec = {
-        "command": command if isinstance(command, Nu) else [str(part) for part in command],
-        "cwd": cwd if cwd is None or isinstance(cwd, Nu) else str(cwd),
-        "mcp_servers": (
-            mcp_servers
-            if mcp_servers is None or isinstance(mcp_servers, Nu)
-            else [dict(s) for s in mcp_servers]
-        ),
-        "env": env if env is None or isinstance(env, Nu) else dict(env),
+        "command": command,
         "permissions": permissions,
+        **{key: value for key, value in given.items() if value is not UNSET},
     }
     return Provide(AcpFabric, kwargs=spec, tag=agent_name(agent))
 
 
 def claude(
-    agent: AgentRef | str | Nu,
+    agent: AgentRef | StrArg,
     *,
-    cwd: str | Nu | None = None,
-    mcp_servers: Sequence[Mapping[str, object]] | Nu | None = None,
-    env: Mapping[str, str] | Nu | None = None,
-    permissions: str | Nu = DEFAULT_PERMISSIONS,
+    cwd: StrArg | Unset = UNSET,
+    mcp_servers: ListArg[dict] | Unset = UNSET,
+    env: DictArg[str, str] | Unset = UNSET,
+    permissions: StrArg = DEFAULT_PERMISSIONS,
 ) -> Provide:
     """Claude Code, through the ``claude-agent-acp`` adapter; see ``bind`` for the kwargs.
 
@@ -101,17 +98,22 @@ def claude(
           machine's Claude login, or ``ANTHROPIC_API_KEY`` passed in ``env``.
     """
     return bind(
-        agent, command=CLAUDE, cwd=cwd, mcp_servers=mcp_servers, env=env, permissions=permissions
+        agent,
+        command=list(CLAUDE),
+        cwd=cwd,
+        mcp_servers=mcp_servers,
+        env=env,
+        permissions=permissions,
     )
 
 
 def codex(
-    agent: AgentRef | str | Nu,
+    agent: AgentRef | StrArg,
     *,
-    cwd: str | Nu | None = None,
-    mcp_servers: Sequence[Mapping[str, object]] | Nu | None = None,
-    env: Mapping[str, str] | Nu | None = None,
-    permissions: str | Nu = DEFAULT_PERMISSIONS,
+    cwd: StrArg | Unset = UNSET,
+    mcp_servers: ListArg[dict] | Unset = UNSET,
+    env: DictArg[str, str] | Unset = UNSET,
+    permissions: StrArg = DEFAULT_PERMISSIONS,
 ) -> Provide:
     """Codex, through the ``codex-acp`` adapter; see ``bind`` for the kwargs.
 
@@ -120,33 +122,48 @@ def codex(
           machine's Codex login, or ``OPENAI_API_KEY`` passed in ``env``.
     """
     return bind(
-        agent, command=CODEX, cwd=cwd, mcp_servers=mcp_servers, env=env, permissions=permissions
+        agent,
+        command=list(CODEX),
+        cwd=cwd,
+        mcp_servers=mcp_servers,
+        env=env,
+        permissions=permissions,
     )
 
 
 def gemini(
-    agent: AgentRef | str | Nu,
+    agent: AgentRef | StrArg,
     *,
-    cwd: str | Nu | None = None,
-    mcp_servers: Sequence[Mapping[str, object]] | Nu | None = None,
-    env: Mapping[str, str] | Nu | None = None,
-    permissions: str | Nu = DEFAULT_PERMISSIONS,
+    cwd: StrArg | Unset = UNSET,
+    mcp_servers: ListArg[dict] | Unset = UNSET,
+    env: DictArg[str, str] | Unset = UNSET,
+    permissions: StrArg = DEFAULT_PERMISSIONS,
 ) -> Provide:
     """Gemini CLI, which speaks ACP itself; see ``bind`` for the kwargs."""
     return bind(
-        agent, command=GEMINI, cwd=cwd, mcp_servers=mcp_servers, env=env, permissions=permissions
+        agent,
+        command=list(GEMINI),
+        cwd=cwd,
+        mcp_servers=mcp_servers,
+        env=env,
+        permissions=permissions,
     )
 
 
 def opencode(
-    agent: AgentRef | str | Nu,
+    agent: AgentRef | StrArg,
     *,
-    cwd: str | Nu | None = None,
-    mcp_servers: Sequence[Mapping[str, object]] | Nu | None = None,
-    env: Mapping[str, str] | Nu | None = None,
-    permissions: str | Nu = DEFAULT_PERMISSIONS,
+    cwd: StrArg | Unset = UNSET,
+    mcp_servers: ListArg[dict] | Unset = UNSET,
+    env: DictArg[str, str] | Unset = UNSET,
+    permissions: StrArg = DEFAULT_PERMISSIONS,
 ) -> Provide:
     """OpenCode, which speaks ACP itself; see ``bind`` for the kwargs."""
     return bind(
-        agent, command=OPENCODE, cwd=cwd, mcp_servers=mcp_servers, env=env, permissions=permissions
+        agent,
+        command=list(OPENCODE),
+        cwd=cwd,
+        mcp_servers=mcp_servers,
+        env=env,
+        permissions=permissions,
     )

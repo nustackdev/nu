@@ -186,12 +186,28 @@ def test_move_requires_exactly_one_side_at_build_time() -> None:
         Plane.cells.move("a", before="b", after="b")
 
 
-def test_move_requires_exactly_one_side_at_run_time(ctx) -> None:
-    _fill(ctx, ["a", "b"])
-    cmd = Plane.cells.move("a", before=Plane.name, after="b")  # builds: one side is an expression
-    run(Plane.name.set("b"), ctx)
+def test_move_side_given_as_a_term_builds_one_move(ctx) -> None:
+    _fill(ctx, ["a", "b", "c"])
+    run(Plane.name.set("a"), ctx)
     with pytest.raises(ValueError, match="exactly one"):
-        run(cmd, ctx)
+        Plane.cells.move("c", before=Plane.name, after="b")
+    run(Plane.cells.move("c", before=Plane.name), ctx)
+    assert _keys(ctx) == ["c", "a", "b"]
+
+
+def test_move_side_picked_at_run_time(ctx) -> None:
+    _fill(ctx, ["a", "b", "c"])
+    flag = Plane.name == "before"
+    pick = nu.IfDo(flag, Plane.cells.move("c", before="a"), Plane.cells.move("a", after="c"))
+    run(Plane.name.set("after"), ctx)
+    run(pick, ctx)
+    assert _keys(ctx) == ["b", "c", "a"]
+
+
+def test_move_null_neighbour_raises(ctx) -> None:
+    _fill(ctx, ["a", "b"])
+    with pytest.raises(ValueError, match="NULL"):
+        run(Plane.cells.move("a", after=Plane.name), ctx)
     assert _keys(ctx) == ["a", "b"]
 
 

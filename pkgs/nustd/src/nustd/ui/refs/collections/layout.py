@@ -51,11 +51,17 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Mapping
-from typing import Literal, TypedDict
+from typing import TYPE_CHECKING, Literal, TypedDict
 
+import nu
 from nu.lang import Nu
 from nu.lang.sentinels import UNSET
 from nustd.ui.core import Ref, Send, Write
+
+
+if TYPE_CHECKING:
+    from nu.lang.args import Arg, FloatArg, NoneArg, StrArg
+    from nu.lang.sentinels import Unset
 
 
 __all__ = [
@@ -349,6 +355,23 @@ def child_map(cls: type, name: str, value: object, **context: object) -> dict[st
 # ---- run time ----------------------------------------------------------------
 
 
+@nu.host
+def ChildEntry(cls: type, name: str, key: object, value: object) -> object:  # noqa: N802
+    """A ``set_child`` entry checked: ``None`` drops it, and so does a 1 by 1 span."""
+    if value is None:
+        return None
+    entry = child_value(cls, name, key, value)
+    return None if entry == {"cols": 1, "rows": 1} else entry
+
+
+@nu.host
+def LaidValue(cls: type, name: str, value: object) -> object:  # noqa: N802
+    """A ``set_layout`` prop checked as the slot checks it; ``None`` unsets it."""
+    if value is None:
+        return None
+    return layout_props(cls, {name: value}).get(name)
+
+
 class SetChild(Send):
     """Change one child's entries in its parent's per child maps.
 
@@ -368,15 +391,16 @@ class ChildLayout:
         self,
         child: object,
         *,
-        grow: float | None = UNSET,  # type: ignore[assignment]
-        basis: Length | None = UNSET,  # type: ignore[assignment]
-        span: Span | None = UNSET,  # type: ignore[assignment]
-        align_self: str | None = UNSET,  # type: ignore[assignment]
-        sticky: Sticky | None = UNSET,  # type: ignore[assignment]
+        grow: FloatArg | NoneArg | Unset = UNSET,
+        basis: Length | Arg[Length] | NoneArg | Unset = UNSET,
+        span: Span | Arg[Span] | NoneArg | Unset = UNSET,
+        align_self: StrArg | NoneArg | Unset = UNSET,
+        sticky: Sticky | StrArg | NoneArg | Unset = UNSET,
     ) -> Nu:
         """Change how the parent lays one child out; left out stays, ``None`` drops.
 
-        ``child`` is the child's key, ``(r, c)`` for a placed grid cell or a
+        A map the container does not keep raises ``TypeError`` here; each
+        value is checked when it runs. ``child`` is the child's key, ``(r, c)`` for a placed grid cell or a
         table cell, or the child itself (``row["k"]``, ``t[0, 1]``), read for
         its key. A child of another container is refused.
         """
@@ -401,11 +425,7 @@ class ChildLayout:
                     f" {', '.join(cls._children) or 'none'}"  # type: ignore[attr-defined]
                 )
                 raise TypeError(msg)
-            if value is None or isinstance(value, Nu):
-                changes[name] = value
-                continue
-            entry = child_value(cls, name, child, value)
-            changes[name] = None if entry == {"cols": 1, "rows": 1} else entry
+            changes[name] = value
         if not changes:
             msg = f"{owner}.set_child changes nothing; give grow, basis, span, align_self or sticky"
             raise TypeError(msg)
@@ -413,7 +433,8 @@ class ChildLayout:
             key: object = self._key_of_child(child)  # type: ignore[attr-defined]
         else:
             key = self._child_runtime_key(child)  # type: ignore[attr-defined]
-        return SetChild(self, key, Dict.of(**changes))
+        checked = {name: ChildEntry(cls, name, key, v) for name, v in changes.items()}
+        return SetChild(self, key, Dict.of(**checked))
 
 
 def same_place(a: object, b: object) -> bool:
@@ -441,7 +462,8 @@ class Laid:
 
         Takes every name the container's ``slot()`` takes for its layers,
         its family and its surface (``cols``, ``max_columns``, ``variant``,
-        ``size``...), checked the same way. A term passes as it is. A child's
+        ``size``...). A name it does not take raises ``TypeError`` here; each
+        value is checked the way the slot checks it, when it runs. A child's
         entries are ``set_child``'s.
         """
         from nu.forms import Dict
@@ -456,11 +478,5 @@ class Laid:
                 f"{'; not ' + ', '.join(unknown) if unknown else ''}"
             )
             raise TypeError(msg)
-        checked = layout_props(
-            cls, {k: v for k, v in props.items() if v is not None and not isinstance(v, Nu)}
-        )
-        out: dict[str, object] = {
-            k: (checked.get(k) if v is not None and not isinstance(v, Nu) else v)
-            for k, v in props.items()
-        }
-        return Write(self, Dict.of(**out))  # type: ignore[arg-type]
+        out = {name: LaidValue(cls, name, value) for name, value in props.items()}
+        return Write(self, Dict.of(**out))

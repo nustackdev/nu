@@ -176,3 +176,19 @@ async def test_bind_tags_by_service_class(calls):
     assert value == {"name": "core", "stars": 42}
     # Only SvcA's fabric fired; SvcB was bound but not called.
     assert str(calls[-1].url).startswith("https://a.example.com")
+
+
+@pytest.mark.asyncio
+async def test_bind_config_computed_at_open(calls):
+    tree = nu.With(
+        nustd.http.bind(
+            GH,
+            base_url=nu.Str("https://") + "api.example.com",
+            headers=nu.Dict.of(**{"x-token": nu.Str("t") + "1"}),
+        ),
+        body=GH.get_repo(owner="nu", name="core"),
+    )
+    value, _ = await nu.arun(tree)
+    assert value == {"name": "core", "stars": 42}
+    assert str(calls[-1].url) == "https://api.example.com/repos/nu/core"
+    assert calls[-1].headers["x-token"] == "t1"

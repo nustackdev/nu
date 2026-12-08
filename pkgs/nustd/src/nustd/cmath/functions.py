@@ -23,7 +23,7 @@ import cmath
 from typing import TYPE_CHECKING
 
 from nu.forms import Bool, Float, Tuple
-from nu.lang import Literal
+from nu.lang import UNSET, Literal, Unset
 
 from .forms import complex
 
@@ -96,11 +96,11 @@ def exp(x: ComplexArg) -> complex:
 # --- logarithms -------------------------------------------------------------
 
 
-def log(x: ComplexArg, base: ComplexArg | None = None) -> complex:
+def log(x: ComplexArg, base: ComplexArg | Unset = UNSET) -> complex:
     """The logarithm of ``x`` (natural, or to ``base``): mirrors ``cmath.log()``."""
     from .interactions import CmathLog
 
-    if base is not None:
+    if base is not UNSET:
         return complex(CmathLog(x, base))
     return complex(CmathLog(x))
 

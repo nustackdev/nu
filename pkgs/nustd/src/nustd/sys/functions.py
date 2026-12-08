@@ -22,6 +22,8 @@ def entry_points(group: StrArg, name: StrArg | Unset = UNSET) -> Tuple:
     """
     from .interactions import EntryPoints
 
+    if name is UNSET:
+        return Tuple(EntryPoints(group))
     return Tuple(EntryPoints(group, name=name))
 
 

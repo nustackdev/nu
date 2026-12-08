@@ -61,7 +61,7 @@ from .protocol import STEP
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from nu.lang import BoolArg, FloatArg, IntArg, StrArg
+    from nu.lang import BoolArg, FloatArg, IntArg, NoneArg, StrArg
     from nu.lang.runtime import Runtime
 
     from .protocol import AsyncSource, BlobBackend
@@ -161,7 +161,7 @@ class BlobPut(ScalarAction):
         self,
         store: object,
         source: object,
-        blob_id: StrArg | None = None,
+        blob_id: StrArg | NoneArg = None,
         mime: StrArg = "",
         name: StrArg = "",
         seal: BoolArg = True,
@@ -236,7 +236,7 @@ class BlobPutStream(ActionReduction):
         self,
         store: object,
         source: object,
-        blob_id: StrArg | None = None,
+        blob_id: StrArg | NoneArg = None,
         mime: StrArg = "",
         name: StrArg = "",
         seal: BoolArg = True,
@@ -534,10 +534,10 @@ class BlobOpen(StreamQuery):
         store: object,
         blob_id: StrArg,
         start: IntArg = 0,
-        end: IntArg | None = None,
+        end: IntArg | NoneArg = None,
         step: IntArg = STEP,
         follow: BoolArg = False,
-        idle: FloatArg | None = None,
+        idle: FloatArg | NoneArg = None,
     ) -> None:
         super().__init__(_store_node(store), blob_id, start, end, step, follow, idle)
 
