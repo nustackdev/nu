@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- The message a pool ships to its workers now lives with the pool fabric
 - nustd brackets and presets pass a left out body straight to core
 - Core arguments left out are spelled UNSET; None given is now a real value
 - Store, index and server presets take paths as terms, read when the bracket opens

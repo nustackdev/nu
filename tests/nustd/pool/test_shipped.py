@@ -7,8 +7,8 @@ import sys
 
 import nu
 from nu.lang import wire
-from nustd._shipped import Shipped, shipped
 from nustd.pool import Teleport
+from nustd.pool._shipped import Shipped, shipped
 from nustd.pool.pools.mp import ProcessPoolRef
 
 
