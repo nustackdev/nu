@@ -14,9 +14,8 @@ that promise. Only the level flows hold a ``Wakes``.
 The schedule itself is two child terms of the flow, ``after`` (an iterable of
 float offsets) and ``every`` (a float or None). Both are off unless the flow
 is given them: ``RECHECK_AFTER`` and ``RECHECK_EVERY`` are the standard
-schedule to opt into. ``schedule_terms`` checks and normalises literal ones
-at build time; ``read_schedule`` evaluates them at run time and checks
-computed ones with the same messages.
+schedule to opt into. ``schedule_terms`` keeps them as given;
+``read_schedule`` evaluates them at run time and checks what they yield.
 """
 
 from __future__ import annotations
@@ -24,7 +23,7 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING
 
-from nu.lang import UNSET, Literal, Nu
+from nu.lang import UNSET
 from nu.lang._stream import aiter_any
 
 
@@ -101,21 +100,11 @@ def check_schedule(
 def schedule_terms(owner: str, after: object, every: object) -> tuple[object, object]:
     """``after`` and ``every`` as the child terms a level flow holds.
 
-    A plain value is checked now and kept normalised, so a schedule that
-    cannot run is refused at build time. A term is kept as given, never looked
-    into, and checked by ``read_schedule`` when it runs. An ``every`` left
-    out (UNSET) is held as None, the period that never wakes.
-
-    Raises:
-        ValueError: a plain schedule that cannot run.
+    Both are kept as given, never looked into, and checked by
+    ``read_schedule`` when the flow runs. An ``every`` left out (UNSET) is
+    held as None, the period that never wakes.
     """
-    if not isinstance(after, Nu):
-        after = Literal(check_after(owner, after))
-    if every is UNSET:
-        every = Literal(None)
-    elif not isinstance(every, Nu):
-        every = Literal(check_every(owner, every))
-    return after, every
+    return after, (None if every is UNSET else every)
 
 
 async def read_schedule(
@@ -124,7 +113,7 @@ async def read_schedule(
     """Evaluate the ``after`` and ``every`` children and check what they yield.
 
     Raises:
-        ValueError: a schedule that cannot run, with the build-time messages.
+        ValueError: a schedule that cannot run.
     """
     delays = [d async for d in aiter_any(await after(rt))]
     return check_schedule(owner, delays, await every(rt))

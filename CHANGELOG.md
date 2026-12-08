@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Raise, retry, parallel mode and level re-check checks run when the term runs
 - ui's program side knows no server; the upload area and intake move to ui hosting
 - Foreign venv tests use a probe module that can never leak into ours
 - Fix the re-rooting doctest to run its term the way terms now run

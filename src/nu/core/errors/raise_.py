@@ -30,7 +30,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from nu.engine.structure import Declared
-from nu.lang import Control, Nu
+from nu.lang import Arg, Control, Nu
 
 
 if TYPE_CHECKING:
@@ -52,8 +52,8 @@ class Raise(Control):
     Notes:
         - A leaf Control: children ``[msg, exc_cls]``, both param slots, no
           body slots, so ``flow_body_is_mutator`` is trivially satisfied.
-        - ``exc_cls`` is a child, evaluated on every run: a plain class is
-          checked here, a computed one when it runs.
+        - ``exc_cls`` is a child, evaluated on every run and checked when
+          the raise runs.
         - A raise is never skipped.
         - ``msg`` yielding an exception, or a caught error, raises that
           exception itself; ``exc_cls`` is not used then.
@@ -80,9 +80,7 @@ class Raise(Control):
 
     _param_slots = Declared(value=frozenset({0, 1}), name="param_slots")
 
-    def __init__(self, msg: Nu, *, exc_cls: type[BaseException] | Nu = RuntimeError) -> None:
-        if not isinstance(exc_cls, Nu):
-            _exc_class(exc_cls)
+    def __init__(self, msg: object, *, exc_cls: Arg[type[BaseException]] = RuntimeError) -> None:
         super().__init__(msg, exc_cls)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
@@ -128,7 +126,7 @@ def _exc_class(value: object) -> type[BaseException]:
     return value
 
 
-def raise_(exc_cls: type[BaseException] | Nu, msg: object) -> Raise:
+def raise_(exc_cls: Arg[type[BaseException]], msg: object) -> Raise:
     """Build a ``Raise`` node. Wrap in ``IfDo`` to gate.
 
     Args:
@@ -157,7 +155,7 @@ def message(*parts: object) -> Nu:
     return text
 
 
-def Reject(cond: object, *msg: object, exc_cls: type[BaseException] | Nu = RuntimeError) -> Nu:  # noqa: N802
+def Reject(cond: object, *msg: object, exc_cls: Arg[type[BaseException]] = RuntimeError) -> Nu:  # noqa: N802
     """Raise ``exc_cls`` with ``msg`` when ``cond`` holds, else nothing.
 
     The mirror of :func:`Ensure`: name what must not be. A flow; where a value
@@ -185,7 +183,7 @@ def Reject(cond: object, *msg: object, exc_cls: type[BaseException] | Nu = Runti
     return IfDo(cond, Raise(message(*msg), exc_cls=exc_cls))
 
 
-def Ensure(cond: object, *msg: object, exc_cls: type[BaseException] | Nu = RuntimeError) -> Nu:  # noqa: N802
+def Ensure(cond: object, *msg: object, exc_cls: Arg[type[BaseException]] = RuntimeError) -> Nu:  # noqa: N802
     """Raise ``exc_cls`` with ``msg`` unless ``cond`` holds, else nothing.
 
     The mirror of :func:`Reject`: name what must be. A flow; where a value
