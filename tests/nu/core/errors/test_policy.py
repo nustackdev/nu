@@ -18,8 +18,8 @@ import pytest
 from _support.async_atoms import BoomAction
 
 import nu
+from nu.core.errors import TryCatch
 from nu.core.iteration import Iter
-from nu.core.spans import TryCatch
 from nu.core.transform import Map
 from nu.lang import Attr, Cardinality, Context, Literal, Policy, Span, StreamQuery
 from nu.lang.helpers import arun, collect, compile, run

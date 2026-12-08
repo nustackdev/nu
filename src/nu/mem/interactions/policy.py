@@ -14,7 +14,7 @@ import asyncio
 import time
 from typing import TYPE_CHECKING
 
-from nu.core.spans.policy import _async_backstop
+from nu.core.errors.policies import _async_backstop
 from nu.engine.structure import Declared
 from nu.lang import Policy
 from nu.lang.null import is_null

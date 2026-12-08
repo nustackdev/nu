@@ -105,7 +105,7 @@ class CaughtError(str):
         live object.
 
     Example:
-        >>> from nu.core.spans.policy import CaughtError
+        >>> from nu.core.errors.policies import CaughtError
         >>> c = CaughtError(ValueError("boom"))
         >>> c, c.exception
         ('boom', ValueError('boom'))

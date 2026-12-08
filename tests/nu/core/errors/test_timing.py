@@ -13,7 +13,7 @@ import pytest
 from _support.policy_atoms import SlowAction
 
 import nu
-from nu.core.spans import Timeout
+from nu.core.errors import Timeout
 from nu.lang import Literal, Policy, Span
 from nu.lang.helpers import arun, run
 

@@ -39,7 +39,7 @@ if TYPE_CHECKING:
     from nu.lang.runtime import Runtime
 
 
-__all__ = ["Raise", "raise_"]
+__all__ = ["Ensure", "Raise", "Reject", "raise_"]
 
 
 class Raise(Control):
@@ -108,7 +108,7 @@ class Raise(Control):
 
 def _raise_as_is(msg: object) -> None:
     """Raise ``msg`` itself when it is an exception, or the one a caught error carries."""
-    from nu.core.spans.policy import CaughtError
+    from nu.core.errors.policies import CaughtError
 
     if isinstance(msg, CaughtError):
         raise msg.exception
@@ -137,3 +137,73 @@ def raise_(exc_cls: type[BaseException] | Nu, msg: object) -> Raise:
             ``Str(...)``, string concat, or a formatting host callable.
     """
     return Raise(msg, exc_cls=exc_cls)
+
+
+def message(*parts: object) -> Nu:
+    """One message term from ``parts``: each ``str()``-ed, joined with nothing between.
+
+    Raises:
+        TypeError: no parts.
+    """
+    from nu.core import ToStr
+    from nu.forms import Str
+
+    if not parts:
+        error = "a check needs a message"
+        raise TypeError(error)
+    text = Str(ToStr(parts[0]))
+    for part in parts[1:]:
+        text = text + Str(ToStr(part))
+    return text
+
+
+def Reject(cond: object, *msg: object, exc_cls: type[BaseException] | Nu = RuntimeError) -> Nu:  # noqa: N802
+    """Raise ``exc_cls`` with ``msg`` when ``cond`` holds, else nothing.
+
+    The mirror of :func:`Ensure`: name what must not be. A flow; where a value
+    goes, use :class:`~nu.core.errors.Require`.
+
+    Args:
+        cond: what must not hold; NULL reads as not holding.
+        *msg: the message, in parts, any of them a term. Each part is
+            ``str()``-ed and the parts are joined with nothing between them.
+        exc_cls: the exception class, or a Nu yielding one.
+
+    Notes:
+        - A literal ``cond`` folds at compile: ``False`` leaves nothing,
+          ``True`` leaves the ``Raise``.
+
+    Example:
+        >>> _ = nu.run(nu.Reject(False, "never"))
+        >>> nu.run(nu.Reject(nu.Int(nu.Add(1, 1)) == 2, "two is ", 2, exc_cls=ValueError))
+        Traceback (most recent call last):
+            ...
+        ValueError: two is 2
+    """
+    from nu.core.flows.control import IfDo
+
+    return IfDo(cond, Raise(message(*msg), exc_cls=exc_cls))
+
+
+def Ensure(cond: object, *msg: object, exc_cls: type[BaseException] | Nu = RuntimeError) -> Nu:  # noqa: N802
+    """Raise ``exc_cls`` with ``msg`` unless ``cond`` holds, else nothing.
+
+    The mirror of :func:`Reject`: name what must be. A flow; where a value
+    goes, use :class:`~nu.core.errors.Require`.
+
+    Args:
+        cond: what must hold; NULL reads as not holding, so it raises.
+        *msg: the message, in parts, as :func:`Reject` takes them.
+        exc_cls: the exception class, or a Nu yielding one.
+
+    Example:
+        >>> _ = nu.run(nu.Ensure(nu.Int(nu.Add(1, 1)) == 2, "never"))
+        >>> nu.run(nu.Ensure(nu.Str("a").isdigit(), "not a number: ", "a", exc_cls=ValueError))
+        Traceback (most recent call last):
+            ...
+        ValueError: not a number: a
+    """
+    from nu.core.flows.control import IfDo
+    from nu.core.logical import Not
+
+    return IfDo(Not(cond), Raise(message(*msg), exc_cls=exc_cls))

@@ -8,6 +8,8 @@ Builtins to cover (Python -> Nu):
 - sources (Q-stream): ``iter`` -> ``Iter``, ``enumerate`` -> ``Enumerate``,
   ``zip`` -> ``Zip``, ``reversed`` -> ``Reversed``
 - stepping (A): ``next`` -> ``Next`` (advance + yield; mutate-and-yield)
+- a walk to an end (Q-scalar): ``StepUntil``, a value stepped until a condition
+  holds, the query form of ``WhileDo``
 
 Sorts: StreamQuery (Q) for the sources, ScalarAction (A) for ``Next``. Each
 source returns an iterator from its thunk (the stream contract); the async twin
@@ -25,16 +27,19 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from nu.engine.structure import Declared
-from nu.lang import ScalarAction, StreamQuery
+from nu.lang import ScalarAction, ScalarQuery, StreamQuery
 from nu.lang._stream import aiter_any, sync_iter
+from nu.lang.binding import Binding
+from nu.lang.sentinels import UNSET, Unset
 
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from nu.lang import IntArg, Nu
     from nu.lang.runtime import Runtime
 
-__all__ = ["Enumerate", "Iter", "Next", "Reversed", "Zip"]
+__all__ = ["Enumerate", "Iter", "Next", "Reversed", "StepUntil", "Zip"]
 
 
 # --- sources (StreamQuery) -----------------------------------------------
@@ -235,3 +240,85 @@ class Next(ScalarAction):
     """
 
     _mutates = Declared(value=frozenset({0}), name="mutates")
+
+
+# --- a walk to an end (ScalarQuery) --------------------------------------
+
+
+class StepUntil(ScalarQuery):
+    """``initial`` stepped by ``step`` until ``until`` holds; yields the value it stops at.
+
+    The query form of ``WhileDo``: a walk of unknown length (up a tree, along a
+    chain, drawing until a free name turns up) that yields its end. ``step``
+    and ``until`` are lambdas over the current value, called once at
+    construction with a ref to it; each builds a query, run per step.
+    ``until`` is checked first, so a value that holds already is yielded as
+    is, with no step. Steps may read stores: a walk up a tree is one read per
+    step.
+
+    Args:
+        initial: the starting value, any term.
+        step: ``lambda value: next_value``.
+        until: ``lambda value: Bool``. NULL reads as not holding.
+        limit: the most values checked; past it, a raise. A guard against a
+            walk that never ends, or a cap on tries.
+        exc_cls: what it raises past ``limit``, or a Nu yielding it.
+        msg: the raise's message, any term. Not given: one naming ``limit``.
+
+    Raises:
+        RuntimeError: ``until`` did not hold within ``limit`` values, or
+            ``exc_cls`` when given.
+
+    Example:
+        >>> nu.run(nu.StepUntil(1, lambda n: nu.Int(n) * 2, lambda n: nu.Int(n) > 50))[0]
+        64
+    """
+
+    def __init__(
+        self,
+        initial: object,
+        step: object,
+        until: object,
+        *,
+        limit: IntArg = 10_000,
+        exc_cls: type[BaseException] | Nu = RuntimeError,
+        msg: object | Unset = UNSET,
+    ) -> None:
+        from nu.core.errors.raise_ import message
+
+        body, self._step = Binding.of_lambda("StepUntil", step, 1)
+        done, self._until = Binding.of_lambda("StepUntil", until, 1)
+        text = message("StepUntil: no end within ", limit, " steps") if msg is UNSET else msg
+        super().__init__(initial, body, done, limit, text, exc_cls)
+
+    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        from nu.core.errors.raise_ import _exc_class
+
+        initial, step, until, limit, msg, exc_cls = children
+        sb, ub = self._step, self._until
+
+        def thunk(rt: Runtime) -> object:
+            value = initial(rt)
+            for _ in range(limit(rt)):
+                if until(rt.on(ub.push(rt.ctx, value))) is True:
+                    return value
+                value = step(rt.on(sb.push(rt.ctx, value)))
+            raise _exc_class(exc_cls(rt))(msg(rt))
+
+        return thunk
+
+    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        from nu.core.errors.raise_ import _exc_class
+
+        initial, step, until, limit, msg, exc_cls = children
+        sb, ub = self._step, self._until
+
+        async def athunk(rt: Runtime) -> object:
+            value = await initial(rt)
+            for _ in range(await limit(rt)):
+                if await until(rt.on(ub.push(rt.ctx, value))) is True:
+                    return value
+                value = await step(rt.on(sb.push(rt.ctx, value)))
+            raise _exc_class(await exc_cls(rt))(await msg(rt))
+
+        return athunk

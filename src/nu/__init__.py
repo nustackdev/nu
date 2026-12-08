@@ -13,7 +13,7 @@ Or reach a subpackage by dot-access:
     import nu
     nu.forms.Int        nu.core.Add
     nu.surfaces.IntSurface
-    nu.core.flows.Sequential     nu.core.spans.Retry
+    nu.core.flows.Sequential     nu.core.errors.Retry
     nu.shape.Shape      nu.tree.map_nodes
     nu.mem.IntRef       nu.context.FabricRef
 
@@ -58,6 +58,7 @@ from .context import (
 from .core import *
 from .core.flows import *
 from .core.spans import *
+from .core.errors import *
 from .forms import *
 from .surfaces import *
 

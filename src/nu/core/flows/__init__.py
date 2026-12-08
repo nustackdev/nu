@@ -38,7 +38,6 @@ from .parallel import (
     ParallelThreaded,
     Race,
 )
-from .raise_ import Raise, raise_
 from .strategy import Sequential
 
 
@@ -58,9 +57,7 @@ __all__ = [
     "ParallelThreaded",
     "Park",
     "Race",
-    "Raise",
     "Sequential",
     "SwitchDo",
     "WhileDo",
-    "raise_",
 ]

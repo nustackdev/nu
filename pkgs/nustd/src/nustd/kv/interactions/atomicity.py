@@ -28,8 +28,8 @@ from contextlib import asynccontextmanager, contextmanager
 from typing import TYPE_CHECKING
 
 import nu
+from nu.core.errors import Retry
 from nu.core.flows.strategy import Sequential
-from nu.core.spans import Retry
 from nu.core.spans import Snapshot as _CoreSnapshot
 from nu.core.spans import Transaction as _CoreTransaction
 from virtuals import Navigator
