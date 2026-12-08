@@ -57,7 +57,7 @@ def _rejected_child(program: Program, path: Path) -> Path | None:
     row = matrix_sort(program.attr(path, Attr.SORT))
     if row is None:
         return None
-    config = cast("Nu", program.terms[program.id_of[path]])._config_slots()
+    config = cast("Nu", program.terms[program.nid_of(path)])._config_slots()
     for slot, child in enumerate(child_paths(program, path)):
         if slot in config:
             continue
@@ -104,7 +104,7 @@ def _effective_sort(program: Program, path: Path) -> Sort:
 def _param_slots(program: Program, path: Path) -> frozenset[int]:
     """The node's param slots: the kind's declared ones plus its config slots."""
     declared: frozenset[int] = program.attr(path, Attr.PARAM_SLOTS)
-    config: frozenset[int] = cast("Nu", program.terms[program.id_of[path]])._config_slots()
+    config: frozenset[int] = cast("Nu", program.terms[program.nid_of(path)])._config_slots()
     return declared | config if config else declared
 
 

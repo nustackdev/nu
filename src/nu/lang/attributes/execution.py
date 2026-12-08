@@ -79,7 +79,8 @@ def _on_loop_derive(program: Program, parent: Path, slot: int, inherited: bool) 
     """
     if program.attr(parent, Attr.EXEC_ORDER) is not ExecOrder.PARALLEL:
         return inherited
-    child = (*parent, slot)
+    # The child's own Path, the one ``path_of`` holds: found by identity.
+    child = program.path_of[program.children[program.nid_of(parent)][slot]]
     if program.attr(child, Attr.HAS_ASYNC_ONLY_ATOM):
         return True
     if program.attr(child, Attr.HAS_SYNC_ONLY_ATOM):

@@ -28,7 +28,7 @@ __all__ = ["LAWS"]
 @predicate
 def _carrier_is_scalar(program: Program, path: Path) -> bool:
     """Holds when MEval's carrier (first child) resolves to a SCALAR (through Span)."""
-    nid = program.id_of[path]
+    nid = program.nid_of(path)
     child_nids = program.children[nid]
     if not child_nids:
         # Constructor forbids a childless MEval; guard defensively for

@@ -43,7 +43,7 @@ def build_index(program: Program, root: Term) -> None:
     terms = program.terms
     path_of = program.path_of
     parent_id = program.parent_id
-    id_of = program.id_of
+    held = program._nid_of_held
     child_lists: list[list[int]] = []
 
     stack: list[tuple[Term, Path, int]] = [(root, (), -1)]
@@ -54,7 +54,7 @@ def build_index(program: Program, root: Term) -> None:
         terms.append(node)
         path_of.append(path)
         parent_id.append(parent_nid)
-        id_of[path] = nid
+        held[id(path)] = nid
         child_lists.append([])
         if parent_nid >= 0:
             child_lists[parent_nid].append(nid)

@@ -39,7 +39,7 @@ __all__ = [
 def child_paths(program: Program, path: Path) -> list[Path]:
     """The child paths of ``path``."""
     path_of = program.path_of
-    return [path_of[c] for c in program.children[program.id_of[path]]]
+    return [path_of[c] for c in program.children[program.nid_of(path)]]
 
 
 # --- scope predicates ---------------------------------------------------
@@ -68,7 +68,7 @@ def attr_equals(name: Attr, value: object) -> Predicate:
 @predicate
 def has_children(program: Program, path: Path) -> bool:
     """Nodes that hold at least one child."""
-    return bool(program.children[program.id_of[path]])
+    return bool(program.children[program.nid_of(path)])
 
 
 # --- holds predicates ---------------------------------------------------

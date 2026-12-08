@@ -84,7 +84,7 @@ def _ref_classes_by_nid(program: Program) -> list[frozenset[type]]:
 
 def _subtree_ref_classes(program: Program, path: Path) -> frozenset[type]:
     """Every Ref class found in the subtree rooted at ``path``."""
-    return _ref_classes_by_nid(program)[program.id_of[path]]
+    return _ref_classes_by_nid(program)[program.nid_of(path)]
 
 
 def _orphan_effect_class(program: Program, path: Path) -> type | None:

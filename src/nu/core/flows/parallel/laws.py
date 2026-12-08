@@ -38,25 +38,25 @@ __all__ = ["LAWS"]
 
 @predicate
 def _is_parallel_threaded(program: Program, path: Path) -> bool:
-    return isinstance(program.terms[program.id_of[path]], ParallelThreaded)
+    return isinstance(program.terms[program.nid_of(path)], ParallelThreaded)
 
 
 @predicate
 def _is_parallel_async(program: Program, path: Path) -> bool:
-    return isinstance(program.terms[program.id_of[path]], ParallelAsync)
+    return isinstance(program.terms[program.nid_of(path)], ParallelAsync)
 
 
 @predicate
 def _is_smart_parallel(program: Program, path: Path) -> bool:
     """Base ``Parallel`` with no forced mode - the smart-placement variant."""
-    term = program.terms[program.id_of[path]]
+    term = program.terms[program.nid_of(path)]
     return isinstance(term, Parallel) and not isinstance(term, (ParallelThreaded, ParallelAsync))
 
 
 @predicate
 def _no_async_only_child(program: Program, path: Path) -> bool:
     """Holds when no direct child of ``path`` folds an async-only atom."""
-    nid = program.id_of[path]
+    nid = program.nid_of(path)
     for child in program.children[nid]:
         if program.attr(program.path_of[child], Attr.HAS_ASYNC_ONLY_ATOM):
             return False
@@ -66,7 +66,7 @@ def _no_async_only_child(program: Program, path: Path) -> bool:
 @predicate
 def _no_sync_only_child(program: Program, path: Path) -> bool:
     """Holds when no direct child of ``path`` folds a sync-only atom."""
-    nid = program.id_of[path]
+    nid = program.nid_of(path)
     for child in program.children[nid]:
         if program.attr(program.path_of[child], Attr.HAS_SYNC_ONLY_ATOM):
             return False

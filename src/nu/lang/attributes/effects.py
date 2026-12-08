@@ -86,14 +86,14 @@ def _tracked_effects(program: Program, path: Path) -> EffectSet:
     mutates: frozenset[int] = program.attr(path, Attr.MUTATES)
     structural: frozenset[int] = program.attr(path, Attr.STRUCTURAL)
     path_of = program.path_of
-    children = [path_of[c] for c in program.children[program.id_of[path]]]
+    children = [path_of[c] for c in program.children[program.nid_of(path)]]
     tuples: set[tuple[type[Ref], Effect]] = set()
     for slot, child in enumerate(children):
         if slot in structural:
             continue
         if program.attr(child, Attr.SORT) != Sort.REF:
             continue
-        ref_class = type(program.terms[program.id_of[child]])
+        ref_class = type(program.terms[program.nid_of(child)])
         tuples.add((ref_class, Effect.WRITE if slot in mutates else Effect.READ))
     return frozenset(tuples)
 

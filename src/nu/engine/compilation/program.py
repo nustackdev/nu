@@ -60,6 +60,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, ClassVar, TypeAlias
 
+from nu.engine.structure.attribute import Declared
+
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Iterator
@@ -137,10 +139,16 @@ class Program:
         # Example: [(), (0,), (1,)]
         self.path_of: list[Path] = []
 
-        # ``Path -> nid``. The inverse of ``path_of``; the path-to-nid lookup
-        # that backs every path-keyed accessor.
-        # Example: {(): 0, (0,): 1, (1,): 2}
-        self.id_of: dict[Path, int] = {}
+        # ``Path -> nid``, the inverse of ``path_of``: see ``id_of``. Built on
+        # first use, since hashing every path (a tuple as long as the node is
+        # deep) costs as much as the rest of the index.
+        self._id_of: dict[Path, int] | None = None
+
+        # ``id(path) -> nid`` for the Path objects held in ``path_of``. Rules
+        # receive those very objects, so ``attr`` finds their nid by identity
+        # instead of hashing a tuple as long as the node is deep. A Path built
+        # elsewhere falls back to ``id_of``. Filled by ``build_index``.
+        self._nid_of_held: dict[int, int] = {}
 
         # --- attribute column store (filled by ``sweep_attributes``) ---------
 
@@ -168,6 +176,30 @@ class Program:
         self.athunks: list[Callable[[object], Awaitable[object]]] = []
 
     # --- structure access ---------------------------------------------------
+
+    @property
+    def id_of(self) -> dict[Path, int]:
+        """``Path -> nid``. The inverse of ``path_of``; the path-to-nid lookup that backs every path-keyed accessor.
+
+        Example: ``{(): 0, (0,): 1, (1,): 2}``. Built from ``path_of`` on
+        first read; :meth:`nid_of` answers the same without building it for a
+        path ``path_of`` holds.
+        """
+        built = self._id_of
+        if built is None or len(built) != len(self.path_of):
+            built = self._id_of = {path: nid for nid, path in enumerate(self.path_of)}
+        return built
+
+    def nid_of(self, path: Path) -> int:
+        """The nid at ``path``: ``id_of[path]``, found by identity for a Path ``path_of`` holds.
+
+        Raises:
+            KeyError: no node at ``path``.
+        """
+        nid = self._nid_of_held.get(id(path))
+        if nid is None or self.path_of[nid] is not path:
+            return self.id_of[path]
+        return nid
 
     def walk(self, under: Path = ()) -> Iterator[Path]:
         """Enumerate every path under ``under`` in preorder, that node first."""
@@ -197,12 +229,12 @@ class Program:
             UnknownAttributeError: ``name`` is neither a stored column nor a
                 declared attribute on the Term's kind.
         """
-        nid = self.id_of[path]
+        nid = self._nid_of_held.get(id(path))
+        if nid is None or self.path_of[nid] is not path:
+            nid = self.id_of[path]
         column = self.attrs.get(name)
         if column is not None:
             return column[nid]
-        from nu.engine.structure.attribute import Declared
-
         attribute = self._schema.resolve(type(self.terms[nid]), name)
         if not isinstance(attribute, Declared):
             raise UnknownAttributeError(
