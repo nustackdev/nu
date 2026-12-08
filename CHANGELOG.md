@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Effect analysis reads each kind's slot declarations once, so building trees is faster
 - Shape slots without an annotation no longer re-read their class's type hints
 - Compiling and shipping big trees no longer stalls on repeated garbage collection
 - A subtree shared in several places is analysed once, not once per place

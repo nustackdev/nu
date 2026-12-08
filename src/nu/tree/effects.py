@@ -42,7 +42,22 @@ __all__ = [
 
 def _mutated_slots(node: Nu) -> frozenset[int]:
     """The child slots ``node`` declares it writes (its ``mutates`` attribute), or none."""
-    return frozenset(getattr(type(node)._attributes.get("mutates"), "value", ()))
+    return _slots_of(type(node))[0]
+
+
+#: ``kind -> (mutated slots, structural slots)``. A kind's attributes are set
+#: when its class is made and never after, so each is read once per kind.
+_SLOTS: dict[type, tuple[frozenset[int], frozenset[int]]] = {}
+
+
+def _slots_of(kind: type) -> tuple[frozenset[int], frozenset[int]]:
+    slots = _SLOTS.get(kind)
+    if slots is None:
+        attrs = kind._attributes  # type: ignore[attr-defined]
+        mutated = frozenset(getattr(attrs.get("mutates"), "value", ()))
+        structural = frozenset(getattr(attrs.get("structural"), "value", ()))
+        slots = _SLOTS[kind] = (mutated, structural)
+    return slots
 
 
 def node_effects(node: Nu) -> Iterator[tuple[Ref, Effect]]:
@@ -54,9 +69,7 @@ def node_effects(node: Nu) -> Iterator[tuple[Ref, Effect]]:
     binds as READ. One level of :func:`iter_effects`, for walks that decide
     for themselves where to descend.
     """
-    attrs = type(node)._attributes
-    mutated = _mutated_slots(node)
-    structural: frozenset[int] = getattr(attrs.get("structural"), "value", frozenset())
+    mutated, structural = _slots_of(type(node))
     for slot, child in enumerate(node._children):
         if isinstance(child, Ref) and slot not in structural:
             yield child, Effect.WRITE if slot in mutated else Effect.READ
@@ -80,8 +93,16 @@ def is_dynamic(node: Nu) -> bool:
 
     A walk cannot see through it: its effects are not on the tree yet.
     """
-    sort_attr = type(node)._attributes.get("sort")
-    return getattr(sort_attr, "value", None) is Sort.DYNAMIC
+    kind = type(node)
+    dynamic = _DYNAMIC.get(kind)
+    if dynamic is None:
+        sort_attr = kind._attributes.get("sort")  # type: ignore[attr-defined]
+        dynamic = _DYNAMIC[kind] = getattr(sort_attr, "value", None) is Sort.DYNAMIC
+    return dynamic
+
+
+#: ``kind -> whether it is dynamic``, read once per kind as ``_SLOTS`` is.
+_DYNAMIC: dict[type, bool] = {}
 
 
 def _has_dyn(node: Nu) -> bool:
