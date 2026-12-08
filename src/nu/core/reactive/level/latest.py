@@ -20,7 +20,7 @@ from .latest_each import hold_arms
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
-    from nu.lang import FloatArg
+    from nu.lang import Arg, FloatArg, NoneArg
     from nu.lang.runtime import Runtime
 
 __all__ = ["ReconcileLatest"]
@@ -108,8 +108,8 @@ class ReconcileLatest(Control):
         change: object,
         body: object,
         *,
-        after: Iterable[float] | object = (),
-        every: FloatArg | Unset = UNSET,
+        after: Arg[Iterable[float]] = (),
+        every: FloatArg | NoneArg | Unset = UNSET,
     ) -> None:
         body, self._binding = Binding.of_lambda("ReconcileLatest", body, 1)
         super().__init__(

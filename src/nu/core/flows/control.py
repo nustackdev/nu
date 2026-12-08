@@ -34,7 +34,7 @@ from typing import TYPE_CHECKING
 
 from nu.core._cases import case_labels, checked_labels
 from nu.engine.structure import Declared
-from nu.lang import Control
+from nu.lang import Control, IntArg
 from nu.lang._stream import aiter_any, sync_iter
 from nu.lang.attributes.execution import ExecOrder
 from nu.lang.binding import Binding
@@ -357,7 +357,7 @@ class ForRangeDo(Control):
 
     _param_slots = Declared(value=frozenset({0, 1, 2}), name="param_slots")
 
-    def __init__(self, start: object, stop: object, body: object, *, step: object = 1) -> None:
+    def __init__(self, start: IntArg, stop: IntArg, body: object, *, step: IntArg = 1) -> None:
         body, self._binding = Binding.of_lambda("ForRangeDo", body, 1)
         super().__init__(start, stop, step, body)
 

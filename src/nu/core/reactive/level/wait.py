@@ -15,7 +15,7 @@ from ._wakes import Wakes, read_schedule, schedule_terms
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
-    from nu.lang import FloatArg
+    from nu.lang import Arg, FloatArg, NoneArg
     from nu.lang.runtime import Runtime
 
 __all__ = ["WaitUntil"]
@@ -70,8 +70,8 @@ class WaitUntil(Control):
         change: object,
         cond: object,
         *,
-        after: Iterable[float] | object = (),
-        every: FloatArg | Unset = UNSET,
+        after: Arg[Iterable[float]] = (),
+        every: FloatArg | NoneArg | Unset = UNSET,
     ) -> None:
         cond, _ = Binding.of_lambda("WaitUntil", cond, 0)
         super().__init__(change, cond, *schedule_terms("WaitUntil", after, every))

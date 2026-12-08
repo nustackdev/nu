@@ -30,6 +30,7 @@ from nu.lang.sentinels import UNSET, Unset
 if TYPE_CHECKING:
     from nu.forms.collections import Dict, FrozenSet, List, Set, Tuple
     from nu.forms.primitives import Float, Int, Str
+    from nu.lang.args import StrArg
 
 __all__ = [
     "dict",
@@ -129,7 +130,7 @@ def sorted(x: object) -> List:  # shadowing the builtin is intended
     return List(Sorted(x))
 
 
-def format(value: object, spec: object | Unset = UNSET) -> Str:  # shadowing the builtin is intended
+def format(value: object, spec: StrArg | Unset = UNSET) -> Str:  # shadowing the builtin is intended
     """Format ``value`` under ``spec`` into a Nu ``Str`` term. ``Str(Format(...))`` in one call.
 
     Args:

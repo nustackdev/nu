@@ -18,7 +18,7 @@ from ._wakes import Wakes, read_schedule, schedule_terms
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
-    from nu.lang import FloatArg
+    from nu.lang import Arg, FloatArg, NoneArg
     from nu.lang.runtime import Runtime
 
 __all__ = ["ReconcileEach"]
@@ -92,8 +92,8 @@ class ReconcileEach(Control):
         change: object,
         body: object,
         *,
-        after: Iterable[float] | object = (),
-        every: FloatArg | Unset = UNSET,
+        after: Arg[Iterable[float]] = (),
+        every: FloatArg | NoneArg | Unset = UNSET,
     ) -> None:
         body, self._binding = Binding.of_lambda("ReconcileEach", body, 1)
         super().__init__(
