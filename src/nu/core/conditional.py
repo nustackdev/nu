@@ -23,6 +23,8 @@ from typing import TYPE_CHECKING
 
 from nu.core._cases import case_labels, checked_labels
 from nu.lang import ScalarQuery
+from nu.lang.literal import Literal
+from nu.lang.sentinels import UNSET, Unset
 
 
 if TYPE_CHECKING:
@@ -31,7 +33,20 @@ if TYPE_CHECKING:
     from nu.engine import Term
     from nu.lang.runtime import Runtime
 
-__all__ = ["If", "Switch"]
+__all__ = ["If", "Switch", "literal_truth"]
+
+
+def literal_truth(cond: Term) -> bool | Unset:
+    """Whether ``cond`` is truthy, when it is a literal ``bool`` or ``None``; else UNSET.
+
+    The branch terms fold on it at compile. A factory literal is a run time
+    value and is never folded, nor is any other literal value.
+    """
+    if type(cond) is not Literal or cond.factory is not None:
+        return UNSET
+    if cond.value is not None and not isinstance(cond.value, bool):
+        return UNSET
+    return bool(cond.value)
 
 
 class If(ScalarQuery):
@@ -60,6 +75,13 @@ class If(ScalarQuery):
         >>> nu.run(nu.Str(nu.If(None, "Admin", "Member")).upper())[0]
         'MEMBER'
     """
+
+    def _fold(self) -> Term:
+        cond, then_, else_ = self._children
+        truth = literal_truth(cond)
+        if truth is UNSET:
+            return self
+        return then_ if truth else else_
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         cond, then_, else_ = children

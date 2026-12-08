@@ -173,6 +173,15 @@ class Term(Generic[R_contra, V_co], metaclass=TermMeta):  # PEP 695 has no varia
 
     # --- compile hooks ------------------------------------------------------
 
+    def _fold(self) -> Term:
+        """The node compile indexes in this one's place: itself unless it can fold.
+
+        A node whose outcome is fixed by its children at build time (a branch
+        on a literal condition) returns the node it reduces to, and compile
+        folds that one in turn. Never runs anything.
+        """
+        return self
+
     def _compile(
         self, nid: int, children: tuple[Callable[[R_contra], object], ...]
     ) -> Callable[[R_contra], V_co]:

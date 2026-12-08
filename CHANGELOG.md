@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Branch folding lives with the branch terms; compile only asks each node to fold
 - Host atoms pickle, so terms holding them reach pool workers
 - Group raising, checks and failure policies in one errors home, mirrored checks Ensure/Reject
 - Add Require and StepUntil: a checked value and a walk to its end as queries
