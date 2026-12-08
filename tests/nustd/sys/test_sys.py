@@ -49,6 +49,16 @@ def test_lists_a_group_with_name_and_target(installed):
     assert eps[0].dist.version == "0.1"
 
 
+def test_a_name_lists_only_those_named_it(installed):
+    assert [ep.name for ep in nu.run(nsys.entry_points(GROUP, "beta"))[0]] == ["beta"]
+    assert nu.run(nsys.entry_points(GROUP, nu.Str("gone")))[0] == ()
+
+
+def test_lists_on_the_async_path(installed):
+    eps = asyncio.run(nu.arun(nsys.EntryPoints(GROUP, nu.Str("al") + "pha")))[0]
+    assert [ep.name for ep in eps] == ["alpha"]
+
+
 def test_an_unknown_group_lists_nothing():
     assert _listed("nustd.test.sys.none") == ()
 

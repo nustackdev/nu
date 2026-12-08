@@ -6,7 +6,6 @@ import importlib
 from importlib.metadata import EntryPoint, entry_points
 from typing import TYPE_CHECKING
 
-import nu
 from nu.engine.structure import Declared
 from nu.lang import UNSET, ScalarAction, ScalarQuery, Unset
 
@@ -14,6 +13,7 @@ from nu.lang import UNSET, ScalarAction, ScalarQuery, Unset
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    import nu
     from nu.lang.runtime import Runtime
 
 
@@ -41,9 +41,41 @@ def loaded(ep: EntryPoint) -> object:
     return ep.load()
 
 
-#: ``EntryPoints(group, name=UNSET)``: :func:`listed` as a query. Each entry carries
-#: its ``name`` and its target (``value``). Reads installed metadata, writes nothing.
-EntryPoints: type[ScalarQuery] = nu.host(listed, name="EntryPoints")  # type: ignore[assignment]
+class EntryPoints(ScalarQuery):
+    """Every entry point registered under ``group``, in installed order, read when it runs.
+
+    Args:
+        group: the entry point group, a str or a term yielding one.
+        name: only those named ``name``. Left out, every one in the group.
+
+    Notes:
+        - A Query: it reads installed metadata and writes nothing. Import
+          caches are invalidated first, so a package installed since the last
+          read shows on this one.
+
+    Yields:
+        A tuple of ``importlib.metadata.EntryPoint``, each carrying its
+        ``name`` and its target (``value``); empty when nothing matches.
+    """
+
+    def __init__(self, group: nu.StrArg, name: nu.StrArg | Unset = UNSET) -> None:
+        if name is UNSET:
+            super().__init__(group)
+        else:
+            super().__init__(group, name)
+
+    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        def thunk(rt: Runtime) -> object:
+            return listed(*(c(rt) for c in children))
+
+        return thunk
+
+    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        async def athunk(rt: Runtime) -> object:
+            # A metadata scan is sync and quick; it runs on the loop.
+            return listed(*[await c(rt) for c in children])
+
+        return athunk
 
 
 class LoadEntryPoint(ScalarAction):
