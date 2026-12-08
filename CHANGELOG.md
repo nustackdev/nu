@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- nustd optional arguments where None means something now accept terms yielding None
 - Core optional arguments accept terms yielding None; enumerate and key paging take UNSET
 - Add nustd.os: the process a tree runs in, its cwd, environment and pid, real or faked
 - Path gains expanduser, absolute, parents and left division; cwd and home read the process

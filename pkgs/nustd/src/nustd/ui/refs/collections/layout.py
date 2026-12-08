@@ -60,7 +60,7 @@ from nustd.ui.core import Ref, Send, Write
 
 
 if TYPE_CHECKING:
-    from nu.lang.args import Arg, FloatArg, StrArg
+    from nu.lang.args import Arg, FloatArg, NoneArg, StrArg
     from nu.lang.sentinels import Unset
 
 
@@ -393,11 +393,11 @@ class ChildLayout:
         self,
         child: object,
         *,
-        grow: FloatArg | Unset | None = UNSET,
-        basis: Length | Arg[Length] | Unset | None = UNSET,
-        span: Span | Arg[Span] | Unset | None = UNSET,
-        align_self: StrArg | Unset | None = UNSET,
-        sticky: Sticky | StrArg | Unset | None = UNSET,
+        grow: FloatArg | NoneArg | Unset = UNSET,
+        basis: Length | Arg[Length] | NoneArg | Unset = UNSET,
+        span: Span | Arg[Span] | NoneArg | Unset = UNSET,
+        align_self: StrArg | NoneArg | Unset = UNSET,
+        sticky: Sticky | StrArg | NoneArg | Unset = UNSET,
     ) -> Nu:
         """Change how the parent lays one child out; left out stays, ``None`` drops.
 

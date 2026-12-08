@@ -29,7 +29,7 @@ from .refs import PoolRef
 
 if TYPE_CHECKING:
     import nu
-    from nu.lang import Bracket, FloatArg, Nu
+    from nu.lang import Bracket, FloatArg, NoneArg, Nu
 
     from .interactions import HandleArg
 
@@ -88,12 +88,12 @@ class Pool:
     # --- runs -----------------------------------------------------------
 
     def dispatch(
-        self, body: object, carrier: HandleArg | None = None, /, **args: object
+        self, body: object, carrier: HandleArg | NoneArg = None, /, **args: object
     ) -> nu.Dict:
         """Start a run of ``body`` (on ``carrier`` when given); yields its run handle."""
         return ops.dispatch(self._ref, body, carrier, **args)
 
-    def teleport(self, body: object, carrier: HandleArg | None = None, /, **args: object) -> Nu:
+    def teleport(self, body: object, carrier: HandleArg | NoneArg = None, /, **args: object) -> Nu:
         """Start a run of ``body`` (on ``carrier`` when given) and yield its value."""
         return ops.teleport(self._ref, body, carrier, **args)
 
@@ -111,7 +111,7 @@ class Pool:
 
     # --- either ---------------------------------------------------------
 
-    def stop(self, target: HandleArg, grace: FloatArg | None = None) -> nu.Object:
+    def stop(self, target: HandleArg, grace: FloatArg | NoneArg = None) -> nu.Object:
         """End a run or a carrier gracefully within ``grace``; yields its status."""
         return ops.stop(self._ref, target, grace)
 
@@ -123,7 +123,7 @@ class Pool:
         """The run's or carrier's status."""
         return ops.status(self._ref, target)
 
-    def wait(self, target: HandleArg, timeout: FloatArg | None = None) -> nu.Object:
+    def wait(self, target: HandleArg, timeout: FloatArg | NoneArg = None) -> nu.Object:
         """Wait until ended, at most ``timeout``; yields the status."""
         return ops.wait(self._ref, target, timeout)
 

@@ -48,7 +48,7 @@ if TYPE_CHECKING:
     from collections.abc import Generator, Sequence
 
     from nu.context import With
-    from nu.lang import BoolArg, DictArg, FloatArg, IntArg, Nu, StrArg
+    from nu.lang import BoolArg, DictArg, FloatArg, IntArg, NoneArg, Nu, StrArg
     from virtuals.tkv.storage import StorageProtocol
 
 
@@ -353,7 +353,7 @@ def rocksdb_navigator(
     tags: Sequence[object] = (),
     read_only: BoolArg = False,
     secondary_path: StrArg | Unset = UNSET,
-    secondary_refresh_interval: FloatArg | Unset | None = UNSET,
+    secondary_refresh_interval: FloatArg | NoneArg | Unset = UNSET,
     disable_wal: BoolArg = False,
     options: DictArg[str, object] | Unset = UNSET,
 ) -> With:
@@ -442,7 +442,7 @@ def rocksdb_navigator_redis(
     tags: Sequence[object] = (),
     read_only: BoolArg = False,
     secondary_path: StrArg | Unset = UNSET,
-    secondary_refresh_interval: FloatArg | Unset | None = UNSET,
+    secondary_refresh_interval: FloatArg | NoneArg | Unset = UNSET,
     disable_wal: BoolArg = False,
     options: DictArg[str, object] | Unset = UNSET,
     redis_url: StrArg = "redis://localhost:6379",

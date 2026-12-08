@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 
     from nu.forms import Iterator
     from nu.forms.primitives import Bool
-    from nu.lang import BoolArg, FloatArg, IntArg, StrArg
+    from nu.lang import BoolArg, FloatArg, IntArg, NoneArg, StrArg
     from nu.lang.runtime import Runtime
 
 
@@ -142,7 +142,7 @@ class StoreRef(FabricRef):
         self,
         source: object,
         *,
-        blob_id: StrArg | None = None,
+        blob_id: StrArg | NoneArg = None,
         mime: StrArg = "",
         name: StrArg = "",
         seal: BoolArg = True,
@@ -167,7 +167,7 @@ class StoreRef(FabricRef):
         self,
         source: object,
         *,
-        blob_id: StrArg | None = None,
+        blob_id: StrArg | NoneArg = None,
         mime: StrArg = "",
         name: StrArg = "",
         seal: BoolArg = True,
@@ -221,11 +221,11 @@ class StoreRef(FabricRef):
         self,
         blob_id: StrArg,
         start: IntArg = 0,
-        end: IntArg | None = None,
+        end: IntArg | NoneArg = None,
         step: IntArg = STEP,
         *,
         follow: BoolArg = False,
-        idle: FloatArg | None = None,
+        idle: FloatArg | NoneArg = None,
     ) -> Iterator:
         """A range of the blob as a lazy stream of byte pieces; see ``BlobOpen``.
 

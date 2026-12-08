@@ -41,7 +41,7 @@ __all__ = ["serve"]
 def serve(
     program: Nu,
     *,
-    static: nu.StrArg | None = "nudle",
+    static: nu.StrArg | nu.NoneArg = "nudle",
     routes: Sequence[BaseRoute] = (),
     blobs: Mapping[BlobMount, BlobBackend] | Unset = UNSET,
     uploads: bool = True,

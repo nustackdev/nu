@@ -62,6 +62,7 @@ from nu.lang import (
     Control,
     FloatArg,
     Literal,
+    NoneArg,
     Nu,
     Policy,
     ScalarAction,
@@ -290,7 +291,7 @@ class Teleport(Policy):
     """
 
     def __init__(
-        self, pool: Nu, body: object, carrier: HandleArg | None = None, /, **args: object
+        self, pool: Nu, body: object, carrier: HandleArg | NoneArg = None, /, **args: object
     ) -> None:
         _gate(pool, "teleport")
         tree, self._ship, terms = Binding.of_named("Teleport", body, args)
@@ -365,7 +366,7 @@ class Dispatch(ScalarAction):
     _mutates = Declared(value=frozenset({0}), name="mutates")
 
     def __init__(
-        self, pool: Nu, body: object, carrier: HandleArg | None = None, /, **args: object
+        self, pool: Nu, body: object, carrier: HandleArg | NoneArg = None, /, **args: object
     ) -> None:
         _gate(pool, "dispatch")
         tree, self._ship, terms = Binding.of_named("Dispatch", body, args)
@@ -534,7 +535,7 @@ class Stop(ScalarAction):
 
     _mutates = Declared(value=frozenset({0}), name="mutates")
 
-    def __init__(self, pool: Nu, target: HandleArg, grace: FloatArg | None = None) -> None:
+    def __init__(self, pool: Nu, target: HandleArg, grace: FloatArg | NoneArg = None) -> None:
         _gate(pool, "stop")
         super().__init__(pool, target, grace)
 
@@ -662,7 +663,7 @@ class Wait(ScalarQuery):
         A ``RunStatus`` or a ``CarrierStatus``.
     """
 
-    def __init__(self, pool: Nu, target: HandleArg, timeout: FloatArg | None = None) -> None:
+    def __init__(self, pool: Nu, target: HandleArg, timeout: FloatArg | NoneArg = None) -> None:
         _gate(pool, "wait")
         super().__init__(pool, target, timeout)
 

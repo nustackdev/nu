@@ -70,7 +70,8 @@ from .base import LeafRef
 
 if TYPE_CHECKING:
     from nu.lang import Nu
-    from nu.lang.args import BoolArg, FloatArg, ListArg, StrArg
+    from nu.lang.args import BoolArg, FloatArg, ListArg, NoneArg, StrArg
+    from nu.lang.sentinels import Unset
 
 
 Variant = Literal["primary", "secondary", "outline", "ghost", "soft", "danger", "link"]
@@ -525,7 +526,7 @@ class CodeRef(Moves, Submits, InputLeaf):
             clear_on_submit=bool(clear_on_submit),
         )
 
-    def set(self, value: StrArg, original: StrArg | None = UNSET) -> Nu:
+    def set(self, value: StrArg, original: StrArg | NoneArg | Unset = UNSET) -> Nu:
         # Scalar shortcut: just the text when the old side stays put. Both
         # sides in one write, so a diff never draws against a stale original.
         from nu.forms import Dict

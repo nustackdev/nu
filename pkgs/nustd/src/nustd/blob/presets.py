@@ -31,7 +31,7 @@ from .store import store_name
 if TYPE_CHECKING:
     import os
 
-    from nu.lang import BoolArg, FloatArg, IntArg, StrArg
+    from nu.lang import BoolArg, FloatArg, IntArg, NoneArg, StrArg
 
     from .store import StoreRef
 
@@ -48,7 +48,7 @@ def lmdb(
     writemap: BoolArg = DEFAULT_WRITEMAP,
     chunk_size: IntArg = DEFAULT_CHUNK_SIZE,
     batch_size: IntArg = DEFAULT_BATCH_SIZE,
-    commit_interval: FloatArg | None = DEFAULT_COMMIT_INTERVAL,
+    commit_interval: FloatArg | NoneArg = DEFAULT_COMMIT_INTERVAL,
 ) -> Provide:
     """Give a store an LMDB env at ``path``, open while the tree runs.
 
@@ -99,7 +99,7 @@ def files(
     root: StrArg | os.PathLike[str],
     *,
     batch_size: IntArg = FILES_BATCH_SIZE,
-    commit_interval: FloatArg | None = DEFAULT_COMMIT_INTERVAL,
+    commit_interval: FloatArg | NoneArg = DEFAULT_COMMIT_INTERVAL,
 ) -> Provide:
     """Give a store a directory of plain files at ``root``, one file per blob.
 

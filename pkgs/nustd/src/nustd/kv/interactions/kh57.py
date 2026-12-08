@@ -27,7 +27,7 @@ from nu.lang.sentinels import UNSET, Unset
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from nu.lang import IntArg, Nu
+    from nu.lang import IntArg, NoneArg, Nu
     from nu.lang.runtime import Runtime
 
 
@@ -109,10 +109,10 @@ class Kh57Sample(ScalarQuery):
         self,
         ref: Nu,
         n: IntArg,
-        begin: IntArg | Unset | None = UNSET,
-        end: IntArg | Unset | None = UNSET,
+        begin: IntArg | NoneArg | Unset = UNSET,
+        end: IntArg | NoneArg | Unset = UNSET,
         *,
-        seed: IntArg | Unset | None = UNSET,
+        seed: IntArg | NoneArg | Unset = UNSET,
     ) -> None:
         given = {"begin": begin, "end": end, "seed": seed}
         present = tuple(k for k in _SAMPLE_OPTIONAL if given[k] is not UNSET)

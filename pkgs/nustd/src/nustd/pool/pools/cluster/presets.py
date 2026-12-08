@@ -31,7 +31,7 @@ from .fabric import ActorPool
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from nu.lang import BoolArg, Bracket, DictArg, FloatArg, IntArg, Nu, StrArg
+    from nu.lang import BoolArg, Bracket, DictArg, FloatArg, IntArg, NoneArg, Nu, StrArg
 
 
 __all__ = ["pool"]
@@ -40,7 +40,7 @@ __all__ = ["pool"]
 def pool(
     *,
     ctx: Bracket | Nu | Unset = UNSET,
-    limit: IntArg | None = None,
+    limit: IntArg | NoneArg = None,
     name: StrArg = "nu",
     grace: FloatArg = 5.0,
     ready_timeout: FloatArg = 60.0,

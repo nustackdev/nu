@@ -22,7 +22,8 @@ from .base import LeafRef
 
 if TYPE_CHECKING:
     from nu.lang import Nu
-    from nu.lang.args import Arg, BoolArg, DictArg, FloatArg, IntArg, ListArg, StrArg
+    from nu.lang.args import Arg, BoolArg, DictArg, FloatArg, IntArg, ListArg, NoneArg, StrArg
+    from nu.lang.sentinels import Unset
 
 
 Variant = Literal["neutral", "info", "warn", "ok", "danger"]
@@ -722,10 +723,10 @@ class LinkRef(LeafRef):
 
     def set(
         self,
-        href: StrArg = UNSET,
-        label: StrArg = UNSET,
-        target: Target | StrArg = UNSET,
-        external: BoolArg | None = UNSET,
+        href: StrArg | Unset = UNSET,
+        label: StrArg | Unset = UNSET,
+        target: Target | StrArg | Unset = UNSET,
+        external: BoolArg | NoneArg | Unset = UNSET,
     ) -> Nu:
         # Sentinel-based kwargs so callers can pass `external=None` (auto)
         # without conflating it with "do not touch this field".

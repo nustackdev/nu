@@ -33,7 +33,7 @@ from nu.lang import UNSET, Form, Surface, Unset
 
 if TYPE_CHECKING:
     from nu.forms.primitives import Bool, Float, Int, None_, Str
-    from nu.lang import FloatArg, IntArg, StrArg
+    from nu.lang import FloatArg, IntArg, NoneArg, StrArg
 
     from .args import DateArg, DatetimeArg, TimeArg, TimedeltaArg, TimezoneArg
 
@@ -780,13 +780,13 @@ class datetime(DatetimeSurface, Form[_datetime]):  # noqa: N801
 class TimezoneSurface(Surface):
     """The methods of ``timezone``, shared by the ``timezone`` form and every ref that holds one."""
 
-    def utcoffset(self, dt: DatetimeArg | None = None) -> timedelta:
+    def utcoffset(self, dt: DatetimeArg | NoneArg = None) -> timedelta:
         """The offset from UTC as a timedelta."""
         from .interactions import TimezoneUtcoffset
 
         return timedelta(TimezoneUtcoffset(self, dt))
 
-    def tzname(self, dt: DatetimeArg | None = None) -> Str:
+    def tzname(self, dt: DatetimeArg | NoneArg = None) -> Str:
         """The zone's name."""
         from nu.forms import Str
 
@@ -794,7 +794,7 @@ class TimezoneSurface(Surface):
 
         return Str(TimezoneTzname(self, dt))
 
-    def dst(self, dt: DatetimeArg | None = None) -> None_:
+    def dst(self, dt: DatetimeArg | NoneArg = None) -> None_:
         """Daylight-saving adjustment (always None for a fixed offset)."""
         from nu.forms import None_
 

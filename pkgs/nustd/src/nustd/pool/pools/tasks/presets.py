@@ -28,7 +28,7 @@ from .fabric import TaskPool
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from nu.lang import BoolArg, Bracket, FloatArg, IntArg, Nu, StrArg
+    from nu.lang import BoolArg, Bracket, FloatArg, IntArg, NoneArg, Nu, StrArg
 
 
 __all__ = ["pool"]
@@ -37,7 +37,7 @@ __all__ = ["pool"]
 def pool(
     *,
     name: StrArg = "nu",
-    limit: IntArg | None = None,
+    limit: IntArg | NoneArg = None,
     grace: FloatArg = 5.0,
     ctx: Bracket | Nu | Unset = UNSET,
     strict: BoolArg = False,

@@ -22,7 +22,7 @@ from .containers import _MappingDescent, _require_view
 
 if TYPE_CHECKING:
     from nu.forms import Object
-    from nu.lang import IntArg
+    from nu.lang import IntArg, NoneArg
 
 
 __all__ = [
@@ -86,8 +86,8 @@ class Kh57Ref(_MappingDescent[int, V], ReactiveMappingRef, ViewRef[dict[int, V]]
     def sample(
         self,
         n: IntArg,
-        begin: IntArg | Unset | None = UNSET,
-        end: IntArg | Unset | None = UNSET,
+        begin: IntArg | NoneArg | Unset = UNSET,
+        end: IntArg | NoneArg | Unset = UNSET,
     ) -> Object:
         """Draw a uniform sample of up to ``n`` entries from a key range.
 

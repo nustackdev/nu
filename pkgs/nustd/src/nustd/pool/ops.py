@@ -39,7 +39,7 @@ from .interactions import (
 
 
 if TYPE_CHECKING:
-    from nu.lang import Bracket, FloatArg, Nu
+    from nu.lang import Bracket, FloatArg, NoneArg, Nu
 
     from .interactions import HandleArg
 
@@ -75,13 +75,13 @@ def carriers(pool: Nu) -> nu.Iterator:
     return nu.Iterator(Carriers(pool))
 
 
-def teleport(pool: Nu, body: object, carrier: HandleArg | None = None, /, **args: object) -> Nu:
+def teleport(pool: Nu, body: object, carrier: HandleArg | NoneArg = None, /, **args: object) -> Nu:
     """Start a run of ``body`` (on ``carrier`` when given) and yield its value. Keeps the body's form."""
     return Teleport(pool, body, carrier, **args)
 
 
 def dispatch(
-    pool: Nu, body: object, carrier: HandleArg | None = None, /, **args: object
+    pool: Nu, body: object, carrier: HandleArg | NoneArg = None, /, **args: object
 ) -> nu.Dict:
     """Start a run of ``body`` (on ``carrier`` when given); yields its run handle."""
     return nu.Dict(Dispatch(pool, body, carrier, **args))
@@ -102,7 +102,7 @@ def cancel(pool: Nu, run: HandleArg) -> Nu:
     return Cancel(pool, run)
 
 
-def stop(pool: Nu, target: HandleArg, grace: FloatArg | None = None) -> nu.Object:
+def stop(pool: Nu, target: HandleArg, grace: FloatArg | NoneArg = None) -> nu.Object:
     """End a run or a carrier gracefully within ``grace`` (cap ``stop``); yields its status."""
     return nu.Object(Stop(pool, target, grace))
 
@@ -117,7 +117,7 @@ def status(pool: Nu, target: HandleArg) -> nu.Object:
     return nu.Object(Status(pool, target))
 
 
-def wait(pool: Nu, target: HandleArg, timeout: FloatArg | None = None) -> nu.Object:
+def wait(pool: Nu, target: HandleArg, timeout: FloatArg | NoneArg = None) -> nu.Object:
     """Wait until the run or carrier ended, at most ``timeout``; yields its status."""
     return nu.Object(Wait(pool, target, timeout))
 
