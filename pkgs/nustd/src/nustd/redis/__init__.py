@@ -31,7 +31,7 @@ does not need the extra installed.
 
 from __future__ import annotations
 
-from . import presets
+from . import codec, presets
 from .interactions import Ping, SocketPathAt, Url
 from .presets import server, socket_path_for, url_for
 from .refs import ServerRef
@@ -46,6 +46,7 @@ __all__ = [
     "ServerRef",
     "SocketPathAt",
     "Url",
+    "codec",
     "presets",
     "server",
     "socket_path_for",
