@@ -264,11 +264,15 @@ class Sleeper(ScalarQuery):
     what the pool's ``killpg`` and the carrier's parent watch are for.
     """
 
-    def __init__(self, seconds: float) -> None:
+    def __init__(self, seconds: float, *, deaf: bool = False) -> None:
         super().__init__()
         self._seconds = seconds
+        self._deaf = deaf
 
     def _start(self) -> int:
+        if self._deaf:  # ignores SIGTERM: only a SIGKILL ends it
+            line = f"trap '' TERM; exec /bin/sleep {self._seconds}"
+            return subprocess.Popen(["/bin/sh", "-c", line]).pid  # noqa: S603
         proc = subprocess.Popen(["/bin/sleep", str(self._seconds)])  # noqa: S603
         return proc.pid
 
@@ -480,3 +484,28 @@ def carrier_handle(pool: object, num: int) -> CarrierHandle:
     """
     ids = pool.ids  # type: ignore[attr-defined]
     return ids.carrier("mp", num, num=num)
+
+
+class Lingering(ScalarQuery):
+    """Starts a non-daemon thread that sleeps ``seconds``: the carrier's exit waits for it to be joined."""
+
+    def __init__(self, seconds: float) -> None:
+        super().__init__()
+        self._seconds = seconds
+
+    def _start(self) -> None:
+        import threading
+
+        threading.Thread(target=time.sleep, args=(self._seconds,), daemon=False).start()
+
+    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        def thunk(rt: Runtime) -> object:
+            self._start()
+
+        return thunk
+
+    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        async def athunk(rt: Runtime) -> object:
+            self._start()
+
+        return athunk

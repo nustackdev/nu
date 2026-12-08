@@ -14,6 +14,9 @@ Modes:
   ``ready``, sleeps until a SIGINT lands on it, then reports whether the
   carriers were left alone (the spin still running, the idle one answering),
   cleans up in order and exits 0.
+- ``stop_then_die``: one carrier whose body started a ``sleep`` deaf to
+  SIGTERM. Prints the pids, asks the carrier to stop, and SIGKILLs itself at
+  once: the carrier exits on the stop with no parent left to sweep its group.
 - ``exit``: two carriers, one holding its loop in a sync sleep, and no cleanup
   at all: the host just returns. Carriers are not daemon processes, so without
   the pool's own atexit hook the interpreter would join them forever.
@@ -81,6 +84,23 @@ def _sigint_mode() -> None:
     _say(interrupted=False)
 
 
+def _stop_then_die_mode() -> None:
+    import signal
+    import threading
+
+    pool = ProcessPool(name="host", grace=5.0)
+    pool.setup(None)
+    w = pool.launch()
+    sleeper = pool.teleport(Sleeper(600, deaf=True), w)
+    # A body that takes half a second to unwind: the stop is under way when the host dies.
+    pool.dispatch(nu.TryCatch(nu.Delay(600), finally_=nu.Delay(0.5)), w)
+    handle = pool.status(w).handle
+    _say(host=os.getpid(), carrier=handle["pid"], pgid=handle.get("pgid"), sleeper=sleeper)
+    threading.Thread(target=pool.stop, args=(w,), daemon=True).start()
+    time.sleep(0.2)
+    os.kill(os.getpid(), signal.SIGKILL)
+
+
 def _exit_mode() -> None:
     pool = ProcessPool(name="host")
     pool.setup(None)
@@ -94,4 +114,9 @@ def _exit_mode() -> None:
 
 
 if __name__ == "__main__":
-    {"kill": _kill_mode, "sigint": _sigint_mode, "exit": _exit_mode}[sys.argv[1]]()
+    {
+        "kill": _kill_mode,
+        "sigint": _sigint_mode,
+        "exit": _exit_mode,
+        "stop_then_die": _stop_then_die_mode,
+    }[sys.argv[1]]()

@@ -82,6 +82,14 @@ Containment, in the order the child does it, before any user code runs:
   parent is gone, EOF, it sends SIGTERM to the carrier's group, waits a
   moment, then SIGKILL. No ``PR_SET_PDEATHSIG``: it would fire on the
   spawning *thread* exiting, and a SIGKILL there orphans the grandchildren.
+- a sweep on the way out: whatever its bodies started and left is SIGKILLed
+  as the carrier leaves, the same sweep the parent does at the reap. The
+  parent's alone missed a carrier that exited while its parent was being
+  killed (a run's carrier killed while one of its cells' carriers unwound a
+  stop): exited before the watch acted, reaped by no one. To signal its
+  group but not itself, the carrier steps into its parent's group for the
+  signal and back into one of its own; with no parent left it takes the
+  group, itself last.
 - the group is reported to the parent (``group``) before the ctx bracket
   runs, so a crash while it is entered still leaves a group the parent can sweep.
 
@@ -385,6 +393,39 @@ def _pool_carrier_main(conn: Connection, bracket: bytes, title: str = "nu") -> N
     finally:
         with contextlib.suppress(Exception):
             conn.close()
+        _sweep_leftovers()
+
+
+def _sweep_leftovers() -> None:
+    """SIGKILL what is left in our group as we leave: the subprocesses our bodies started.
+
+    Out of our group for the signal, into our parent's, so it spares us and
+    the exit code stays ours; then straight back into a group of our own, so
+    the parent's signals still reach us for the rest of the exit (a thread
+    a body left running can hold it up). Our stop signals are blocked only
+    while we stand in the parent's group. With no parent left (or no group
+    of its to join) nobody reads our code: the group goes, ourselves with it.
+    """
+    me = os.getpid()
+    if os.getpgrp() != me:
+        return
+    parent = multiprocessing.parent_process()
+    if parent is None or not parent.is_alive():
+        _end_group(signal.SIGKILL)
+        return
+    # In the parent's group a stop meant for it would reach us too.
+    before = signal.pthread_sigmask(signal.SIG_BLOCK, _GUARD)
+    try:
+        try:
+            os.setpgid(0, os.getpgid(os.getppid()))
+        except OSError:
+            return  # stay: the parent sweeps at the reap
+        with contextlib.suppress(OSError):
+            os.killpg(me, signal.SIGKILL)
+        with contextlib.suppress(OSError):
+            os.setpgid(0, 0)  # our own group again, its id our pid as before
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, before)
 
 
 def _exit_by(deadline: float) -> None:

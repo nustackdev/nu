@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A carrier takes the subprocesses its bodies left with it as it exits
 - The web server logs no error traceback when it is cancelled mid stop
 - A crashed private valkey server restarts on its socket; only a crash loop ends it
 - Laws scoped by a declared attribute judge each kind once, not each node
