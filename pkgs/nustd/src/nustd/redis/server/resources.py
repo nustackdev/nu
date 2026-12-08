@@ -1,18 +1,18 @@
-"""``ValkeyServer``: the fabric that owns one private Valkey server process.
+"""``RedisServer``: the fabric that owns one private Redis-protocol server process.
 
 The server is the bundled ``valkey-server`` binary from the ``valkeylite``
 wheel, spawned directly rather than through ``valkeylite.ValkeyServer``. That
 class is fine for a test fixture and wrong for a host that has to come back
 after a crash, so the parts that matter are done here instead:
 
-- **One data dir, one server.** The dir holds ``valkey.conf``, ``valkey.pid``
-  (the server's pid), ``valkey.owner`` (the pid of the process that owns it)
-  and ``valkey.log``.
+- **One data dir, one server.** The dir holds ``redis.conf``, ``redis.pid``
+  (the server's pid), ``redis.owner`` (the pid of the process that owns it)
+  and ``redis.log``.
 - **A known address before start.** The unix socket path is derived from the
-  data dir's absolute path by hash, ``/tmp/nu-vk-<hash>.sock``, so every
+  data dir's absolute path by hash, ``/tmp/nu-redis-<hash>.sock``, so every
   process can build the URL on its own and it stays under macOS's 104 byte
   socket path limit however deep the dir is. The tree builds it as a term
-  (``nustd.valkey.url_for``); this module holds the plain function under it.
+  (``nustd.redis.server.url_for``); this module holds the plain function under it.
 - **No orphans.** The server runs under a keeper (``_keeper.py``), a small
   stdlib only Python process that is the server's parent. The keeper holds
   the read end of a pipe whose write end only the owner has. When the owner
@@ -55,16 +55,16 @@ if TYPE_CHECKING:
 
 
 __all__ = [
-    "ValkeyInUse",
-    "ValkeyServer",
-    "ValkeyStartupError",
+    "RedisInUse",
+    "RedisServer",
+    "RedisStartupError",
     "socket_path_at",
 ]
 
 
-_PID_FILE = "valkey.pid"
-_OWNER_FILE = "valkey.owner"
-_CONF_FILE = "valkey.conf"
+_PID_FILE = "redis.pid"
+_OWNER_FILE = "redis.owner"
+_CONF_FILE = "redis.conf"
 _PING = b"*1\r\n$4\r\nPING\r\n"
 _SHUTDOWN = b"*2\r\n$8\r\nSHUTDOWN\r\n$6\r\nNOSAVE\r\n"
 # The keeper script the server runs under, see its docstring.
@@ -73,11 +73,11 @@ _KEEPER = str(Path(__file__).with_name("_keeper.py"))
 _KEEPER_SLACK = 2.0
 
 
-class ValkeyStartupError(RuntimeError):
+class RedisStartupError(RuntimeError):
     """Raised when the server process died or never answered during startup."""
 
 
-class ValkeyInUse(RuntimeError):  # noqa: N818 - a state, not an error kind
+class RedisInUse(RuntimeError):  # noqa: N818 - a state, not an error kind
     """Raised when another live process already owns the server for this dir."""
 
 
@@ -88,7 +88,7 @@ def socket_path_at(data_dir: str | os.PathLike[str]) -> str:
     """The unix socket path the server for ``data_dir`` listens on: plain, host side.
 
     For a fabric or a host holding a plain path. The tree builds the same
-    string as a term with ``nustd.valkey.socket_path_for``, which makes the
+    string as a term with ``nustd.redis.server.socket_path_for``, which makes the
     dir absolute against the process the tree runs in first.
 
     Deterministic: the same dir always maps to the same path, so any
@@ -101,7 +101,7 @@ def socket_path_at(data_dir: str | os.PathLike[str]) -> str:
     """
     key = os.path.abspath(data_dir)  # noqa: PTH100 - normalizes too, never resolves
     digest = hashlib.sha1(key.encode(), usedforsecurity=False).hexdigest()[:16]
-    return f"/tmp/nu-vk-{digest}.sock"  # noqa: S108 - short on purpose, see above
+    return f"/tmp/nu-redis-{digest}.sock"  # noqa: S108 - short on purpose, see above
 
 
 # --- process helpers --------------------------------------------------------
@@ -220,14 +220,14 @@ def _conf_value(value: object) -> str:
 # --- the fabric -------------------------------------------------------------
 
 
-class ValkeyServer(Fabric):
-    """A private Valkey server for one data dir, owned by one bracket.
+class RedisServer(Fabric):
+    """A private Redis-protocol server for one data dir, owned by one bracket.
 
     Provided once near the top of a tree, around whatever talks to it::
 
         With(
-            Provide(ValkeyServer, kwargs={"data_dir": d}),
-            sqlite_navigator_redis(db, redis_url=nustd.valkey.url_for(d)),
+            Provide(RedisServer, kwargs={"data_dir": d}),
+            sqlite_navigator_redis(db, redis_url=nustd.redis.server.url_for(d)),
             body=program,
         )
 
@@ -242,7 +242,7 @@ class ValkeyServer(Fabric):
             from ``data_dir``. Every client has to be told the same path.
         logfile: where the server logs, relative to ``data_dir`` unless
             absolute. None discards the log.
-        config: extra Valkey config directives, name to value, applied over
+        config: extra server config directives, name to value, applied over
             the defaults (no RDB, no AOF, no TCP port).
         ready_timeout: how long setup waits for the first ``PONG``.
         grace: how long a SIGTERM is given before SIGKILL, on stop and on reap.
@@ -255,7 +255,7 @@ class ValkeyServer(Fabric):
           server is a notification bus, its keyspace is disposable.
         - ``port 0``: unix socket only, nothing listens on TCP.
         - A live server whose owner is also alive is not reaped; setup raises
-          ``ValkeyInUse`` instead, so two hosts on one dir do not keep killing
+          ``RedisInUse`` instead, so two hosts on one dir do not keep killing
           each other's server.
         - Both lifecycles are supported. ``asetup`` polls readiness with
           ``asyncio.sleep``; ``acleanup`` runs inline with no await points, so
@@ -267,7 +267,7 @@ class ValkeyServer(Fabric):
         *,
         data_dir: str | os.PathLike[str],
         socket_path: str | None = None,
-        logfile: str | None = "valkey.log",
+        logfile: str | None = "redis.log",
         config: dict[str, object] | None = None,
         ready_timeout: float = 10.0,
         grace: float = 2.0,
@@ -375,7 +375,7 @@ class ValkeyServer(Fabric):
         try:
             from valkeylite._binary import get_binary_path
         except ImportError as exc:
-            msg = "nustd.valkey needs the server binary: pip install nustd[valkey]"
+            msg = "nustd.redis needs the server binary: pip install nustd[redis]"
             raise ImportError(msg) from exc
 
         binary = get_binary_path()
@@ -423,8 +423,8 @@ class ValkeyServer(Fabric):
                 out.close()
         if not line.strip():
             code = self._keeper.wait()
-            msg = f"valkey keeper exited before starting the server (code {code}){self._log_tail()}"
-            raise ValkeyStartupError(msg)
+            msg = f"redis keeper exited before starting the server (code {code}){self._log_tail()}"
+            raise RedisStartupError(msg)
         self._server_pid = int(line)
         # The server writes its own pid file once it is up; writing it here as
         # well closes the window where a crash would leave no record at all.
@@ -437,12 +437,12 @@ class ValkeyServer(Fabric):
         if keeper is None or keeper.poll() is not None:
             code = None if keeper is None else keeper.returncode
             msg = f"valkey-server exited during startup (code {code}){self._log_tail()}"
-            raise ValkeyStartupError(msg)
+            raise RedisStartupError(msg)
         if ping(self.socket_path, timeout=0.5):
             return True
         if time.monotonic() > deadline:
             msg = f"valkey-server did not answer within {self.ready_timeout}s{self._log_tail()}"
-            raise ValkeyStartupError(msg)
+            raise RedisStartupError(msg)
         return False
 
     def _render_config(self) -> str:
@@ -466,7 +466,7 @@ class ValkeyServer(Fabric):
                 "logfile": str(log_path) if log_path is not None else "/dev/null",
             },
         )
-        lines = ["# written by nustd.valkey; rewritten on every start"]
+        lines = ["# written by nustd.redis; rewritten on every start"]
         lines += [f"{key} {_conf_value(value)}" for key, value in directives.items()]
         return "\n".join(lines) + "\n"
 
@@ -507,7 +507,7 @@ class ValkeyServer(Fabric):
                 f"a valkey-server for {self.data_dir} is already owned by live pid {owner}; "
                 f"stop that process or use another data dir"
             )
-            raise ValkeyInUse(msg)
+            raise RedisInUse(msg)
         if live_server:
             _kill_pid(pid, self.grace)  # type: ignore[arg-type]
         if ping(self.socket_path, 0.5):

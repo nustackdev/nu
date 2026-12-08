@@ -1,6 +1,6 @@
-"""The interactions of the ``nustd.valkey`` fabric.
+"""The interactions of the ``nustd.redis`` fabric.
 
-Two reads over one ``ValkeyServer``: ``Url`` and ``Ping``. One pure step
+Two reads over one ``RedisServer``: ``Url`` and ``Ping``. One pure step
 with no server: ``SocketPathAt``, the address a dir's server listens on. Starting and
 stopping are not interactions. The server's whole lifecycle is its ``Provide``
 bracket, because everything that
@@ -26,8 +26,8 @@ from typing import TYPE_CHECKING
 from nu.lang import UNSET, Nu, ScalarQuery, Unset
 from nu.lang.null import is_null
 
-from .refs import ValkeyRef
-from .resources import ValkeyServer, socket_path_at
+from .refs import ServerRef
+from .resources import RedisServer, socket_path_at
 
 
 if TYPE_CHECKING:
@@ -40,17 +40,17 @@ __all__ = ["Ping", "SocketPathAt", "Url"]
 
 
 def _server_node(server: Nu | Unset) -> Nu:
-    """The server slot: whatever was passed, or the untagged ``ValkeyRef``."""
-    return ValkeyRef() if server is UNSET else server
+    """The server slot: whatever was passed, or the untagged ``ServerRef``."""
+    return ServerRef() if server is UNSET else server
 
 
-def _require_server(value: object) -> ValkeyServer:
+def _require_server(value: object) -> RedisServer:
     """Unwrap the server slot's value, refusing NULL with a usable message."""
     if is_null(value) or value is None:
-        msg = "no ValkeyServer is bound on the Context; wrap the tree in nustd.valkey.server(...)"
+        msg = "no RedisServer is bound on the Context; wrap the tree in nustd.redis.server.server(...)"
         raise RuntimeError(msg)
-    if not isinstance(value, ValkeyServer):
-        msg = f"the server slot yielded {type(value).__name__}, not a ValkeyServer"
+    if not isinstance(value, RedisServer):
+        msg = f"the server slot yielded {type(value).__name__}, not a RedisServer"
         raise TypeError(msg)
     return value
 
@@ -59,11 +59,11 @@ class Url(ScalarQuery):
     """The ``unix://`` URL a Redis client reaches the bound server with.
 
     Args:
-        server: the node yielding the ``ValkeyServer``. Defaults to the
-            untagged ``ValkeyRef``.
+        server: the node yielding the ``RedisServer``. Defaults to the
+            untagged ``ServerRef``.
 
     Notes:
-        - The same string ``nustd.valkey.url_for(data_dir)`` yields without a
+        - The same string ``nustd.redis.server.url_for(data_dir)`` yields without a
           server, which is what a kv preset built beside the server needs.
           This read is for the tree that wants it from the bound server itself.
         - A pure read; the server is not contacted.
@@ -72,7 +72,7 @@ class Url(ScalarQuery):
         The URL, a str.
 
     Example:
-        With(nustd.valkey.server(".vk"), body=Print(STDOUT, Url()))
+        With(nustd.redis.server.server(".vk"), body=Print(STDOUT, Url()))
     """
 
     def __init__(self, server: Nu | Unset = UNSET) -> None:
@@ -99,8 +99,8 @@ class Ping(ScalarQuery):
     """Whether the bound server answers a ``PING`` right now.
 
     Args:
-        server: the node yielding the ``ValkeyServer``. Defaults to the
-            untagged ``ValkeyRef``.
+        server: the node yielding the ``RedisServer``. Defaults to the
+            untagged ``ServerRef``.
 
     Notes:
         - A real round trip over the unix socket, not a process check, so a
@@ -111,7 +111,7 @@ class Ping(ScalarQuery):
         True or False.
 
     Example:
-        With(nustd.valkey.server(".vk"), body=Ping())
+        With(nustd.redis.server.server(".vk"), body=Ping())
     """
 
     def __init__(self, server: Nu | Unset = UNSET) -> None:
@@ -140,7 +140,7 @@ class SocketPathAt(ScalarQuery):
     Args:
         data_dir: the node yielding the dir, absolute already: a relative one
             would be taken against the host's working directory, not the
-            process the tree runs in. ``nustd.valkey.socket_path_for`` makes
+            process the tree runs in. ``nustd.redis.server.socket_path_for`` makes
             it absolute first.
 
     Notes:

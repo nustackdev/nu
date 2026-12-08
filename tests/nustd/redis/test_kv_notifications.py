@@ -1,6 +1,6 @@
-"""The reason ``nustd.valkey`` exists: kv change notifications across processes.
+"""The reason ``nustd.redis`` exists: kv change notifications across processes.
 
-A private Valkey server, two ``mp`` workers, each holding its own
+A private Redis-protocol server, two ``mp`` workers, each holding its own
 ``sqlite_navigator_redis`` stack on the same SQLite file and pointed at the
 server by ``url_for(data_dir)``. A write in worker A has to wake a resident
 reaction in worker B. A carrier runs one run at a time, so B holds a tasks
@@ -16,14 +16,14 @@ import time
 from pathlib import Path
 
 import pytest
-from _support.valkey_shapes import B_BODY, B_INIT, READ_LAST, READ_WAKES, a_burst, a_set
+from _support.redis_shapes import B_BODY, B_INIT, READ_LAST, READ_WAKES, a_burst, a_set
 
 import nu
 import nustd
 from nustd.pool.pools import tasks
 from nustd.pool.pools.mp import Pool, ProcessPool
-from nustd.valkey import ValkeyServer, url_for
-from nustd.valkey.resources import socket_path_at
+from nustd.redis.server import RedisServer, url_for
+from nustd.redis.server.resources import socket_path_at
 
 
 pytestmark = pytest.mark.slow
@@ -42,7 +42,7 @@ def _await_true(fn, timeout: float = 10.0) -> bool:
 
 @pytest.fixture
 def data_dir():
-    d = tempfile.mkdtemp(prefix="nu-vk-test-")
+    d = tempfile.mkdtemp(prefix="nu-redis-test-")
     try:
         yield d
     finally:
@@ -54,12 +54,12 @@ def data_dir():
 
 @pytest.fixture
 def ctx(data_dir):
-    srv = ValkeyServer(data_dir=data_dir)
+    srv = RedisServer(data_dir=data_dir)
     srv.setup(None)
     pool = ProcessPool(name="nu-test-vk")
     pool.setup(None)
     try:
-        yield nu.Context().bind(ValkeyServer, srv).bind(ProcessPool, pool)
+        yield nu.Context().bind(RedisServer, srv).bind(ProcessPool, pool)
     finally:
         pool.cleanup()
         srv.cleanup()

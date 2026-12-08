@@ -1,6 +1,6 @@
 """The keeper: the process a private ``valkey-server`` runs under.
 
-Run as a script by ``ValkeyServer``, never imported by it: ``python -I -S
+Run as a script by ``RedisServer``, never imported by it: ``python -I -S
 _keeper.py OWNER GRACE WATCH SOCKET BINARY CONF``. Stdlib only, and few
 imports: isolated mode, no ``site`` and no ``pathlib`` keep its start cheap.
 
@@ -22,7 +22,7 @@ ignores every stop request, which is how servers leaked from mp workers.
 The server is the keeper's child, so the pid it signals cannot have been
 reused: it is not reaped until the keeper waits on it. If the server exits
 on its own, the keeper exits with its code. A unix socket nothing answers on
-any more is removed on the way out, so ``/tmp`` keeps no stale ``nu-vk-*``.
+any more is removed on the way out, so ``/tmp`` keeps no stale ``nu-redis-*``.
 """
 
 from __future__ import annotations

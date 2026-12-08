@@ -12,7 +12,7 @@ One import, then dot-access::
 Two kinds of thing live here, side by side.
 
 **Fabrics** (``kv``, ``blob``, ``fs``, ``capture``, ``queue``, ``ui``, ``ws_server``, ``service``,
-``llm``, ``acp``, ``http``, ``proxy``, ``pool``, ``fts``, ``valkey``, ``webbrowser``) back a
+``llm``, ``acp``, ``http``, ``proxy``, ``pool``, ``fts``, ``redis``, ``webbrowser``) back a
 Shape with somewhere real to live: a store, a blob store, a full text index, a browser, a pool
 of processes or actors, a model, a private notification server. Each
 is heavy and pulls a large tree behind it (storage backends, the UI runtime,
@@ -86,9 +86,9 @@ if TYPE_CHECKING:
         pool,
         proxy,
         queue,
+        redis,
         service,
         ui,
-        valkey,
         webbrowser,
         ws_server,
     )
@@ -112,11 +112,12 @@ _LAZY = {
     "pool": None,
     "proxy": "proxy",
     "queue": "queue",
+    # Imports without its backends: a worker only building the URL needs no
+    # binary and no client. Starting a server or a client without the extra
+    # raises and names it.
+    "redis": None,
     "service": None,
     "ui": "ui",
-    # Imports without its backend: a worker only building the URL needs no
-    # binary. Starting a server without the extra raises and names it.
-    "valkey": None,
     "webbrowser": None,
     # Imports without uvicorn and starlette, so the session id reads without
     # them. Starting a server without the extra raises and names it.
