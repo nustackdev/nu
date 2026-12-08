@@ -375,6 +375,10 @@ class WebServer(Fabric):
             loop="asyncio",
             http="h11",
             ws="websockets-sansio",
+            # The app has no startup or shutdown hooks. With the protocol on, a
+            # server cancelled mid stop logs the lifespan task's cancel as an
+            # error traceback; off, there is nothing to cancel.
+            lifespan="off",
         )
         server = uvicorn.Server(config)
         task = asyncio.create_task(server.serve())
