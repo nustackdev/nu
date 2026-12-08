@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Upload area left without a root now keeps files in a temp fs mount
 - Lens error columns are built from core terms; the deferred column walk is a written term
 - Table rules are written, documented terms that pickle; fresh keys are plain string terms
 - The browser's server check is a written, documented term, async only as before

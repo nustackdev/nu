@@ -89,7 +89,7 @@ def serve(
         upload_root: the folder the upload intake writes posted files to,
             made if missing and removed when the server stops; a term is
             read when the server opens. Not given, a fresh
-            ``nu-uploads-<hex>`` in the system temp dir.
+            ``nu-uploads-*`` temp dir, mounted for the server's run.
         upload_cap: the most bytes one uploaded file may carry. Not given,
             any size the disk holds.
         host: uvicorn bind host.
