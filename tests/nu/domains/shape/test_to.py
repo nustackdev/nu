@@ -33,6 +33,11 @@ def test_to_keeps_a_computed_address_as_is():
     assert nu.tree.children(item.to(nu.IntRef))[1] is nu.tree.children(item)[1]
 
 
+def test_to_keeps_a_none_key_even_through_a_named_slot():
+    as_int = State.anything[None].to(Order._slots["qty"])
+    assert nu.tree.fields(nu.tree.children(as_int)[1]) == {"value": None}
+
+
 def test_to_a_slot_spec_carries_its_declaration():
     spec = nu.DictRef.slot(int)
     as_dict = State.anything["a"].to(spec)
