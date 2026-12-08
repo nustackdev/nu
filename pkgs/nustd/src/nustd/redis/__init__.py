@@ -1,4 +1,4 @@
-"""nustd.valkey - a private Valkey server, as one fabric.
+"""nustd.redis - a private Redis-protocol server, as one fabric.
 
 Cross-process kv change notifications ride Redis pub/sub
 (``nustd.kv.sqlite_navigator_redis`` and friends). This fabric makes sure
@@ -6,21 +6,21 @@ there is a Redis-protocol server to ride on without anyone installing one: the
 host brings up the ``valkey-server`` binary bundled in the ``valkeylite``
 wheel, private to one data dir, on a unix socket.
 
-- ``ValkeyServer`` - the resource. Setup reaps a server a crashed owner left
+- ``RedisServer`` - the resource. Setup reaps a server a crashed owner left
   behind, starts a fresh one and returns once it answers ``PING``. Cleanup
   stops it. The keeper the server runs under stops it too if the owner
   dies without cleanup.
-- ``ValkeyRef`` - the fabric ref, with the fluent ``url()`` / ``ping()``.
+- ``ServerRef`` - the fabric ref, with the fluent ``url()`` / ``ping()``.
 - ``Url`` / ``Ping`` - the interactions, both reads.
 - ``server(data_dir)`` - the preset ``Provide``.
 - ``url_for(data_dir)`` / ``socket_path_for(data_dir)`` - the server's
   address as a term, known before it starts (``resources.socket_path_at``
   is the plain function under them, for host side code)::
 
-    d = ".nu/valkey"
+    d = ".nu/redis"
     app = nu.With(
-        nustd.valkey.server(d),
-        nustd.kv.sqlite_navigator_redis(".nu/kv.sqlite", redis_url=nustd.valkey.url_for(d)),
+        nustd.redis.server(d),
+        nustd.kv.sqlite_navigator_redis(".nu/kv.sqlite", redis_url=nustd.redis.url_for(d)),
         body=program,
     )
 
@@ -34,18 +34,18 @@ from __future__ import annotations
 from . import presets
 from .interactions import Ping, SocketPathAt, Url
 from .presets import server, socket_path_for, url_for
-from .refs import ValkeyRef
-from .resources import ValkeyInUse, ValkeyServer, ValkeyStartupError
+from .refs import ServerRef
+from .resources import RedisInUse, RedisServer, RedisStartupError
 
 
 __all__ = [
     "Ping",
+    "RedisInUse",
+    "RedisServer",
+    "RedisStartupError",
+    "ServerRef",
     "SocketPathAt",
     "Url",
-    "ValkeyInUse",
-    "ValkeyRef",
-    "ValkeyServer",
-    "ValkeyStartupError",
     "presets",
     "server",
     "socket_path_for",

@@ -14,7 +14,7 @@ Observer backends:
 - ``InMemoryObserver`` -- takes an ``InMemoryTransport`` from ctx and
   registers a listener on it.
 - ``RedisObserver`` -- async-only. Owns the pubsub listener and registers
-  each filter in valkey's server-side notify router once the subscribe is
+  each filter in the server-side notify router once the subscribe is
   confirmed, so a subscription is live when ``subscribe`` returns. On
   reconnect it registers every filter again, so notifications flow again.
   Delivery is best effort: writes made while it was down are not delivered.

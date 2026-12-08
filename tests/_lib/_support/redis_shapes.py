@@ -1,4 +1,4 @@
-"""Shapes and trees for the ``nustd.valkey`` integration test.
+"""Shapes and trees for the ``nustd.redis`` integration test.
 
 Two ``mp`` workers each bind a ``sqlite_navigator_redis`` stack on one
 file. Worker B runs a resident reaction to ``Store.value``; worker A writes

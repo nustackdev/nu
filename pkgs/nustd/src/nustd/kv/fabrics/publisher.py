@@ -10,7 +10,7 @@ Publisher backends:
 - ``InMemoryPublisher`` -- takes an ``InMemoryTransport`` from ctx and
   publishes onto it.
 - ``RedisPublisher`` -- async-only. Owns the publish pipeline. Hands each
-  batch of keys to valkey's server-side notify router, which publishes to
+  batch of keys to the server-side notify router, which publishes to
   every matching subscriber.
 """
 

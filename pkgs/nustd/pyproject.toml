@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "nustd"
 version = "0.9.2"
-description = "Batteries for nu: the fabrics (kv, blob, fts, queue, service, llm, acp, http, proxy, mp, cluster, valkey, ws_server, ui) and the standard library, imported as nustd."
+description = "Batteries for nu: the fabrics (kv, blob, fts, queue, service, llm, acp, http, proxy, mp, cluster, redis, ws_server, ui) and the standard library, imported as nustd."
 readme = "README.md"
 license = "Apache-2.0"
 authors = [{ name = "Gor Arakelyan", email = "gorarkln@gmail.com" }]
@@ -85,9 +85,18 @@ acp = [
     "agent-client-protocol>=1.0,<1.1",
 ]
 mp = []
-# `nustd.valkey` spawns the Valkey server binary this wheel bundles.
-valkey = [
+# `nustd.redis`: a private server (the valkey binary the `valkeylite` wheel
+# bundles) and a client to it. Keys use virtuals' order-preserving codec,
+# values msgpack.
+redis = [
     "valkeylite>=9.1.2",
+    "redis>=5.0",
+    "msgpack>=1.0",
+    "virtuals-binary-codec>=0.1.2",
+]
+# Alias: the old name of `redis`, kept for one release.
+valkey = [
+    "nustd[redis]",
 ]
 # `nustd.blob`'s default backend; the files backend needs nothing. Serving a
 # store over http (`nustd.blob.http.serve_blobs`) takes Starlette from `ws_server`.
@@ -109,7 +118,7 @@ all = [
     "nustd[llm]",
     "nustd[acp]",
     "nustd[mp]",
-    "nustd[valkey]",
+    "nustd[redis]",
     "nustd[blob]",
     "nustd[blob_s3]",
     # Every kv backend: rocksdb, lmdb, redis. 0.1.8 is where virtuals' own

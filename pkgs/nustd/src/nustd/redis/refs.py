@@ -1,8 +1,8 @@
-"""``ValkeyRef``: the fabric ref that resolves the ``ValkeyServer`` bound on ctx.
+"""``ServerRef``: the fabric ref that resolves the ``RedisServer`` bound on ctx.
 
 A plain ``FabricRef``: the address is the fabric type, so the read is the
 untagged binding, same as an untagged pool ref. It also carries this
-fabric's fluent surface: ``ValkeyRef().url()`` and ``Url(ValkeyRef())`` build
+fabric's fluent surface: ``ServerRef().url()`` and ``Url(ServerRef())`` build
 the same term.
 """
 
@@ -12,18 +12,18 @@ from typing import TYPE_CHECKING
 
 from nu.context import FabricRef
 
-from .resources import ValkeyServer
+from .resources import RedisServer
 
 
 if TYPE_CHECKING:
     from .interactions import Ping, Url
 
 
-__all__ = ["ValkeyRef"]
+__all__ = ["ServerRef"]
 
 
-class ValkeyRef(FabricRef):
-    """The ``ValkeyServer`` bound on the Context.
+class ServerRef(FabricRef):
+    """The ``RedisServer`` bound on the Context.
 
     Notes:
         - Reading it is a lookup and nothing else; the server is not
@@ -32,13 +32,13 @@ class ValkeyRef(FabricRef):
           the same term the matching ``Url(...)`` / ``Ping(...)`` call would.
 
     Yields:
-        The bound ``ValkeyServer``. NULL when nothing is bound.
+        The bound ``RedisServer``. NULL when nothing is bound.
 
     Example:
-        With(nustd.valkey.server(".vk"), body=ValkeyRef().ping())
+        With(nustd.redis.server(".vk"), body=ServerRef().ping())
     """
 
-    fabric = ValkeyServer
+    fabric = RedisServer
 
     # The interactions import this module, so the imports below are lazy.
 

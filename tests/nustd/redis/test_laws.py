@@ -1,11 +1,11 @@
-"""The law gate over ``nustd.valkey`` trees. No server: compile-time only."""
+"""The law gate over ``nustd.redis`` trees. No server: compile-time only."""
 
 from __future__ import annotations
 
 import pytest
 
 import nu
-from nustd.valkey import Ping, Url, ValkeyRef, server, url_for
+from nustd.redis import Ping, ServerRef, Url, server, url_for
 
 
 class Scratch(nu.Shape):
@@ -21,11 +21,11 @@ TREES = {
     "fluent": nu.With(
         server("/nonexistent/vk"),
         body=nu.Sequential(
-            Scratch.u.set(ValkeyRef().url()),
-            Scratch.p.set(ValkeyRef().ping()),
+            Scratch.u.set(ServerRef().url()),
+            Scratch.p.set(ServerRef().ping()),
         ),
     ),
-    "explicit_ref": nu.With(server("/nonexistent/vk"), body=Url(ValkeyRef())),
+    "explicit_ref": nu.With(server("/nonexistent/vk"), body=Url(ServerRef())),
 }
 
 
@@ -40,7 +40,7 @@ def test_reads_are_scalar_queries(sort):
 
 
 def test_the_fluent_form_puts_the_receiver_in_the_server_slot():
-    ref = ValkeyRef()
+    ref = ServerRef()
     assert nu.tree.children(ref.url())[0] is ref
     assert nu.tree.children(ref.ping())[0] is ref
     assert type(ref.url()) is Url
@@ -56,7 +56,7 @@ def test_building_the_preset_starts_nothing():
     """A preset is a spec; the server exists only while the bracket is open."""
     bracket = server("/nonexistent/vk")
     assert isinstance(bracket, nu.Provide)
-    assert nu.run(url_for("/nonexistent/vk"))[0].startswith("unix:///tmp/nu-vk-")
+    assert nu.run(url_for("/nonexistent/vk"))[0].startswith("unix:///tmp/nu-redis-")
 
 
 def test_importing_the_fabric_does_not_import_the_binary_package():
@@ -64,7 +64,7 @@ def test_importing_the_fabric_does_not_import_the_binary_package():
     import subprocess
     import sys
 
-    code = "import sys, nu, nustd; nu.run(nustd.valkey.url_for('/x')); print('valkeylite' in sys.modules)"
+    code = "import sys, nu, nustd; nu.run(nustd.redis.url_for('/x')); print('valkeylite' in sys.modules)"
     out = subprocess.run(  # noqa: S603
         [sys.executable, "-c", code],
         capture_output=True,

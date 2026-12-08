@@ -1,4 +1,4 @@
-"""Resource and bracket tests for ``nustd.valkey``. Real servers, no mocks."""
+"""Resource and bracket tests for ``nustd.redis``. Real servers, no mocks."""
 
 from __future__ import annotations
 
@@ -19,17 +19,17 @@ import pytest
 
 import nu
 from nustd.os import FakeProcess
-from nustd.valkey import (
+from nustd.redis import (
     Ping,
+    RedisInUse,
+    RedisServer,
+    ServerRef,
     Url,
-    ValkeyInUse,
-    ValkeyRef,
-    ValkeyServer,
     server,
     socket_path_for,
     url_for,
 )
-from nustd.valkey.resources import aping, socket_path_at
+from nustd.redis.resources import aping, socket_path_at
 
 
 pytestmark = pytest.mark.slow
@@ -68,7 +68,7 @@ def _wait_gone(pid: int, timeout: float = 5.0) -> bool:
 def data_dir():
     # Short and outside pytest's tmp_path on purpose: the socket lives in /tmp
     # regardless, and a stray server is easier to spot by this prefix.
-    d = tempfile.mkdtemp(prefix="nu-vk-test-")
+    d = tempfile.mkdtemp(prefix="nu-redis-test-")
     try:
         yield d
     finally:
@@ -116,7 +116,7 @@ def test_url_for_takes_an_explicit_socket():
 
 def test_a_very_long_data_dir_starts_a_server(data_dir):
     deep = Path(data_dir).joinpath(*(["a_rather_long_directory_name"] * 6))
-    srv = ValkeyServer(data_dir=deep)
+    srv = RedisServer(data_dir=deep)
     srv.setup(None)
     try:
         assert srv.ping()
@@ -163,14 +163,14 @@ async def test_aping_cancelled_raises_the_cancel_and_hangs_up(data_dir):
 
 
 def test_start_ping_stop(data_dir):
-    srv = ValkeyServer(data_dir=data_dir)
+    srv = RedisServer(data_dir=data_dir)
     srv.setup(None)
     pid = srv.pid
     try:
         assert srv.ping()
-        assert Path(data_dir, "valkey.pid").read_text().strip() == str(pid)
-        assert Path(data_dir, "valkey.log").stat().st_size > 0
-        conf = Path(data_dir, "valkey.conf").read_text()
+        assert Path(data_dir, "redis.pid").read_text().strip() == str(pid)
+        assert Path(data_dir, "redis.log").stat().st_size > 0
+        conf = Path(data_dir, "redis.conf").read_text()
         assert "port 0" in conf
         assert 'save ""' in conf
         assert "appendonly no" in conf
@@ -179,23 +179,23 @@ def test_start_ping_stop(data_dir):
     assert _wait_gone(pid)
     assert not srv.ping()
     assert not Path(socket_path_at(data_dir)).exists()
-    assert not Path(data_dir, "valkey.pid").exists()
-    assert not Path(data_dir, "valkey.owner").exists()
+    assert not Path(data_dir, "redis.pid").exists()
+    assert not Path(data_dir, "redis.owner").exists()
 
 
 def test_logfile_none_discards_the_log(data_dir):
-    srv = ValkeyServer(data_dir=data_dir, logfile=None)
+    srv = RedisServer(data_dir=data_dir, logfile=None)
     srv.setup(None)
     try:
         assert srv.ping()
     finally:
         srv.cleanup()
-    assert not Path(data_dir, "valkey.log").exists()
+    assert not Path(data_dir, "redis.log").exists()
 
 
 def test_explicit_socket_path(data_dir):
-    sock = f"/tmp/nu-vk-test-{os.getpid()}.sock"
-    srv = ValkeyServer(data_dir=data_dir, socket_path=sock)
+    sock = f"/tmp/nu-redis-test-{os.getpid()}.sock"
+    srv = RedisServer(data_dir=data_dir, socket_path=sock)
     srv.setup(None)
     try:
         assert srv.url == f"unix://{sock}"
@@ -209,7 +209,7 @@ def test_explicit_socket_path(data_dir):
 def test_the_bracket_starts_answers_and_stops(data_dir):
     tree = nu.With(
         server(data_dir),
-        body=nu.Dict.of(url=Url(), up=ValkeyRef().ping()),
+        body=nu.Dict.of(url=Url(), up=ServerRef().ping()),
     )
     value, _ = nu.run(tree)
     assert value == {"url": _value(url_for(data_dir)), "up": True}
@@ -219,7 +219,7 @@ def test_the_bracket_starts_answers_and_stops(data_dir):
 async def test_the_bracket_starts_answers_and_stops_async(data_dir):
     tree = nu.With(
         server(data_dir),
-        body=nu.Dict.of(url=ValkeyRef().url(), up=Ping()),
+        body=nu.Dict.of(url=ServerRef().url(), up=Ping()),
     )
     value, _ = await nu.arun(tree)
     assert value == {"url": _value(url_for(data_dir)), "up": True}
@@ -249,17 +249,17 @@ def test_the_bracket_and_url_for_agree_on_a_relative_dir(data_dir):
     value, _ = nu.run(tree)
     assert value["url"] == value["want"] == f"unix://{socket_path_at(Path(data_dir, 'vk'))}"
     assert value["up"] is True
-    assert Path(data_dir, "vk", "valkey.conf").exists()
+    assert Path(data_dir, "vk", "redis.conf").exists()
 
 
 def test_reads_without_a_server_bound_say_so():
-    with pytest.raises(RuntimeError, match="no ValkeyServer is bound"):
+    with pytest.raises(RuntimeError, match="no RedisServer is bound"):
         nu.run(Url())
 
 
 def test_the_same_dir_restarts_after_a_clean_stop(data_dir):
     for _ in range(3):
-        srv = ValkeyServer(data_dir=data_dir)
+        srv = RedisServer(data_dir=data_dir)
         srv.setup(None)
         assert srv.ping()
         srv.cleanup()
@@ -276,7 +276,7 @@ OWNER = textwrap.dedent(
     """
     import os, signal, sys, time
     import nu
-    from nustd.valkey import ValkeyServer, server
+    from nustd.redis import RedisServer, server
 
     data_dir, mode = sys.argv[1], sys.argv[2]
 
@@ -288,7 +288,7 @@ OWNER = textwrap.dedent(
         import subprocess
         class Report(nu.Fabric):
             def setup(self, ctx):
-                pid = open(os.path.join(data_dir, "valkey.pid")).read().strip()
+                pid = open(os.path.join(data_dir, "redis.pid")).read().strip()
                 keeper = subprocess.run(
                     ["ps", "-o", "ppid=", "-p", pid], capture_output=True, text=True
                 ).stdout.strip()
@@ -297,7 +297,7 @@ OWNER = textwrap.dedent(
         asyncio.run(nu.arun(nu.With(server(data_dir), nu.Provide(Report, kwargs={}), body=nu.Park())))
         sys.exit(0)
 
-    s = ValkeyServer(data_dir=data_dir)
+    s = RedisServer(data_dir=data_dir)
     if mode == "masked":
         # spawned from a thread that blocks SIGINT and SIGTERM, as mp's are
         signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM})
@@ -355,7 +355,7 @@ def _assert_no_server_left(data_dir: str, server_pid: int, keeper_pid: int) -> N
 
 
 def test_a_clean_stop_leaves_no_process(data_dir):
-    srv = ValkeyServer(data_dir=data_dir)
+    srv = RedisServer(data_dir=data_dir)
     srv.setup(None)
     server_pid, keeper_pid = srv.pid, srv._keeper.pid
     srv.cleanup()
@@ -431,11 +431,11 @@ def test_a_server_spawned_with_stop_signals_blocked_still_dies_with_its_owner(da
 
 
 def test_a_server_spawned_with_stop_signals_blocked_stops_on_sigterm(data_dir):
-    def blocked_setup(srv: ValkeyServer) -> None:
+    def blocked_setup(srv: RedisServer) -> None:
         signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGINT, signal.SIGTERM})
         srv.setup(None)
 
-    srv = ValkeyServer(data_dir=data_dir, grace=30.0)
+    srv = RedisServer(data_dir=data_dir, grace=30.0)
     thread = threading.Thread(target=blocked_setup, args=(srv,))
     thread.start()
     thread.join()
@@ -456,7 +456,7 @@ def test_a_sigtermed_keeper_takes_the_server_down(data_dir):
 
 
 def test_a_crashed_server_leaves_no_socket(data_dir):
-    srv = ValkeyServer(data_dir=data_dir)
+    srv = RedisServer(data_dir=data_dir)
     srv.setup(None)
     server_pid, keeper_pid = srv.pid, srv._keeper.pid
     try:
@@ -474,7 +474,7 @@ def test_an_orphan_is_reaped_at_the_next_start(data_dir):
     time.sleep(0.2)
     assert _pid_alive(server_pid), "the setup under test needs a real orphan"
     try:
-        srv = ValkeyServer(data_dir=data_dir)
+        srv = RedisServer(data_dir=data_dir)
         srv.setup(None)
         try:
             assert srv.ping()
@@ -490,8 +490,8 @@ def test_an_orphan_is_reaped_at_the_next_start(data_dir):
 def test_a_server_whose_owner_is_alive_is_not_taken(data_dir):
     owner, server_pid, keeper_pid = _spawn_owner(data_dir)
     try:
-        with pytest.raises(ValkeyInUse):
-            ValkeyServer(data_dir=data_dir).setup(None)
+        with pytest.raises(RedisInUse):
+            RedisServer(data_dir=data_dir).setup(None)
         assert _pid_alive(server_pid)
     finally:
         _kill(owner)
@@ -505,7 +505,7 @@ def test_startup_is_fast(data_dir):
     """Sanity, not a benchmark: well under valkeylite's fixed 100ms poll."""
     times = []
     for _ in range(7):
-        srv = ValkeyServer(data_dir=data_dir)
+        srv = RedisServer(data_dir=data_dir)
         t = time.perf_counter()
         srv.setup(None)
         times.append(time.perf_counter() - t)
