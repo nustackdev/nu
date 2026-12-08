@@ -27,7 +27,6 @@ __all__ = [
     "Getcwd",
     "Getenv",
     "Getpid",
-    "Gettempdir",
     "Putenv",
     "Unsetenv",
 ]
@@ -60,12 +59,6 @@ def Environ(process: Process) -> dict[str, str]:  # noqa: N802
 def Getpid(process: Process) -> int:  # noqa: N802
     """The process id."""
     return process.getpid()
-
-
-@host
-def Gettempdir(process: Process) -> str:  # noqa: N802
-    """The process's temp dir."""
-    return process.gettempdir()
 
 
 @host

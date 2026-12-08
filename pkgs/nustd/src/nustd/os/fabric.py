@@ -1,8 +1,7 @@
 """The process fabric: what a tree reads and changes of the process it runs in.
 
 ``Process`` is the real one: each method is the ``os`` call it names, on this
-process. ``FakeProcess`` holds its own working directory, environment, pid
-and temp dir, for a test or a tree that must not touch the real process. Bind
+process. ``FakeProcess`` holds its own working directory, environment and pid, for a test or a tree that must not touch the real process. Bind
 it with ``nu.Provide(FakeProcess, kwargs={...}, body=...)``: it binds where
 ``Process`` is looked up.
 """
@@ -10,7 +9,6 @@ it with ``nu.Provide(FakeProcess, kwargs={...}, body=...)``: it binds where
 from __future__ import annotations
 
 import os
-import tempfile
 from pathlib import Path, PurePath
 from typing import TYPE_CHECKING, ClassVar
 
@@ -25,7 +23,7 @@ __all__ = ["FakeProcess", "Process"]
 
 
 class Process(Fabric):
-    """The process a tree runs in: its working directory, environment, pid and temp dir.
+    """The process a tree runs in: its working directory, environment and pid.
 
     Notes:
         - Nothing need bind it: an unbound read is this process. In a pool
@@ -63,10 +61,6 @@ class Process(Fabric):
         """The process id."""
         return os.getpid()
 
-    def gettempdir(self) -> str:
-        """The temp dir."""
-        return tempfile.gettempdir()
-
     def home(self) -> str:
         """The home directory."""
         return str(Path.home())
@@ -87,13 +81,12 @@ class Process(Fabric):
 
 
 class FakeProcess(Process):
-    """A process of its own: a working directory, environment, pid and temp dir it holds.
+    """A process of its own: a working directory, environment and pid it holds.
 
     Args:
         cwd: the working directory.
         env: the environment; copied, so changes never reach the caller's.
         pid: what ``getpid`` yields.
-        tmp: what ``gettempdir`` yields.
 
     Notes:
         - ``home`` is ``env["HOME"]``, as ``Path.home`` reads it on POSIX.
@@ -106,12 +99,10 @@ class FakeProcess(Process):
         cwd: str = "/",
         env: Mapping[str, str] | None = None,
         pid: int = 1,
-        tmp: str = "/tmp",  # noqa: S108 - a fake's value, never opened
     ) -> None:
         self.cwd = cwd
         self.env = dict(env or {})
         self.pid = pid
-        self.tmp = tmp
 
     def getcwd(self) -> str:
         """The working directory."""
@@ -140,10 +131,6 @@ class FakeProcess(Process):
     def getpid(self) -> int:
         """The process id."""
         return self.pid
-
-    def gettempdir(self) -> str:
-        """The temp dir."""
-        return self.tmp
 
     def home(self) -> str:
         """The home directory."""

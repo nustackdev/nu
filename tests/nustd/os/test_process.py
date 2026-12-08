@@ -5,7 +5,6 @@ from __future__ import annotations
 import multiprocessing
 import os
 import pickle
-import tempfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path, PurePath
 
@@ -26,7 +25,6 @@ def faked(body: nu.Nu, **kwargs: object) -> nu.Nu:
 def test_unbound_it_reads_this_process():
     assert nu.run(nustd.os.getcwd())[0] == str(Path.cwd())
     assert nu.run(nustd.os.getpid())[0] == os.getpid()
-    assert nu.run(nustd.tempfile.gettempdir())[0] == tempfile.gettempdir()
     assert nu.run(nustd.os.environ())[0] == dict(os.environ)
 
 
@@ -59,11 +57,10 @@ def test_a_bound_fake_answers_every_read():
         nustd.os.getcwd(),
         nustd.os.getenv("LANG"),
         nustd.os.getpid(),
-        nustd.tempfile.gettempdir(),
         nustd.os.environ(),
     )
-    got = nu.run(faked(body, cwd="/srv", env=env, pid=7, tmp="/scratch"))[0]
-    assert got == ("/srv", "C", 7, "/scratch", env)
+    got = nu.run(faked(body, cwd="/srv", env=env, pid=7))[0]
+    assert got == ("/srv", "C", 7, env)
 
 
 def test_changes_to_a_fake_stay_in_the_fake(monkeypatch, capsys):

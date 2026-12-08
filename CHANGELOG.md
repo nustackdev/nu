@@ -12,7 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
-- Add nustd.os and nustd.tempfile: the process a tree runs in, real or faked
+- Add nustd.os: the process a tree runs in, its cwd, environment and pid, real or faked
 - Path gains expanduser, absolute, parents and left division; cwd and home read the process
 - Export each std module's argument types, so signatures can name nustd.pathlib.PathArg and kin
 - Branch folding lives with the branch terms; compile only asks each node to fold

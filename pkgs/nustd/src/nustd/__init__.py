@@ -62,7 +62,6 @@ from . import (
     pathlib,
     random,
     sys,
-    tempfile,
     time,
     uuid,
 )
@@ -162,7 +161,6 @@ __all__ = sorted(
         "pathlib",
         "random",
         "sys",
-        "tempfile",
         "time",
         "uuid",
         *_LAZY,
