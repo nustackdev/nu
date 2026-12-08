@@ -26,7 +26,9 @@ if TYPE_CHECKING:
 __all__ = [
     "covered",
     "dominates",
+    "is_virtuals_ref",
     "iter_uncovered",
+    "uncovered_scope",
 ]
 
 
@@ -102,3 +104,13 @@ def covered(
             ref_scope = ref._root_shape
             if dominates(pass_scope, ref_scope) and not _covered_by_enclosing(enclosing, ref_scope):
                 yield ref, effect is Effect.WRITE
+
+
+def uncovered_scope(scope: Hashable | None, pass_scope: Hashable | None, enclosing: tuple) -> bool:
+    """Whether a ref rooted at ``scope`` is one the pass cares about that no enclosing bracket covers."""
+    return dominates(pass_scope, scope) and not _covered_by_enclosing(enclosing, scope)
+
+
+def is_virtuals_ref(node: object) -> bool:
+    """Whether ``node`` is a ref into a kv store (a virtuals view or primitive ref)."""
+    return isinstance(node, _VirtualsRef)

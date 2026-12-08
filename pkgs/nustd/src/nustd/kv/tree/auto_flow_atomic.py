@@ -26,7 +26,7 @@ import nu
 from nu.lang import Flow, Span
 
 from ..interactions.atomicity import Snapshot, Transaction
-from .coverage import covered, dominates
+from .coverage import covered, dominates, is_virtuals_ref, uncovered_scope
 
 
 if TYPE_CHECKING:
@@ -36,6 +36,9 @@ if TYPE_CHECKING:
 
 
 __all__ = ["auto_flow_atomic"]
+
+
+_NONE: frozenset = frozenset()
 
 
 class _Uncovered:
@@ -51,6 +54,39 @@ class _Uncovered:
     def __init__(self, pass_scope: Hashable | None) -> None:
         self.pass_scope = pass_scope
         self.known: dict[tuple[int, tuple, bool], tuple[Nu, bool, bool]] = {}
+        self.stores: dict[int, tuple[Nu, frozenset]] = {}
+
+    def inert(self, node: Nu, enclosing: tuple) -> bool:
+        """Whether no ref anywhere in ``node``'s subtree is one this pass would bracket.
+
+        Counts every ref, wherever it sits, dynamic subtrees included: a
+        subtree with none can hold no Flow child the pass would wrap, so the
+        walk leaves it as it is.
+        """
+        return not any(
+            uncovered_scope(store, self.pass_scope, enclosing) for store in self._reached(node)
+        )
+
+    def _reached(self, node: Nu) -> frozenset:
+        """The stores refs in ``node``'s subtree root at, past the brackets inside it that cover them.
+
+        The same for any brackets around the node, so kept per node for the pass.
+        """
+        hit = self.stores.get(id(node))
+        if hit is not None and hit[0] is node:
+            return hit[1]
+        reached: frozenset = _NONE
+        for c in nu.tree.children(node):
+            below = self._reached(c)
+            if below:
+                reached = reached | below
+        if isinstance(node, (Snapshot, Transaction)):
+            scope = node.scope
+            reached = _NONE if scope is None else reached - {scope}
+        elif is_virtuals_ref(node):
+            reached = reached | {node._root_shape}  # type: ignore[attr-defined]
+        self.stores[id(node)] = (node, reached)
+        return reached
 
     def __call__(self, node: Nu, enclosing: tuple, top: bool = True) -> tuple[bool, bool]:
         key = (id(node), enclosing, top)
@@ -131,6 +167,9 @@ def _wrap_flow_child(child: Nu, uncovered: _Uncovered, enclosing: tuple) -> Nu:
 
 
 def _walk(node: Nu, uncovered: _Uncovered, enclosing: tuple) -> Nu:
+    if uncovered.inert(node, enclosing):
+        # Nothing in here this pass brackets: nothing in it changes.
+        return node
     pass_scope = uncovered.pass_scope
     if isinstance(node, (Snapshot, Transaction)):
         if dominates(node.scope, pass_scope):
