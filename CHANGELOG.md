@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Keep UNSET the same object across pickles, so workers still recognize it
 - Add RaiseIf: raise with a message built from parts when a condition holds
 - Callables become plain values passed around the tree; callable check is now IsCallable
 - Branches on a literal bool or None fold away at compile, dead branch never built
