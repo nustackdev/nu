@@ -15,7 +15,6 @@ from nu.lang import Effect
 
 from ..interactions.atomicity import Snapshot, Transaction
 from ..refs.base import PrimitiveRef, ViewRef
-from ..refs.point import PointRef
 
 
 if TYPE_CHECKING:
@@ -30,7 +29,7 @@ __all__ = [
 ]
 
 
-_VirtualsRef = (ViewRef, PrimitiveRef, PointRef)
+_VirtualsRef = (ViewRef, PrimitiveRef)
 
 
 def dominates(broader: Hashable | None, specific: Hashable | None) -> bool:

@@ -2,10 +2,6 @@
 
 Refs over virtuals views backed by a tkv snapshot / transaction.
 
-Strings in kv can be indexed into a search fabric as they are written
-(``Index``, ``Unindex``) and found again with every hit checked against the
-store (``IndexQuery``).
-
 Usage::
 
     from nustd.kv import IntRef, StrRef, ShapeRef, Atomic
@@ -24,8 +20,6 @@ from nustd.kv.interactions import (
     CONFLICT_ERRORS,
     Atomic,
     ClearPrimitivesUnsafeCmd,
-    Index,
-    IndexQuery,
     InitItemCmd,
     ItemPrimitiveDeleteUnsafeCmd,
     ItemPrimitiveGetUnsafe,
@@ -40,12 +34,10 @@ from nustd.kv.interactions import (
     OrderedLast,
     OrderedMoveAfterCmd,
     OrderedMoveBeforeCmd,
-    RefPaths,
     RetryOnConflict,
     ScanPrimitivesUnsafe,
     Snapshot,
     Transaction,
-    Unindex,
 )
 from nustd.kv.paths import ValuePathSer, ViewPathSer
 from nustd.kv.presets import (
@@ -76,7 +68,6 @@ from nustd.kv.refs import (
     MSourceRef,
     ObjectRef,
     OrderedDictRef,
-    PointRef,
     PrimitiveDictRef,
     PrimitiveFrozenSetRef,
     PrimitiveListRef,
@@ -127,11 +118,6 @@ __all__ = [  # noqa: RUF022
     "Transaction",
     "RetryOnConflict",
     "CONFLICT_ERRORS",
-    # Interactions: Search
-    "Index",
-    "Unindex",
-    "IndexQuery",
-    "RefPaths",
     # Tree
     "atomic",
     "auto_flow_atomic",
@@ -173,8 +159,6 @@ __all__ = [  # noqa: RUF022
     "OrderedDictRef",
     "SetRef",
     "ShapeRef",
-    # Refs: read-only
-    "PointRef",
     # Refs: whole-blob compound (primitives)
     "PrimitiveDictRef",
     "PrimitiveFrozenSetRef",

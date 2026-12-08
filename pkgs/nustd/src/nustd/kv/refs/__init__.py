@@ -17,7 +17,6 @@ from .items import BoolRef, BytesRef, FloatRef, IntRef, ItemRef, ObjectRef, StrR
 from .kh57 import Kh57Ref
 from .log import LogDictRef
 from .ordered import OrderedDictRef
-from .point import PointRef
 from .primitives import (
     PrimitiveDictRef,
     PrimitiveFrozenSetRef,
@@ -43,7 +42,6 @@ __all__ = [
     "MSourceRef",
     "ObjectRef",
     "OrderedDictRef",
-    "PointRef",
     "PrimitiveDictRef",
     "PrimitiveFrozenSetRef",
     "PrimitiveListRef",
