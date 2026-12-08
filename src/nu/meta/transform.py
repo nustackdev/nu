@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
     from nu.lang import Transform
+    from nu.lang.args import ListArg
     from nu.lang.runtime import Runtime
 
 
@@ -74,7 +75,8 @@ class MTransform(ScalarQuery):
         42
     """
 
-    def __init__(self, term: object, transforms: Iterable[Transform] | Nu) -> None:
+    def __init__(self, term: object, transforms: Iterable[Transform] | ListArg[Transform]) -> None:
+        # A plain iterable is packed into one literal tuple; a term stays as given.
         if not isinstance(transforms, Nu):
             transforms = tuple(transforms)
         super().__init__(term, transforms)

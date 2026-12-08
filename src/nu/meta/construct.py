@@ -57,7 +57,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 from nu.lang import ScalarQuery
-from nu.lang.sentinels import UNSET
+from nu.lang.sentinels import UNSET, Unset
 
 from .brace import PyBrace
 from .diagnostics import ConstructionError, Diagnostic
@@ -68,6 +68,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
     from nu.lang import StrArg
+    from nu.lang.args import DictArg
     from nu.lang.nu import Nu
     from nu.lang.runtime import Runtime
 
@@ -173,7 +174,7 @@ class MConstruct(ScalarQuery):
         source: StrArg,
         *,
         entry: StrArg = DEFAULT_ENTRY,
-        scope: Mapping[str, object] | Nu | None = None,
+        scope: Mapping[str, object] | DictArg[str, object] | Unset = UNSET,
         filename: StrArg = DEFAULT_FILENAME,
         brace: object = UNSET,
     ) -> None:
@@ -221,11 +222,14 @@ class MConstruct(ScalarQuery):
         return athunk
 
 
-def _scope_child(scope: Mapping[str, object] | Nu | None) -> Nu:
-    """The scope as its child: a term as given, a mapping as a ``DictOf`` of its values."""
+def _scope_child(scope: Mapping[str, object] | DictArg[str, object] | Unset) -> Nu:
+    """The scope as its child: a term as given, a mapping as a ``DictOf`` of its values.
+
+    UNSET is the empty mapping.
+    """
     from nu.forms.collections_interactions import DictOf
     from nu.lang.nu import Nu
 
     if isinstance(scope, Nu):
         return scope
-    return cast("Callable[..., Nu]", DictOf)(**(scope or {}))
+    return cast("Callable[..., Nu]", DictOf)(**({} if scope is UNSET else scope))

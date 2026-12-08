@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from nu.lang.sentinels import UNSET, Unset
+
 from .surfaces import _running
 
 
@@ -28,8 +30,8 @@ def mrun(
     term: Nu,
     *,
     skip_validation: BoolArg = False,
-    promise: dict[str, Any] | None = None,
-    on_error: Nu | Callable[..., Nu] | None = None,
+    promise: dict[str, Any] | Unset = UNSET,
+    on_error: Nu | Callable[..., Nu] | Unset = UNSET,
 ) -> Nu:
     """Compile a term, check it against the core laws, and drive it, in the tree.
 

@@ -396,9 +396,9 @@ def test_validate_with_no_laws_checks_the_core_laws(no_adds_is_core: None) -> No
         nu.run(MNu.of(nu.Int(1) + 2).compile().validate().eval())
 
 
-def test_validate_with_no_laws_is_mvalidate_over_none() -> None:
+def test_validate_with_no_laws_cuts_the_laws_child() -> None:
     tree = MNu.of(nu.Int(1)).compile().validate()
-    assert nu.run(nu.tree.children(nu.tree.children(tree)[0])[1])[0] is None
+    assert len(nu.tree.children(nu.tree.children(tree)[0])) == 1
 
 
 def test_program_eval_skips_the_core_laws(no_adds_is_core: None) -> None:
