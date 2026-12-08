@@ -5,12 +5,13 @@ on ``lang``, domain-free. Every helper operates on the Term structure
 (``._children`` / ``.evolve``) and the ``lang`` kinds (Flow / Ref /
 Effect) -- it knows no domain or fabric.
 
-Five modules:
+Six modules:
 
 - ``walk``    -- lazy traversals (preorder / postorder / bfs / leaves / ancestors).
 - ``query``   -- read-only inspection (children / fields / find / find_first /
   count / size / depth / equal).
 - ``transform`` -- generic Nu -> Nu transforms (compose / map_nodes / replace / wrap / ...).
+- ``rewriters`` -- ready-made whole tree passes built on them (strip_forms).
 - ``effects`` -- pre-compile effect analysis (is_pure / reads / writes / fabrics / touches_fabric).
 - ``flow``    -- flow-aware wrapping primitives (wrap_flows / wrap_flow_children / is_flow).
 
@@ -39,6 +40,7 @@ from .effects import (
 )
 from .flow import is_flow, wrap_flow_children, wrap_flows
 from .query import children, count, depth, equal, fields, find, find_first, size
+from .rewriters import strip_forms
 from .transform import (
     apply,
     compose,
@@ -84,6 +86,7 @@ __all__ = [
     "reads",
     "replace",
     "size",
+    "strip_forms",
     "touches_fabric",
     "unwrap",
     "wrap",
