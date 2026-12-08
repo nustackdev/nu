@@ -31,6 +31,7 @@ if TYPE_CHECKING:
 
     from nu.lang import Literal, Nu
     from nu.lang.runtime import Context
+    from nustd.pathlib import PathLikeArg
 
 
 __all__ = ["UploadViewFor", "upload_view", "uploads"]
@@ -97,7 +98,7 @@ def _fresh_root() -> Path:
 
 
 def uploads(
-    root: nu.StrArg | os.PathLike[str] | Unset = UNSET,
+    root: PathLikeArg | Unset = UNSET,
     *,
     cap: nu.IntArg | Unset = UNSET,
 ) -> tuple[_OpenArea, list[Route]]:

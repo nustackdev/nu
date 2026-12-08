@@ -27,17 +27,17 @@ from .refs import FsRef, check_tag
 
 
 if TYPE_CHECKING:
-    import os
     from collections.abc import Callable
 
     from nu.lang import BoolArg, IntArg, StrArg
+    from nustd.pathlib import PathLikeArg
 
 
 __all__ = ["mount", "tmp"]
 
 
 def mount(
-    path: StrArg | os.PathLike[str],
+    path: PathLikeArg,
     *,
     tag: StrArg | FsRef = "",
     readonly: BoolArg = False,

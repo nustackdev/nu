@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import os
 from typing import TYPE_CHECKING
 
+import nu
 from nu.context import Provide
 
 from .backends import SQLiteBackend
@@ -13,6 +13,8 @@ from .fabric import FtsFabric
 
 
 if TYPE_CHECKING:
+    from nustd.pathlib import PathLikeArg
+
     from .index import IndexRef
 
 
@@ -21,7 +23,7 @@ __all__ = ["sqlite"]
 
 def sqlite(
     index: IndexRef,
-    path: str | os.PathLike[str],
+    path: PathLikeArg,
     *,
     synchronous: str = DEFAULT_SYNCHRONOUS,
     busy_timeout: float = DEFAULT_BUSY_TIMEOUT,
@@ -49,10 +51,10 @@ def sqlite(
     Example:
         nu.With(nustd.fts.sqlite(Notes, ".store/notes.db"), body=Notes.query("groc"))
     """
-    options = {
-        "path": os.fspath(path),
-        "synchronous": synchronous,
-        "busy_timeout": busy_timeout,
-        "snippet_tokens": snippet_tokens,
-    }
+    options = nu.Dict.of(
+        path=path,
+        synchronous=synchronous,
+        busy_timeout=busy_timeout,
+        snippet_tokens=snippet_tokens,
+    )
     return Provide(FtsFabric, kwargs={"backend": SQLiteBackend, "options": options}, tag=index.name)

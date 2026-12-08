@@ -29,9 +29,8 @@ from .store import store_name
 
 
 if TYPE_CHECKING:
-    import os
-
     from nu.lang import BoolArg, FloatArg, IntArg, NoneArg, StrArg
+    from nustd.pathlib import PathLikeArg
 
     from .store import StoreRef
 
@@ -41,7 +40,7 @@ __all__ = ["files", "lmdb", "s3"]
 
 def lmdb(
     store: StoreRef | str,
-    path: StrArg | os.PathLike[str],
+    path: PathLikeArg,
     *,
     map_size: IntArg = DEFAULT_MAP_SIZE,
     max_readers: IntArg = DEFAULT_MAX_READERS,
@@ -96,7 +95,7 @@ def lmdb(
 
 def files(
     store: StoreRef | str,
-    root: StrArg | os.PathLike[str],
+    root: PathLikeArg,
     *,
     batch_size: IntArg = FILES_BATCH_SIZE,
     commit_interval: FloatArg | NoneArg = DEFAULT_COMMIT_INTERVAL,

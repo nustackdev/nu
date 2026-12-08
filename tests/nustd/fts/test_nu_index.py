@@ -119,7 +119,7 @@ def test_preset_carries_its_options(tmp_path):
     kwargs = config(nustd.fts.sqlite(Notes, tmp_path / "s.db"))["kwargs"]
     assert kwargs["backend"] is SQLiteBackend
     assert kwargs["options"] == {
-        "path": str(tmp_path / "s.db"),
+        "path": tmp_path / "s.db",
         "synchronous": "NORMAL",
         "busy_timeout": 60.0,
         "snippet_tokens": 16,
@@ -133,6 +133,8 @@ def test_preset_carries_its_options(tmp_path):
         5.0,
         8,
     )
+    computed = nustd.fts.sqlite(Notes, nu.Str(str(tmp_path)) + "/t.db")
+    assert config(computed)["kwargs"]["options"]["path"] == f"{tmp_path}/t.db"
 
 
 # --- runs -------------------------------------------------------------------

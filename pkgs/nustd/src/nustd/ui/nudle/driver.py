@@ -25,7 +25,6 @@ from . import telemetry
 
 
 if TYPE_CHECKING:
-    import os
     from collections.abc import Mapping, Sequence
 
     from starlette.routing import BaseRoute
@@ -33,6 +32,7 @@ if TYPE_CHECKING:
     from nu.lang import Bracket, Nu
     from nustd.blob import BlobBackend
     from nustd.blob.http import BlobMount
+    from nustd.pathlib import PathLikeArg
 
 
 __all__ = ["serve"]
@@ -45,7 +45,7 @@ def serve(
     routes: Sequence[BaseRoute] = (),
     blobs: Mapping[BlobMount, BlobBackend] | Unset = UNSET,
     uploads: bool = True,
-    upload_root: nu.StrArg | os.PathLike[str] | Unset = UNSET,
+    upload_root: PathLikeArg | Unset = UNSET,
     upload_cap: nu.IntArg | Unset = UNSET,
     host: nu.StrArg = "127.0.0.1",
     port: nu.IntArg | Unset = UNSET,

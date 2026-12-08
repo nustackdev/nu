@@ -28,17 +28,17 @@ from .resources import ValkeyServer, socket_path_for, url_for
 
 
 if TYPE_CHECKING:
-    import os
     from collections.abc import Sequence
 
     from nu.lang import BoolArg, DictArg, FloatArg, NoneArg, StrArg
+    from nustd.pathlib import PathLikeArg
 
 
 __all__ = ["server", "socket_path_for", "url_for"]
 
 
 def server(
-    data_dir: StrArg | os.PathLike[str],
+    data_dir: PathLikeArg,
     *,
     socket_path: StrArg | Unset = UNSET,
     logfile: StrArg | NoneArg = "valkey.log",
