@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Fix the re-rooting doctest to run its term the way terms now run
 - Valkey server address is built as a term, relative dirs read from the tree's process
 - Upload area left without a root now keeps files in a temp fs mount
 - Lens error columns are built from core terms; the deferred column walk is a written term
