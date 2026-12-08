@@ -3,12 +3,12 @@
 Plain Python over plain values, no fabric and no Ref: every function here takes
 what a read produced (a column list, the cells of a row, the stored order) and
 returns what to write or what to ship. The preset reads, calls one of these
-through its atom, and writes or ships the answer, so the rules a table follows
+through its term, and writes or ships the answer, so the rules a table follows
 (how a typed value is stored, where a blank sorts, what a fresh column is
 called) live in one place a test can reach without a store.
 
 Reads hand in kv views and NULL as well as plain values: a list read back
-from a ListRef holds views, and a slot never written reads as NULL. Each atom
+from a ListRef holds views, and a slot never written reads as NULL. Each rule
 lowers those first, so nothing that leaves here is tied to a store.
 """
 
@@ -16,15 +16,21 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import nu
+from nu.lang import UNSET
 from nu.lang.null import is_null
+
+
+if TYPE_CHECKING:
+    from nu.lang.runtime import Runtime
 
 
 __all__ = [
     "KINDS",
     "blank",
+    "blanks",
     "coerce",
     "column_added",
     "column_moved",
@@ -357,36 +363,221 @@ def settled(state: object, shipped: object) -> dict[str, Any]:
     return {**CLEAN, "n": now.get("n") or 0}
 
 
-# ---- atoms ------------------------------------------------------------------
+# ---- terms ------------------------------------------------------------------
 #
-# Each function above as a Nu atom, for the preset to call on values it read.
+# Each rule above as a written term, for the preset to call on values it read.
 # NULL is handed in like any value, because a slot never written is an
-# answer here (no rows yet, no arrows), not a reason to stop.
+# answer here (no rows yet, no arrows), not a reason to stop. One node per
+# call: several run once per row or per cell, so the rule stays one Python
+# call on the values rather than a tree of list and dict terms per value.
 
 
-def _atom(fn: Callable[..., object], name: str) -> type[nu.Nu]:
-    return nu.host(fn, name=name)
+class _Rule(nu.ScalarQuery):
+    """A rule of this module, called on its children's values in order."""
+
+    rule: ClassVar[Callable[..., object]]
+
+    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        rule = type(self).rule
+
+        def thunk(rt: Runtime) -> object:
+            return rule(*(c(rt) for c in children))
+
+        return thunk
+
+    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        rule = type(self).rule
+
+        async def athunk(rt: Runtime) -> object:
+            return rule(*[await c(rt) for c in children])
+
+        return athunk
 
 
-Coerce = _atom(coerce, "TableCoerce")
-Blanks = _atom(
-    lambda columns: {c["key"]: blank(c.get("kind")) for c in columns_of(columns)}, "TableBlanks"
-)
-WireRow = _atom(wire_row, "TableWireRow")
-ColumnsOf = _atom(columns_of, "TableColumnsOf")
-HasColumn = _atom(has_column, "TableHasColumn")
-KindOf = _atom(kind_of, "TableKindOf")
-ColumnAdded = _atom(column_added, "TableColumnAdded")
-ColumnRemoved = _atom(column_removed, "TableColumnRemoved")
-ColumnSet = _atom(column_set, "TableColumnSet")
-ColumnMoved = _atom(column_moved, "TableColumnMoved")
-Ordered = _atom(ordered, "TableOrdered")
-Inserted = _atom(inserted, "TableInserted")
-Without = _atom(without, "TableWithout")
-Moved = _atom(moved, "TableMoved")
-SortedKeys = _atom(sorted_keys, "TableSortedKeys")
-SortOf = _atom(sort_of, "TableSortOf")
-TableProps = _atom(table_props, "TableProps")
-Marked = _atom(marked, "TableMarked")
-Settled = _atom(settled, "TableSettled")
-ShortKey = _atom(lambda hex_: str(hex_)[:8], "TableShortKey")
+def blanks(columns: object) -> dict[str, object]:
+    """A fresh row's cells: each column's key to the empty cell of its kind."""
+    return {c["key"]: blank(c.get("kind")) for c in columns_of(columns)}
+
+
+class Coerce(_Rule):
+    """``value`` as a cell of ``kind`` stores it; see :func:`coerce`."""
+
+    rule = staticmethod(coerce)
+
+    def __init__(self, value: object, kind: nu.StrArg) -> None:
+        super().__init__(value, kind)
+
+
+class Blanks(_Rule):
+    """A fresh row's cells for ``columns``; see :func:`blanks`."""
+
+    rule = staticmethod(blanks)
+
+    def __init__(self, columns: object) -> None:
+        super().__init__(columns)
+
+
+class WireRow(_Rule):
+    """A row as the table ships it, its key under ``field``; see :func:`wire_row`."""
+
+    rule = staticmethod(wire_row)
+
+    def __init__(self, key: object, cells: object, field: nu.StrArg) -> None:
+        super().__init__(key, cells, field)
+
+
+class ColumnsOf(_Rule):
+    """Columns as mappings, ``fallback`` when none are stored; see :func:`columns_of`."""
+
+    rule = staticmethod(columns_of)
+
+    def __init__(self, raw: object, fallback: object = UNSET) -> None:
+        if fallback is UNSET:
+            super().__init__(raw)
+        else:
+            super().__init__(raw, fallback)
+
+
+class HasColumn(_Rule):
+    """Whether a column keyed ``key`` is among ``columns``; see :func:`has_column`."""
+
+    rule = staticmethod(has_column)
+
+    def __init__(self, columns: object, key: object) -> None:
+        super().__init__(columns, key)
+
+
+class KindOf(_Rule):
+    """The kind of the column keyed ``key``; see :func:`kind_of`."""
+
+    rule = staticmethod(kind_of)
+
+    def __init__(self, columns: object, key: object) -> None:
+        super().__init__(columns, key)
+
+
+class ColumnAdded(_Rule):
+    """``columns`` with a fresh text column keyed ``key`` at ``index``; see :func:`column_added`."""
+
+    rule = staticmethod(column_added)
+
+    def __init__(self, columns: object, index: object, key: object) -> None:
+        super().__init__(columns, index, key)
+
+
+class ColumnRemoved(_Rule):
+    """``columns`` without the one keyed ``key``; see :func:`column_removed`."""
+
+    rule = staticmethod(column_removed)
+
+    def __init__(self, columns: object, key: object) -> None:
+        super().__init__(columns, key)
+
+
+class ColumnSet(_Rule):
+    """``columns`` with ``field`` of the column keyed ``key`` set; see :func:`column_set`."""
+
+    rule = staticmethod(column_set)
+
+    def __init__(self, columns: object, key: object, field: nu.StrArg, value: object) -> None:
+        super().__init__(columns, key, field, value)
+
+
+class ColumnMoved(_Rule):
+    """``columns`` with the one keyed ``key`` moved to ``index``; see :func:`column_moved`."""
+
+    rule = staticmethod(column_moved)
+
+    def __init__(self, columns: object, key: object, index: object) -> None:
+        super().__init__(columns, key, index)
+
+
+class Ordered(_Rule):
+    """The rows as shown, the stored order then the rest; see :func:`ordered`."""
+
+    rule = staticmethod(ordered)
+
+    def __init__(self, order: object, keys: object) -> None:
+        super().__init__(order, keys)
+
+
+class Inserted(_Rule):
+    """``keys`` with ``key`` at ``index``; see :func:`inserted`."""
+
+    rule = staticmethod(inserted)
+
+    def __init__(self, keys: object, index: object, key: object) -> None:
+        super().__init__(keys, index, key)
+
+
+class Without(_Rule):
+    """``keys`` without any of ``gone``; see :func:`without`."""
+
+    rule = staticmethod(without)
+
+    def __init__(self, keys: object, gone: object) -> None:
+        super().__init__(keys, gone)
+
+
+class Moved(_Rule):
+    """``keys`` with ``key`` moved to ``index``; see :func:`moved`."""
+
+    rule = staticmethod(moved)
+
+    def __init__(self, keys: object, key: object, index: object) -> None:
+        super().__init__(keys, key, index)
+
+
+class SortedKeys(_Rule):
+    """``keys`` ordered by each row's cell under ``column``; see :func:`sorted_keys`."""
+
+    rule = staticmethod(sorted_keys)
+
+    def __init__(
+        self, keys: object, cells: object, column: object, direction: object, field: nu.StrArg
+    ) -> None:
+        super().__init__(keys, cells, column, direction, field)
+
+
+class SortOf(_Rule):
+    """The stored arrows as ``{column, direction}``; see :func:`sort_of`."""
+
+    rule = staticmethod(sort_of)
+
+    def __init__(self, raw: object) -> None:
+        super().__init__(raw)
+
+
+class TableProps(_Rule):
+    """Every prop a whole repaint writes; see :func:`table_props`."""
+
+    rule = staticmethod(table_props)
+
+    def __init__(
+        self,
+        columns: object,
+        order: object,
+        cells: object,
+        field: nu.StrArg,
+        sort: object,
+        ship_columns: nu.BoolArg,
+    ) -> None:
+        super().__init__(columns, order, cells, field, sort, ship_columns)
+
+
+class Marked(_Rule):
+    """The repaint state with one change noted; see :func:`marked`."""
+
+    rule = staticmethod(marked)
+
+    def __init__(self, state: object, what: nu.StrArg, address: object, depth: nu.IntArg) -> None:
+        super().__init__(state, what, address, depth)
+
+
+class Settled(_Rule):
+    """The repaint state once ``shipped`` went out; see :func:`settled`."""
+
+    rule = staticmethod(settled)
+
+    def __init__(self, state: object, shipped: object) -> None:
+        super().__init__(state, shipped)
