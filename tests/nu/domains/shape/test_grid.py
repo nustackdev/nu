@@ -114,6 +114,7 @@ NOT_SLOT_VALUES = {
     forms.DictItems,
     forms.None_,  # the result of a command
     forms.NullForm,  # the absence of a value
+    forms.Callable,  # a held callable: mem and let slots, never a shape slot
 }
 
 #: Abstract forms over an ABC surface: their row is that surface's ABC row (or,

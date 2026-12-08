@@ -39,6 +39,7 @@ from .collections import (
 from .primitives import (
     Bool,
     Bytes,
+    Callable,
     Float,
     Int,
     None_,
@@ -52,6 +53,7 @@ __all__ = [
     "AbstractSet",
     "Bool",
     "Bytes",
+    "Callable",
     "Collection",
     "Dict",
     "DictItems",

@@ -44,7 +44,7 @@ family, crossing Query / Command / Action as the builtins do:
 - ``transform`` - iterable transforms (Map, Filter, Flatten as stream lenses;
   Sorted yields a list)
 - ``reduction`` - stream-to-scalar folds (Sum, Min, Max, AnyOf, AllOf, Collect)
-- ``reflection`` - introspection (Type, IsInstance, Callable, Id, Hash)
+- ``reflection`` - introspection (Type, IsInstance, IsCallable, Id, Hash)
 - ``null``     - the queries that know NULL (IsNull, Fallback)
 - ``io`` - console effects through the stdio fabric (Print, Input).
         Logging lives at ``nustd.logging`` -- a Python ``logging`` module wrap.
@@ -166,10 +166,10 @@ from nu.core.reduction import (
     Sum,
 )
 from nu.core.reflection import (
-    Callable,
     Dir,
     Hash,
     Id,
+    IsCallable,
     IsInstance,
     IsSubclass,
     Type,
@@ -212,7 +212,6 @@ __all__ = [
     "BitNot",
     "BitOr",
     "BitXor",
-    "Callable",
     "Chr",
     "Collect",
     "Contains",
@@ -242,6 +241,7 @@ __all__ = [
     "If",
     "Input",
     "Is",
+    "IsCallable",
     "IsInstance",
     "IsNull",
     "IsSubclass",
