@@ -41,8 +41,6 @@ def getenv(key: StrArg, default: object | Unset = UNSET) -> Nu:
 
     Untyped, as the default may be anything: wrap it, ``nu.Str(nustd.os.getenv("HOME"))``.
     """
-    if default is UNSET:
-        return Getenv(PROCESS, key)
     return Getenv(PROCESS, key, default)
 
 
