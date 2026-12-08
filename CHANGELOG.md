@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- ACP agent name check at bind time is written in core terms, same refusal
 - Define Shapes faster: the slot name check reads each ref's names once
 - The session id joins the ws server, which now imports without uvicorn or starlette
 - The message a pool ships to its workers now lives with the pool fabric

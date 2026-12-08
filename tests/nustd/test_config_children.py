@@ -161,7 +161,7 @@ def test_an_agent_ref_preset_tags_its_bind_with_the_name_child() -> None:
     spec = nustd.acp.claude(agent, cwd="/srv")
     tags = nu.tree.children(spec)[4]  # [body, cls, args, kwargs, tags, ...]
     checked = nu.tree.children(tags)[0]  # the name, checked when the bind opens
-    assert nu.tree.children(checked)[0] is agent.name
+    assert any(node is agent.name for node in nu.tree.preorder(checked))
     assert nu.run(nu.let(Opts, tags, tag="claude"))[0] == ("claude",)
 
 

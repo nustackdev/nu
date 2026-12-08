@@ -327,6 +327,7 @@ def test_presets_are_the_command_and_the_name(preset, command):
         (Agent, {"command": "npx claude"}, TypeError, "argv"),
         (Agent, {"command": []}, ValueError, "needs a command"),
         ("", {"command": FAKE}, TypeError, "AgentRef or its name"),
+        (nu.Int(3), {"command": FAKE}, TypeError, "non-empty str, got 3"),
     ],
 )
 async def test_bind_checks_its_arguments_when_it_opens(agent, bind, error, match):

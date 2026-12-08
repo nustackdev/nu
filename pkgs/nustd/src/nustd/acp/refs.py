@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import nu
 from nu.context import FabricRef
-from nu.factory import host
 from nu.lang import UNSET, Nu, Ref, Unset
 from nu.lang.null import Null, is_null
 
@@ -37,26 +37,36 @@ if TYPE_CHECKING:
     from nu.lang.runtime import Runtime
 
 
-__all__ = ["AgentRef", "CheckedName", "SessionRef", "agent_name", "checked_name"]
+__all__ = ["AgentRef", "SessionRef", "agent_name", "checked_name"]
 
 
 def checked_name(name: object) -> str:
     """The agent's name as the tag it binds under: a non-empty ``str``, else refused.
 
-    Runs on the evaluated name, when a ref is read or a bind opens.
+    Runs on the evaluated name, when a ref is read. :func:`agent_name` is the
+    same check as a term, for a name read when a bracket opens.
     """
     if isinstance(name, str) and name:
         return name
     raise TypeError(f"an ACP agent is an AgentRef or its name, a non-empty str, got {name!r}")
 
 
-#: ``checked_name`` as a term, for a name read when a bracket opens.
-CheckedName = host(checked_name, name="CheckedName")
-
-
 def agent_name(agent: AgentRef | StrArg) -> Nu:
-    """The agent's name as a term: an ``AgentRef``'s name, or the name given; checked when it runs."""
-    return CheckedName(agent.name if isinstance(agent, AgentRef) else agent)
+    """The agent's name as a term: an ``AgentRef``'s name, or the name given; checked when it runs.
+
+    Read once and yielded when it is a non-empty ``str``; anything else raises
+    ``TypeError``, as :func:`checked_name` does.
+    """
+    return nu.let(
+        lambda name: nu.Require(
+            nu.And(nu.IsInstance(name, str), nu.Ne(name, "")),
+            name,
+            "an ACP agent is an AgentRef or its name, a non-empty str, got ",
+            nu.Repr(name),
+            exc_cls=TypeError,
+        ),
+        name=agent.name if isinstance(agent, AgentRef) else agent,
+    )
 
 
 class AgentRef(FabricRef):
