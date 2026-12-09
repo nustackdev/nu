@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from _support.pool_bodies import cooperative, ok_body
-from _support.pool_carriers import SlowInit
+from _support.pool_carriers import Exits, SlowInit
 from _support.pool_cases.case_cluster import ensure_ray
 
 import nu
@@ -96,3 +96,25 @@ async def test_a_launch_caught_by_the_close_raises_pool_closed(make):
     with pytest.raises(PoolClosed):
         await launch
     assert (w.state, w.cause) == ("ended", "stopped")
+
+
+# --- a body that exits -----------------------------------------------------------------
+
+
+async def test_a_teleported_body_that_exits_takes_its_carrier_not_the_driver(make):
+    pool = await make()
+    w = await pool.alaunch()
+    with pytest.raises(CarrierGone) as caught:
+        await pool.ateleport(Exits(3), w)
+    assert caught.value.cause == "crashed"
+    status = await pool.await_exit(w, 10)
+    assert (status.state, status.cause) == ("ended", "crashed")
+
+
+async def test_a_dispatched_body_that_exits_ends_its_run_lost(make):
+    pool = await make()
+    w = await pool.alaunch()
+    run = await pool.await_exit(await pool.adispatch(Exits(3), w), 10)
+    assert (run.state, run.exit) == ("ended", "lost")
+    carrier = await pool.await_exit(w, 10)
+    assert (carrier.state, carrier.cause) == ("ended", "crashed")

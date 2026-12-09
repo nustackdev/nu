@@ -32,7 +32,9 @@ Methods, called by the pool:
 
 Errors come back as values, not raised, so the driver gets the body's own
 exception rather than Ray's wrapper. One that would not survive the trip is
-replaced by a ``RuntimeError`` naming it.
+replaced by a ``RuntimeError`` naming it. A body that calls ``sys.exit``
+ends the actor, as it ends a process carrier: its ctx is torn down, the
+process exits, and the pool reads the carrier ``crashed``.
 
 The class is plain here; ``actor_class()`` makes it a Ray actor on first use,
 so importing this module never imports ray.
@@ -150,9 +152,29 @@ class _Actor:
             if rid in self._cancelled or self._closing:
                 return "cancelled", None
             raise
+        except SystemExit as exc:
+            await self._exit(exc.code)  # never returns
         except BaseException as exc:
             return "err", _portable(exc)
         return ("ok", value) if not detached else ("done", None)
+
+    async def _exit(self, code: object) -> None:
+        """A body called ``sys.exit``: the actor exits, as a process carrier does. Never returns.
+
+        The other runs are cancelled and the ctx torn down first. The pool
+        reads the end as one it did not ask for: the carrier ``crashed``,
+        its run ``lost``. Never raised in the driver.
+        """
+        self._closing = True
+        me = asyncio.current_task()
+        for task in list(self._runs.values()):
+            if task is not me:
+                task.cancel()
+        if self._stack is not None:
+            stack, self._stack = self._stack, None
+            with contextlib.suppress(BaseException):
+                await stack.__aexit__(None, None, None)
+        os._exit(code if isinstance(code, int) else int(code is not None))
 
     def _open(self, rid: int, term: object, *, detached: bool) -> asyncio.Task:
         if self._ctx is None:

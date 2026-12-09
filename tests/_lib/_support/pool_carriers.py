@@ -19,6 +19,7 @@ import os
 import signal
 import socket
 import subprocess
+import sys
 import threading
 import time
 from multiprocessing.connection import Connection
@@ -43,6 +44,7 @@ __all__ = [
     "CrashInInit",
     "DeafSlowTouch",
     "Die",
+    "Exits",
     "ForkSleeper",
     "Guarded",
     "HoldAfterHangup",
@@ -407,6 +409,26 @@ class AGuarded(ScalarQuery):
                 await asyncio.sleep(self._seconds)
             finally:
                 Path(self._path).write_text("finally ran")
+
+        return athunk
+
+
+class Exits(ScalarQuery):
+    """Calls ``sys.exit(code)``: a body that asks its process to exit."""
+
+    def __init__(self, code: int) -> None:
+        super().__init__()
+        self._code = code
+
+    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        def thunk(rt: Runtime) -> object:
+            sys.exit(self._code)
+
+        return thunk
+
+    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        async def athunk(rt: Runtime) -> object:
+            sys.exit(self._code)
 
         return athunk
 
