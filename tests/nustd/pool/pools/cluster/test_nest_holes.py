@@ -6,9 +6,9 @@
   would skip their parent watch and exit sweep; the pool's actors turn
   that off, keeping a value the user set. A subprocess the body starts
   itself still ends with the actor.
-- raycluster-shared-shutdown (xfail): two ``RayCluster`` brackets in one
-  process (two tasks-pool runs, or two siblings under ``Parallel``): the
-  first to close calls ``ray.shutdown`` under the other's live pool.
+- raycluster-shared-shutdown: two ``RayCluster`` brackets in one process (two
+  tasks-pool runs, or two siblings under ``Parallel``): the first to close
+  leaves Ray up for the other's live pool.
 - cut-teardown-reads-stopped: a carrier ``stop`` whose ctx teardown overruns
   the shutdown budget while awaiting (an mp pool as the ctx, closing a
   carrier that is slow to tear down) is cut by the actor's own deadline and
@@ -237,12 +237,13 @@ _SHARED = textwrap.dedent(
         asyncio.run(asyncio.wait_for(nu.arun(nu.Parallel(side("short", 0.5), side("long", 5.0))), 40))
     except asyncio.TimeoutError:
         marks.append("hang")
+    import ray
+    marks.append(ray.is_initialized())  # the last to close shut it down
     print(repr(marks), flush=True)
     """
 )
 
 
-@pytest.mark.xfail(reason="raycluster-shared-shutdown", strict=True)
 async def test_two_ray_cluster_brackets_in_one_process_do_not_shut_ray_down_under_each_other():
     import ray
 
@@ -257,7 +258,25 @@ async def test_two_ray_cluster_brackets_in_one_process_do_not_shut_ray_down_unde
     lines = [ln for ln in done.stdout.splitlines() if ln.startswith("[")]
     assert lines, done.stderr[-2000:]
     marks = ast.literal_eval(lines[-1])
-    assert marks == ["short", "long"], f"the long side's teleport never came back: {marks}"
+    assert marks == ["short", "long", False], f"the long side's teleport never came back: {marks}"
+
+
+async def test_a_ray_cluster_bracket_leaves_a_ray_it_did_not_start_up():
+    import ray
+
+    assert ray.is_initialized()
+    await nu.arun(
+        nu.Provide(
+            cluster.RayCluster,
+            kwargs={"address": "local"},
+            body=cluster.pool(
+                name="theirs",
+                grace=2.0,
+                body=nu.let(lambda w: facade.teleport(nu.Literal(1), w), w=facade.launch()),
+            ),
+        )
+    )
+    assert ray.is_initialized()
 
 
 async def test_a_stop_that_cuts_the_ctx_teardown_reads_killed(tmp_path):
