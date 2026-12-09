@@ -33,6 +33,7 @@ Example::
 
 from __future__ import annotations
 
+import sys
 import typing
 from abc import ABCMeta
 from typing import Any, ClassVar, Generic, TypeVar
@@ -146,7 +147,31 @@ class SlotDescriptor:
         )
 
 
-class ShapeMeta(ABCMeta):
+if sys.version_info >= (3, 11):
+    _ABCMeta = ABCMeta
+else:
+    from abc import _abc_init  # type: ignore[attr-defined]
+
+    class _ABCMeta(ABCMeta):
+        """``ABCMeta`` as 3.11 has it, the class name positional-only.
+
+        3.10's takes it by keyword too, so a ``name=`` class keyword collided.
+        """
+
+        def __new__(
+            mcs,
+            cls_name: str,
+            bases: tuple[type, ...],
+            namespace: dict[str, object],
+            /,
+            **kwargs: object,
+        ) -> type:
+            cls = super(ABCMeta, mcs).__new__(mcs, cls_name, bases, namespace, **kwargs)
+            _abc_init(cls)
+            return cls
+
+
+class ShapeMeta(_ABCMeta):
     """Metaclass that collects Slot definitions and replaces them with SlotDescriptors."""
 
     def __new__(

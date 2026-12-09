@@ -53,3 +53,28 @@ async def test_a_cancelled_cleanup_cancels_the_server():
     await asyncio.wait({cleanup, server_task})
     assert cleanup.cancelled()
     assert server_task.cancelled()
+
+
+async def test_a_real_server_cancelled_mid_stop_logs_no_error(capfd):
+    """Cancelled where it stands, as a stop cut short does: no lifespan task to cry about it.
+
+    uvicorn's loggers do not propagate: what they say is on stderr.
+    """
+    web = WebServer(session_cls=_Session, host="127.0.0.1", open_browser=False)
+    await web.asetup(None)
+    task = web._task
+    capfd.readouterr()
+    task.cancel()
+    await asyncio.wait({task})
+    # What a loop torn down does next: every task still pending is cancelled.
+    rest = asyncio.all_tasks() - {asyncio.current_task()}
+    for t in rest:
+        t.cancel()
+    if rest:
+        await asyncio.wait(rest)
+    await asyncio.sleep(0.1)
+    web._server = None
+    web._task = None
+    err = capfd.readouterr().err
+    assert "Traceback" not in err, err
+    assert "ERROR" not in err, err

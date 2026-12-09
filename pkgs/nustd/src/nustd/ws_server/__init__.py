@@ -25,6 +25,7 @@ from .interactions import (
     MarkSessionDone,
     SessionDone,
     SessionFor,
+    SessionGone,
     SessionsChanged,
 )
 from .preset import listen
@@ -40,6 +41,7 @@ __all__ = [
     "ServerRef",
     "SessionDone",
     "SessionFor",
+    "SessionGone",
     "SessionId",
     "SessionProtocol",
     "SessionsChanged",

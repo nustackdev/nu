@@ -110,3 +110,56 @@ def test_the_ui_program_side_imports_no_ws_server() -> None:
         "assert not [m for m in sys.modules if m.startswith('nustd.ws_server')]"
     )
     subprocess.run([sys.executable, "-c", code], check=True)  # noqa: S603 - our own code
+
+
+class _Leaving(WebServer):
+    """A server whose ``gone`` connection closes between the fold's read and its arm's start."""
+
+    def __init__(self) -> None:
+        super().__init__(session_cls=_Session)
+
+    def live_ids(self) -> list[str]:
+        ids = super().live_ids()
+        # The endpoint's close, landing right after the pass read the book.
+        if self._connections.pop("gone", None) is not None:
+            self._channel.emit("gone")
+        return ids
+
+    def connect(self, sid: str) -> None:
+        self._connections[sid] = _Connection(_Session())
+        self._channel.emit(sid)
+
+
+async def test_a_connection_gone_before_its_arm_starts_leaves_the_fold_running() -> None:
+    server = _Leaving()
+    server.connect("gone")
+    server.connect("live")
+    data, ctx = _ctx(server)
+    fold = sessions_fold(lambda sid: session_for(sid, run_once(Out.log.append(SessionId.sid))))
+    task = asyncio.ensure_future(nu.arun(fold, ctx))
+
+    async def ran(*sids: str) -> None:
+        for _ in range(200):
+            if task.done() or set(sids) <= set(data["log"]):
+                break
+            await asyncio.sleep(0.01)
+        assert not task.done(), task.exception()
+        assert set(sids) <= set(data["log"])
+
+    await ran("live")
+    server.connect("later")
+    await ran("live", "later")
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert "gone" not in data["log"]
+
+
+def test_sessions_fold_arm_returning_none_fails_at_build() -> None:
+    with pytest.raises(TypeError, match="returned None"):
+        sessions_fold(lambda _sid: None)
+
+
+def test_sessions_fold_arm_with_two_params_fails_at_build() -> None:
+    with pytest.raises(TypeError, match="at most 1"):
+        sessions_fold(lambda _sid, _other: nu.Noop())

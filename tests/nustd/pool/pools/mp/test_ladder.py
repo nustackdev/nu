@@ -27,9 +27,11 @@ import pytest
 from _support.pool_carriers import (
     RESIDENT,
     AGuarded,
+    DeafSlowTouch,
     Die,
     ForkSleeper,
     IgnoreTerm,
+    LingerAfterSend,
     SlowInit,
     Spin,
     Stubborn,
@@ -233,6 +235,23 @@ def test_stop_on_a_cooperative_carrier_runs_finally_and_teardown(tmp_path):
         pool.cleanup()
 
 
+def test_a_stop_right_behind_the_ack_finds_the_body_started(pool, tmp_path):
+    """A stop sent the moment the ack is in still unwinds a body, not a job that never began.
+
+    The carrier may be inside the ack's send as the stop frame lands. The
+    ack says the run started: the body gets its first step before the next
+    frame is read, so the stop cancels it inside its ``try``.
+    """
+    fin = tmp_path / "finally"
+    w = pool.launch()
+    # Every send lingers: the stop frame is in before the loop is back from the ack.
+    pool.teleport(LingerAfterSend(0.3), w)
+    pool.dispatch(AGuarded(str(fin), 60), w)
+    status = pool.stop(w)
+    assert (status.state, status.exitcode, status.cause) == ("ended", 0, "stopped")
+    assert fin.read_text() == "finally ran"
+
+
 def test_stop_on_a_wedged_carrier_ends_by_sigkill_within_grace(pool):
     w = pool.launch(nu.Provide(IgnoreTerm, kwargs={}))
     pool.dispatch(Stubborn(60), w)
@@ -243,6 +262,19 @@ def test_stop_on_a_wedged_carrier_ends_by_sigkill_within_grace(pool):
     assert 0.9 <= took < 1.0 + EPSILON
     assert (status.state, status.exitcode, status.cause) == ("ended", KILLED, "killed")
     assert _dead(status.handle["pid"])
+
+
+def test_a_stop_that_ended_on_its_own_past_the_sigterm_rung_reads_stopped(pool, tmp_path):
+    """The SIGTERM rung went out, yet the teardown finished by itself and the carrier exited 0.
+
+    Nothing was forced: SIGTERM ends a carrier with 143, never 0.
+    """
+    mark = tmp_path / "torn"
+    w = pool.launch(nu.Provide(DeafSlowTouch, kwargs={"path": str(mark), "seconds": 6.8}))
+    # SIGTERM at 6.4s, the teardown ends at 6.8s, SIGKILL at 7.6s: room for a loaded machine.
+    status = pool.stop(w, grace=8.0)
+    assert mark.read_text() == "torn down"
+    assert (status.state, status.exitcode, status.cause) == ("ended", 0, "stopped")
 
 
 async def test_astop_on_a_wedged_carrier_ends_by_sigkill_within_grace(pool):
@@ -332,6 +364,15 @@ def test_exited_records_are_bounded(pool, monkeypatch):
     with pytest.raises(UnknownHandle):
         pool.status(ids[0])
     assert [pool.status(w).state for w in ids[1:]] == ["ended", "ended"]
+
+
+async def test_a_teleport_keeps_its_value_when_history_drops_its_run(pool):
+    """More runs end than the history keeps while a teleport waits: it still yields its own value."""
+    pool._book._kept = 2
+    w = await pool.alaunch()
+    out = await asyncio.gather(*(pool.ateleport(nu.Add(i, 1), w) for i in range(20)))
+    assert out == list(range(1, 21))
+    assert len(pool._book._ended) == 2  # the history bound still holds
 
 
 # --- interrupt ----------------------------------------------------------------

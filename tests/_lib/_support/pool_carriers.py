@@ -19,6 +19,7 @@ import os
 import signal
 import socket
 import subprocess
+import threading
 import time
 from multiprocessing.connection import Connection
 from pathlib import Path
@@ -40,11 +41,16 @@ __all__ = [
     "AGuarded",
     "Block",
     "CrashInInit",
+    "DeafSlowTouch",
     "Die",
     "ForkSleeper",
     "Guarded",
     "HoldAfterHangup",
     "IgnoreTerm",
+    "LeftThread",
+    "LeftWork",
+    "LingerAfterSend",
+    "LoseParentAtLookup",
     "Marker",
     "NestedSpawn",
     "Shell",
@@ -53,6 +59,7 @@ __all__ = [
     "SlowTouch",
     "Spin",
     "Stubborn",
+    "TermAtHangup",
     "Touch",
     "carrier_handle",
     "runs_on",
@@ -168,6 +175,14 @@ class SlowTouch(Touch):
         super().cleanup()
 
 
+class DeafSlowTouch(SlowTouch):
+    """``SlowTouch`` in a carrier that ignores SIGTERM: a teardown the SIGTERM rung cannot hurry."""
+
+    def setup(self, ctx: object) -> None:
+        """Install SIG_IGN for SIGTERM in the carrier."""
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+
+
 class CrashInInit(nu.Fabric):
     """A fabric whose setup starts ``sleep`` in the carrier's group, notes its pid, then exits hard.
 
@@ -264,11 +279,15 @@ class Sleeper(ScalarQuery):
     what the pool's ``killpg`` and the carrier's parent watch are for.
     """
 
-    def __init__(self, seconds: float) -> None:
+    def __init__(self, seconds: float, *, deaf: bool = False) -> None:
         super().__init__()
         self._seconds = seconds
+        self._deaf = deaf
 
     def _start(self) -> int:
+        if self._deaf:  # ignores SIGTERM: only a SIGKILL ends it
+            line = f"trap '' TERM; exec /bin/sleep {self._seconds}"
+            return subprocess.Popen(["/bin/sh", "-c", line]).pid  # noqa: S603
         proc = subprocess.Popen(["/bin/sleep", str(self._seconds)])  # noqa: S603
         return proc.pid
 
@@ -456,6 +475,133 @@ class HoldAfterHangup(ScalarQuery):
         return athunk
 
 
+class _Patch(ScalarQuery):
+    """A body that rigs the carrier it runs in, once, through ``_rig``."""
+
+    def __init__(self) -> None:
+        super().__init__()
+
+    def _rig(self) -> None:
+        raise NotImplementedError
+
+    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        def thunk(rt: Runtime) -> object:
+            self._rig()
+
+        return thunk
+
+    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        async def athunk(rt: Runtime) -> object:
+            self._rig()
+
+        return athunk
+
+
+class LeftThread(_Patch):
+    """Leaves a non-daemon thread sleeping ``seconds``: the interpreter's exit waits on it.
+
+    A carrier that ended its loop and swept its group is then still there,
+    held up in the interpreter's shutdown, until the thread ends or a
+    SIGKILL does.
+    """
+
+    def __init__(self, seconds: float) -> None:
+        super().__init__()
+        self._seconds = seconds
+
+    def _rig(self) -> None:
+        threading.Thread(target=time.sleep, args=(self._seconds,), daemon=False).start()
+
+
+def _write_later(path: str, seconds: float) -> None:
+    time.sleep(seconds)
+    Path(path).write_text("finished")
+
+
+class LeftWork(_Patch):
+    """Leaves work in the carrier's group that writes ``path`` after ``seconds``: the exit waits on it.
+
+    ``via="process"``: a non-daemon ``multiprocessing`` child, which the
+    interpreter's exit joins. ``via="thread"``: a non-daemon thread waiting
+    on a shell subprocess, which the exit joins the same way.
+    """
+
+    def __init__(self, path: str, seconds: float, *, via: str) -> None:
+        super().__init__()
+        self._path = path
+        self._seconds = seconds
+        self._via = via
+
+    def _rig(self) -> None:
+        if self._via == "process":
+            ctx = multiprocessing.get_context("fork")
+            ctx.Process(target=_write_later, args=(self._path, self._seconds), daemon=False).start()
+            return
+        line = f"sleep {self._seconds}; echo finished > '{self._path}'"
+        threading.Thread(
+            target=subprocess.run, args=(["/bin/sh", "-c", line],), daemon=False
+        ).start()
+
+
+class LingerAfterSend(_Patch):
+    """Makes every frame the carrier sends take ``seconds`` more, after it is written.
+
+    A sender thread descheduled right after its write: the parent has the
+    frame and acts on it while the carrier still holds its send lock.
+    """
+
+    def __init__(self, seconds: float) -> None:
+        super().__init__()
+        self._seconds = seconds
+
+    def _rig(self) -> None:
+        send, seconds = Connection.send_bytes, self._seconds
+
+        def linger(conn: Connection, *args: object, **kwargs: object) -> None:
+            send(conn, *args, **kwargs)  # type: ignore[arg-type]
+            time.sleep(seconds)
+
+        Connection.send_bytes = linger  # type: ignore[method-assign]
+
+
+class TermAtHangup(_Patch):
+    """Makes the carrier SIGTERM itself as it closes its pipe on the way out.
+
+    A stop signal landing while the carrier is already leaving: the
+    parent's SIGTERM rung, or the parent watch firing, a moment too late.
+    """
+
+    def _rig(self) -> None:
+        close = Connection.close
+
+        def hangup(conn: Connection) -> None:
+            Connection.close = close  # type: ignore[method-assign]
+            os.kill(os.getpid(), signal.SIGTERM)
+            close(conn)
+
+        Connection.close = hangup  # type: ignore[method-assign]
+
+
+class LoseParentAtLookup(_Patch):
+    """Makes the carrier's next ``os.getppid`` SIGKILL the parent first, and answer once it is gone.
+
+    The parent dying exactly as the carrier, on its way out, looks it up.
+    """
+
+    def _rig(self) -> None:
+        getppid = os.getppid
+
+        def lookup() -> int:
+            os.getppid = getppid
+            parent = getppid()
+            os.kill(parent, signal.SIGKILL)
+            while getppid() == parent:
+                time.sleep(0.001)
+            return getppid()
+
+        os.getppid = lookup
+
+
 # A body that never terminates: the thing Dispatch exists for. It holds no
 # state across calls, so a test watches it through the pool (running, cancel,
 # kill), never by reading back what it wrote.
@@ -480,3 +626,28 @@ def carrier_handle(pool: object, num: int) -> CarrierHandle:
     """
     ids = pool.ids  # type: ignore[attr-defined]
     return ids.carrier("mp", num, num=num)
+
+
+class Lingering(ScalarQuery):
+    """Starts a non-daemon thread that sleeps ``seconds``: the carrier's exit waits for it to be joined."""
+
+    def __init__(self, seconds: float) -> None:
+        super().__init__()
+        self._seconds = seconds
+
+    def _start(self) -> None:
+        import threading
+
+        threading.Thread(target=time.sleep, args=(self._seconds,), daemon=False).start()
+
+    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        def thunk(rt: Runtime) -> object:
+            self._start()
+
+        return thunk
+
+    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        async def athunk(rt: Runtime) -> object:
+            self._start()
+
+        return athunk

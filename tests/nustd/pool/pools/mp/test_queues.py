@@ -103,6 +103,26 @@ def test_ending_a_run_in_the_pool_queue_revokes_it_there(pool, verb, tmp_path):
         assert pool.wait(run, 10).exit == "interrupted"
 
 
+def test_an_ended_run_keeps_its_record_not_its_body(pool):
+    # The book keeps the last ended records readable, each with its ticket:
+    # a ticket still holding the shipped body would hold one pickled copy a run.
+    c = pool.launch()
+    sent = pool.dispatch(ok_body(), c)
+    assert pool.wait(sent, 10).exit == "ok"
+    busy = pool.dispatch(cooperative(), c)
+    behind = pool.dispatch(ok_body(), c)  # queued on the busy carrier
+    revoked = pool.dispatch(ok_body(), c)
+    assert pool._book.find(revoked).data.payload  # waiting: its body is still to send
+    pool.cancel(revoked)
+    assert pool.wait(revoked, 5).exit == "revoked"
+    pool.kill(c)  # the carrier goes with a run still queued on it
+    assert pool.wait(busy, 10).exit == "killed"
+    assert pool.wait(behind, 10).exit == "revoked"
+    for run in (sent, busy, behind, revoked):
+        assert pool.status(run).state == "ended"
+        assert pool._book.find(run).data.payload == b""
+
+
 def test_an_interrupt_asked_while_queued_is_set_when_the_run_starts(pool):
     c = pool.launch()
     first = pool.dispatch(cooperative(), c)
@@ -137,6 +157,7 @@ def test_close_revokes_the_pool_queue_and_answers_a_waiting_teleport():
     waiter.join(5)
     assert isinstance(outcome[0], PoolClosed)
     assert pool.status(queued).exit == "revoked"
+    assert pool._book.find(queued).data.payload == b""  # its record stays, its body does not
     assert pool.status(busy).exit not in ("ok", "failed")
 
 

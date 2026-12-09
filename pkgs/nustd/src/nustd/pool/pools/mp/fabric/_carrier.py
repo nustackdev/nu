@@ -33,11 +33,15 @@ fails that run alone. Frames::
 
 Every frame past ``ready`` carries its run's token, so the parent matches a
 reply, or a late frame from a run it already answered for, to its run. The ``ack``
-always goes out *before* anything the job sends: the job's task is created
-and put on the books first, so an interrupt arriving as the parent reads the
-ack finds it, but the send lock is taken for the ack before the task's first
-step runs, so the parent can never observe ``done`` ahead of the ``ack``
-that opened the token.
+always goes out *before* anything the job sends, and before its body can
+hold it back: the job's task is created and put on the books first, so an
+interrupt arriving as the parent reads the ack finds it, and then it waits
+until the ack is being written on its thread before it starts. The send
+lock alone does not order them: the previous run's last frame may still
+hold it (the parent sends the next run the moment it has that frame), and a
+body that never yields, started ahead of the ack, would keep the ack from
+ever going out. The body runs while the ack is in flight, and the next
+frame is read only once it is written.
 
 A cancel names a token the parent sent before it, so the task is always
 there to cancel, unless it already finished, and then the cancel is dropped.
@@ -82,6 +86,24 @@ Containment, in the order the child does it, before any user code runs:
   parent is gone, EOF, it sends SIGTERM to the carrier's group, waits a
   moment, then SIGKILL. No ``PR_SET_PDEATHSIG``: it would fire on the
   spawning *thread* exiting, and a SIGKILL there orphans the grandchildren.
+- a sweep on the way out: whatever its bodies started and left is SIGKILLed
+  as the carrier leaves, the same sweep the parent does at the reap. It is
+  the very last thing the process does, after the interpreter joined the
+  non-daemon children and threads a body left and ran its exit hooks, so
+  what those wait on can still finish within a stop's grace, as with the
+  sweep at the reap; the exit bound sweeps right before its ``os._exit``. The
+  parent's alone missed a carrier that exited while its parent was being
+  killed (a run's carrier killed while one of its cells' carriers unwound a
+  stop): exited before the watch acted, reaped by no one. To signal its
+  group but not itself, the carrier steps into its parent's group for the
+  signal and then back into a group of its own; with no parent left, or
+  none it can join, it takes the group, itself last. SIGINT and SIGTERM are
+  ignored from the moment it starts leaving: a stop signal arriving then (a
+  late rung, the watch firing) must not cut the sweep. Ignored, not
+  blocked: a thread a body left can still take a blocked signal, and its
+  handler runs on the main thread all the same. The parent's SIGKILL goes
+  to its pid as well as its group, so no window out of its group keeps a
+  carrier out of the last rung's reach.
 - the group is reported to the parent (``group``) before the ctx bracket
   runs, so a crash while it is entered still leaves a group the parent can sweep.
 
@@ -94,6 +116,7 @@ blocked, so a signal is always taken on the main thread.
 from __future__ import annotations
 
 import asyncio
+import atexit
 import contextlib
 import contextvars
 import ctypes
@@ -129,6 +152,9 @@ _PARENT_GRACE = 1.0
 _PR_SET_NAME = 15
 # After a stop, how long interpreter shutdown gets at least before ``os._exit``.
 _EXIT_FLOOR = 0.25
+# The exit sweep runs once: from the exit hook or from the exit bound, whichever comes first.
+_sweep_lock = threading.Lock()
+_swept: list[bool] = []
 
 
 class _Serving:
@@ -318,10 +344,16 @@ def _shutdown() -> None:
 
 
 def _end_group(sig: int) -> None:
-    """Send ``sig`` to our own group when we lead it, else to ourselves alone."""
+    """Send ``sig`` to our own group when we lead it, else to ourselves alone.
+
+    The group is read once: the exit sweep can step us into our parent's
+    group between two reads, and the check would pass for a group the
+    signal then does not go to.
+    """
     with contextlib.suppress(OSError):
-        if os.getpgrp() == os.getpid():
-            os.killpg(os.getpgrp(), sig)
+        group = os.getpgrp()
+        if group == os.getpid():
+            os.killpg(group, sig)
         else:
             os.kill(os.getpid(), sig)
 
@@ -365,6 +397,8 @@ def _pool_carrier_main(conn: Connection, bracket: bytes, title: str = "nu") -> N
     process still exits 143.
     """
     _own_group()
+    # Registered before anything a body registers: atexit is LIFO, so this runs last.
+    atexit.register(_sweep_at_exit, os.getpid())
     _keep_fds()
     _set_title(title)
     _install_signals()
@@ -383,8 +417,72 @@ def _pool_carrier_main(conn: Connection, bracket: bytes, title: str = "nu") -> N
         if _serving.stop_deadline is not None:
             _exit_by(_serving.stop_deadline)
     finally:
+        _deafen()
         with contextlib.suppress(Exception):
             conn.close()
+
+
+def _deafen() -> None:
+    """Ignore SIGINT and SIGTERM from here on: we are leaving, there is nothing left to stop.
+
+    A SIGTERM raised into the exit would cut the sweep, and in our parent's
+    group, where the sweep takes us, a stop meant for the parent reaches us
+    too. Blocking them on this thread would not do: any thread a body left
+    takes the signal instead, and the handler still runs here.
+    """
+    for sig in _GUARD:
+        signal.signal(sig, signal.SIG_IGN)
+
+
+def _sweep_at_exit(carrier: int) -> None:
+    """The exit hook: sweep, last of all. Not in a process a body forked off the carrier."""
+    if os.getpid() == carrier:
+        _sweep_once()
+
+
+def _sweep_once() -> None:
+    """``_sweep_leftovers`` once, whichever of the exit hook and the exit bound gets there first."""
+    with _sweep_lock:
+        if _swept:
+            return
+        _swept.append(True)
+        _sweep_leftovers()
+
+
+def _sweep_leftovers() -> None:
+    """SIGKILL what is left in our group as we leave: the subprocesses our bodies started.
+
+    Out of our group for the signal, into our parent's, so it spares us and
+    the exit code stays ours; then straight back into a group of our own, so
+    the parent's group signals still reach us for the rest of the exit (a
+    thread a body left can hold it up) and anything such a thread starts
+    lands in a group a sweep can find. With no parent left nobody reads our
+    code: the group goes, ourselves with it. The parent is read off
+    ``getppid``, which changes the moment it dies; one that dies right after
+    that read leaves no group to join, and that is the same case.
+
+    It runs as the process leaves, after the interpreter's own exit joined
+    what a body left, and SIGINT and SIGTERM are ignored by then
+    (``_deafen``), so nothing raises in here and a stop sent to the
+    parent's group passes us by.
+    """
+    me = os.getpid()
+    if os.getpgrp() != me:
+        return
+    parent = multiprocessing.parent_process()
+    if parent is not None and os.getppid() == parent.pid:
+        try:
+            os.setpgid(0, os.getpgid(parent.pid))
+        except OSError:
+            if os.getppid() == parent.pid:
+                return  # still there, with no group of its we can join: it sweeps at the reap
+        else:
+            with contextlib.suppress(OSError):
+                os.killpg(me, signal.SIGKILL)
+            with contextlib.suppress(OSError):
+                os.setpgid(0, 0)  # a group of our own again, its id our pid as before
+            return
+    _end_group(signal.SIGKILL)
 
 
 def _exit_by(deadline: float) -> None:
@@ -394,11 +492,13 @@ def _exit_by(deadline: float) -> None:
     interpreter's own shutdown, which joins every non-daemon thread a body
     started. A daemon timer ends the process if that is still going at the
     deadline (and never sooner than a short floor), so a stop that got this
-    far exits 0 rather than waiting for the parent's next rung.
+    far exits 0 rather than waiting for the parent's next rung. It sweeps
+    first: whatever is still running past the deadline goes with it.
     """
 
     def bound() -> None:
         time.sleep(max(deadline - time.time(), _EXIT_FLOOR))
+        _sweep_once()
         for stream in (sys.stdout, sys.stderr):
             with contextlib.suppress(Exception):
                 stream.flush()
@@ -440,9 +540,15 @@ async def _run(conn: Connection, bracket: Bracket | None) -> None:
     loop = asyncio.get_running_loop()
     send_lock = asyncio.Lock()
 
-    async def send(frame: tuple) -> None:
+    async def send(frame: tuple, writing: asyncio.Event | None = None) -> None:
+        """Write ``frame`` under the send lock; ``writing`` is set once the write is under way."""
         async with send_lock:
-            await asyncio.to_thread(_send_quiet, conn, frame)
+            # The write runs on a thread, so once it is under way it needs
+            # no loop turn: a body let go by ``writing`` cannot hold it back.
+            written = loop.run_in_executor(None, _send_quiet, conn, frame)
+            if writing is not None:
+                writing.set()
+            await written
 
     _serving.loop = loop
     _serving.main = asyncio.current_task()
@@ -519,15 +625,23 @@ async def _serve(
             reply = kind == "exec"
             sig = RunSignal()
             _serving.signals[token] = sig
-            task = _spawn(tasks, _run_one(bind_signal(ctx, sig), tree, token, send, reply=reply))
+            acked = None if reply else asyncio.Event()
+            task = _spawn(
+                tasks, _run_one(bind_signal(ctx, sig), tree, token, send, reply=reply, acked=acked)
+            )
             jobs[token] = task
             task.add_done_callback(lambda t, token=token: over(token, t))
-            if not reply:
-                # The ack goes out first: the send lock is taken here, before
-                # the task's first step can run, so nothing the job sends can
-                # pass it. The job is on the books before the ack, so an
+            if acked is not None:
+                # The ack goes out first: the job waits until it is being
+                # written, so no frame of its can pass it (the lock is held)
+                # and a body that holds the loop cannot keep it back (the
+                # write is on its thread by then). The body runs while the
+                # ack is in flight and the next frame is read only once it is
+                # written, so what the body hands off at its start is handed
+                # off before a stop or cancel the parent sends on the ack
+                # is read. The job is on the books before the ack, so an
                 # interrupt landing the moment the parent has the ack finds it.
-                await send(("ack", token))
+                await send(("ack", token), writing=acked)
     finally:
         closing = True
         for task in tasks:
@@ -572,8 +686,11 @@ async def _run_one(
     send: Callable,
     *,
     reply: bool,
+    acked: asyncio.Event | None = None,
 ) -> None:
     """Compile and evaluate one request, then report its outcome upstream.
+
+    A dispatched one starts only once its ack is being written (``acked``).
 
     The task is in ``bodies`` exactly while the body runs, which is where a
     SIGINT may raise ``KeyboardInterrupt``; that ends the job (a cancel, to
@@ -585,6 +702,8 @@ async def _run_one(
 
     task = asyncio.current_task()
     try:
+        if acked is not None:
+            await acked.wait()
         program = compile_term(wire.loads(tree) if isinstance(tree, bytes) else tree)
         _serving.bodies.add(task)  # type: ignore[arg-type]
         marked = _IN_BODY.set(True)

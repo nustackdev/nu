@@ -13,6 +13,11 @@ after a crash, so the parts that matter are done here instead:
   process can build the URL on its own and it stays under macOS's 104 byte
   socket path limit however deep the dir is. The tree builds it as a term
   (``nustd.redis.server.url_for``); this module holds the plain function under it.
+- **Kept up.** A server that dies on its own (a crash, the OOM killer, a
+  stray kill) is started again by its keeper on the same socket, so every
+  client reconnects to the address it knows. Only a crash loop ends it. It
+  comes back empty: no persistence, so a client keeping data in it (not
+  just notifications) must set it again.
 - **No orphans.** The server runs under a keeper (``_keeper.py``), a small
   stdlib only Python process that is the server's parent. The keeper holds
   the read end of a pipe whose write end only the owner has. When the owner
@@ -37,6 +42,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import glob
 import hashlib
 import os
 import signal
@@ -217,6 +223,12 @@ def _conf_value(value: object) -> str:
     return str(value)
 
 
+def _quoted(path: object) -> str:
+    """One config argument whatever ``path`` holds: the server splits a bare value on spaces and quotes."""
+    escapes = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r"}
+    return '"' + "".join(escapes.get(c, c) for c in str(path)) + '"'
+
+
 # --- the fabric -------------------------------------------------------------
 
 
@@ -294,9 +306,14 @@ class RedisServer(Fabric):
 
     @property
     def pid(self) -> int | None:
-        """The server's pid while it runs, else None."""
+        """The server's pid while it runs, else None: the latest one, when its keeper started it again."""
         keeper = self._keeper
-        return self._server_pid if keeper is not None and keeper.poll() is None else None
+        if keeper is None or keeper.poll() is not None:
+            return None
+        for pid in (_read_pid(self.data_dir / _PID_FILE), self._server_pid):
+            if pid is not None and _pid_alive(pid):
+                return pid
+        return None  # between a crash and its restart
 
     def ping(self, timeout: float = 1.0) -> bool:
         """Whether the server answers ``PING`` right now."""
@@ -317,6 +334,7 @@ class RedisServer(Fabric):
             while not self._ready_step(deadline):
                 time.sleep(delay)
                 delay = min(delay * 1.5, 0.005)
+            self._arm_keeper()
         except BaseException:
             self.cleanup()
             raise
@@ -365,6 +383,7 @@ class RedisServer(Fabric):
             while not self._ready_step(deadline):
                 await asyncio.sleep(delay)
                 delay = min(delay * 1.5, 0.005)
+            self._arm_keeper()
         except BaseException:
             self.cleanup()
             raise
@@ -399,7 +418,7 @@ class RedisServer(Fabric):
                     "1" if self.watchdog else "0",
                     self.socket_path,
                     str(binary),
-                    str(conf),
+                    glob.escape(str(conf)),  # the server globs a config path that holds a * ? or [
                 ],
                 stdin=read_fd,
                 stdout=subprocess.PIPE,
@@ -431,6 +450,16 @@ class RedisServer(Fabric):
         (self.data_dir / _PID_FILE).write_text(f"{self._server_pid}\n")
         (self.data_dir / _OWNER_FILE).write_text(f"{self._owner_pid}\n")
 
+    def _arm_keeper(self) -> None:
+        """Tell the keeper the server answered: from now on it restarts one that dies.
+
+        A server that never answered is not restarted, its first exit is the
+        startup error. A keeper that misses this keeps it that way, the safe side.
+        """
+        if self._keeper_fd is not None:
+            with contextlib.suppress(OSError):
+                os.write(self._keeper_fd, b"ready\n")
+
     def _ready_step(self, deadline: float) -> bool:
         """One readiness probe: True once PONG, raise if dead or out of time."""
         keeper = self._keeper
@@ -459,11 +488,11 @@ class RedisServer(Fabric):
         log_path = self._log_path()
         directives.update(
             {
-                "dir": str(self.data_dir),
-                "unixsocket": self.socket_path,
+                "dir": _quoted(self.data_dir),
+                "unixsocket": _quoted(self.socket_path),
                 "unixsocketperm": "700",
-                "pidfile": str(self.data_dir / _PID_FILE),
-                "logfile": str(log_path) if log_path is not None else "/dev/null",
+                "pidfile": _quoted(self.data_dir / _PID_FILE),
+                "logfile": _quoted(log_path if log_path is not None else "/dev/null"),
             },
         )
         lines = ["# written by nustd.redis; rewritten on every start"]
@@ -521,9 +550,14 @@ class RedisServer(Fabric):
                 stale.unlink()
 
     def _remove_run_files(self, pid: int) -> None:
-        """Drop the pid, owner and socket files, if they are still ours."""
+        """Drop the pid, owner and socket files, if they are still ours.
+
+        The pid file is ours when it names ``pid``, or a server no longer
+        alive: one the keeper started again after ``pid`` and stopped since.
+        """
         pid_file = self.data_dir / _PID_FILE
-        if _read_pid(pid_file) == pid:
+        named = _read_pid(pid_file)
+        if named == pid or (named is not None and not _pid_alive(named)):
             with contextlib.suppress(FileNotFoundError):
                 pid_file.unlink()
         owner_file = self.data_dir / _OWNER_FILE

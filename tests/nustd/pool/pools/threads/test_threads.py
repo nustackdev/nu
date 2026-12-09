@@ -12,7 +12,9 @@ holding up the interpreter's exit.
 from __future__ import annotations
 
 import asyncio
+import concurrent.futures
 import contextvars
+import gc
 import json
 import os
 import socket
@@ -39,6 +41,7 @@ from nustd.pool import (
     Unsupported,
     carrier_of,
 )
+from nustd.pool.fabric import Flag, RunRecord
 from nustd.pool.pools import threads
 
 
@@ -588,6 +591,122 @@ def test_stop_a_held_carrier_with_a_deaf_run_keeps_it_stopping_until_the_run_end
         pool.cleanup()
 
 
+class Gate:
+    """A deaf body a test holds open: ``inside`` is set once it runs, it ends when ``go`` is set."""
+
+    def __init__(self) -> None:
+        self.inside = threading.Event()
+        self.go = threading.Event()
+
+    def body(self) -> nu.Nu:
+        @nu.host(base=nu.lang.ScalarAction, mutates=frozenset({0}))
+        def held() -> None:
+            self.inside.set()
+            self.go.wait(20)
+
+        return held()
+
+
+def _teleporting(pool, term, carrier) -> tuple[threading.Thread, list]:
+    """Teleport on another thread; its value or what it raised lands in the list."""
+    out: list = []
+
+    def go() -> None:
+        try:
+            out.append(pool.teleport(term, carrier))
+        except BaseException as exc:
+            out.append(exc)
+
+    thread = threading.Thread(target=go, daemon=True)
+    thread.start()
+    return thread, out
+
+
+def _queued_teleport(pool, carrier) -> tuple[threading.Thread, list]:
+    """A teleport whose run waits on ``carrier`` behind the run it is busy with."""
+    thread, out = _teleporting(pool, ok_body(), carrier)
+    deadline = time.monotonic() + 10
+    while not pool.status(carrier).queued and time.monotonic() < deadline:
+        time.sleep(0.005)
+    assert pool.status(carrier).queued
+    return thread, out
+
+
+def test_a_stopping_held_carrier_refuses_dispatch_and_teleport():
+    """Asked to stop, it takes no more runs, also while a deaf body keeps it ``stopping``."""
+    pool = threads.ThreadPool(name="stop-held-refuse")
+    pool.setup(nu.lang.runtime.Context())
+    gate = Gate()
+    try:
+        c = pool.launch()
+        pool.dispatch(gate.body(), c)
+        assert gate.inside.wait(10)
+        assert pool.stop(c, 0).state == "stopping"
+        with pytest.raises(CarrierGone) as raised:
+            pool.dispatch(ok_body(), c)
+        assert raised.value.cause == "stopped"
+        assert raised.value.handle == c
+        thread, out = _teleporting(pool, ok_body(), c)
+        thread.join(5)  # refused at once, not queued behind the deaf body
+        assert not thread.is_alive()
+        assert isinstance(out[0], CarrierGone)
+        assert out[0].cause == "stopped"
+        assert pool.status(c).queued == ()
+    finally:
+        gate.go.set()
+        pool.cleanup()
+
+
+@pytest.mark.parametrize("by", ["stop", "revoke", "close"])
+def test_a_teleport_whose_queued_run_is_revoked_raises_carrier_gone_stopped(by):
+    """Its run ends before its carrier does (still up behind a deaf body): the cause is still set."""
+    pool = threads.ThreadPool(name=f"revoked-{by}", grace=0.2)
+    pool.setup(nu.lang.runtime.Context())
+    gate = Gate()
+    try:
+        c = pool.launch()
+        pool.dispatch(gate.body(), c)
+        assert gate.inside.wait(10)
+        thread, out = _queued_teleport(pool, c)
+        if by == "stop":
+            assert pool.stop(c, 0).state == "stopping"
+        elif by == "revoke":
+            assert pool.revoke(pool.status(c).queued[0])
+        else:
+            pool.cleanup()
+        thread.join(10)
+        (exc,) = out
+        assert isinstance(exc, CarrierGone)
+        assert exc.cause == "stopped"
+    finally:
+        gate.go.set()
+        pool.cleanup()
+
+
+def test_a_teleport_lost_to_a_ctx_that_fails_to_enter_raises_carrier_gone_init_failed(monkeypatch):
+    """Also when the teleport wakes before its carrier's end is through."""
+    pool = threads.ThreadPool(name="lost-init", ctx=nu.Provide(Broken))
+    pool.setup(nu.lang.runtime.Context())
+    end_carrier, told = pool._end_carrier, threading.Event()
+
+    def late_end(carrier, cause):
+        told.wait(10)  # the teleport, woken by its run's end, reads the carrier first
+        end_carrier(carrier, cause)
+
+    monkeypatch.setattr(pool, "_end_carrier", late_end)
+    try:
+        with pytest.raises(CarrierGone) as raised:
+            pool.teleport(ok_body())
+        told.set()
+        assert raised.value.cause == "init_failed"
+        lost = pool.dispatch(ok_body())
+        status = pool.wait(lost, 10)
+        assert status.exit == "lost"
+        assert isinstance(status.error, RuntimeError)  # what the ctx raised stays on the run
+    finally:
+        pool.cleanup()
+
+
 def test_only_the_close_lets_go_of_a_run_still_going_as_lost(caplog):
     pool = threads.ThreadPool(name="close-deaf", grace=0.3)
     pool.setup(nu.lang.runtime.Context())
@@ -610,6 +729,277 @@ async def test_astop_waits_on_the_loop():
         assert (await pool.astop(c, 2.0)).cause == "stopped"
     finally:
         await pool.acleanup()
+
+
+# --- waits and closes that are cut short --------------------------------------------------
+
+GATES: dict[str, threading.Event] = {}
+
+
+def gate(name: str) -> threading.Event:
+    return GATES.setdefault(name, threading.Event())
+
+
+class Gated(nu.Fabric):
+    """A fabric whose setup and cleanup each wait for the test to let them through."""
+
+    def __init__(self, key: str) -> None:
+        self.key = key
+
+    def setup(self, ctx: object) -> None:
+        gate(self.key + ":entering").set()
+        gate(self.key + ":enter").wait(20)
+
+    def cleanup(self) -> None:
+        gate(self.key + ":leaving").set()
+        gate(self.key + ":leave").wait(20)
+
+
+def gated(key: str) -> nu.Provide:
+    return nu.Provide(Gated, kwargs={"key": key})
+
+
+@nu.host(base=nu.lang.ScalarQuery)
+def stuck(key: object) -> object:
+    """A body deaf to interrupts: says it runs, then waits for the test to let it go."""
+    gate(f"{key}:running").set()
+    gate(f"{key}:go").wait(20)
+    return None
+
+
+def _loop_futures() -> int:
+    gc.collect()
+    return sum(isinstance(o, asyncio.Future) and not o.done() for o in gc.get_objects())
+
+
+async def test_async_carrier_waits_that_time_out_leave_nothing_behind():
+    pool = threads.ThreadPool(name="poll", grace=0.1)
+    await pool.asetup(nu.lang.runtime.Context())
+    try:
+        c = await pool.alaunch()
+        await pool.adispatch(stuck("poll"), c)
+        before = _loop_futures()
+        for _ in range(20):
+            assert (await pool.await_exit(c, 0.001)).state == "running"
+        for _ in range(20):
+            assert (await pool.astop(c, 0.001)).state == "stopping"
+        assert _loop_futures() == before  # nothing kept on the carrier per wait
+        gate("poll:go").set()
+        assert (await pool.await_exit(c, 5)).cause == "stopped"  # the waits left its end intact
+    finally:
+        gate("poll:go").set()
+        await pool.acleanup()
+
+
+def _join(prefix: str) -> None:
+    for thread in threading.enumerate():
+        if thread.name.startswith(prefix):
+            thread.join(5)
+            assert not thread.is_alive()
+
+
+def test_a_carrier_abandoned_while_its_ctx_enters_stays_ended():
+    pool = threads.ThreadPool(name="late", grace=0.1, ctx=gated("late"))
+    pool.setup(nu.lang.runtime.Context())
+    run = pool.dispatch(ok_body())
+    assert gate("late:entering").wait(10)
+    pool.cleanup()  # the ctx is still entering: abandoned
+    first = pool.status(carrier_of(run))
+    try:
+        assert (pool.status(run).exit, first.state) == ("lost", "ended")
+        gate("late:enter").set()
+        assert gate("late:leaving").wait(10)  # entered late, now coming down
+        assert pool.status(carrier_of(run)).state == "ended"
+    finally:
+        gate("late:enter").set()
+        gate("late:leave").set()
+    _join("nu:late-")
+    assert pool.status(carrier_of(run)) == first  # ended once
+
+
+def test_a_held_carrier_abandoned_while_its_ctx_enters_stays_ended():
+    pool = threads.ThreadPool(name="late-held", grace=0.1)
+    pool.setup(nu.lang.runtime.Context())
+    errors: list[BaseException] = []
+
+    def launch() -> None:
+        try:
+            pool.launch(gated("late-held"))
+        except BaseException as exc:
+            errors.append(exc)
+
+    launcher = threading.Thread(target=launch, daemon=True)
+    launcher.start()
+    try:
+        assert gate("late-held:entering").wait(10)
+        with pool._lock:  # the launch registers its carrier under the lock it started the thread in
+            (carrier,) = pool._carriers.live()
+        pool.cleanup()
+        launcher.join(5)
+        assert isinstance(errors[0], CarrierGone)
+        first = pool.status(carrier.handle)
+        gate("late-held:enter").set()
+        assert gate("late-held:leaving").wait(10)
+        assert pool.carriers() == []
+        assert pool.status(carrier.handle).state == "ended"
+    finally:
+        gate("late-held:enter").set()
+        gate("late-held:leave").set()
+    _join("nu:late-held-")
+    assert pool.status(carrier.handle) == first
+
+
+async def test_a_cancelled_aclose_still_records_what_it_left():
+    pool = threads.ThreadPool(name="cut", grace=30.0)
+    await pool.asetup(nu.lang.runtime.Context())
+    try:
+        c = await pool.alaunch()
+        run = await pool.adispatch(stuck("cut"), c)
+        assert await asyncio.to_thread(gate("cut:running").wait, 10)
+        closing = asyncio.ensure_future(pool.acleanup())
+        await asyncio.sleep(0)  # the close is in its wait
+        closing.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await closing
+        assert pool.status(run).exit == "lost"
+        assert pool.status(c).state == "ended"
+    finally:
+        gate("cut:go").set()
+
+
+class Cut(Flag):
+    """A carrier's end whose wait is hit by Ctrl+C."""
+
+    __slots__ = ()
+
+    def wait(self, timeout: float | None = None) -> bool:
+        raise KeyboardInterrupt
+
+
+def test_a_close_cut_by_ctrl_c_still_records_what_it_left():
+    pool = threads.ThreadPool(name="cut-sync", grace=30.0)
+    pool.setup(nu.lang.runtime.Context())
+    try:
+        c = pool.launch()
+        run = pool.dispatch(stuck("cut-sync"), c)
+        assert gate("cut-sync:running").wait(10)
+        pool._carrier(c).gone = Cut()
+        with pytest.raises(KeyboardInterrupt):
+            pool.cleanup()
+        assert pool.status(run).exit == "lost"
+        assert pool.status(c).state == "ended"
+    finally:
+        gate("cut-sync:go").set()
+
+
+# --- waits cut short ----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("exit_", ["interrupted", "revoked"])
+def test_a_sync_teleport_cut_by_ctrl_c_ends_its_run(monkeypatch, exit_):
+    """As the async twin on a cancel: a started run is interrupted, a pending one never starts."""
+    pool = threads.ThreadPool(name="cut", limit=1)
+    pool.setup(nu.lang.runtime.Context())
+    started = threading.Event()
+    runs: list = []
+
+    @nu.host(base=nu.lang.ScalarAction)
+    def mark() -> None:
+        started.set()
+
+    def cut(record: RunRecord, timeout: float | None = None) -> object:
+        """The teleport's wait on its run's record: a Ctrl+C once a body runs."""
+        runs.append(record.handle)
+        assert started.wait(10)
+        raise KeyboardInterrupt
+
+    body = nu.Sequential(mark(), cooperative())
+    try:
+        if exit_ == "revoked":
+            pool.dispatch(body)  # holds the only thread, so the teleport's run stays pending
+            assert started.wait(10)
+        monkeypatch.setattr(pool._book, "wait", cut)
+        with pytest.raises(KeyboardInterrupt):
+            pool.teleport(body)
+        monkeypatch.undo()
+        (run,) = runs
+        assert pool.wait(run, 5).exit == exit_
+    finally:
+        pool.cleanup()
+
+
+LAUNCH_GATES: dict[str, threading.Event] = {}
+
+
+def launch_gate(name: str) -> threading.Event:
+    return LAUNCH_GATES.setdefault(name, threading.Event())
+
+
+class LaunchGated(nu.Fabric):
+    """A fabric whose setup says it began, then waits to be let in; its cleanup says it ran."""
+
+    def __init__(self, key: str) -> None:
+        self.key = key
+
+    def setup(self, ctx: object) -> None:
+        launch_gate(self.key + ":entering").set()
+        launch_gate(self.key + ":enter").wait(20)
+
+    def cleanup(self) -> None:
+        launch_gate(self.key + ":left").set()
+
+
+def _ends_unheld(pool: threads.ThreadPool, key: str) -> None:
+    """The carrier whose launch was cut comes up, takes nothing, tears its ctx down and ends."""
+    (carrier,) = pool._carriers.held()
+    launch_gate(key + ":enter").set()
+    assert carrier.gone.wait(5)
+    assert carrier.cause == "stopped"
+    assert launch_gate(key + ":left").is_set()
+    assert pool.carriers() == []
+
+
+async def test_a_cancelled_alaunch_leaves_no_carrier():
+    """Nobody got its handle, so the carrier that comes up after ends, as on mp."""
+    pool = threads.ThreadPool(name="orphan")
+    await pool.asetup(nu.lang.runtime.Context())
+    try:
+        launch = asyncio.ensure_future(pool.alaunch(nu.Provide(LaunchGated, kwargs={"key": "a"})))
+        assert await asyncio.to_thread(launch_gate("a:entering").wait, 10)
+        launch.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await launch
+        await asyncio.to_thread(_ends_unheld, pool, "a")
+    finally:
+        launch_gate("a:enter").set()
+        await pool.acleanup()
+
+
+def test_a_launch_cut_by_ctrl_c_leaves_no_carrier(monkeypatch):
+    pool = threads.ThreadPool(name="orphan")
+    pool.setup(nu.lang.runtime.Context())
+    provision = pool._provision
+
+    class Cut(concurrent.futures.Future):
+        """The launch's wait: a Ctrl+C while the ctx enters."""
+
+        def result(self, timeout: float | None = None) -> object:
+            assert launch_gate("s:entering").wait(10)
+            raise KeyboardInterrupt
+
+    def cut(ctx: object) -> object:
+        carrier = provision(ctx)
+        carrier.ready = Cut()
+        return carrier
+
+    try:
+        monkeypatch.setattr(pool, "_provision", cut)
+        with pytest.raises(KeyboardInterrupt):
+            pool.launch(nu.Provide(LaunchGated, kwargs={"key": "s"}))
+        _ends_unheld(pool, "s")
+    finally:
+        launch_gate("s:enter").set()
+        pool.cleanup()
 
 
 # --- missing verbs ------------------------------------------------------------------------
@@ -678,6 +1068,57 @@ def test_probe_reads_lost_when_the_owner_process_is_gone():
         pool.cleanup()
 
 
+# --- a thread the OS refuses to start ---------------------------------------------------------
+
+
+@pytest.fixture
+def no_new_thread(monkeypatch):
+    """The next pool thread start fails as the OS does at its thread limit."""
+    real = threading.Thread.start
+    left = [1]
+
+    def start(self):
+        if self.name.startswith("nu:") and left[0] > 0:
+            left[0] -= 1
+            msg = "can't start new thread"
+            raise RuntimeError(msg)
+        return real(self)
+
+    monkeypatch.setattr(threading.Thread, "start", start)
+
+
+@pytest.mark.parametrize("limit", [1, 2])
+def test_a_thread_that_fails_to_start_leaves_no_run_and_costs_no_slot(no_new_thread, limit):
+    pool = threads.ThreadPool(name="no-thread", limit=limit, grace=0.5)
+    pool.setup(nu.lang.runtime.Context())
+    try:
+        with pytest.raises(RuntimeError, match="can't start new thread"):
+            pool.dispatch(ok_body())
+        # The caller holds no handle, so nothing may be left to run later.
+        assert pool._book.live() == []
+        assert pool._carriers.live() == []
+        # Threads start again: every slot of the limit still serves.
+        held = [pool.dispatch(cooperative()) for _ in range(limit - 1)]
+        assert pool.wait(pool.dispatch(ok_body()), 10).exit == "ok"
+        for run in held:
+            pool.interrupt(run)
+            assert pool.wait(run, 10).exit == "interrupted"
+    finally:
+        pool.cleanup()
+
+
+def test_a_launch_whose_thread_fails_to_start_leaves_no_carrier(no_new_thread):
+    pool = threads.ThreadPool(name="no-thread-held", grace=5.0)
+    pool.setup(nu.lang.runtime.Context())
+    try:
+        with pytest.raises(RuntimeError, match="can't start new thread"):
+            pool.launch()
+        assert pool._carriers.live() == []
+        assert pool.wait(pool.dispatch(ok_body(), pool.launch()), 10).exit == "ok"
+    finally:
+        pool.cleanup()
+
+
 # --- close ---------------------------------------------------------------------------------
 
 
@@ -731,3 +1172,40 @@ def test_close_abandons_a_stuck_body_by_grace_and_the_interpreter_still_exits(tm
 
 def _support_path() -> str:
     return str(Path(_support.__file__).parent.parent)
+
+
+async def test_a_teleport_keeps_its_value_when_history_drops_its_run():
+    """More runs end than the history keeps while a teleport waits: it still yields its own value."""
+    pool = threads.ThreadPool(name="kept", limit=4)
+    await pool.asetup(nu.lang.runtime.Context())
+    pool._book._kept = pool._carriers._kept = 2
+    try:
+        calls = [asyncio.ensure_future(pool.ateleport(nu.Add(i, 1))) for i in range(20)]
+        await asyncio.sleep(0)  # every call has queued its run and waits for it
+        deadline = time.monotonic() + 30
+        while pool._book.live() and time.monotonic() < deadline:
+            time.sleep(0.01)  # the loop is held while every body ends
+        assert await asyncio.gather(*calls, return_exceptions=True) == list(range(1, 21))
+        assert len(pool._book._ended) == 2  # the history bound still holds
+    finally:
+        await pool.acleanup()
+
+
+async def test_a_teleport_cancelled_after_history_drops_its_run_is_cancelled():
+    """A cancel landing once the run ended and left the history is still a plain cancel."""
+    pool = threads.ThreadPool(name="kept", limit=4)
+    await pool.asetup(nu.lang.runtime.Context())
+    pool._book._kept = pool._carriers._kept = 2
+    try:
+        waiting = asyncio.ensure_future(pool.ateleport(nu.Add(1, 1)))
+        await asyncio.sleep(0)  # its run is queued and it waits
+        for i in range(5):
+            pool.dispatch(nu.Add(i, 1))
+        deadline = time.monotonic() + 10
+        while pool._book.live() and time.monotonic() < deadline:
+            time.sleep(0.01)  # the loop held: every run ends, the first drops from history
+        waiting.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await waiting
+    finally:
+        await pool.acleanup()

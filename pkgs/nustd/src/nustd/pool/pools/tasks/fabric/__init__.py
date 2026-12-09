@@ -415,6 +415,11 @@ class TaskPool(PoolFabric):
             UnknownHandle: ``carrier`` is not a carrier this pool holds.
             CarrierGone: ``carrier`` ended or is ending.
         """
+        record, _ = self._start(term, carrier)
+        return record.handle.copy()
+
+    def _start(self, term: object, carrier: CarrierHandle | None) -> tuple[RunRecord, _Carrier]:
+        """Book a run of ``term`` and queue it; its record and carrier, which a teleport holds."""
         self._check_open()
         if self.strict:
             term = wire.loads(wire.dumps(term))
@@ -433,13 +438,13 @@ class TaskPool(PoolFabric):
         self._tasks[record.id] = task
         task.add_done_callback(functools.partial(self._forget, record.id))
         task.add_done_callback(functools.partial(self._carrier_done, placed, record))
-        return handle.copy()
+        return record, placed
 
-    def _dispatch_held(self, term: object, carrier: _Carrier) -> RunHandle:
+    def _dispatch_held(self, term: object, carrier: _Carrier) -> tuple[RunRecord, _Carrier]:
         handle = self.ids.run(carrier.handle)
-        self._book.add(handle, state="pending", queue="carrier", data=_Ticket(term))
+        record = self._book.add(handle, state="pending", queue="carrier", data=_Ticket(term))
         carrier.wake.set()
-        return handle.copy()
+        return record, carrier
 
     async def _ateleport(self, term: object, carrier: CarrierHandle | None) -> object:
         """Start a run of ``term`` (on ``carrier`` when given) and yield its value.
@@ -451,11 +456,12 @@ class TaskPool(PoolFabric):
             CarrierGone: the run never finished: revoked, or its carrier ended.
             Exception: whatever the body raised.
         """
-        handle = await self._adispatch(term, carrier)
+        # Hold the record and carrier: the bounded history may drop them before this wakes.
+        record, on = self._start(term, carrier)
+        handle = record.handle.copy()
         tid = handle.id
-        record = self._book.find(tid)
         try:
-            status = await self._book.await_(tid)
+            status = await self._book.await_(record)
         except asyncio.CancelledError:
             await self._acancel(handle)
             raise
@@ -469,8 +475,7 @@ class TaskPool(PoolFabric):
             raise Cancelled(
                 f"task pool {self.name}: run {tid} was cancelled", handle=where, run=tid
             )
-        gone = self._carriers.find(str(where["carrier"]))
-        cause = gone.cause if gone is not None and gone.cause else "stopped"
+        cause = on.cause or "stopped"
         msg = f"task pool {self.name}: run {tid} ended {status.exit} before it returned"
         raise CarrierGone(msg, handle=where, cause=cause)
 

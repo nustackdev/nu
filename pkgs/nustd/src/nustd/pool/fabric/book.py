@@ -344,25 +344,40 @@ class RunBook:
         run = started[0].handle.copy() if started else None
         return run, tuple(r.handle.copy() for r in waiting)
 
-    def wait(self, target: Mapping[str, object] | str, timeout: float | None = None) -> RunStatus:
-        """Block until the run ends, at most ``timeout``; its status then. Never raises on timeout."""
-        record = self.find(target)
-        if record is None:
-            raise UnknownHandle(_id(target))
+    def wait(
+        self, target: Mapping[str, object] | str | RunRecord, timeout: float | None = None
+    ) -> RunStatus:
+        """Block until the run ends, at most ``timeout``; its status then. Never raises on timeout.
+
+        Given its record (a teleport holds it from submit), it reads that
+        record, so history dropping the run meanwhile does not matter.
+        """
+        record = self._held(target)
         record.done.wait(timeout)
-        return self.status(target)
+        return self._snapshot(record)
 
     async def await_(
-        self, target: Mapping[str, object] | str, timeout: float | None = None
+        self, target: Mapping[str, object] | str | RunRecord, timeout: float | None = None
     ) -> RunStatus:
-        """Wait on the loop until the run ends, at most ``timeout``; its status then."""
+        """Wait on the loop until the run ends, at most ``timeout``; its status then. As ``wait``."""
+        record = self._held(target)
+        await record.done.await_(timeout)
+        return self._snapshot(record)
+
+    # --- internals ------------------------------------------------------
+
+    def _held(self, target: Mapping[str, object] | str | RunRecord) -> RunRecord:
+        if isinstance(target, RunRecord):
+            return target
         record = self.find(target)
         if record is None:
             raise UnknownHandle(_id(target))
-        await record.done.await_(timeout)
-        return self.status(target)
+        return record
 
-    # --- internals ------------------------------------------------------
+    def _snapshot(self, record: RunRecord) -> RunStatus:
+        """A held record's status: a waiter keeps its run even once history drops it."""
+        with self._lock:
+            return record.snapshot()
 
     def _match(
         self,

@@ -10,6 +10,7 @@ a group.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import os
 import queue
@@ -27,11 +28,16 @@ from _support.pool_carriers import (
     CrashInInit,
     Die,
     Guarded,
+    LeftThread,
+    LeftWork,
+    Lingering,
     NestedSpawn,
     Shell,
     Sleeper,
     SlowTouch,
     Spin,
+    Stubborn,
+    TermAtHangup,
     Touch,
     carrier_handle,
 )
@@ -162,6 +168,67 @@ def test_host_sigkilled_leaves_nothing():
         assert _wait(lambda: not any(_group_alive(pgid) for pgid in pgids), timeout=10)
     finally:
         host.close()
+
+
+def test_a_carrier_stopping_as_its_host_dies_takes_its_group_with_it():
+    """The host asks a stop and dies before the reap: no one is left to sweep the carrier's group.
+
+    The subprocess ignores SIGTERM and the carrier exits before its parent
+    watch gets to SIGKILL, so only the carrier's own sweep on the way out
+    ends it.
+    """
+    host = _Host("stop_then_die")
+    try:
+        state = host.line()
+        sleeper, carrier = state["sleeper"], state["carrier"]
+        assert os.getpgid(sleeper) == state["pgid"] == carrier
+        host.proc.wait(timeout=10)
+        assert _wait(lambda: _dead(carrier), timeout=10)
+        assert _wait(lambda: _dead(sleeper), timeout=5), "the subprocess outlived its carrier"
+    finally:
+        host.close()
+        with contextlib.suppress(Exception):
+            os.kill(state["sleeper"], signal.SIGKILL)
+
+
+def test_a_host_dying_as_its_carrier_looks_it_up_still_gets_the_group_swept():
+    """The parent goes between the carrier's check and its step into the parent's group.
+
+    There is no group left to step into then, and no one left to sweep at
+    the reap: the carrier takes its own group, itself with it.
+    """
+    host = _Host("die_at_sweep", own_group=True)
+    try:
+        state = host.line()
+        sleeper, carrier = state["sleeper"], state["carrier"]
+        assert os.getpgid(sleeper) == state["pgid"] == carrier
+        assert host.proc.wait(timeout=10) == -signal.SIGKILL  # the carrier got as far as its sweep
+        assert _wait(lambda: _dead(carrier), timeout=10)
+        assert _wait(lambda: _dead(sleeper), timeout=0.5), "the subprocess outlived its carrier"
+    finally:
+        host.close()
+        with contextlib.suppress(Exception):
+            os.kill(state["sleeper"], signal.SIGKILL)
+
+
+def test_the_parent_watch_never_signals_a_group_the_carrier_only_stepped_into(monkeypatch):
+    """The watch reads the carrier's group once: a sweep stepping into the parent's group meanwhile is not it.
+
+    The host dying as its carrier leaves wakes the watch while the sweep
+    hops groups. Read twice, the check could see the carrier's own group
+    and the signal go to the parent's: the shell job or outer carrier
+    around it.
+    """
+    me, parents = os.getpid(), os.getpid() + 1
+    groups = iter([me, parents])  # the hop lands between two reads
+    sent: list[tuple[str, int]] = []
+    monkeypatch.setattr(fabric._carrier.os, "getpgrp", lambda: next(groups, parents))
+    monkeypatch.setattr(
+        fabric._carrier.os, "killpg", lambda pgid, sig: sent.append(("killpg", pgid))
+    )
+    monkeypatch.setattr(fabric._carrier.os, "kill", lambda pid, sig: sent.append(("kill", pid)))
+    fabric._carrier._end_group(signal.SIGTERM)
+    assert sent == [("killpg", me)]
 
 
 def test_sigint_to_the_hosts_group_reaches_only_the_host():
@@ -422,6 +489,107 @@ def test_kill_takes_a_bodys_subprocess_with_it(pool):
     assert os.getpgid(sleeper) == pool.status(w).handle.get("pgid")
     pool.kill(w)
     assert _wait(lambda: _dead(sleeper), timeout=2.0)
+
+
+def test_a_stopped_carrier_takes_its_bodys_subprocess_with_it_on_its_own(pool, monkeypatch):
+    """The carrier sweeps its group as it leaves, before any reap: a parent killed meanwhile cannot leave it behind.
+
+    The parent's own sweep at the reap is turned off here; the carrier still
+    exits 0, so its sweep spared it.
+    """
+    monkeypatch.setattr(fabric._Carrier, "_sweep", lambda self: None)
+    w = pool.launch()
+    sleeper = pool.teleport(Sleeper(600), w)
+    pool.stop(w)
+    assert _wait(lambda: _dead(sleeper), timeout=5.0)
+    status = pool.status(w)
+    assert (status.exitcode, status.cause) == (0, "stopped")
+
+
+@pytest.mark.parametrize("via", ["process", "thread"])
+def test_a_stop_lets_what_the_carriers_exit_waits_on_finish_within_grace(pool, tmp_path, via):
+    """The carrier's own sweep comes after the interpreter's exit joined what a body left.
+
+    A non-daemon child, or a thread waiting on a subprocess, still at work
+    when the stop lands finishes within the grace, as with the sweep at the
+    reap alone: a stop gives it the polite window, only past it does the
+    ladder kill.
+    """
+    mark = tmp_path / "mark"
+    w = pool.launch()
+    pool.teleport(LeftWork(str(mark), 1.0, via=via), w)
+    status = pool.stop(w, grace=10.0)
+    assert (status.exitcode, status.cause) == (0, "stopped")
+    assert mark.exists(), "the stop killed work it had the grace to let finish"
+
+
+def test_a_carrier_held_up_on_its_way_out_can_still_be_killed(pool):
+    """It keeps a group of its own while held up, and its sweep steps back into one: the kill still reaches it.
+
+    A thread a body left running holds the exit up after SIGTERM: the kill
+    must end it at once, not wait for the thread.
+    """
+    w = pool.launch()
+    carrier = pool.status(w).handle["pid"]
+    pool.teleport(Lingering(30), w)
+    os.kill(carrier, signal.SIGTERM)
+    time.sleep(0.5)  # its teardown ran; the thread holds the exit, its sweep still to come
+    assert _pid_alive(carrier)
+    assert os.getpgid(carrier) == carrier
+    t = time.monotonic()
+    pool.kill(w)
+    assert _wait(lambda: _dead(carrier), timeout=3.0)
+    assert time.monotonic() - t < 3.0
+
+
+def test_a_sigterm_landing_as_the_carrier_leaves_does_not_cut_its_sweep(pool, monkeypatch):
+    """A stop signal that arrives once the carrier is on its way out finds it leaving anyway.
+
+    Raised there it would skip the sweep, and with the parent's sweep off
+    (a parent killed meanwhile) the subprocess would be left running.
+    """
+    monkeypatch.setattr(fabric._Carrier, "_sweep", lambda self: None)
+    w = pool.launch()
+    sleeper = pool.teleport(Sleeper(600), w)
+    pool.teleport(TermAtHangup(), w)
+    pool.stop(w)
+    assert _wait(lambda: _dead(sleeper), timeout=5.0)
+    status = pool.status(w)
+    assert (status.exitcode, status.cause) == (0, "stopped")
+
+
+def test_kill_reaches_a_carrier_held_up_on_its_way_out_and_its_group(pool):
+    """A carrier whose exit a left thread holds up is still the pool's to kill, its group with it.
+
+    The thread keeps its interpreter from exiting once the loop is gone, so
+    the carrier's own sweep, the last thing its exit does, has not run: the
+    kill takes the carrier and what its bodies started.
+    """
+    w = pool.launch()
+    pool.teleport(LeftThread(600), w)
+    sleeper = pool.teleport(Sleeper(600), w)
+    pid = pool.status(w).handle["pid"]
+    os.kill(pid, signal.SIGTERM)
+    time.sleep(0.5)  # its teardown ran; the thread holds the exit
+    assert _pid_alive(pid)
+    pool.kill(w)
+    status = pool.status(w)
+    assert (status.state, status.exitcode, status.cause) == ("ended", -signal.SIGKILL, "killed")
+    assert _wait(lambda: _dead(sleeper), timeout=2.0)
+
+
+def test_the_ladders_last_rung_reaches_a_carrier_held_up_on_its_way_out(pool):
+    """A carrier that left on SIGTERM and then hangs in its exit still ends by SIGKILL within ``grace``."""
+    w = pool.launch()
+    pool.teleport(LeftThread(600), w)
+    # Only SIGTERM ends this body, and an exit on SIGTERM has no deadline of its own.
+    pool.dispatch(Stubborn(600), w)
+    time.sleep(0.2)
+    start = time.monotonic()
+    status = pool.stop(w, grace=2.0)
+    assert time.monotonic() - start < 2.5
+    assert (status.state, status.exitcode, status.cause) == ("ended", -signal.SIGKILL, "killed")
+    assert _dead(status.handle["pid"])
 
 
 def test_cleanup_takes_every_groups_subprocesses_with_it():

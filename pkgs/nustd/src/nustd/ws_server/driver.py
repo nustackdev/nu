@@ -18,8 +18,9 @@ from typing import TYPE_CHECKING
 import nu
 from nu.core.io import STDOUT
 from nu.lang import UNSET
+from nu.lang.binding import is_builder, lambda_params
 
-from .interactions import SessionFor
+from .interactions import SessionFor, SessionGone
 from .ref import ServerRef
 from .session import SessionId
 
@@ -51,11 +52,34 @@ def sessions_fold(arm: Nu | Callable[..., Nu]) -> Nu:
           one channel that drops nothing, so a notification is never missed.
         - Each arm runs on a frame of its own, so arms never see each
           other's id.
+        - A connection that closes between the fold reading the book and its
+          arm starting has no session for ``session_for`` to bind. That arm
+          ends quietly; the fold and every other arm go on. Any other arm
+          error still ends the fold.
 
     Example:
         sessions_fold(lambda sid: session_for(sid, run_once(program)))
     """
-    return nu.ReconcileLatestEach(ServerRef().sessions(), ServerRef().on_change(), arm)
+
+    def guarded(sid: Nu) -> Nu:
+        if not is_builder(arm):
+            return _quiet_if_gone(arm)
+        params = lambda_params("sessions_fold", arm)
+        if len(params) > 1:
+            msg = f"sessions_fold hands its arm 1 value, so its lambda takes at most 1; got {len(params)}"
+            raise TypeError(msg)
+        body = arm(sid) if params else arm()
+        if body is None:
+            msg = "sessions_fold: the lambda returned None, it must return the body tree"
+            raise TypeError(msg)
+        return _quiet_if_gone(body)
+
+    return nu.ReconcileLatestEach(ServerRef().sessions(), ServerRef().on_change(), guarded)
+
+
+def _quiet_if_gone(arm: Nu) -> Nu:
+    """``arm``, ended as a no-op when its session closed before it started."""
+    return nu.TryCatch(arm, errors=SessionGone, catch=lambda _error: nu.Noop())
 
 
 def session_for(sid: StrArg, body: Nu | Unset = UNSET) -> SessionFor:

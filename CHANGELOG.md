@@ -12,6 +12,40 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Work a dispatched run hands off at once survives a stop sent right after
+- A thread pool launch that fails reads its carrier ended at once
+- Cancelling a thread pool teleport whose run already ended stays a plain cancel
+- A teleport keeps its own result however many other runs end while it waits
+- A ws connection closing before its arm starts no longer ends every session
+- Tests cover tagged thread pool presets and their limit check
+- Add thread pool tests for exits, causes, stopping, bounded history and refused verbs
+- A thread pool launch cancelled or interrupted mid-start leaves no carrier behind
+- A thread pool teleport cut by Ctrl+C no longer leaves its run going
+- A stop ladder test keeps its margins on a loaded machine
+- A host dying as its carrier leaves never signals the processes around it
+- A stopped mp carrier lets its bodies' children finish within grace again
+- A closed mp pool no longer keeps the bodies of runs it never started
+- Stop restarting a notification server that never came up at start
+- A thread pool close test no longer races the launch it abandons
+- A pool host test reports ready only once it can take a SIGINT
+- A shape or entity declared with a name keyword imports on Python 3.10
+- A private valkey server reads its own config when its path holds a bracket
+- A private valkey server starts in a directory whose path holds spaces or quotes
+- A stop or cancel right behind a dispatch ack finds the body already started
+- A thread pool close cut short still records the runs it left as lost
+- A thread carrier abandoned at close while its ctx entered stays ended
+- Polling a thread carrier with a timed async wait no longer piles up waiters
+- An ended mp run's record no longer keeps a copy of its shipped body
+- A thread pool teleport that never ran always says why its carrier went
+- A thread carrier asked to stop refuses new runs instead of queueing them
+- A thread the OS refuses to start no longer breaks the thread pool
+- A dispatched run is acknowledged before its body can hold the carrier's loop
+- A stop that exits cleanly as the SIGTERM rung goes out reads stopped
+- A carrier's exit sweep survives a late stop signal and its parent dying mid-sweep
+- Kill and stop still end a carrier held up after sweeping its group
+- A carrier takes the subprocesses its bodies left with it as it exits
+- The web server logs no error traceback when it is cancelled mid stop
+- A crashed private valkey server restarts on its socket; only a crash loop ends it
 - Laws scoped by a declared attribute judge each kind once, not each node
 - Law checks call their tests directly, so validating large programs is quicker
 - Automatic store brackets skip subtrees that touch no store, so planes build faster
