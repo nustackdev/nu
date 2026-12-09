@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A thread carrier asked to stop refuses new runs instead of queueing them
 - A thread the OS refuses to start no longer breaks the thread pool
 - A dispatched run is acknowledged before its body can hold the carrier's loop
 - A stop that exits cleanly as the SIGTERM rung goes out reads stopped

@@ -392,7 +392,7 @@ class ThreadPool(PoolFabric):
         Raises:
             Unsupported: ``term`` is async-only, or ``carrier`` is a run handle.
             UnknownHandle: ``carrier`` is not a held carrier of this pool.
-            CarrierGone: ``carrier`` has ended.
+            CarrierGone: ``carrier`` has ended or was asked to stop.
             PoolClosed: the pool is closed or closing.
         """
         return self._submit(term, carrier, keep=False)
@@ -433,8 +433,9 @@ class ThreadPool(PoolFabric):
             item = _Item(handle, program, cvars, keep)
             with self._lock:
                 self._refuse_closed()
-                if held.state == "ended":
-                    raise CarrierGone(f"{held.id} has ended", handle=held.handle, cause=held.cause)
+                if held.ending or held.state == "ended":  # under the lock a stop takes
+                    msg = f"{held.id} is ending or has ended"
+                    raise CarrierGone(msg, handle=held.handle, cause=held.cause or "stopped")
                 self._book.add(handle, state="pending", queue="carrier", data=item)
                 held.queue.append(item)
                 held.cond.notify()

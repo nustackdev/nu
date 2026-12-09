@@ -588,6 +588,62 @@ def test_stop_a_held_carrier_with_a_deaf_run_keeps_it_stopping_until_the_run_end
         pool.cleanup()
 
 
+class Gate:
+    """A deaf body a test holds open: ``inside`` is set once it runs, it ends when ``go`` is set."""
+
+    def __init__(self) -> None:
+        self.inside = threading.Event()
+        self.go = threading.Event()
+
+    def body(self) -> nu.Nu:
+        @nu.host(base=nu.lang.ScalarAction, mutates=frozenset({0}))
+        def held() -> None:
+            self.inside.set()
+            self.go.wait(20)
+
+        return held()
+
+
+def _teleporting(pool, term, carrier) -> tuple[threading.Thread, list]:
+    """Teleport on another thread; its value or what it raised lands in the list."""
+    out: list = []
+
+    def go() -> None:
+        try:
+            out.append(pool.teleport(term, carrier))
+        except BaseException as exc:
+            out.append(exc)
+
+    thread = threading.Thread(target=go, daemon=True)
+    thread.start()
+    return thread, out
+
+
+def test_a_stopping_held_carrier_refuses_dispatch_and_teleport():
+    """Asked to stop, it takes no more runs, also while a deaf body keeps it ``stopping``."""
+    pool = threads.ThreadPool(name="stop-held-refuse")
+    pool.setup(nu.lang.runtime.Context())
+    gate = Gate()
+    try:
+        c = pool.launch()
+        pool.dispatch(gate.body(), c)
+        assert gate.inside.wait(10)
+        assert pool.stop(c, 0).state == "stopping"
+        with pytest.raises(CarrierGone) as raised:
+            pool.dispatch(ok_body(), c)
+        assert raised.value.cause == "stopped"
+        assert raised.value.handle == c
+        thread, out = _teleporting(pool, ok_body(), c)
+        thread.join(5)  # refused at once, not queued behind the deaf body
+        assert not thread.is_alive()
+        assert isinstance(out[0], CarrierGone)
+        assert out[0].cause == "stopped"
+        assert pool.status(c).queued == ()
+    finally:
+        gate.go.set()
+        pool.cleanup()
+
+
 def test_only_the_close_lets_go_of_a_run_still_going_as_lost(caplog):
     pool = threads.ThreadPool(name="close-deaf", grace=0.3)
     pool.setup(nu.lang.runtime.Context())
