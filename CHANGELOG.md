@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A cluster stop that cut a body or teardown short reads killed, every time
 - A cluster body that exits its process ends its carrier, never the driver
 - A cluster carrier stopped or closed while still coming up reads stopped, not failed
 - A cluster carrier the pool reads as ended never leaves its actor running

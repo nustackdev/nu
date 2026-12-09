@@ -26,7 +26,8 @@ Methods, called by the pool:
   and the run ends ``cancelled`` without a step when it opens, and a run
   cancelled before its first step ends the same way.
 - ``shutdown(deadline)``: cancel every run, wait for them until ``deadline``
-  (wall clock), then tear the ctx bracket down.
+  (wall clock), then tear the ctx bracket down. Returns False when it had
+  to cut a run or the teardown short.
 - ``watch()``: never returns. It fails with Ray's actor error once the actor
   is gone, which is how the pool learns of an end it did not ask for.
 
@@ -268,22 +269,34 @@ class _Actor:
                 if one in self._started:
                     task.cancel()
 
-    async def shutdown(self, deadline: float) -> None:
-        """Cancel every run, wait for them until ``deadline`` (wall clock), tear the ctx down."""
+    async def shutdown(self, deadline: float) -> bool:
+        """Cancel every run, wait for them until ``deadline`` (wall clock), tear the ctx down.
+
+        Returns whether it ended in order: every run over and the ctx torn
+        down by the deadline. False when it had to cut a run or the
+        teardown short, so the pool reads the stop as forced (``killed``).
+        """
         self._closing = True
         tasks = list(self._runs.values())
         for rid, task in self._runs.items():
             if rid in self._started:
                 task.cancel()  # one not started yet sees ``_closing`` first thing
+        clean = True
         if tasks:
-            await asyncio.wait(tasks, timeout=max(deadline - time.time(), 0.0))
+            _, left = await asyncio.wait(tasks, timeout=max(deadline - time.time(), 0.0))
+            clean = not left
         if self._stack is not None:
             stack, self._stack = self._stack, None
-            with contextlib.suppress(Exception):
+            try:
                 await asyncio.wait_for(
                     stack.__aexit__(None, None, None), max(deadline - time.time(), 0.05)
                 )
+            except asyncio.TimeoutError:
+                clean = False
+            except Exception:  # noqa: S110 - a teardown that raised still ended
+                pass
         self._ctx = None
+        return clean
 
     async def watch(self) -> None:
         """Never returns; fails with Ray's actor error once the actor is gone."""

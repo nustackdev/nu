@@ -40,8 +40,10 @@ if TYPE_CHECKING:
 __all__ = [
     "RESIDENT",
     "AGuarded",
+    "ASlowTouch",
     "Block",
     "CrashInInit",
+    "Deaf",
     "DeafSlowTouch",
     "Die",
     "Exits",
@@ -174,6 +176,19 @@ class SlowTouch(Touch):
     def cleanup(self) -> None:
         """Take a while, then leave the mark."""
         time.sleep(self.seconds)
+        super().cleanup()
+
+
+class ASlowTouch(Touch):
+    """``Touch`` whose teardown awaits ``seconds`` first: a slow teardown that leaves the loop free."""
+
+    def __init__(self, path: str, seconds: float) -> None:
+        super().__init__(path)
+        self.seconds = seconds
+
+    async def acleanup(self) -> None:
+        """Wait a while, then leave the mark."""
+        await asyncio.sleep(self.seconds)
         super().cleanup()
 
 
@@ -409,6 +424,36 @@ class AGuarded(ScalarQuery):
                 await asyncio.sleep(self._seconds)
             finally:
                 Path(self._path).write_text("finally ran")
+
+        return athunk
+
+
+class Deaf(ScalarQuery):
+    """An async sleep of ``seconds`` that swallows every cancel: deaf to cancel, yet it yields.
+
+    It leaves the loop free, so a carrier's own calls (``shutdown``) run
+    beside it; only an end of its carrier ends it early.
+    """
+
+    def __init__(self, seconds: float) -> None:
+        super().__init__()
+        self._seconds = seconds
+
+    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        def thunk(rt: Runtime) -> object:
+            msg = "Deaf is async only; pool carriers run bodies async"
+            raise NotImplementedError(msg)
+
+        return thunk
+
+    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        async def athunk(rt: Runtime) -> object:
+            deadline = time.monotonic() + self._seconds
+            while time.monotonic() < deadline:
+                try:
+                    await asyncio.sleep(0.01)
+                except asyncio.CancelledError:
+                    continue
 
         return athunk
 

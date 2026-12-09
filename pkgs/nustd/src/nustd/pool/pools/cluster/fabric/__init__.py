@@ -1126,13 +1126,14 @@ class ActorPool(PoolFabric):
             self._book.ask(w.busy, "stopped")
         start = time.monotonic()
         try:
-            if w.started:
-                await self._call(
-                    w,
-                    w.actor.shutdown,  # type: ignore[attr-defined]
-                    time.time() + _SHUTDOWN * grace,
-                    timeout=_SHUTDOWN * grace + 0.05,
-                )
+            # Not in order (a run or the teardown cut short at the deadline): forced.
+            if w.started and not await self._call(
+                w,
+                w.actor.shutdown,  # type: ignore[attr-defined]
+                time.time() + _SHUTDOWN * grace,
+                timeout=_SHUTDOWN * grace + 0.05,
+            ):
+                w.escalated = True
         except asyncio.CancelledError:
             self._kill_now(w, "killed")
             raise

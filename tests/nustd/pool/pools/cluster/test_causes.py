@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from _support.pool_bodies import cooperative, ok_body
-from _support.pool_carriers import Exits, SlowInit
+from _support.pool_carriers import ASlowTouch, Deaf, Exits, SlowInit
 from _support.pool_cases.case_cluster import ensure_ray
 
 import nu
@@ -118,3 +118,43 @@ async def test_a_dispatched_body_that_exits_ends_its_run_lost(make):
     assert (run.state, run.exit) == ("ended", "lost")
     carrier = await pool.await_exit(w, 10)
     assert (carrier.state, carrier.cause) == ("ended", "crashed")
+
+
+# --- a stop that had to cut its carrier short ------------------------------------------
+
+
+async def test_a_stop_that_cut_a_body_deaf_to_cancel_reads_killed(make):
+    pool = await make()
+    w = await pool.alaunch()
+    run = await pool.adispatch(Deaf(60), w)
+    await asyncio.sleep(0.3)
+    status = await pool.astop(w, 1.0)
+    assert (status.state, status.cause) == ("ended", "killed")
+    ended = pool.status(run)
+    assert (ended.state, ended.exit) == ("ended", "stopped")
+
+
+async def test_a_close_that_cut_slow_teardowns_reads_killed_for_every_carrier(make, tmp_path):
+    """The actor's own deadline and the driver's wait end together: one answer, every carrier."""
+    pool = await make(grace=1.0)
+    carriers = [
+        await pool.alaunch(
+            nu.Provide(
+                ASlowTouch, kwargs={"path": str(tmp_path / f"t{n}"), "seconds": 0.8 + 0.01 * n}
+            )
+        )
+        for n in range(8)
+    ]
+    await pool.acleanup()
+    causes = [pool.status(w).cause for w in carriers]
+    assert causes == ["killed"] * 8
+
+
+async def test_a_stop_whose_teardown_finished_in_time_reads_stopped(make, tmp_path):
+    pool = await make()
+    w = await pool.alaunch(
+        nu.Provide(ASlowTouch, kwargs={"path": str(tmp_path / "t"), "seconds": 0.3})
+    )
+    status = await pool.astop(w, 2.0)
+    assert (status.state, status.cause) == ("ended", "stopped")
+    assert (tmp_path / "t").read_text() == "torn down"
