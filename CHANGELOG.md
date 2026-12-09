@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A stop ladder test keeps its margins on a loaded machine
 - A host dying as its carrier leaves never signals the processes around it
 - A stopped mp carrier lets its bodies' children finish within grace again
 - A closed mp pool no longer keeps the bodies of runs it never started

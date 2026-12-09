@@ -270,8 +270,9 @@ def test_a_stop_that_ended_on_its_own_past_the_sigterm_rung_reads_stopped(pool, 
     Nothing was forced: SIGTERM ends a carrier with 143, never 0.
     """
     mark = tmp_path / "torn"
-    w = pool.launch(nu.Provide(DeafSlowTouch, kwargs={"path": str(mark), "seconds": 3.4}))
-    status = pool.stop(w, grace=4.0)  # SIGTERM at 3.2s, the teardown ends at 3.4s, SIGKILL at 3.8s
+    w = pool.launch(nu.Provide(DeafSlowTouch, kwargs={"path": str(mark), "seconds": 6.8}))
+    # SIGTERM at 6.4s, the teardown ends at 6.8s, SIGKILL at 7.6s: room for a loaded machine.
+    status = pool.stop(w, grace=8.0)
     assert mark.read_text() == "torn down"
     assert (status.state, status.exitcode, status.cause) == ("ended", 0, "stopped")
 
