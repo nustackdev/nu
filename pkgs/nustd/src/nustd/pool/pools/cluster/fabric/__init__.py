@@ -727,8 +727,10 @@ class ActorPool(PoolFabric):
         ``ctx`` overrides the pool's. A held actor does not count toward
         ``limit`` and never waits on it. An actor that is not placed and
         ready within ``ready_timeout``, or whose ``ctx`` raised, is killed
-        and raises ``CarrierGone`` with cause ``init_failed``. Cancelled
-        midway, the actor is killed before the cancellation goes on up.
+        and raises ``CarrierGone`` with cause ``init_failed``; one stopped
+        or killed as it comes up raises it with that cause, and the pool's
+        close raises ``PoolClosed``. Cancelled midway, the actor is killed
+        before the cancellation goes on up.
         """
         self._check_open()
         w = self._new_carrier(held=True)
@@ -755,15 +757,20 @@ class ActorPool(PoolFabric):
         try:
             kind, info = await self._call(w, w.actor.start, bracket, timeout=self.ready_timeout)  # type: ignore[attr-defined,misc]
         except BaseException as exc:
-            self._kill_now(w, "init_failed")
+            # A stop or a kill that ended it as it came up keeps its own cause.
+            self._kill_now(w, w.hint or "init_failed")
             if isinstance(exc, asyncio.CancelledError):
                 raise
             await self._await_end(w, self.grace)
+            if self._closed:
+                msg = f"the cluster pool {self.name!r} closed while launching"
+                raise PoolClosed(msg, handle=handle, cause="stopped") from exc
             if isinstance(exc, asyncio.TimeoutError):
                 msg = f"cluster carrier {w.id} was not ready within {self.ready_timeout}s"
                 raise CarrierGone(msg, handle=handle, cause="init_failed") from exc
+            cause = w.cause or "init_failed"
             raise CarrierGone(
-                f"cluster carrier {w.id} did not start: {exc}", handle=handle, cause="init_failed"
+                f"cluster carrier {w.id} did not start ({cause}): {exc}", handle=handle, cause=cause
             ) from exc
         if kind != "ready":
             self._kill_now(w, "init_failed")
@@ -935,7 +942,7 @@ class ActorPool(PoolFabric):
             return
         try:
             await self._provision(w, None)
-        except CarrierGone as exc:
+        except (CarrierGone, PoolClosed) as exc:
             self._book.end(run, error=exc, cause=exc.cause)
             return
         if not self._take(w, run):
