@@ -32,11 +32,20 @@ __all__ = [
     "MarkSessionDone",
     "SessionDone",
     "SessionFor",
+    "SessionGone",
     "SessionsChanged",
 ]
 
 
 _SYNC_UNSUPPORTED = "nustd.ws_server is async-only; use nu.arun"
+
+
+class SessionGone(LookupError):  # noqa: N818 - a state, not an error kind
+    """``SessionFor`` found no live session for its id: the connection closed first.
+
+    Raised only by that lookup, so ``sessions_fold`` can end such an arm
+    quietly without swallowing a ``LookupError`` from anywhere else.
+    """
 
 
 class _ServerQuery(ScalarQuery):
@@ -158,9 +167,10 @@ class SessionFor(Bracket):
         session = ctx.get(WebServer).session(sid)
         if session is None:
             # Transiently reachable: the browser can go away between the
-            # connect and the fold's next pass. The arm raises, the fold
-            # isolates it, and the next pass has no element to respawn.
+            # fold's pass reading the book and this arm starting. The arm
+            # raises SessionGone, ``sessions_fold`` ends it quietly, and the
+            # next pass has no element to respawn.
             msg = f"no live ws session for {sid!r}"
-            raise LookupError(msg)
+            raise SessionGone(msg)
         cls = type(session)
         yield self._binding.push(ctx.bind(getattr(cls, "_nu_bind_as", None) or cls, session), sid)

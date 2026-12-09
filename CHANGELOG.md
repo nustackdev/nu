@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A ws connection closing before its arm starts no longer ends every session
 - Tests cover tagged thread pool presets and their limit check
 - Add thread pool tests for exits, causes, stopping, bounded history and refused verbs
 - A thread pool launch cancelled or interrupted mid-start leaves no carrier behind
