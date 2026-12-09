@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from _support.pool_bodies import cooperative
-from _support.pool_cases.case_cluster import Hostname, ensure_ray, runtime_env
+from _support.pool_cases.case_cluster import SESSION_TRIES, Hostname, ensure_ray, runtime_env
 
 import nu
 from nustd.pool import CarrierHandle, as_handle
@@ -163,21 +163,21 @@ def _launch_once(detached: bool) -> CarrierHandle | None:
 def _driver_launches(detached: bool) -> CarrierHandle:
     """A separate Ray Client driver launches an actor on blue, prints its handle, is SIGKILLed.
 
-    Tried twice: the cluster's client server now and then fails to start a
-    session for a new client (a gRPC check failure in its log), which is the
-    server's, not the pool's.
+    Tried ``SESSION_TRIES`` times: the cluster's client server now and then
+    fails to start a session for a new client (see ``session_failed``), which
+    is the server's, not the pool's.
     """
-    for _ in range(2):
+    for _ in range(SESSION_TRIES):
         handle = _launch_once(detached)
         if handle is not None:
             return handle
-    msg = "the driver ended twice before printing a handle"
+    msg = f"the driver ended {SESSION_TRIES} times before printing a handle"
     raise RuntimeError(msg)
 
 
 def _in_fresh_driver(script: str, *args: str) -> None:
-    """Run ``script`` in a fresh interpreter, twice at most, for the same reason."""
-    for attempt in range(2):
+    """Run ``script`` in a fresh interpreter, ``SESSION_TRIES`` times at most, for the same reason."""
+    for attempt in range(SESSION_TRIES):
         done = subprocess.run(  # noqa: S603 - this interpreter, a fixed script
             [sys.executable, "-c", script, *args],
             capture_output=True,
@@ -187,7 +187,7 @@ def _in_fresh_driver(script: str, *args: str) -> None:
         )
         if done.returncode == 0:
             return
-        if attempt:
+        if attempt == SESSION_TRIES - 1:
             raise AssertionError(done.stderr[-2000:])
 
 

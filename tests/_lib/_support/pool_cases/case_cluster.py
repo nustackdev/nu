@@ -61,6 +61,7 @@ __all__ = [
     "ensure_ray",
     "ray_mode",
     "runtime_env",
+    "shared_dir",
 ]
 
 
@@ -188,17 +189,64 @@ def ensure_ray(want: str | None = None) -> tuple[bool, str]:
                 logging_level=logging.WARNING,
             )
         else:
-            ray.init(
-                address=os.environ.get("NU_TEST_RAY_ADDRESS", _DEFAULT_ADDRESS),
-                runtime_env=runtime_env(),
-                logging_level=logging.WARNING,
-            )
+            _client_init(ray)
     except Exception as exc:
         _started["error"] = f"Ray did not come up ({mode}): {exc}"
         return False, str(_started["error"])
     _started["mode"] = mode
     atexit.register(ray.shutdown)
     return True, ""
+
+
+# How many times a tier B process tries to open its Ray Client session.
+SESSION_TRIES = 5
+
+
+def session_failed(exc: BaseException) -> bool:
+    """The cluster's client server could not start a session for this client.
+
+    The client proxy forks one server per session; now and then (about one
+    in eight on red, ray 2.55.1) the forked child dies in gRPC before it
+    starts ("Check failed" in ``ray_client_server.err``), and the client
+    gets this after about 40 s. The cluster's, not the test's: try again.
+    """
+    return isinstance(exc, ConnectionError) and "Initialization failure from server" in str(exc)
+
+
+def _client_init(ray: object) -> None:
+    for attempt in range(SESSION_TRIES):
+        try:
+            ray.init(  # type: ignore[attr-defined]
+                address=os.environ.get("NU_TEST_RAY_ADDRESS", _DEFAULT_ADDRESS),
+                runtime_env=runtime_env(),
+                logging_level=logging.WARNING,
+            )
+        except Exception as exc:
+            if not session_failed(exc) or attempt == SESSION_TRIES - 1:
+                raise
+            with contextlib.suppress(Exception):
+                ray.shutdown()  # type: ignore[attr-defined]
+            continue
+        return
+
+
+def shared_dir(name: str) -> Path:
+    """A fresh directory for one tier B test that every node reaches and the daemons can write.
+
+    Under ``NU_TEST_RAY_SHARED`` (the worktree's ``.nu-ray-shared`` by
+    default, which must sit on the grid): group-writable, set-group-id, in
+    the group of its parent, so files the actors write there (as the
+    daemons' user, in that group) stay readable and removable here.
+    """
+    default = Path(__file__).resolve().parents[4] / ".nu-ray-shared"
+    root = Path(os.environ.get("NU_TEST_RAY_SHARED", default))
+    root.mkdir(exist_ok=True)
+    path = Path(tempfile.mkdtemp(prefix=f"{name[:40]}-", dir=root))
+    for one in (root, path):
+        with contextlib.suppress(OSError):
+            os.chown(one, -1, one.parent.stat().st_gid)
+            one.chmod(0o2770)
+    return path
 
 
 def _on_ray(body: object) -> object:

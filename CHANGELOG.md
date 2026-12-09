@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Live cluster tests retry flaky session starts and write reports where actors can
 - Ending a cluster carrier after its Ray went away makes no Ray call
 - A cluster body raising KeyboardInterrupt ends its own run, never the driver
 - A cluster stop that cut a body or teardown short reads killed, every time

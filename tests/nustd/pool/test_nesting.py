@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from _support.pool_bodies import AGuarded, Mark, polling
+from _support.pool_cases.case_cluster import ensure_ray, ray_mode
 
 import nu
 from nustd.pool import as_handle, ops
@@ -222,7 +223,6 @@ async def test_threads_in_an_mp_carriers_ctx_then_the_outer_is_stopped(tmp_path)
 
 
 def _ray() -> None:
-    from _support.pool_cases.case_cluster import ensure_ray
 
     ok, why = ensure_ray()
     if not ok:
@@ -262,6 +262,10 @@ async def test_tasks_in_a_cluster_actor_then_the_outer_is_killed(tmp_path):
 @pytest.mark.slow
 async def test_an_mp_pool_in_a_cluster_actor_dies_with_the_actor(tmp_path):
     _ray()
+    if ray_mode() == "cluster":
+        pytest.skip(
+            "the mp carrier's process group lives on the actor's node, as the daemons' user"
+        )
     spot = tmp_path / "carrier"
     facade = cluster.Pool()
     nested = mp.pool(

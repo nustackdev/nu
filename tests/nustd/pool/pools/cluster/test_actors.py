@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from _support.pool_bodies import AGuarded, Mark, Marker, Spin, cooperative, ok_body
-from _support.pool_cases.case_cluster import ensure_ray
+from _support.pool_cases.case_cluster import ensure_ray, ray_mode
 
 import nu
 from nustd.pool import as_handle, carrier_of, ops
@@ -352,6 +352,10 @@ def _address() -> str:
 
 def _driver_launches(detached: bool) -> dict:
     """A separate driver launches an actor, prints its handle, then is SIGKILLed with no close."""
+    if ray_mode() == "cluster":
+        # A driver straight on the live cluster's GCS writes into the daemons'
+        # session directory, which is not ours; test_live has these over Ray Client.
+        pytest.skip("tier B drivers connect over Ray Client: see test_live")
     proc = subprocess.Popen(  # noqa: S603 - this interpreter, a fixed script
         [sys.executable, "-c", _DRIVER, _address(), "1" if detached else "0"],
         stdout=subprocess.PIPE,

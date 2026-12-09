@@ -204,3 +204,4 @@ node_modules/
 # symlink, not a directory, so `build/` above does not catch it -- but say so
 # explicitly rather than leaning on that.
 !pkgs/nudle/src/nudle/build
+.nu-ray-shared/
