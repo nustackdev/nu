@@ -3,7 +3,7 @@
 Where a carrier's end could be read two ways, the cluster pool reads it as
 the process pool does: a stop that had to cut its carrier short is
 ``killed``, a stop of a carrier still coming up is ``stopped``, a launch the
-close caught raises ``PoolClosed``, and a body that calls ``sys.exit`` takes
+close caught hands back its ended handle, and a body that calls ``sys.exit`` takes
 its carrier (``crashed``), never the driver. Driven on the fabric directly,
 so the verbs can race a carrier coming up.
 """
@@ -21,7 +21,7 @@ from _support.pool_cases.case_cluster import ensure_ray
 import nu
 from nu.lang.runtime import Context
 from nustd.pool import carrier_of
-from nustd.pool.pools.cluster import ActorPool, Cancelled, CarrierGone, PoolClosed
+from nustd.pool.pools.cluster import ActorPool, Cancelled, CarrierGone
 
 
 if TYPE_CHECKING:
@@ -87,14 +87,15 @@ async def test_a_launch_whose_carrier_is_stopped_as_it_comes_up_says_stopped(mak
     assert caught.value.cause == "stopped"
 
 
-async def test_a_launch_caught_by_the_close_raises_pool_closed(make):
+async def test_a_launch_caught_by_the_close_returns_its_ended_handle(make):
+    """As on mp and threads: the close ends the carrier, and launch hands back its handle."""
     pool = await make(ctx=slow_init())
     launch = asyncio.ensure_future(pool.alaunch())
     await asyncio.sleep(0.5)
     (w,) = pool._carriers.live()
     await pool.acleanup()
-    with pytest.raises(PoolClosed):
-        await launch
+    handle = await launch
+    assert handle == w.handle
     assert (w.state, w.cause) == ("ended", "stopped")
 
 

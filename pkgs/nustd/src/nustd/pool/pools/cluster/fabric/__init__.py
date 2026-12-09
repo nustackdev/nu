@@ -865,13 +865,18 @@ class ActorPool(PoolFabric):
         ``limit`` and never waits on it. An actor that is not placed and
         ready within ``ready_timeout``, or whose ``ctx`` raised, is killed
         and raises ``CarrierGone`` with cause ``init_failed``; one stopped
-        or killed as it comes up raises it with that cause, and the pool's
-        close raises ``PoolClosed``. Cancelled midway, the actor is killed
+        or killed as it comes up raises it with that cause. Caught by the
+        pool's close, it returns the handle, which reads ended (``stopped``),
+        as the mp and thread pools do. Cancelled midway, the actor is killed
         before the cancellation goes on up.
         """
         self._check_open()
         w = self._new_carrier(held=True)
-        await self._provision(w, ctx)
+        try:
+            await self._provision(w, ctx)
+        except PoolClosed:
+            if not self._closed:
+                raise
         return w.handle.copy()
 
     async def _provision(self, w: _Carrier, ctx: Bracket | None) -> None:
