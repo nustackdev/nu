@@ -411,11 +411,11 @@ class ThreadPool(PoolFabric):
             CarrierGone: ``carrier`` has ended or was asked to stop.
             PoolClosed: the pool is closed or closing.
         """
-        return self._submit(term, carrier, keep=False)
+        return self._submit(term, carrier, keep=False)[0].handle
 
     async def _adispatch(self, term: object, carrier: CarrierHandle | None) -> RunHandle:
         """Async ``dispatch``. Never blocks the loop: a queue put."""
-        return self._submit(term, carrier, keep=False)
+        return self._submit(term, carrier, keep=False)[0].handle
 
     def _teleport(self, term: object, carrier: CarrierHandle | None) -> object:
         """Run ``term`` (on ``carrier`` when given) and block until its value.
@@ -427,27 +427,32 @@ class ThreadPool(PoolFabric):
             Exception: what the body raised.
             CarrierGone: the run was revoked or lost (the pool closed under it).
         """
-        handle = self._submit(term, carrier, keep=True)
+        record, on = self._submit(term, carrier, keep=True)
+        handle = record.handle
         try:
-            status = self._book.wait(handle)
+            status = self._book.wait(record)
         except BaseException:
             if not self._revoke(handle):
                 self._book.ask(handle, "interrupted")
             raise
-        return self._value(status)
+        return self._value(status, record, on)
 
     async def _ateleport(self, term: object, carrier: CarrierHandle | None) -> object:
         """Async ``teleport``: waits on the loop. Cancelled, it revokes the run, or interrupts it once started."""
-        handle = self._submit(term, carrier, keep=True)
+        record, on = self._submit(term, carrier, keep=True)
+        handle = record.handle
         try:
-            status = await self._book.await_(handle)
+            status = await self._book.await_(record)
         except asyncio.CancelledError:
             if not self._revoke(handle):
                 self._book.ask(handle, "interrupted")
             raise
-        return self._value(status)
+        return self._value(status, record, on)
 
-    def _submit(self, term: object, carrier: CarrierHandle | None, *, keep: bool) -> RunHandle:
+    def _submit(
+        self, term: object, carrier: CarrierHandle | None, *, keep: bool
+    ) -> tuple[RunRecord, _Carrier]:
+        """Book and queue a run; its record and its carrier, which a teleport holds to read its end."""
         held = None if carrier is None else self._held(carrier)
         if self.strict:
             term = wire.loads(wire.dumps(term))
@@ -461,10 +466,10 @@ class ThreadPool(PoolFabric):
                 if held.ending or held.state == "ended":  # under the lock a stop takes
                     msg = f"{held.id} is ending or has ended"
                     raise CarrierGone(msg, handle=held.handle, cause=held.cause or "stopped")
-                self._book.add(handle, state="pending", queue="carrier", data=item)
+                record = self._book.add(handle, state="pending", queue="carrier", data=item)
                 held.queue.append(item)
                 held.cond.notify()
-            return handle
+            return record, held
         own = _Carrier(
             self.ids.carrier(self.kind, pool=self.name), self.ctx, self._lock, held=False
         )
@@ -476,10 +481,10 @@ class ThreadPool(PoolFabric):
             if self._idle <= len(self._queue) and len(self._threads) < self.limit:
                 self._spawn()
             self._carriers.add(own)
-            self._book.add(handle, state="pending", queue="pool", data=item)
+            record = self._book.add(handle, state="pending", queue="pool", data=item)
             self._queue.append(item)
             self._cond.notify()
-        return handle
+        return record, own
 
     def _refuse_closed(self) -> None:
         """Raise ``PoolClosed`` once closing. Called under the lock."""
@@ -601,26 +606,23 @@ class ThreadPool(PoolFabric):
                 carrier.errors.append((str(item.handle["run"]), exc))
         self._book.end(item.handle, error=error)
 
-    def _value(self, status: RunStatus) -> object:
-        """A teleport's value from its ended run: the value, what it raised, or ``CarrierGone``."""
-        record = self._book.find(status.handle)
-        item: _Item | None = None if record is None else record.data  # type: ignore[assignment]
-        value = None if item is None else item.value
-        if item is not None:
-            item.value = None
+    def _value(self, status: RunStatus, record: RunRecord, carrier: _Carrier) -> object:
+        """A teleport's value from its ended run: the value, what it raised, or ``CarrierGone``.
+
+        Read off the record and carrier the teleport holds, never by id: the
+        bounded history may have dropped them by now.
+        """
+        item: _Item = record.data  # type: ignore[assignment]
+        value, item.value = item.value, None
         if status.exit in ("revoked", "lost"):
             # A revoked run ends before its carrier, which may go later or stay up: let go.
-            cause = self._carrier_cause(status.handle) or "stopped"
+            with self._lock:
+                cause = carrier.cause or "stopped"
             msg = f"run {status.id} ended {status.exit}"
             raise CarrierGone(msg, handle=carrier_of(status.handle), cause=cause)
         if status.error is not None:
             raise status.error
         return value
-
-    def _carrier_cause(self, handle: RunHandle) -> str | None:
-        with self._lock:
-            found = self._carriers.find(str(handle["carrier"]))
-        return None if found is None else found.cause
 
     # --- verbs ----------------------------------------------------------------
 

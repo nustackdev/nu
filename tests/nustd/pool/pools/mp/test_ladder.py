@@ -366,6 +366,15 @@ def test_exited_records_are_bounded(pool, monkeypatch):
     assert [pool.status(w).state for w in ids[1:]] == ["ended", "ended"]
 
 
+async def test_a_teleport_keeps_its_value_when_history_drops_its_run(pool):
+    """More runs end than the history keeps while a teleport waits: it still yields its own value."""
+    pool._book._kept = 2
+    w = await pool.alaunch()
+    out = await asyncio.gather(*(pool.ateleport(nu.Add(i, 1), w) for i in range(20)))
+    assert out == list(range(1, 21))
+    assert len(pool._book._ended) == 2  # the history bound still holds
+
+
 # --- interrupt ----------------------------------------------------------------
 
 

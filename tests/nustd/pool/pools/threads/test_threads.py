@@ -41,7 +41,7 @@ from nustd.pool import (
     Unsupported,
     carrier_of,
 )
-from nustd.pool.fabric import Flag
+from nustd.pool.fabric import Flag, RunRecord
 from nustd.pool.pools import threads
 
 
@@ -907,9 +907,9 @@ def test_a_sync_teleport_cut_by_ctrl_c_ends_its_run(monkeypatch, exit_):
     def mark() -> None:
         started.set()
 
-    def cut(handle: object, timeout: float | None = None) -> object:
-        """The teleport's wait: a Ctrl+C once a body runs."""
-        runs.append(handle)
+    def cut(record: RunRecord, timeout: float | None = None) -> object:
+        """The teleport's wait on its run's record: a Ctrl+C once a body runs."""
+        runs.append(record.handle)
         assert started.wait(10)
         raise KeyboardInterrupt
 
@@ -1172,3 +1172,20 @@ def test_close_abandons_a_stuck_body_by_grace_and_the_interpreter_still_exits(tm
 
 def _support_path() -> str:
     return str(Path(_support.__file__).parent.parent)
+
+
+async def test_a_teleport_keeps_its_value_when_history_drops_its_run():
+    """More runs end than the history keeps while a teleport waits: it still yields its own value."""
+    pool = threads.ThreadPool(name="kept", limit=4)
+    await pool.asetup(nu.lang.runtime.Context())
+    pool._book._kept = pool._carriers._kept = 2
+    try:
+        calls = [asyncio.ensure_future(pool.ateleport(nu.Add(i, 1))) for i in range(20)]
+        await asyncio.sleep(0)  # every call has queued its run and waits for it
+        deadline = time.monotonic() + 30
+        while pool._book.live() and time.monotonic() < deadline:
+            time.sleep(0.01)  # the loop is held while every body ends
+        assert await asyncio.gather(*calls, return_exceptions=True) == list(range(1, 21))
+        assert len(pool._book._ended) == 2  # the history bound still holds
+    finally:
+        await pool.acleanup()

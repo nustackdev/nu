@@ -642,3 +642,16 @@ async def test_cancelling_the_outer_teleport_closes_a_tasks_pool_in_the_body(tmp
     )
     assert time.monotonic() - started < 30
     assert all(_eventually(f) for f in fins), "the cancel did not reach the inner tasks"
+
+
+async def test_a_teleport_keeps_its_value_when_history_drops_its_run():
+    """More runs end than the history keeps while a teleport waits: it still yields its own value."""
+    pool = TaskPool(name="kept")
+    await pool.asetup(nu.lang.runtime.Context())
+    pool._book._kept = pool._carriers._kept = 2
+    try:
+        out = await asyncio.gather(*(pool.ateleport(nu.Add(i, 1)) for i in range(20)))
+        assert out == list(range(1, 21))
+        assert len(pool._book._ended) == 2  # the history bound still holds
+    finally:
+        await pool.acleanup()
