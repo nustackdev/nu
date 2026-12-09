@@ -109,3 +109,40 @@ async def test_an_actor_lost_to_a_network_blip_is_ended_not_left_running():
     finally:
         ActorPool.reap(w)  # type: ignore[arg-type]
         await pool.acleanup()
+
+
+@pytest.mark.parametrize(
+    ("verb", "grace"), [("kill", 0.0), ("kill", 1.0), ("stop", 0.0), ("stop", 1.0)]
+)
+async def test_a_carrier_whose_kill_has_not_landed_is_not_recorded_ended(monkeypatch, verb, grace):
+    # Ray takes the kill but it lands late (its GCS down, or slow): the pool
+    # must not record the carrier ended while its actor lives, at grace 0 or
+    # once the grace is spent. It records the end once Ray says it is gone.
+    import ray
+
+    real = ray.kill
+    loop = asyncio.get_running_loop()
+    monkeypatch.setattr(
+        ray, "kill", lambda actor, **kw: loop.call_later(3.0, lambda: real(actor, **kw))
+    )
+    pool = ActorPool(name=f"ends-late-{verb}-{int(grace)}", grace=grace)
+    await pool.asetup(None)  # type: ignore[arg-type]
+    w = await pool.alaunch()
+    try:
+        await pool.adispatch(Spin(60), w)
+        await asyncio.sleep(0.5)
+        if verb == "kill":
+            await pool.akill(w)
+        else:
+            await pool.astop(w)
+        st = pool.status(w)
+        if st.state == "ended":
+            assert ActorPool.probe(w).state == "ended", f"{verb}: recorded ended, its actor lives"
+        st = await pool.await_exit(w, 15)
+        assert st.state == "ended"
+        assert st.cause == "killed"
+        assert await gone(w)
+    finally:
+        monkeypatch.setattr(ray, "kill", real)
+        ActorPool.reap(w)  # type: ignore[arg-type]
+        await pool.acleanup()

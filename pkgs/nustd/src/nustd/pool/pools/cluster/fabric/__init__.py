@@ -99,7 +99,7 @@ _log = logging.getLogger("nustd.pool.pools.cluster")
 
 # Ended carriers whose status stays readable.
 _KEPT_ENDED = 1024
-# The least time a run's stop gives its carrier's forced end once the grace is spent.
+# The least time a forced end (a stop's or a kill's) waits for Ray to say its actor is gone.
 _MIN_STOP = 0.5
 # The share of a carrier's ``stop`` grace the actor's ``shutdown`` call may take.
 _SHUTDOWN = 0.8
@@ -553,7 +553,8 @@ class ActorPool(PoolFabric):
         return found, None
 
     def _gone_error(self, w: _Carrier, what: str = "is gone") -> CarrierGone:
-        cause = w.cause or w.hint or "crashed"
+        # Not recorded yet (its end not seen yet): the cause its end will have.
+        cause = w.cause or _cause(w.hint, started=w.started, escalated=w.escalated)
         return CarrierGone(f"cluster carrier {w.id} {what} ({cause})", handle=w.handle, cause=cause)
 
     async def _call_error(self, w: _Carrier, exc: Exception) -> Exception | None:
@@ -707,29 +708,50 @@ class ActorPool(PoolFabric):
             w.ended.set_result(None)
 
     async def _watch(self, w: _Carrier) -> None:
-        """Wait on the actor's ``watch`` call; its failure is the actor's end."""
-        if self._ray_gone() or w.actor is None:
+        """Wait on the actor's ``watch`` call; its failure is the actor's end, recorded here.
+
+        Out of reach is not gone (``ActorUnavailableError``, a network blip):
+        the actor is killed, as its run's calls may or may not have run, and
+        watched again until Ray says it is gone.
+        """
+        from ray.exceptions import ActorUnavailableError
+
+        # No actor held: its end was recorded elsewhere (the close), nothing to watch.
+        while not self._ray_gone() and w.actor is not None:
+            ref = w.actor.watch.remote()  # type: ignore[attr-defined]
+            try:
+                await ref
+            except asyncio.CancelledError:
+                self._cancel(ref)
+                raise
+            except ActorUnavailableError:
+                self._ending(w)
+                await asyncio.sleep(_POLL)
+                continue
+            except BaseException:  # noqa: S110 - any other failure means the actor is gone
+                pass
+            self._carrier_ended(w)
             return
-        ref = w.actor.watch.remote()  # type: ignore[attr-defined]
-        try:
-            await ref
-        except asyncio.CancelledError:
-            self._cancel(ref)
-            raise
-        except BaseException:  # noqa: S110 - any failure means the actor is gone
-            pass
-        self._carrier_ended(w)
+
+    def _ending(self, w: _Carrier) -> None:
+        """``w`` takes no more runs, and its actor is sent its kill; the watch records the end."""
+        if w.state in ("pending", "running"):
+            w.state = "stopping"
+        self._end_actor(w)
 
     async def _await_end(self, w: _Carrier, timeout: float) -> None:
-        """Wait for the watch to see ``w`` gone; past ``timeout`` record it ended anyway.
+        """Wait, at most ``timeout``, for the watch to see ``w``'s actor gone and record its end.
 
-        Except under a stop still in its graceful part: that end is the
-        stop's to record, and a caller that only waits here leaves without it.
+        Never records an end itself: past ``timeout`` the carrier stays
+        ``stopping`` until Ray says its actor is gone (a kill that has not
+        landed yet, Ray's GCS down). A carrier still running (its call
+        failed with Ray's actor error) is ended first. One a stop is ending
+        gracefully is left to that stop.
         """
+        if w.state == "running":
+            self._ending(w)
         if not w.ended.done() and w.actor is not None:
             await asyncio.wait({w.ended}, timeout=max(timeout, 0.0))
-        if w.killed or w.state != "stopping":
-            self._carrier_ended(w)
 
     def _end_actor(self, w: _Carrier) -> None:
         """``ray.kill`` ``w``'s actor, once."""
@@ -824,7 +846,7 @@ class ActorPool(PoolFabric):
             if isinstance(exc, asyncio.TimeoutError):
                 msg = f"cluster carrier {w.id} was not ready within {self.ready_timeout}s"
                 raise CarrierGone(msg, handle=handle, cause="init_failed") from exc
-            cause = w.cause or "init_failed"
+            cause = w.cause or _cause(w.hint, started=False, escalated=w.escalated)
             raise CarrierGone(
                 f"cluster carrier {w.id} did not start ({cause}): {exc}", handle=handle, cause=cause
             ) from exc
@@ -1204,7 +1226,8 @@ class ActorPool(PoolFabric):
             await self._await_end(w, grace)
             if w.state != "ended":
                 w.escalated = True
-                self._carrier_ended(w)
+                self._end_actor(w)
+                await self._await_end(w, _MIN_STOP)
             return w.status(self._book)
         if w.hint is None:
             w.hint = "stopped"
@@ -1275,7 +1298,7 @@ class ActorPool(PoolFabric):
             self._book.ask(w.busy, "killed")
         w.hint = "killed"
         self._kill_now(w, "killed")
-        await self._await_end(w, self.grace)
+        await self._await_end(w, max(self.grace, _MIN_STOP))
 
     def _status(self, target: Handle) -> RunStatus | CarrierStatus:
         """What the pool knows of a run or a carrier, alive or ended. Never blocks, never calls an actor."""
