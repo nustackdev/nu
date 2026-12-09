@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Add a seeded fuzzer that checks the cluster pool's contract under random concurrent verbs
 - Long-lived cluster pools no longer hold on to the actors of ended carriers
 - Cluster handles from a bare Ray Client connection carry its address for reaping
 - Reaching a cluster handle from a fresh driver retries the cluster's flaky session starts
