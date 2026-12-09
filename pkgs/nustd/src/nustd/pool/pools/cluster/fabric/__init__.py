@@ -465,6 +465,16 @@ class ActorPool(PoolFabric):
                         self._slot_waiters.remove(fut)
                 raise
         w.slot = True
+        if w.state == "ended":
+            # Ended while it waited (a kill or stop of its carrier): nothing frees it later.
+            self._free_slot(w)
+            raise self._gone_error(w)
+
+    def _free_slot(self, w: _Carrier) -> None:
+        """Give back ``w``'s slot if it holds one; the one way a slot is freed, idempotent."""
+        if w.slot:
+            w.slot = False
+            self._release()
 
     def _release(self) -> None:
         """Give a slot back, to the oldest waiter when there is one."""
@@ -520,9 +530,7 @@ class ActorPool(PoolFabric):
             return
         self._fail_turns(ended, gone)
         w.busy = None
-        if w.slot:
-            w.slot = False
-            self._release()
+        self._free_slot(w)
         if not w.ended.done():
             w.ended.set_result(None)
 
@@ -771,7 +779,7 @@ class ActorPool(PoolFabric):
             self._kill_now(w, "stopped")
             if isinstance(exc, asyncio.CancelledError):
                 raise
-            return  # the pool closed: the close revoked the run
+            return  # the pool closed (the close revoked the run), or its carrier ended
         record = self._book.find(run)
         if record is None or record.state != "pending":
             self._kill_now(w, "stopped")  # revoked while it waited: give the slot back
