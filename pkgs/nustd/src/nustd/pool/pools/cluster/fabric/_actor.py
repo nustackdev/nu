@@ -192,6 +192,9 @@ class _Actor:
         except asyncio.CancelledError:
             if task.done() and not task.cancelled():
                 return task.result()
+            if task.done():
+                # The body raised a cancel nobody asked for: it ends cancelled, as a dispatch's does.
+                return "cancelled", None
             task.cancel()
             raise
 

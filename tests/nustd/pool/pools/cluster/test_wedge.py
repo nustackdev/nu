@@ -19,6 +19,7 @@ from _support.pool_cases.case_cluster import ensure_ray
 
 import nu
 from nustd.pool.pools import cluster
+from nustd.pool.pools.cluster import Cancelled
 
 
 if TYPE_CHECKING:
@@ -97,6 +98,14 @@ class _LoadsOnceError(Exception):
 
 
 @nu.host(base=nu.lang.ScalarQuery)
+def own_cancel() -> object:
+    """Raises a cancel nobody asked for, as awaiting a cancelled future does."""
+    import asyncio
+
+    raise asyncio.CancelledError
+
+
+@nu.host(base=nu.lang.ScalarQuery)
 def raise_loads_once(path: str) -> object:
     raise _LoadsOnceError(path)
 
@@ -150,6 +159,7 @@ TELEPORTS = {
     "term_cannot_be_pickled": (lambda _: unpicklable_term(), TypeError, "lock"),
     "term_cannot_load_there": (lambda _: unloadable_term(), ValueError, "not a number"),
     "error_cannot_load_here": (raise_loads_once, RuntimeError, "cannot be loaded here"),
+    "body_raises_its_own_cancel": (lambda _: own_cancel(), Cancelled, "cancelled"),
 }
 
 
@@ -165,7 +175,8 @@ async def test_a_teleport_that_fails_outside_its_body_raises_and_leaves_its_carr
     assert isinstance(error, kind), f"{type(error).__name__}: {error}"
     assert says in str(error), error
     assert carrier.run is None, f"the carrier still holds the failed run: {carrier}"
-    assert carrier.errors, f"the failed run's error is not on its carrier: {carrier}"
+    if kind is not Cancelled:
+        assert carrier.errors, f"the failed run's error is not on its carrier: {carrier}"
     assert again == 2, f"the next teleport never ran ({again})"
 
 
