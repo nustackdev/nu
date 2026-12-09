@@ -1322,6 +1322,7 @@ class ProcessPool(PoolFabric):
             waiting, self._pool_queue = list(self._pool_queue), collections.deque()
         self._book.revoke_queued(queue="pool")
         for ticket in waiting:
+            ticket.take()  # never sent: the closed pool's book still keeps the ticket
             ticket.reply.set(
                 "gone", PoolClosed("the pool closed before the run started", cause="stopped")
             )

@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A closed mp pool no longer keeps the bodies of runs it never started
 - Stop restarting a notification server that never came up at start
 - A thread pool close test no longer races the launch it abandons
 - A pool host test reports ready only once it can take a SIGINT

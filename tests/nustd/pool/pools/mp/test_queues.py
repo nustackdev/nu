@@ -157,6 +157,7 @@ def test_close_revokes_the_pool_queue_and_answers_a_waiting_teleport():
     waiter.join(5)
     assert isinstance(outcome[0], PoolClosed)
     assert pool.status(queued).exit == "revoked"
+    assert pool._book.find(queued).data.payload == b""  # its record stays, its body does not
     assert pool.status(busy).exit not in ("ok", "failed")
 
 
