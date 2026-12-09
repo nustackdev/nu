@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A cluster carrier the pool reads as ended never leaves its actor running
 - A cluster teleport whose body raises its own cancel no longer wedges its carrier
 - A cluster run failing outside its body ends failed and frees its carrier
 - A cluster pool whose Ray went away never reconnects, and releases its waiting callers

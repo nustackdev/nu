@@ -203,19 +203,21 @@ class _Carrier(CarrierRecord):
         hint: what this pool was asked to do to it (``stopped``, ``killed``,
             ``init_failed``), from which its cause is set.
         escalated: a stop had to force its end.
+        killed: this pool sent the actor its ``ray.kill``.
         started: it came up (its ctx entered).
         slot: it holds one of the pool's ``limit`` slots.
         busy: the id of the run on it now, None when idle.
         ended: resolved once its end is recorded.
     """
 
-    __slots__ = ("actor", "busy", "ended", "escalated", "hint", "slot", "started")
+    __slots__ = ("actor", "busy", "ended", "escalated", "hint", "killed", "slot", "started")
 
     def __init__(self, handle: CarrierHandle, *, held: bool) -> None:
         super().__init__(handle, held=held)
         self.actor: object = None
         self.hint: str | None = None
         self.escalated = False
+        self.killed = False
         self.started = False
         self.slot = False
         self.busy: str | None = None
@@ -631,6 +633,9 @@ class ActorPool(PoolFabric):
         """Record ``w``'s end once: its cause, its run's end, its queue revoked, its slot freed."""
         if w.state == "ended":
             return
+        # An end recorded here is not always one seen: the actor may only be out
+        # of reach (a network blip). No verb reaches an ended carrier: end it now.
+        self._end_actor(w)
         cause = _cause(w.hint, started=w.started, escalated=w.escalated)
         gone = CarrierGone(
             f"cluster carrier {w.id} is gone ({cause})", handle=w.handle, cause=cause
@@ -663,10 +668,23 @@ class ActorPool(PoolFabric):
         self._carrier_ended(w)
 
     async def _await_end(self, w: _Carrier, timeout: float) -> None:
-        """Wait for the watch to see ``w`` gone; past ``timeout`` record it ended anyway (it was killed)."""
+        """Wait for the watch to see ``w`` gone; past ``timeout`` record it ended anyway.
+
+        Except under a stop still in its graceful part: that end is the
+        stop's to record, and a caller that only waits here leaves without it.
+        """
         if not w.ended.done() and w.actor is not None:
             await asyncio.wait({w.ended}, timeout=max(timeout, 0.0))
-        self._carrier_ended(w)
+        if w.killed or w.state != "stopping":
+            self._carrier_ended(w)
+
+    def _end_actor(self, w: _Carrier) -> None:
+        """``ray.kill`` ``w``'s actor, once."""
+        if w.actor is None or w.killed:
+            return
+        w.killed = True
+        with contextlib.suppress(Exception):
+            _ray().kill(w.actor, no_restart=True)  # type: ignore[attr-defined]
 
     def _kill_now(self, w: _Carrier, hint: str) -> None:
         """``ray.kill`` the actor now; the watch records the end."""
@@ -678,8 +696,7 @@ class ActorPool(PoolFabric):
         if w.actor is None:
             self._carrier_ended(w)
             return
-        with contextlib.suppress(Exception):
-            _ray().kill(w.actor, no_restart=True)  # type: ignore[attr-defined]
+        self._end_actor(w)
 
     def _options(self, actor_name: str) -> dict[str, object]:
         options: dict[str, object] = {
@@ -1088,8 +1105,12 @@ class ActorPool(PoolFabric):
         if w.state == "ended":
             return w.status(self._book)
         if w.state == "stopping":
-            # Already ending (another stop, or a kill): wait for that end.
+            # Already ending (another stop, or a kill): wait for that end, and
+            # force it once this stop's own grace is spent.
             await self._await_end(w, grace)
+            if w.state != "ended":
+                w.escalated = True
+                self._carrier_ended(w)
             return w.status(self._book)
         if w.hint is None:
             w.hint = "stopped"

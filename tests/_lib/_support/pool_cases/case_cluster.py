@@ -16,24 +16,32 @@ reason:
 Either way the actors get this process's ``sys.path`` as ``PYTHONPATH``, so
 the module-level bodies in ``_support`` import there by reference.
 ``Hostname`` is one more such body, for the cluster's own tests: it yields
-the name of the machine it ran on.
+the name of the machine it ran on. ``DropConnections`` is another: a network
+blip made by the actor's own process. ``SlowExit`` is a carrier ctx whose
+teardown takes a while without holding the actor's loop.
 """
 
 from __future__ import annotations
 
+import asyncio
 import atexit
+import contextlib
 import logging
 import os
 import socket
 import sys
 import tempfile
+import threading
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 
+import nu
 from nu.context import Provide
-from nu.lang import ScalarQuery
+from nu.engine.structure import Declared
+from nu.lang import ScalarAction, ScalarQuery
 from nustd.pool.pools import cluster
 
 from . import PoolCase
@@ -45,7 +53,15 @@ if TYPE_CHECKING:
     from nu.lang.runtime import Runtime
 
 
-__all__ = ["CASE", "Hostname", "ensure_ray", "ray_mode", "runtime_env"]
+__all__ = [
+    "CASE",
+    "DropConnections",
+    "Hostname",
+    "SlowExit",
+    "ensure_ray",
+    "ray_mode",
+    "runtime_env",
+]
 
 
 class Hostname(ScalarQuery):
@@ -65,6 +81,56 @@ class Hostname(ScalarQuery):
             return socket.gethostname()
 
         return athunk
+
+
+def _drop_connections(delay: float) -> None:
+    time.sleep(delay)
+    for fd in Path("/proc/self/fd").iterdir():
+        try:
+            sock = socket.socket(fileno=os.dup(int(fd.name)))
+        except OSError:
+            continue  # not a socket, or closed meanwhile
+        with sock, contextlib.suppress(OSError):
+            if sock.family in (socket.AF_INET, socket.AF_INET6) and sock.type == socket.SOCK_STREAM:
+                sock.getpeername()  # raises on a listener: left alone
+                sock.shutdown(socket.SHUT_RDWR)
+
+
+class DropConnections(ScalarAction):
+    """Shut down this process's established TCP connections once, ``delay`` seconds from now.
+
+    A network blip (Linux only): the process lives on and Ray reconnects, yet
+    every call in flight on the actor fails as unavailable. It happens on a
+    thread, so the run that asked for it ends first. Async only.
+    """
+
+    _mutates = Declared(value=frozenset({0}), name="mutates")
+
+    def __init__(self, delay: object) -> None:
+        super().__init__(delay)
+
+    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        async def athunk(rt: Runtime) -> object:
+            delay = float(await children[0](rt))
+            threading.Thread(target=_drop_connections, args=(delay,), daemon=True).start()
+
+        return athunk
+
+
+class SlowExit(nu.Fabric):
+    """A carrier ctx whose async teardown takes ``seconds``, then writes ``path``.
+
+    The actor's loop stays free meanwhile, so its other calls answer.
+    """
+
+    def __init__(self, path: str, seconds: float) -> None:
+        self.path = path
+        self.seconds = seconds
+
+    async def acleanup(self) -> None:
+        """Wait, then leave the mark."""
+        await asyncio.sleep(self.seconds)
+        Path(self.path).write_text("torn down")
 
 
 _DEFAULT_ADDRESS = "ray://10.0.0.1:10001"
