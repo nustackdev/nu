@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Closing an old Ray bracket leaves a newer one's Ray running
 - A failed read of the cluster pool's Ray connection no longer ends its carriers
 - Nested cluster pool tests skip on a shared cluster they cannot inspect
 - A cluster term that cannot load fails its run, not the Ray Client connection

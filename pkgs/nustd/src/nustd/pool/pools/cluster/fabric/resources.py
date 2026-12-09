@@ -74,6 +74,7 @@ class RayCluster(Fabric):
         self.ignore_reinit_error = ignore_reinit_error
         self.init_kwargs = init_kwargs
         self._owns_init = False
+        self._joined: object = None  # the init this bracket counts itself in
 
     def setup(self, ctx: Context) -> None:
         """Bring ray up if not already; track ownership for teardown."""
@@ -84,6 +85,7 @@ class RayCluster(Fabric):
                 if _init["users"] and _init["job"] == _job():  # another RayCluster's: share it
                     _init["users"] += 1  # type: ignore[operator]
                     self._owns_init = True
+                    self._joined = _init["job"]
                 return
             ray.init(
                 address=self.address,
@@ -92,6 +94,7 @@ class RayCluster(Fabric):
             )
             _init.update(job=_job(), users=1)
             self._owns_init = True
+            self._joined = _init["job"]
 
     def cleanup(self) -> None:
         """Shut ray down only if a RayCluster brought it up and this is the last one using it."""
@@ -101,8 +104,9 @@ class RayCluster(Fabric):
             return
         self._owns_init = False
         with _lock:
-            if not _init["users"] or _init["job"] != _job():
-                return  # that init is already gone
+            # That init is already gone (shut down by the user, maybe another up since).
+            if not _init["users"] or _init["job"] != self._joined or _init["job"] != _job():
+                return
             _init["users"] -= 1  # type: ignore[operator]
             if _init["users"]:
                 return
