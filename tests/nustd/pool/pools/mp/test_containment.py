@@ -211,6 +211,26 @@ def test_a_host_dying_as_its_carrier_looks_it_up_still_gets_the_group_swept():
             os.kill(state["sleeper"], signal.SIGKILL)
 
 
+def test_the_parent_watch_never_signals_a_group_the_carrier_only_stepped_into(monkeypatch):
+    """The watch reads the carrier's group once: a sweep stepping into the parent's group meanwhile is not it.
+
+    The host dying as its carrier leaves wakes the watch while the sweep
+    hops groups. Read twice, the check could see the carrier's own group
+    and the signal go to the parent's: the shell job or outer carrier
+    around it.
+    """
+    me, parents = os.getpid(), os.getpid() + 1
+    groups = iter([me, parents])  # the hop lands between two reads
+    sent: list[tuple[str, int]] = []
+    monkeypatch.setattr(fabric._carrier.os, "getpgrp", lambda: next(groups, parents))
+    monkeypatch.setattr(
+        fabric._carrier.os, "killpg", lambda pgid, sig: sent.append(("killpg", pgid))
+    )
+    monkeypatch.setattr(fabric._carrier.os, "kill", lambda pid, sig: sent.append(("kill", pid)))
+    fabric._carrier._end_group(signal.SIGTERM)
+    assert sent == [("killpg", me)]
+
+
 def test_sigint_to_the_hosts_group_reaches_only_the_host():
     """Carriers are outside the host's group: a group SIGINT interrupts the host alone."""
     host = _Host("sigint", own_group=True)

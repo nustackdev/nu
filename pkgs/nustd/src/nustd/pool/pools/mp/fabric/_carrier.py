@@ -342,10 +342,16 @@ def _shutdown() -> None:
 
 
 def _end_group(sig: int) -> None:
-    """Send ``sig`` to our own group when we lead it, else to ourselves alone."""
+    """Send ``sig`` to our own group when we lead it, else to ourselves alone.
+
+    The group is read once: the exit sweep can step us into our parent's
+    group between two reads, and the check would pass for a group the
+    signal then does not go to.
+    """
     with contextlib.suppress(OSError):
-        if os.getpgrp() == os.getpid():
-            os.killpg(os.getpgrp(), sig)
+        group = os.getpgrp()
+        if group == os.getpid():
+            os.killpg(group, sig)
         else:
             os.kill(os.getpid(), sig)
 
