@@ -29,6 +29,7 @@ from _support.pool_carriers import (
     Die,
     Guarded,
     LeftThread,
+    LeftWork,
     Lingering,
     NestedSpawn,
     Shell,
@@ -485,8 +486,25 @@ def test_a_stopped_carrier_takes_its_bodys_subprocess_with_it_on_its_own(pool, m
     assert (status.exitcode, status.cause) == (0, "stopped")
 
 
+@pytest.mark.parametrize("via", ["process", "thread"])
+def test_a_stop_lets_what_the_carriers_exit_waits_on_finish_within_grace(pool, tmp_path, via):
+    """The carrier's own sweep comes after the interpreter's exit joined what a body left.
+
+    A non-daemon child, or a thread waiting on a subprocess, still at work
+    when the stop lands finishes within the grace, as with the sweep at the
+    reap alone: a stop gives it the polite window, only past it does the
+    ladder kill.
+    """
+    mark = tmp_path / "mark"
+    w = pool.launch()
+    pool.teleport(LeftWork(str(mark), 1.0, via=via), w)
+    status = pool.stop(w, grace=10.0)
+    assert (status.exitcode, status.cause) == (0, "stopped")
+    assert mark.exists(), "the stop killed work it had the grace to let finish"
+
+
 def test_a_carrier_held_up_on_its_way_out_can_still_be_killed(pool):
-    """Its sweep steps it back into a group of its own: the parent's kill still reaches it.
+    """It keeps a group of its own while held up, and its sweep steps back into one: the kill still reaches it.
 
     A thread a body left running holds the exit up after SIGTERM: the kill
     must end it at once, not wait for the thread.
@@ -495,7 +513,7 @@ def test_a_carrier_held_up_on_its_way_out_can_still_be_killed(pool):
     carrier = pool.status(w).handle["pid"]
     pool.teleport(Lingering(30), w)
     os.kill(carrier, signal.SIGTERM)
-    time.sleep(0.5)  # its teardown ran, its sweep too; the thread holds the exit
+    time.sleep(0.5)  # its teardown ran; the thread holds the exit, its sweep still to come
     assert _pid_alive(carrier)
     assert os.getpgid(carrier) == carrier
     t = time.monotonic()
@@ -520,25 +538,27 @@ def test_a_sigterm_landing_as_the_carrier_leaves_does_not_cut_its_sweep(pool, mo
     assert (status.exitcode, status.cause) == (0, "stopped")
 
 
-def test_kill_reaches_a_carrier_held_up_after_its_sweep(pool):
-    """A carrier that swept its group on its way out is still the pool's to kill.
+def test_kill_reaches_a_carrier_held_up_on_its_way_out_and_its_group(pool):
+    """A carrier whose exit a left thread holds up is still the pool's to kill, its group with it.
 
-    A thread a body left keeps its interpreter from exiting once the loop
-    is gone and the group swept.
+    The thread keeps its interpreter from exiting once the loop is gone, so
+    the carrier's own sweep, the last thing its exit does, has not run: the
+    kill takes the carrier and what its bodies started.
     """
     w = pool.launch()
     pool.teleport(LeftThread(600), w)
     sleeper = pool.teleport(Sleeper(600), w)
     pid = pool.status(w).handle["pid"]
     os.kill(pid, signal.SIGTERM)
-    assert _wait(lambda: _dead(sleeper), timeout=5.0)  # swept
-    assert _pid_alive(pid)  # and still there
+    time.sleep(0.5)  # its teardown ran; the thread holds the exit
+    assert _pid_alive(pid)
     pool.kill(w)
     status = pool.status(w)
     assert (status.state, status.exitcode, status.cause) == ("ended", -signal.SIGKILL, "killed")
+    assert _wait(lambda: _dead(sleeper), timeout=2.0)
 
 
-def test_the_ladders_last_rung_reaches_a_carrier_held_up_after_its_sweep(pool):
+def test_the_ladders_last_rung_reaches_a_carrier_held_up_on_its_way_out(pool):
     """A carrier that left on SIGTERM and then hangs in its exit still ends by SIGKILL within ``grace``."""
     w = pool.launch()
     pool.teleport(LeftThread(600), w)

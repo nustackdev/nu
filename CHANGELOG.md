@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A stopped mp carrier lets its bodies' children finish within grace again
 - A closed mp pool no longer keeps the bodies of runs it never started
 - Stop restarting a notification server that never came up at start
 - A thread pool close test no longer races the launch it abandons

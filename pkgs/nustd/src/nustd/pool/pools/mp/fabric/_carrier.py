@@ -85,7 +85,11 @@ Containment, in the order the child does it, before any user code runs:
   moment, then SIGKILL. No ``PR_SET_PDEATHSIG``: it would fire on the
   spawning *thread* exiting, and a SIGKILL there orphans the grandchildren.
 - a sweep on the way out: whatever its bodies started and left is SIGKILLed
-  as the carrier leaves, the same sweep the parent does at the reap. The
+  as the carrier leaves, the same sweep the parent does at the reap. It is
+  the very last thing the process does, after the interpreter joined the
+  non-daemon children and threads a body left and ran its exit hooks, so
+  what those wait on can still finish within a stop's grace, as with the
+  sweep at the reap; the exit bound sweeps right before its ``os._exit``. The
   parent's alone missed a carrier that exited while its parent was being
   killed (a run's carrier killed while one of its cells' carriers unwound a
   stop): exited before the watch acted, reaped by no one. To signal its
@@ -110,6 +114,7 @@ blocked, so a signal is always taken on the main thread.
 from __future__ import annotations
 
 import asyncio
+import atexit
 import contextlib
 import contextvars
 import ctypes
@@ -145,6 +150,9 @@ _PARENT_GRACE = 1.0
 _PR_SET_NAME = 15
 # After a stop, how long interpreter shutdown gets at least before ``os._exit``.
 _EXIT_FLOOR = 0.25
+# The exit sweep runs once: from the exit hook or from the exit bound, whichever comes first.
+_sweep_lock = threading.Lock()
+_swept: list[bool] = []
 
 
 class _Serving:
@@ -381,6 +389,8 @@ def _pool_carrier_main(conn: Connection, bracket: bytes, title: str = "nu") -> N
     process still exits 143.
     """
     _own_group()
+    # Registered before anything a body registers: atexit is LIFO, so this runs last.
+    atexit.register(_sweep_at_exit, os.getpid())
     _keep_fds()
     _set_title(title)
     _install_signals()
@@ -399,12 +409,9 @@ def _pool_carrier_main(conn: Connection, bracket: bytes, title: str = "nu") -> N
         if _serving.stop_deadline is not None:
             _exit_by(_serving.stop_deadline)
     finally:
-        try:
-            _deafen()
-            with contextlib.suppress(Exception):
-                conn.close()
-        finally:
-            _sweep_leftovers()
+        _deafen()
+        with contextlib.suppress(Exception):
+            conn.close()
 
 
 def _deafen() -> None:
@@ -419,6 +426,21 @@ def _deafen() -> None:
         signal.signal(sig, signal.SIG_IGN)
 
 
+def _sweep_at_exit(carrier: int) -> None:
+    """The exit hook: sweep, last of all. Not in a process a body forked off the carrier."""
+    if os.getpid() == carrier:
+        _sweep_once()
+
+
+def _sweep_once() -> None:
+    """``_sweep_leftovers`` once, whichever of the exit hook and the exit bound gets there first."""
+    with _sweep_lock:
+        if _swept:
+            return
+        _swept.append(True)
+        _sweep_leftovers()
+
+
 def _sweep_leftovers() -> None:
     """SIGKILL what is left in our group as we leave: the subprocesses our bodies started.
 
@@ -431,8 +453,10 @@ def _sweep_leftovers() -> None:
     ``getppid``, which changes the moment it dies; one that dies right after
     that read leaves no group to join, and that is the same case.
 
-    The caller has SIGINT and SIGTERM ignored (``_deafen``), so nothing
-    raises in here and a stop sent to the parent's group passes us by.
+    It runs as the process leaves, after the interpreter's own exit joined
+    what a body left, and SIGINT and SIGTERM are ignored by then
+    (``_deafen``), so nothing raises in here and a stop sent to the
+    parent's group passes us by.
     """
     me = os.getpid()
     if os.getpgrp() != me:
@@ -460,11 +484,13 @@ def _exit_by(deadline: float) -> None:
     interpreter's own shutdown, which joins every non-daemon thread a body
     started. A daemon timer ends the process if that is still going at the
     deadline (and never sooner than a short floor), so a stop that got this
-    far exits 0 rather than waiting for the parent's next rung.
+    far exits 0 rather than waiting for the parent's next rung. It sweeps
+    first: whatever is still running past the deadline goes with it.
     """
 
     def bound() -> None:
         time.sleep(max(deadline - time.time(), _EXIT_FLOOR))
+        _sweep_once()
         for stream in (sys.stdout, sys.stderr):
             with contextlib.suppress(Exception):
                 stream.flush()

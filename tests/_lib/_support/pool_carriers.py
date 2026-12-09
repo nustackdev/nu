@@ -48,6 +48,7 @@ __all__ = [
     "HoldAfterHangup",
     "IgnoreTerm",
     "LeftThread",
+    "LeftWork",
     "LingerAfterSend",
     "LoseParentAtLookup",
     "Marker",
@@ -510,6 +511,36 @@ class LeftThread(_Patch):
 
     def _rig(self) -> None:
         threading.Thread(target=time.sleep, args=(self._seconds,), daemon=False).start()
+
+
+def _write_later(path: str, seconds: float) -> None:
+    time.sleep(seconds)
+    Path(path).write_text("finished")
+
+
+class LeftWork(_Patch):
+    """Leaves work in the carrier's group that writes ``path`` after ``seconds``: the exit waits on it.
+
+    ``via="process"``: a non-daemon ``multiprocessing`` child, which the
+    interpreter's exit joins. ``via="thread"``: a non-daemon thread waiting
+    on a shell subprocess, which the exit joins the same way.
+    """
+
+    def __init__(self, path: str, seconds: float, *, via: str) -> None:
+        super().__init__()
+        self._path = path
+        self._seconds = seconds
+        self._via = via
+
+    def _rig(self) -> None:
+        if self._via == "process":
+            ctx = multiprocessing.get_context("fork")
+            ctx.Process(target=_write_later, args=(self._path, self._seconds), daemon=False).start()
+            return
+        line = f"sleep {self._seconds}; echo finished > '{self._path}'"
+        threading.Thread(
+            target=subprocess.run, args=(["/bin/sh", "-c", line],), daemon=False
+        ).start()
 
 
 class LingerAfterSend(_Patch):
