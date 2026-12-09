@@ -540,6 +540,9 @@ class ThreadPool(PoolFabric):
             base = self._enter(stack, carrier.ctx)
         except BaseException as exc:
             log.warning("%s: carrier %s failed to enter its ctx: %r", self.name, carrier.id, exc)
+            with self._lock:
+                if carrier.state != "ended":  # not one the close already let go
+                    carrier.cause = "init_failed"  # before the run ends: its teleport reads it then
             self._book.end(item.handle, error=exc, cause="init_failed")
             self._end_carrier(carrier, "init_failed")
             return
@@ -580,7 +583,8 @@ class ThreadPool(PoolFabric):
         if item is not None:
             item.value = None
         if status.exit in ("revoked", "lost"):
-            cause = self._carrier_cause(status.handle)
+            # A revoked run ends before its carrier, which may go later or stay up: let go.
+            cause = self._carrier_cause(status.handle) or "stopped"
             msg = f"run {status.id} ended {status.exit}"
             raise CarrierGone(msg, handle=carrier_of(status.handle), cause=cause)
         if status.error is not None:

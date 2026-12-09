@@ -619,6 +619,16 @@ def _teleporting(pool, term, carrier) -> tuple[threading.Thread, list]:
     return thread, out
 
 
+def _queued_teleport(pool, carrier) -> tuple[threading.Thread, list]:
+    """A teleport whose run waits on ``carrier`` behind the run it is busy with."""
+    thread, out = _teleporting(pool, ok_body(), carrier)
+    deadline = time.monotonic() + 10
+    while not pool.status(carrier).queued and time.monotonic() < deadline:
+        time.sleep(0.005)
+    assert pool.status(carrier).queued
+    return thread, out
+
+
 def test_a_stopping_held_carrier_refuses_dispatch_and_teleport():
     """Asked to stop, it takes no more runs, also while a deaf body keeps it ``stopping``."""
     pool = threads.ThreadPool(name="stop-held-refuse")
@@ -641,6 +651,56 @@ def test_a_stopping_held_carrier_refuses_dispatch_and_teleport():
         assert pool.status(c).queued == ()
     finally:
         gate.go.set()
+        pool.cleanup()
+
+
+@pytest.mark.parametrize("by", ["stop", "revoke", "close"])
+def test_a_teleport_whose_queued_run_is_revoked_raises_carrier_gone_stopped(by):
+    """Its run ends before its carrier does (still up behind a deaf body): the cause is still set."""
+    pool = threads.ThreadPool(name=f"revoked-{by}", grace=0.2)
+    pool.setup(nu.lang.runtime.Context())
+    gate = Gate()
+    try:
+        c = pool.launch()
+        pool.dispatch(gate.body(), c)
+        assert gate.inside.wait(10)
+        thread, out = _queued_teleport(pool, c)
+        if by == "stop":
+            assert pool.stop(c, 0).state == "stopping"
+        elif by == "revoke":
+            assert pool.revoke(pool.status(c).queued[0])
+        else:
+            pool.cleanup()
+        thread.join(10)
+        (exc,) = out
+        assert isinstance(exc, CarrierGone)
+        assert exc.cause == "stopped"
+    finally:
+        gate.go.set()
+        pool.cleanup()
+
+
+def test_a_teleport_lost_to_a_ctx_that_fails_to_enter_raises_carrier_gone_init_failed(monkeypatch):
+    """Also when the teleport wakes before its carrier's end is through."""
+    pool = threads.ThreadPool(name="lost-init", ctx=nu.Provide(Broken))
+    pool.setup(nu.lang.runtime.Context())
+    end_carrier, told = pool._end_carrier, threading.Event()
+
+    def late_end(carrier, cause):
+        told.wait(10)  # the teleport, woken by its run's end, reads the carrier first
+        end_carrier(carrier, cause)
+
+    monkeypatch.setattr(pool, "_end_carrier", late_end)
+    try:
+        with pytest.raises(CarrierGone) as raised:
+            pool.teleport(ok_body())
+        told.set()
+        assert raised.value.cause == "init_failed"
+        lost = pool.dispatch(ok_body())
+        status = pool.wait(lost, 10)
+        assert status.exit == "lost"
+        assert isinstance(status.error, RuntimeError)  # what the ctx raised stays on the run
+    finally:
         pool.cleanup()
 
 
