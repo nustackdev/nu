@@ -57,6 +57,7 @@ import contextlib
 import functools
 import itertools
 import logging
+import os
 import time
 from typing import TYPE_CHECKING, ClassVar
 
@@ -104,6 +105,11 @@ _MIN_STOP = 0.5
 _SHUTDOWN = 0.8
 # How often an open pool checks that its Ray connection is still there.
 _POLL = 0.5
+# Ray's worker SIGKILLs its direct children as it exits. Off on the pool's
+# actors, so an mp pool nested in one still reaps its bodies' subprocesses
+# when the actor is killed; a value the user set (job env or the driver's
+# own environment) is kept.
+_CHILD_KILL = "RAY_kill_child_processes_on_worker_exit"
 
 
 def _ray() -> object:
@@ -143,6 +149,15 @@ def _session() -> str | None:
         context = get_runtime_context()
         return f"{context.get_session_name()}/{context.get_worker_id()}"
     return ""
+
+
+def _job_env_vars() -> dict:
+    """The env vars of the runtime env this process's tasks and actors inherit ({} if unknown)."""
+    from ray.runtime_context import get_runtime_context  # not ray's auto-init wrapper
+
+    with contextlib.suppress(Exception):
+        return dict(get_runtime_context().runtime_env.get("env_vars") or {})
+    return {}
 
 
 def _cause(hint: str | None, *, started: bool, escalated: bool) -> str:
@@ -721,6 +736,9 @@ class ActorPool(PoolFabric):
             resources[f"node:{self.node}"] = 0.001
         if resources:
             options["resources"] = resources
+        if _CHILD_KILL not in os.environ and _CHILD_KILL not in _job_env_vars():
+            # Ray merges these env vars into the job's own, per key.
+            options["runtime_env"] = {"env_vars": {_CHILD_KILL: "0"}}
         return options
 
     # --- carriers: launch ------------------------------------------------------------
