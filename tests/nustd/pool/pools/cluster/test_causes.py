@@ -120,8 +120,11 @@ async def test_a_dispatched_body_that_exits_ends_its_run_lost(make):
     assert (carrier.state, carrier.cause) == ("ended", "crashed")
 
 
-async def test_a_body_that_raises_keyboard_interrupt_ends_cancelled_not_in_the_driver(make):
-    """As a process carrier reads a body its SIGINT ended: cancelled, though nobody asked."""
+async def test_a_body_that_raises_keyboard_interrupt_ends_failed_not_in_the_driver(make):
+    """As a process carrier reads a body its SIGINT ended: failed with ``Cancelled``, nobody asked.
+
+    A cancel, not a body error: nothing lands on the carrier's errors.
+    """
     pool = await make()
     w = await pool.alaunch()
     with pytest.raises(Cancelled):
@@ -129,7 +132,10 @@ async def test_a_body_that_raises_keyboard_interrupt_ends_cancelled_not_in_the_d
     run = await pool.await_exit(await pool.adispatch(Interrupts(), w), 10)
     assert (run.state, run.exit) == ("ended", "failed")
     assert isinstance(run.error, Cancelled), run
-    assert pool.status(w).state == "running"
+    assert str(run.error) == f"run {run.id} ended cancelled, nobody asked", run
+    carrier = pool.status(w)
+    assert carrier.state == "running"
+    assert carrier.errors == (), carrier
 
 
 # --- a stop that had to cut its carrier short ------------------------------------------

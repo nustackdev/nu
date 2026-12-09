@@ -479,6 +479,25 @@ class Exits(ScalarQuery):
         return athunk
 
 
+class OwnCancel(ScalarQuery):
+    """Raises ``CancelledError`` nobody asked for, as awaiting a cancelled future does."""
+
+    def __init__(self) -> None:
+        super().__init__()
+
+    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        def thunk(rt: Runtime) -> object:
+            raise asyncio.CancelledError
+
+        return thunk
+
+    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        async def athunk(rt: Runtime) -> object:
+            raise asyncio.CancelledError
+
+        return athunk
+
+
 class Interrupts(ScalarQuery):
     """Raises ``KeyboardInterrupt``: a body that ends as a Ctrl+C would end it."""
 

@@ -41,7 +41,8 @@ exception rather than Ray's wrapper. One that would not survive the trip is
 replaced by a ``RuntimeError`` naming it. A body that calls ``sys.exit``
 ends the actor, as it ends a process carrier: its ctx is torn down, the
 process exits, and the pool reads the carrier ``crashed``. One that raises
-``KeyboardInterrupt`` ends ``Cancelled``, nobody having asked.
+``KeyboardInterrupt``, or its own cancel, ends cancelled; the driver reads
+it ``failed`` with ``Cancelled`` when nobody asked.
 
 The class is plain here; ``actor_class()`` makes it a Ray actor on first use,
 so importing this module never imports ray.
@@ -58,7 +59,7 @@ import socket
 import time
 from typing import TYPE_CHECKING
 
-from nustd.pool.fabric import Cancelled, RunSignal, bind_signal
+from nustd.pool.fabric import RunSignal, bind_signal
 
 
 if TYPE_CHECKING:
@@ -165,8 +166,8 @@ class _Actor:
         except SystemExit as exc:
             await self._exit(exc.code)  # never returns
         except KeyboardInterrupt:
-            # As a process carrier reads a body its SIGINT ended: cancelled, nobody asked.
-            return "err", Cancelled("a run on this carrier ended cancelled, nobody asked")
+            # As a process carrier reads a body its SIGINT ended: a cancel, asked or not.
+            return "cancelled", None
         except BaseException as exc:
             return "err", _portable(exc)
         return ("ok", value) if not detached else ("done", None)
@@ -228,7 +229,7 @@ class _Actor:
             if task.done() and not task.cancelled():
                 return task.result()
             if task.done():
-                # The body raised a cancel nobody asked for: it ends cancelled, as a dispatch's does.
+                # The body raised its own cancel: it ends cancelled, as a dispatch's does.
                 return "cancelled", None
             task.cancel()
             raise

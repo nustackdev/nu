@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A cluster body's own unasked cancel now ends its run failed, as on mp
 - Closing an old Ray bracket leaves a newer one's Ray running
 - A failed read of the cluster pool's Ray connection no longer ends its carriers
 - Nested cluster pool tests skip on a shared cluster they cannot inspect

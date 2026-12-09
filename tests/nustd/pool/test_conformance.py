@@ -46,8 +46,10 @@ from typing import TYPE_CHECKING
 import pytest
 from _support.pool_bodies import (
     AGuarded,
+    Interrupts,
     Mark,
     Marker,
+    OwnCancel,
     Spin,
     TokenOf,
     cooperative,
@@ -63,6 +65,7 @@ import nu
 from nustd import pool as protocol
 from nustd.pool import (
     EXITS,
+    Cancelled,
     CarrierHandle,
     CarrierStatus,
     PoolError,
@@ -623,6 +626,44 @@ async def test_cancel_raises_into_an_awaiting_body(case, tmp_path):
     )
     ended(seen[0], "cancelled")
     assert fin.read_text() == "finally ran"
+
+
+@nu.host(base=nu.lang.ScalarQuery)
+def error_of(err: object) -> object:
+    """The exception a caught error carries."""
+    return getattr(err, "exception", err)
+
+
+@pytest.mark.parametrize(
+    "body", [OwnCancel, Interrupts], ids=["cancelled_error", "keyboard_interrupt"]
+)
+async def test_a_body_that_raises_a_cancel_nobody_asked_for_ends_failed(case, body):
+    """No verb asked: the run ends ``failed`` with ``Cancelled``, the teleport raises it, the carrier serves on."""
+    if case.kind in ("threads", "tasks"):
+        # Open: in this process the body's own cancel goes up out of the pool
+        # (threads), or reads its run lost (tasks); a KeyboardInterrupt aborts the host.
+        pytest.skip(f"{case.kind}: a body's own cancel is not yet read as on mp")
+    p = P(case)
+    seen, keep = keeper()
+    await arun(
+        case,
+        nu.let(
+            lambda c: nu.Sequential(
+                keep(nu.TryCatch(p.teleport(body(), c), catch=lambda err: error_of(err))),
+                keep(nu.let(lambda h: p.wait(h, 20), h=p.dispatch(body(), c))),
+                keep(p.teleport(nu.Add(1, 1), c)),
+                keep(p.status(c)),
+            ),
+            c=p.launch(),
+        ),
+    )
+    raised, run, again, carrier = seen
+    assert isinstance(raised, Cancelled), f"{type(raised).__name__}: {raised}"
+    ended(run, "failed")
+    assert isinstance(run.error, Cancelled), run
+    assert "nobody asked" in str(run.error), run
+    assert again == 2
+    assert carrier.state == "running" and carrier.run is None, carrier
 
 
 @pytest.mark.parametrize(

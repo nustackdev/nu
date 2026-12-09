@@ -980,13 +980,25 @@ class ActorPool(PoolFabric):
             kind = "err"
         rid = run.id
         if kind == "cancelled":
-            # Cancelled on the actor: by a verb asked here, or by its own close.
-            self._book.ask(run, "cancelled")
-        if kind == "err":
+            self._end_cancelled(run)
+        elif kind == "err":
             w.errors.append((rid, error))  # type: ignore[arg-type]
             _log.warning("cluster run %s failed: %r", rid, error)
         self._book.end(run, error=error if kind == "err" else None)  # type: ignore[arg-type]
         self._done_on(w, rid)
+
+    def _end_cancelled(self, run: RunHandle) -> None:
+        """A run the actor ended cancelled: by a verb asked, or ``failed`` with ``Cancelled``, as on mp.
+
+        A body that raised its own cancel (or ``KeyboardInterrupt``) with no
+        verb asked is not a cancel: nobody cancelled it.
+        """
+        record = self._book.find(run)
+        if record is None or record.asked is not None:
+            self._book.end(run)
+            return
+        error = Cancelled(f"run {run.id} ended cancelled, nobody asked")
+        self._book.end(run, error=error, failed=True)
 
     async def _settle(self, w: _Carrier, run: RunHandle, item: _Item, ref: object) -> None:
         """A run whose caller cut its call (``ref``, already cancelled): end it when the actor does.
@@ -1144,8 +1156,8 @@ class ActorPool(PoolFabric):
                 raise self._gone_error(w) from exc
             kind, value = "err", error
         if kind == "cancelled":
-            self._book.ask(run, "cancelled")
-        if kind == "err":
+            self._end_cancelled(run)
+        elif kind == "err":
             w.errors.append((rid, value))  # type: ignore[arg-type]
         self._book.end(run, error=value if kind == "err" else None)  # type: ignore[arg-type]
         self._done_on(w, rid)
