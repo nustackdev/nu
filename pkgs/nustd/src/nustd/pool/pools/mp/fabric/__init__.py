@@ -253,6 +253,10 @@ class _Ticket:
     it runs on, or will: a run in the pool queue has its carrier's id
     reserved before the carrier exists. ``owns`` marks a run the pool placed
     on a carrier of its own. ``token`` is its frame token once sent.
+
+    The ticket stays on the run's record for as long as the book keeps it
+    (the last ``_KEPT_EXITED`` ends), the body's bytes do not: ``take``
+    hands them over once, as the run is sent or ends unsent.
     """
 
     __slots__ = ("kind", "num", "owns", "payload", "reply", "run", "token")
@@ -265,6 +269,11 @@ class _Ticket:
         self.num: int | None = None
         self.owns = False
         self.token: int | None = None
+
+    def take(self) -> bytes:
+        """The body's bytes, handed over once: the ticket keeps none after."""
+        payload, self.payload = self.payload, b""
+        return payload
 
 
 class _Carrier:
@@ -563,7 +572,7 @@ class _Carrier:
         self._pending[token] = ticket.reply
         if ticket.kind == "exec":
             self._book.start(ticket.run)  # a teleport has no ack: it runs from here
-        self._post((ticket.kind, token, ticket.payload))
+        self._post((ticket.kind, token, ticket.take()))
         record = self._book.find(ticket.run)
         if record is not None and record.interrupted_at is not None:
             self._post(("interrupt", token))
@@ -642,6 +651,8 @@ class _Carrier:
                 log.exception("carrier %s: recording its exit failed", self.num)
         self._abandon(self._gone)
         with self._state:
+            for ticket in self.queue:
+                ticket.take()  # never sent: its body goes with the carrier
             self.queue.clear()
             self._exited.set()
             waiters, self._exit_waiters = self._exit_waiters, []
@@ -1725,6 +1736,7 @@ class ProcessPool(PoolFabric):
             if record is None or record.state != "pending" or record.asked in _ENDING:
                 # Ended or asked to end on its way here: it never starts.
                 self._book.end(ticket.run, failed=False)
+                ticket.take()
                 self._stop_quietly(num)
                 return
             carrier.submit(ticket, record=False)
@@ -1733,6 +1745,7 @@ class ProcessPool(PoolFabric):
                 self._release()
             if self._book.end(ticket.run, error=exc, cause="init_failed") is not None:
                 log.warning("run %s: its carrier did not come up: %s", ticket.run["run"], exc)
+            ticket.take()
             ticket.reply.set("gone", exc if isinstance(exc, Exception) else PoolClosed(str(exc)))
 
     def _place(self, ticket: _Ticket) -> bool:
@@ -1881,6 +1894,7 @@ class ProcessPool(PoolFabric):
     def _end_unqueued(self, ticket: _Ticket) -> RunStatus | None:
         """End a run taken off its queue ``revoked``: it never started. Its caller hears it."""
         status = self._book.end(ticket.run, exit="revoked")
+        ticket.take()  # off its queue for good: its body is never sent
         ticket.reply.set(
             "err",
             Cancelled(f"run {ticket.run['run']} ended before it started", run=ticket.run["run"]),

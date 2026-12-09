@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- An ended mp run's record no longer keeps a copy of its shipped body
 - A thread pool teleport that never ran always says why its carrier went
 - A thread carrier asked to stop refuses new runs instead of queueing them
 - A thread the OS refuses to start no longer breaks the thread pool
