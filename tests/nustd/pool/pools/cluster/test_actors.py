@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 from _support.pool_bodies import AGuarded, Mark, Marker, Spin, cooperative, ok_body
-from _support.pool_cases.case_cluster import ensure_ray
+from _support.pool_cases.case_cluster import ensure_ray, ray_mode
 
 import nu
 from nustd.pool import as_handle, carrier_of, ops
@@ -97,6 +97,26 @@ async def test_teleport_yields_the_value_and_raises_the_body_error_as_itself():
     assert seen == [42]
     with pytest.raises(ZeroDivisionError):
         await arun(nu.let(lambda w: facade.teleport(nu.Div(1, 0), w), w=facade.launch()))
+
+
+async def test_a_term_holding_an_object_ref_reads_it_on_the_actor():
+    """A ref in a term stays readable there: Ray serializes it with its owner's address."""
+    import ray
+
+    ref = ray.put([0, 1, 2, 3, 4])
+    seen, keep = keeper()
+
+    @nu.host(base=nu.lang.ScalarQuery)
+    def read_ref() -> object:
+        return ray.get(ref, timeout=10)
+
+    await arun(
+        nu.let(
+            lambda w: keep(nu.Timeout(20, facade.teleport(read_ref(), w), on_timeout="hung")),
+            w=facade.launch(),
+        )
+    )
+    assert seen == [[0, 1, 2, 3, 4]]
 
 
 async def test_cancelling_a_teleport_cancels_the_body_on_the_actor(tmp_path):
@@ -352,6 +372,10 @@ def _address() -> str:
 
 def _driver_launches(detached: bool) -> dict:
     """A separate driver launches an actor, prints its handle, then is SIGKILLed with no close."""
+    if ray_mode() == "cluster":
+        # A driver straight on the live cluster's GCS writes into the daemons'
+        # session directory, which is not ours; test_live has these over Ray Client.
+        pytest.skip("tier B drivers connect over Ray Client: see test_live")
     proc = subprocess.Popen(  # noqa: S603 - this interpreter, a fixed script
         [sys.executable, "-c", _DRIVER, _address(), "1" if detached else "0"],
         stdout=subprocess.PIPE,

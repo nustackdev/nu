@@ -12,6 +12,8 @@ process. Every body here compiles for both runners unless it says so.
 - ``stubborn()``: deaf to interrupts, loops forever with a short sleep
   (a cancel at an await ends it).
 - ``Spin(seconds)``: a sync busy loop no cancel can reach (a kill can).
+- ``OwnCancel()`` / ``Interrupts()``: raise ``CancelledError`` /
+  ``KeyboardInterrupt`` with no verb asked (a cancel nobody asked for).
 - ``AGuarded(path, seconds)``: an async sleep whose ``finally`` writes
   ``path`` (async only).
 - ``Mark(path, value)``: writes ``str(value)`` to ``path``; both children.
@@ -32,7 +34,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import nu
-from _support.pool_carriers import AGuarded, Marker, Spin
+from _support.pool_carriers import AGuarded, Interrupts, Marker, OwnCancel, Spin
 from nu.engine.structure import Declared
 from nu.lang import ScalarAction, ScalarQuery
 from nustd.pool import ops
@@ -46,8 +48,10 @@ if TYPE_CHECKING:
 
 __all__ = [
     "AGuarded",
+    "Interrupts",
     "Mark",
     "Marker",
+    "OwnCancel",
     "Spin",
     "Token",
     "TokenOf",

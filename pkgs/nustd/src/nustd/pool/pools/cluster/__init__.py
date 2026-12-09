@@ -27,6 +27,10 @@ Typical shape::
 Cancelling a ``Teleport`` cancels its run on the actor. Async only: run with
 ``nu.arun``. Bodies and their values cross through Ray's serializer, so they
 must be picklable, and a stream body cannot come back; reduce it first.
+Under Ray Client a body goes as ``ray.cloudpickle`` bytes the actor loads
+itself, with the Ray objects it holds (object refs, actor handles) sent
+beside them through Ray Client: one that cannot load fails its own run,
+not the client connection.
 """
 
 from __future__ import annotations

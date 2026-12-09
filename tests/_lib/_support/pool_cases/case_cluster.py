@@ -16,24 +16,32 @@ reason:
 Either way the actors get this process's ``sys.path`` as ``PYTHONPATH``, so
 the module-level bodies in ``_support`` import there by reference.
 ``Hostname`` is one more such body, for the cluster's own tests: it yields
-the name of the machine it ran on.
+the name of the machine it ran on. ``DropConnections`` is another: a network
+blip made by the actor's own process. ``SlowExit`` is a carrier ctx whose
+teardown takes a while without holding the actor's loop.
 """
 
 from __future__ import annotations
 
+import asyncio
 import atexit
+import contextlib
 import logging
 import os
 import socket
 import sys
 import tempfile
+import threading
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 
+import nu
 from nu.context import Provide
-from nu.lang import ScalarQuery
+from nu.engine.structure import Declared
+from nu.lang import ScalarAction, ScalarQuery
 from nustd.pool.pools import cluster
 
 from . import PoolCase
@@ -45,7 +53,16 @@ if TYPE_CHECKING:
     from nu.lang.runtime import Runtime
 
 
-__all__ = ["CASE", "Hostname", "ensure_ray", "ray_mode", "runtime_env"]
+__all__ = [
+    "CASE",
+    "DropConnections",
+    "Hostname",
+    "SlowExit",
+    "ensure_ray",
+    "ray_mode",
+    "runtime_env",
+    "shared_dir",
+]
 
 
 class Hostname(ScalarQuery):
@@ -65,6 +82,56 @@ class Hostname(ScalarQuery):
             return socket.gethostname()
 
         return athunk
+
+
+def _drop_connections(delay: float) -> None:
+    time.sleep(delay)
+    for fd in Path("/proc/self/fd").iterdir():
+        try:
+            sock = socket.socket(fileno=os.dup(int(fd.name)))
+        except OSError:
+            continue  # not a socket, or closed meanwhile
+        with sock, contextlib.suppress(OSError):
+            if sock.family in (socket.AF_INET, socket.AF_INET6) and sock.type == socket.SOCK_STREAM:
+                sock.getpeername()  # raises on a listener: left alone
+                sock.shutdown(socket.SHUT_RDWR)
+
+
+class DropConnections(ScalarAction):
+    """Shut down this process's established TCP connections once, ``delay`` seconds from now.
+
+    A network blip (Linux only): the process lives on and Ray reconnects, yet
+    every call in flight on the actor fails as unavailable. It happens on a
+    thread, so the run that asked for it ends first. Async only.
+    """
+
+    _mutates = Declared(value=frozenset({0}), name="mutates")
+
+    def __init__(self, delay: object) -> None:
+        super().__init__(delay)
+
+    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        async def athunk(rt: Runtime) -> object:
+            delay = float(await children[0](rt))
+            threading.Thread(target=_drop_connections, args=(delay,), daemon=True).start()
+
+        return athunk
+
+
+class SlowExit(nu.Fabric):
+    """A carrier ctx whose async teardown takes ``seconds``, then writes ``path``.
+
+    The actor's loop stays free meanwhile, so its other calls answer.
+    """
+
+    def __init__(self, path: str, seconds: float) -> None:
+        self.path = path
+        self.seconds = seconds
+
+    async def acleanup(self) -> None:
+        """Wait, then leave the mark."""
+        await asyncio.sleep(self.seconds)
+        Path(self.path).write_text("torn down")
 
 
 _DEFAULT_ADDRESS = "ray://10.0.0.1:10001"
@@ -122,17 +189,64 @@ def ensure_ray(want: str | None = None) -> tuple[bool, str]:
                 logging_level=logging.WARNING,
             )
         else:
-            ray.init(
-                address=os.environ.get("NU_TEST_RAY_ADDRESS", _DEFAULT_ADDRESS),
-                runtime_env=runtime_env(),
-                logging_level=logging.WARNING,
-            )
+            _client_init(ray)
     except Exception as exc:
         _started["error"] = f"Ray did not come up ({mode}): {exc}"
         return False, str(_started["error"])
     _started["mode"] = mode
     atexit.register(ray.shutdown)
     return True, ""
+
+
+# How many times a tier B process tries to open its Ray Client session.
+SESSION_TRIES = 5
+
+
+def session_failed(exc: BaseException) -> bool:
+    """The cluster's client server could not start a session for this client.
+
+    The client proxy forks one server per session; now and then (about one
+    in eight on red, ray 2.55.1) the forked child dies in gRPC before it
+    starts ("Check failed" in ``ray_client_server.err``), and the client
+    gets this after about 40 s. The cluster's, not the test's: try again.
+    """
+    return isinstance(exc, ConnectionError) and "Initialization failure from server" in str(exc)
+
+
+def _client_init(ray: object) -> None:
+    for attempt in range(SESSION_TRIES):
+        try:
+            ray.init(  # type: ignore[attr-defined]
+                address=os.environ.get("NU_TEST_RAY_ADDRESS", _DEFAULT_ADDRESS),
+                runtime_env=runtime_env(),
+                logging_level=logging.WARNING,
+            )
+        except Exception as exc:
+            if not session_failed(exc) or attempt == SESSION_TRIES - 1:
+                raise
+            with contextlib.suppress(Exception):
+                ray.shutdown()  # type: ignore[attr-defined]
+            continue
+        return
+
+
+def shared_dir(name: str) -> Path:
+    """A fresh directory for one tier B test that every node reaches and the daemons can write.
+
+    Under ``NU_TEST_RAY_SHARED`` (the worktree's ``.nu-ray-shared`` by
+    default, which must sit on the grid): group-writable, set-group-id, in
+    the group of its parent, so files the actors write there (as the
+    daemons' user, in that group) stay readable and removable here.
+    """
+    default = Path(__file__).resolve().parents[4] / ".nu-ray-shared"
+    root = Path(os.environ.get("NU_TEST_RAY_SHARED", default))
+    root.mkdir(exist_ok=True)
+    path = Path(tempfile.mkdtemp(prefix=f"{name[:40]}-", dir=root))
+    for one in (root, path):
+        with contextlib.suppress(OSError):
+            os.chown(one, -1, one.parent.stat().st_gid)
+            one.chmod(0o2770)
+    return path
 
 
 def _on_ray(body: object) -> object:

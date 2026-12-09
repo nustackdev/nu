@@ -12,6 +12,14 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A cluster carrier read as ended has its actor gone; kills hit only their target
+- Cluster runs that fail around their body or get cut never wedge their carrier
+- Cluster limit slots are never lost, so a busy pool's queue keeps draining
+- A cluster pool whose Ray went away never calls Ray and releases its waiting callers
+- Cluster causes and errors read as mp's: own cancels, interrupts, exits, forced stops, closes
+- Ray Client clusters handle unloadable terms, flaky session starts and reaping from fresh drivers
+- Killing a cluster actor ends nested mp pools' bodies; Ray brackets share one init
+- A seeded fuzzer and fault tests now hold the cluster pool to its contract
 - Work a dispatched run hands off at once survives a stop sent right after
 - A thread pool launch that fails reads its carrier ended at once
 - Cancelling a thread pool teleport whose run already ended stays a plain cancel

@@ -26,13 +26,24 @@ Methods, called by the pool:
   and the run ends ``cancelled`` without a step when it opens, and a run
   cancelled before its first step ends the same way.
 - ``shutdown(deadline)``: cancel every run, wait for them until ``deadline``
-  (wall clock), then tear the ctx bracket down.
+  (wall clock), then tear the ctx bracket down. Returns False when it had
+  to cut a run or the teardown short.
 - ``watch()``: never returns. It fails with Ray's actor error once the actor
   is gone, which is how the pool learns of an end it did not ask for.
 
+A ``ctx`` and a term come as themselves, or as pickle bytes (and the Ray
+objects they hold) when the driver is on Ray Client, loaded here so one that cannot load fails its own start or
+run (as in an mp carrier), never the call: under Ray Client a call argument
+that cannot load breaks the client's connection, as Ray's client server
+loads it on the way.
+
 Errors come back as values, not raised, so the driver gets the body's own
 exception rather than Ray's wrapper. One that would not survive the trip is
-replaced by a ``RuntimeError`` naming it.
+replaced by a ``RuntimeError`` naming it. A body that calls ``sys.exit``
+ends the actor, as it ends a process carrier: its ctx is torn down, the
+process exits, and the pool reads the carrier ``crashed``. One that raises
+``KeyboardInterrupt``, or its own cancel, ends cancelled; the driver reads
+it ``failed`` with ``Cancelled`` when nobody asked.
 
 The class is plain here; ``actor_class()`` makes it a Ray actor on first use,
 so importing this module never imports ray.
@@ -62,6 +73,25 @@ __all__ = ["actor_class"]
 
 # How many cancels for runs not opened yet an actor keeps.
 _EARLY = 1024
+
+
+def _loaded(shipped: object) -> object:
+    """A term or a ``ctx`` bracket as the pool sent it; a Ray Client driver's ``(bytes, objects)`` loaded."""
+    if not isinstance(shipped, tuple):
+        return shipped
+    import io
+    import pickle
+
+    from nu.engine.collector import paused
+
+    data, objects = shipped
+
+    class _Joined(pickle.Unpickler):
+        def persistent_load(self, pid: object) -> object:
+            return objects[pid]  # type: ignore[index]
+
+    with paused():
+        return _Joined(io.BytesIO(data)).load()
 
 
 def _portable(exc: BaseException) -> BaseException:
@@ -96,8 +126,8 @@ class _Actor:
         self._ends: dict[int, tuple[str, object]] = {}
         self._closing = False
 
-    async def start(self, ctx_bracket: Bracket | None) -> tuple[str, object]:
-        """Build the Context from the ``ctx`` bracket; ``("ready", info)`` or ``("failed", exc)``."""
+    async def start(self, shipped: object) -> tuple[str, object]:
+        """Build the Context from the ``ctx`` bracket (maybe as bytes); ``("ready", info)`` or ``("failed", exc)``."""
         import ray
 
         from nu.lang.runtime import Context
@@ -106,6 +136,7 @@ class _Actor:
         await stack.__aenter__()
         ctx = Context()
         try:
+            ctx_bracket: Bracket | None = _loaded(shipped)  # type: ignore[assignment]
             if ctx_bracket is not None:
                 ctx = await stack.enter_async_context(ctx_bracket._aenter(ctx))
         except BaseException as exc:
@@ -128,8 +159,8 @@ class _Actor:
 
     # --- running work ------------------------------------------------------
 
-    async def _body(self, rid: int, term: object, *, detached: bool) -> tuple[str, object]:
-        """Run one run to its end and say how it ended. Never raises but for its own cancel."""
+    async def _body(self, rid: int, shipped: object, *, detached: bool) -> tuple[str, object]:
+        """Run one run (its term, maybe as bytes) to its end and say how it ended. Never raises but for its own cancel."""
         from nu.lang.helpers import aeval
         from nu.lang.helpers import compile as compile_term
 
@@ -144,15 +175,38 @@ class _Actor:
                 # would otherwise hold the ack too.
                 await asyncio.sleep(0)
                 await asyncio.sleep(0.001)
-            program = compile_term(term)
+            program = compile_term(_loaded(shipped))  # type: ignore[arg-type]
             value, _ = await aeval(program, bind_signal(self._ctx, sig))  # type: ignore[arg-type]
         except asyncio.CancelledError:
             if rid in self._cancelled or self._closing:
                 return "cancelled", None
             raise
+        except SystemExit as exc:
+            await self._exit(exc.code)  # never returns
+        except KeyboardInterrupt:
+            # As a process carrier reads a body its SIGINT ended: a cancel, asked or not.
+            return "cancelled", None
         except BaseException as exc:
             return "err", _portable(exc)
         return ("ok", value) if not detached else ("done", None)
+
+    async def _exit(self, code: object) -> None:
+        """A body called ``sys.exit``: the actor exits, as a process carrier does. Never returns.
+
+        The other runs are cancelled and the ctx torn down first. The pool
+        reads the end as one it did not ask for: the carrier ``crashed``,
+        its run ``lost``. Never raised in the driver.
+        """
+        self._closing = True
+        me = asyncio.current_task()
+        for task in list(self._runs.values()):
+            if task is not me:
+                task.cancel()
+        if self._stack is not None:
+            stack, self._stack = self._stack, None
+            with contextlib.suppress(BaseException):
+                await stack.__aexit__(None, None, None)
+        os._exit(code if isinstance(code, int) else int(code is not None))
 
     def _open(self, rid: int, term: object, *, detached: bool) -> asyncio.Task:
         if self._ctx is None:
@@ -192,6 +246,9 @@ class _Actor:
         except asyncio.CancelledError:
             if task.done() and not task.cancelled():
                 return task.result()
+            if task.done():
+                # The body raised its own cancel: it ends cancelled, as a dispatch's does.
+                return "cancelled", None
             task.cancel()
             raise
 
@@ -243,22 +300,34 @@ class _Actor:
                 if one in self._started:
                     task.cancel()
 
-    async def shutdown(self, deadline: float) -> None:
-        """Cancel every run, wait for them until ``deadline`` (wall clock), tear the ctx down."""
+    async def shutdown(self, deadline: float) -> bool:
+        """Cancel every run, wait for them until ``deadline`` (wall clock), tear the ctx down.
+
+        Returns whether it ended in order: every run over and the ctx torn
+        down by the deadline. False when it had to cut a run or the
+        teardown short, so the pool reads the stop as forced (``killed``).
+        """
         self._closing = True
         tasks = list(self._runs.values())
         for rid, task in self._runs.items():
             if rid in self._started:
                 task.cancel()  # one not started yet sees ``_closing`` first thing
+        clean = True
         if tasks:
-            await asyncio.wait(tasks, timeout=max(deadline - time.time(), 0.0))
+            _, left = await asyncio.wait(tasks, timeout=max(deadline - time.time(), 0.0))
+            clean = not left
         if self._stack is not None:
             stack, self._stack = self._stack, None
-            with contextlib.suppress(Exception):
+            try:
                 await asyncio.wait_for(
                     stack.__aexit__(None, None, None), max(deadline - time.time(), 0.05)
                 )
+            except asyncio.TimeoutError:
+                clean = False
+            except Exception:  # noqa: S110 - a teardown that raised still ended
+                pass
         self._ctx = None
+        return clean
 
     async def watch(self) -> None:
         """Never returns; fails with Ray's actor error once the actor is gone."""
