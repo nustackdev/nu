@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A cluster term that cannot load fails its run, not the Ray Client connection
 - A cluster carrier reads ended only once Ray says its actor is gone
 - A cut cluster teleport or dispatch holds its carrier until its body really ends
 - Add a seeded fuzzer that checks the cluster pool's contract under random concurrent verbs

@@ -130,6 +130,20 @@ def _cancel_ref(ref: object) -> None:
         _ray().cancel(ref)  # type: ignore[attr-defined]
 
 
+def _shipped(obj: object) -> bytes:
+    """``obj`` (a term or a ``ctx`` bracket) as wire bytes, for the actor to load.
+
+    Never handed to Ray as itself: under Ray Client the client server loads
+    every call argument before the actor sees it, outside its own error
+    handling, so one that cannot load there ends the whole client
+    connection. Bytes load anywhere; the actor loads the object itself, and
+    its load error is the run's own (as an mp carrier's).
+    """
+    from nu.lang import wire
+
+    return wire.dumps(obj)
+
+
 async def _awaited(ref: object) -> object:
     return await ref  # type: ignore[misc]
 
@@ -560,9 +574,8 @@ class ActorPool(PoolFabric):
     async def _call_error(self, w: _Carrier, exc: Exception) -> Exception | None:
         """The error a run on ``w`` ends with when its call failed and Ray did not say the actor is gone.
 
-        Ray fails such a call around the body, not in it: a term that cannot
-        load on the actor (raised as the load's own error, as mp does), a
-        value that cannot be pickled back ("result is not sendable", as mp
+        Ray fails such a call around the body, not in it: a value that
+        cannot be pickled back ("result is not sendable", as mp
         says), a reply that cannot load here. Any other error of Ray's own (a
         worker or a node lost) waits for the watch; None when ``w`` turned
         out gone, and its end has recorded the run's.
@@ -833,7 +846,7 @@ class ActorPool(PoolFabric):
         self._spawn(self._watch(w))
         bracket = self.ctx if ctx is None else ctx
         try:
-            kind, info = await self._call(w, "start", bracket, timeout=self.ready_timeout)  # type: ignore[misc]
+            kind, info = await self._call(w, "start", _shipped(bracket), timeout=self.ready_timeout)  # type: ignore[misc]
         except BaseException as exc:
             # A stop or a kill that ended it as it came up keeps its own cause.
             self._kill_now(w, w.hint or "init_failed")
@@ -910,7 +923,7 @@ class ActorPool(PoolFabric):
         rid = run.id
         ref = None
         try:
-            ref = self._remote(w, "dispatch", item.ticket, item.term)
+            ref = self._remote(w, "dispatch", item.ticket, _shipped(item.term))
             await self._reply(w, ref, timeout=self.ack_timeout)
         except BaseException as exc:
             # The caller would never get the handle: make sure the body does not run on.
@@ -1099,7 +1112,7 @@ class ActorPool(PoolFabric):
             self._take(w, run)
         ref = None
         try:
-            ref = self._remote(w, "execute", item.ticket, term)
+            ref = self._remote(w, "execute", item.ticket, _shipped(term))
             kind, value = await self._reply(w, ref)  # type: ignore[misc]
         except asyncio.CancelledError:
             # The caller's cancel goes up now; the run and its carrier end when the actor says so.

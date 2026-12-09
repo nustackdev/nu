@@ -21,13 +21,13 @@ import time
 from typing import TYPE_CHECKING
 
 import pytest
-from _support.pool_bodies import cooperative
+from _support.pool_bodies import Marker, cooperative
 from _support.pool_cases.case_cluster import SESSION_TRIES, Hostname, ensure_ray, runtime_env
 
 import nu
 from nustd.pool import CarrierHandle, as_handle
 from nustd.pool.pools import cluster
-from nustd.pool.pools.cluster import ActorPool
+from nustd.pool.pools.cluster import ActorPool, CarrierGone
 
 
 if TYPE_CHECKING:
@@ -236,3 +236,68 @@ async def test_a_pool_under_a_bare_client_init_issues_handles_a_fresh_driver_rea
         assert (status.state, status.cause) == ("ended", "crashed")
     finally:
         await pool.acleanup()
+
+
+class _NeverLoads:
+    """A value that pickles and fails to load anywhere."""
+
+    def __reduce__(self) -> tuple:
+        return int, ("not a number",)
+
+
+@nu.host(base=nu.lang.ScalarQuery)
+def error_of(err: object) -> object:
+    return getattr(err, "exception", err)
+
+
+def unloadable() -> nu.Nu:
+    bad = _NeverLoads()
+
+    @nu.host(base=nu.lang.ScalarQuery)
+    def reads_bad() -> object:
+        return bad is not None
+
+    return reads_bad()
+
+
+async def test_what_cannot_load_on_the_actor_fails_its_own_run_and_keeps_the_client_connection():
+    """A term or a ctx that cannot load fails its own launch or run with the load error, at once.
+
+    Ray Client's server loads every call argument on the way, outside its
+    error handling: one that failed to load there broke the client's
+    connection (the teleport read ``CarrierGone`` after ~12 s, or hung).
+    """
+    pool = cluster.Pool("unloadable")
+    seen, keep = keeper()
+
+    def caught(term: nu.Nu) -> nu.Nu:
+        return nu.TryCatch(term, catch=lambda err: error_of(err))
+
+    started = time.monotonic()
+    await nu.arun(
+        cluster.pool(
+            name="unloadable",
+            grace=2.0,
+            body=nu.let(
+                lambda w: nu.Sequential(
+                    keep(caught(pool.teleport(unloadable(), w))),
+                    keep(nu.let(lambda h: pool.wait(h, 20), h=pool.dispatch(unloadable(), w))),
+                    keep(
+                        caught(pool.launch(ctx=nu.Provide(Marker, kwargs={"label": _NeverLoads()})))
+                    ),
+                    keep(nu.Timeout(20, pool.teleport(nu.Add(1, 1), w), on_timeout="wedged")),
+                ),
+                w=pool.launch(),
+            ),
+        )  # type: ignore[arg-type]
+    )
+    teleported, dispatched, launched, again = seen
+    assert isinstance(teleported, ValueError), f"{type(teleported).__name__}: {teleported}"
+    assert "not a number" in str(teleported)
+    assert (dispatched.state, dispatched.exit) == ("ended", "failed"), dispatched
+    assert "not a number" in str(dispatched.error), dispatched
+    assert isinstance(launched, CarrierGone), f"{type(launched).__name__}: {launched}"
+    assert launched.cause == "init_failed", launched
+    assert "not a number" in str(launched), launched
+    assert again == 2, again
+    assert time.monotonic() - started < 60

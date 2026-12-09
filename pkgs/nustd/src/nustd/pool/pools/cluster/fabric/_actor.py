@@ -31,6 +31,11 @@ Methods, called by the pool:
 - ``watch()``: never returns. It fails with Ray's actor error once the actor
   is gone, which is how the pool learns of an end it did not ask for.
 
+A ``ctx`` and a term come as wire bytes and are loaded here, so one that
+cannot load fails its own start or run (as in an mp carrier), never the
+call: under Ray Client a call argument that cannot load breaks the client's
+connection, as Ray's client server loads it on the way.
+
 Errors come back as values, not raised, so the driver gets the body's own
 exception rather than Ray's wrapper. One that would not survive the trip is
 replaced by a ``RuntimeError`` naming it. A body that calls ``sys.exit``
@@ -100,16 +105,18 @@ class _Actor:
         self._ends: dict[int, tuple[str, object]] = {}
         self._closing = False
 
-    async def start(self, ctx_bracket: Bracket | None) -> tuple[str, object]:
-        """Build the Context from the ``ctx`` bracket; ``("ready", info)`` or ``("failed", exc)``."""
+    async def start(self, shipped: bytes) -> tuple[str, object]:
+        """Build the Context from the ``ctx`` bracket (wire bytes); ``("ready", info)`` or ``("failed", exc)``."""
         import ray
 
+        from nu.lang import wire
         from nu.lang.runtime import Context
 
         stack = contextlib.AsyncExitStack()
         await stack.__aenter__()
         ctx = Context()
         try:
+            ctx_bracket: Bracket | None = wire.loads(shipped)
             if ctx_bracket is not None:
                 ctx = await stack.enter_async_context(ctx_bracket._aenter(ctx))
         except BaseException as exc:
@@ -132,8 +139,9 @@ class _Actor:
 
     # --- running work ------------------------------------------------------
 
-    async def _body(self, rid: int, term: object, *, detached: bool) -> tuple[str, object]:
-        """Run one run to its end and say how it ended. Never raises but for its own cancel."""
+    async def _body(self, rid: int, shipped: bytes, *, detached: bool) -> tuple[str, object]:
+        """Run one run (its term as wire bytes) to its end and say how it ended. Never raises but for its own cancel."""
+        from nu.lang import wire
         from nu.lang.helpers import aeval
         from nu.lang.helpers import compile as compile_term
 
@@ -148,7 +156,7 @@ class _Actor:
                 # would otherwise hold the ack too.
                 await asyncio.sleep(0)
                 await asyncio.sleep(0.001)
-            program = compile_term(term)
+            program = compile_term(wire.loads(shipped))
             value, _ = await aeval(program, bind_signal(self._ctx, sig))  # type: ignore[arg-type]
         except asyncio.CancelledError:
             if rid in self._cancelled or self._closing:
@@ -181,7 +189,7 @@ class _Actor:
                 await stack.__aexit__(None, None, None)
         os._exit(code if isinstance(code, int) else int(code is not None))
 
-    def _open(self, rid: int, term: object, *, detached: bool) -> asyncio.Task:
+    def _open(self, rid: int, term: bytes, *, detached: bool) -> asyncio.Task:
         if self._ctx is None:
             msg = "the actor is not started, or already shut down"
             raise RuntimeError(msg)
@@ -205,7 +213,7 @@ class _Actor:
         else:
             self._ends[rid] = task.result()
 
-    async def execute(self, rid: int, term: object) -> tuple[str, object]:
+    async def execute(self, rid: int, term: bytes) -> tuple[str, object]:
         """A teleport: run ``term`` and return ``("ok", value)``, ``("err", exc)`` or ``("cancelled", None)``.
 
         The caller's own cancel (``ray.cancel`` of this call) cancels the body
@@ -225,7 +233,7 @@ class _Actor:
             task.cancel()
             raise
 
-    async def dispatch(self, rid: int, term: object) -> str:
+    async def dispatch(self, rid: int, term: bytes) -> str:
         """Put ``rid`` on the books, start it, and return ``"ack"`` before its first step."""
         self._open(rid, term, detached=True)
         return "ack"
