@@ -486,9 +486,20 @@ class ActorPool(PoolFabric):
         reply may never come) raises ``CarrierGone``, as does Ray gone, with
         no call made (an ended carrier no longer holds its actor).
         """
+        return await self._reply(w, self._remote(w, method, *args), timeout=timeout)
+
+    def _remote(self, w: _Carrier, method: str, *args: object) -> object:
+        """Call the actor method ``method`` of ``w``; its ref.
+
+        ``CarrierGone`` with no call made when Ray is gone or ``w`` holds no
+        actor (an ended carrier no longer holds its actor).
+        """
         if self._ray_gone() or w.actor is None:
             raise self._gone_error(w)
-        ref = getattr(w.actor, method).remote(*args)
+        return getattr(w.actor, method).remote(*args)
+
+    async def _reply(self, w: _Carrier, ref: object, *, timeout: float | None = None) -> object:
+        """Await the reply of ``ref``, a call to ``w``: see ``_call``."""
         call = asyncio.ensure_future(_awaited(ref))
         try:
             done, _ = await asyncio.wait(
@@ -875,8 +886,10 @@ class ActorPool(PoolFabric):
     async def _send(self, w: _Carrier, run: RunHandle, item: _Item) -> None:
         """Ship a started run's body to ``w`` and wait for the ack; then join it in the background."""
         rid = run.id
+        ref = None
         try:
-            await self._call(w, "dispatch", item.ticket, item.term, timeout=self.ack_timeout)
+            ref = self._remote(w, "dispatch", item.ticket, item.term)
+            await self._reply(w, ref, timeout=self.ack_timeout)
         except BaseException as exc:
             # The caller would never get the handle: make sure the body does not run on.
             self._fire(w, "cancel", item.ticket)
@@ -884,8 +897,13 @@ class ActorPool(PoolFabric):
                 await self._await_end(w, self.grace)
                 raise self._gone_error(w) from exc
             self._book.ask(run, "cancelled")
-            self._book.end(run, error=exc if isinstance(exc, Exception) else None)
-            self._done_on(w, rid)
+            if ref is not None and isinstance(exc, (asyncio.CancelledError, asyncio.TimeoutError)):
+                # Cut with its call in flight: the body may have started, deaf to the
+                # cancel. The run and its carrier end when the actor says so.
+                self._spawn(self._settle(w, run, item, ref))
+            else:
+                self._book.end(run, error=exc if isinstance(exc, Exception) else None)
+                self._done_on(w, rid)
             raise
         # A verb asked while the body was on its way.
         record = self._book.find(run)
@@ -922,6 +940,24 @@ class ActorPool(PoolFabric):
             _log.warning("cluster run %s failed: %r", rid, error)
         self._book.end(run, error=error if kind == "err" else None)  # type: ignore[arg-type]
         self._done_on(w, rid)
+
+    async def _settle(self, w: _Carrier, run: RunHandle, item: _Item, ref: object) -> None:
+        """A run whose caller cut its call (``ref``, already cancelled): end it when the actor does.
+
+        The body may hold the actor's loop in sync code, or unwind slowly:
+        until it ends, the run stays live and its carrier busy, as on mp.
+        Once the call is over the body is opened or never will be, and the
+        actor's ``join`` waits out its end. A carrier that ends first records
+        the run's end.
+        """
+        call = asyncio.ensure_future(_awaited(ref))
+        try:
+            await asyncio.wait({call, w.ended}, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            call.cancel()
+        if w.state == "ended":
+            return
+        await self._join(w, run, item)
 
     async def _stop_quietly(self, w: _Carrier) -> None:
         with contextlib.suppress(Exception):
@@ -1039,12 +1075,18 @@ class ActorPool(PoolFabric):
             item = _Item(next(self._tickets), term)
             self._book.add(run, data=item)
             self._take(w, run)
+        ref = None
         try:
-            kind, value = await self._call(w, "execute", item.ticket, term)  # type: ignore[misc]
+            ref = self._remote(w, "execute", item.ticket, term)
+            kind, value = await self._reply(w, ref)  # type: ignore[misc]
         except asyncio.CancelledError:
+            # The caller's cancel goes up now; the run and its carrier end when the actor says so.
             self._book.ask(run, "cancelled")
-            self._book.end(run)
-            self._done_on(w, rid)
+            if ref is not None:
+                self._spawn(self._settle(w, run, item, ref))
+            else:
+                self._book.end(run)
+                self._done_on(w, rid)
             raise
         except _actor_errors() as exc:
             await self._await_end(w, self.grace)
