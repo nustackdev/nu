@@ -104,3 +104,23 @@ async def test_ending_a_queued_runs_carrier_gives_its_slot_back(end):
     assert a_end.exit == "interrupted", a_end
     assert c_end.exit == "ok", f"the pool queue is dead, a slot was lost: {c_end}"
     assert used <= 1, used
+
+
+@pytest.mark.parametrize("verb", ["dispatch", "teleport"])
+async def test_an_actor_ray_refuses_to_create_gives_its_slot_back(verb):
+    """limit 1, a resource Ray refuses at the create call: each run fails, none waits forever."""
+    send = facade.dispatch if verb == "dispatch" else facade.teleport
+    seen, keep = keeper()
+
+    def attempt() -> nu.Nu:
+        tried = nu.TryCatch(no_error(send(nu.Add(1, 1))), catch=lambda err: kind_of(err))
+        return keep(nu.Timeout(20.0, tried, on_timeout=nu.Delay(0)))
+
+    await arun(
+        nu.Sequential(attempt(), attempt(), attempt(), keep(slots_used(facade.at))),
+        limit=1,
+        resources={"CPU": 1},  # Ray refuses CPU as a custom resource, at the create call
+    )
+    *errors, used = seen
+    assert errors == ["CarrierGone"] * 3, f"a run waited behind a slot nobody holds: {seen}"
+    assert used == 0, used

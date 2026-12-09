@@ -605,7 +605,15 @@ class ActorPool(PoolFabric):
     async def _provision(self, w: _Carrier, ctx: Bracket | None) -> None:
         """Create ``w``'s actor and wait until it is ready; ``CarrierGone`` (``init_failed``) if not."""
         handle = w.handle
-        w.actor = actor_class().options(**self._options(str(handle["name"]))).remote()  # type: ignore[attr-defined]
+        try:
+            w.actor = actor_class().options(**self._options(str(handle["name"]))).remote()  # type: ignore[attr-defined]
+        except Exception as exc:
+            self._kill_now(w, "init_failed")  # no actor: ends it now, its slot freed
+            raise CarrierGone(
+                f"cluster carrier {w.id} could not be created: {exc}",
+                handle=handle,
+                cause="init_failed",
+            ) from exc
         self._spawn(self._watch(w))
         bracket = self.ctx if ctx is None else ctx
         try:
