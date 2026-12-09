@@ -889,6 +889,40 @@ def test_a_close_cut_by_ctrl_c_still_records_what_it_left():
         assert pool.status(c).state == "ended"
     finally:
         gate("cut-sync:go").set()
+# --- waits cut short ----------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("exit_", ["interrupted", "revoked"])
+def test_a_sync_teleport_cut_by_ctrl_c_ends_its_run(monkeypatch, exit_):
+    """As the async twin on a cancel: a started run is interrupted, a pending one never starts."""
+    pool = threads.ThreadPool(name="cut", limit=1)
+    pool.setup(nu.lang.runtime.Context())
+    started = threading.Event()
+    runs: list = []
+
+    @nu.host(base=nu.lang.ScalarAction)
+    def mark() -> None:
+        started.set()
+
+    def cut(handle: object, timeout: float | None = None) -> object:
+        """The teleport's wait: a Ctrl+C once a body runs."""
+        runs.append(handle)
+        assert started.wait(10)
+        raise KeyboardInterrupt
+
+    body = nu.Sequential(mark(), cooperative())
+    try:
+        if exit_ == "revoked":
+            pool.dispatch(body)  # holds the only thread, so the teleport's run stays pending
+            assert started.wait(10)
+        monkeypatch.setattr(pool._book, "wait", cut)
+        with pytest.raises(KeyboardInterrupt):
+            pool.teleport(body)
+        monkeypatch.undo()
+        (run,) = runs
+        assert pool.wait(run, 5).exit == exit_
+    finally:
+        pool.cleanup()
 
 
 # --- missing verbs ------------------------------------------------------------------------

@@ -408,12 +408,21 @@ class ThreadPool(PoolFabric):
     def _teleport(self, term: object, carrier: CarrierHandle | None) -> object:
         """Run ``term`` (on ``carrier`` when given) and block until its value.
 
+        Cut while it waits (a ``KeyboardInterrupt``), it revokes the run, or
+        interrupts it once started.
+
         Raises:
             Exception: what the body raised.
             CarrierGone: the run was revoked or lost (the pool closed under it).
         """
         handle = self._submit(term, carrier, keep=True)
-        return self._value(self._book.wait(handle))
+        try:
+            status = self._book.wait(handle)
+        except BaseException:
+            if not self._revoke(handle):
+                self._book.ask(handle, "interrupted")
+            raise
+        return self._value(status)
 
     async def _ateleport(self, term: object, carrier: CarrierHandle | None) -> object:
         """Async ``teleport``: waits on the loop. Cancelled, it revokes the run, or interrupts it once started."""

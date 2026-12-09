@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A thread pool teleport cut by Ctrl+C no longer leaves its run going
 - A stop ladder test keeps its margins on a loaded machine
 - A host dying as its carrier leaves never signals the processes around it
 - A stopped mp carrier lets its bodies' children finish within grace again
