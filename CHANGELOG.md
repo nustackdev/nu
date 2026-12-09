@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Reaching a cluster handle from a fresh driver retries the cluster's flaky session starts
 - Two Ray brackets in one program keep Ray up until the last one closes
 - Killing a cluster actor also ends the subprocesses of an mp pool inside it
 - Live cluster tests retry flaky session starts and write reports where actors can

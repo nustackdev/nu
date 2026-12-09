@@ -1265,8 +1265,28 @@ class ActorPool(PoolFabric):
                 _ray().kill(actor, no_restart=True)  # type: ignore[attr-defined]
 
 
+# How many times a fresh driver's connect tries to open a session the client server failed to start.
+_SESSION_TRIES = 3
+# The pause between two of those tries, in seconds.
+_SESSION_PAUSE = 1.0
+
+
+def _session_failed(exc: BaseException) -> bool:
+    """The cluster's Ray Client server could not start a session for this client.
+
+    Ray Client's proxy forks one server per new session, and the fork now and
+    then dies in gRPC before it runs (seen about 1 in 8 on ray 2.55.1): the
+    client gets this after about 40 s. A new session usually starts fine.
+    """
+    return isinstance(exc, ConnectionError) and "Initialization failure from server" in str(exc)
+
+
 def _connect(carrier: CarrierHandle) -> None:
-    """Connect this process to the handle's cluster when it has no Ray connection yet."""
+    """Connect this process to the handle's cluster when it has no Ray connection yet.
+
+    A session the cluster's client server failed to start is tried again,
+    ``_SESSION_TRIES`` times in all; any other failure is raised at once.
+    """
     ray = _ray()
     if ray.is_initialized():  # type: ignore[attr-defined]
         return
@@ -1274,12 +1294,22 @@ def _connect(carrier: CarrierHandle) -> None:
     if not address:
         msg = "no Ray connection here, and the handle names no address to connect to"
         raise RuntimeError(msg)
-    ray.init(  # type: ignore[attr-defined]
-        address=address,
-        namespace=str(carrier.get("namespace") or "") or None,
-        logging_level=logging.WARNING,
-        log_to_driver=False,
-    )
+    for attempt in range(_SESSION_TRIES):
+        try:
+            ray.init(  # type: ignore[attr-defined]
+                address=address,
+                namespace=str(carrier.get("namespace") or "") or None,
+                logging_level=logging.WARNING,
+                log_to_driver=False,
+            )
+        except Exception as exc:
+            if not _session_failed(exc) or attempt == _SESSION_TRIES - 1:
+                raise
+            with contextlib.suppress(Exception):
+                ray.shutdown()  # type: ignore[attr-defined]  # the half-made client context
+            time.sleep(_SESSION_PAUSE)
+            continue
+        return
 
 
 def _actor_id_of(actor: object) -> str:
