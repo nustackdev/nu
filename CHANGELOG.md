@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Add thread pool tests for exits, causes, stopping, bounded history and refused verbs
 - A thread pool launch cancelled or interrupted mid-start leaves no carrier behind
 - A thread pool teleport cut by Ctrl+C no longer leaves its run going
 - A stop ladder test keeps its margins on a loaded machine
