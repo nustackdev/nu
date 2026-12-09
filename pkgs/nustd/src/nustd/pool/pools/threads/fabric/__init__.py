@@ -276,18 +276,30 @@ class ThreadPool(PoolFabric):
     def _launch(self, ctx: Bracket | None) -> CarrierHandle:
         """Start a held carrier (a thread entering ``ctx``, else the pool's); its handle once up.
 
+        Cut while it waits (a ``KeyboardInterrupt``), the carrier is asked to
+        stop: nobody is left to take it, so once up it takes nothing, tears
+        its ctx down and ends (cause ``stopped``).
+
         Raises:
             PoolClosed: the pool is closed or closing.
             CarrierGone: its ctx failed to enter (cause ``init_failed``).
         """
         carrier = self._provision(ctx)
-        carrier.ready.result()
+        try:
+            carrier.ready.result()
+        except BaseException:
+            self._begin_stop(carrier)
+            raise
         return carrier.handle.copy()
 
     async def _alaunch(self, ctx: Bracket | None) -> CarrierHandle:
-        """Async ``launch``: waits for the carrier on the loop."""
+        """Async ``launch``: waits for the carrier on the loop. Cancelled, the carrier is asked to stop."""
         carrier = self._provision(ctx)
-        await asyncio.wrap_future(carrier.ready)
+        try:
+            await asyncio.wrap_future(carrier.ready)
+        except BaseException:
+            self._begin_stop(carrier)
+            raise
         return carrier.handle.copy()
 
     def carriers(self) -> list[CarrierHandle]:

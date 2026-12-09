@@ -12,6 +12,7 @@ holding up the interpreter's exit.
 from __future__ import annotations
 
 import asyncio
+import concurrent.futures
 import contextvars
 import gc
 import json
@@ -889,6 +890,8 @@ def test_a_close_cut_by_ctrl_c_still_records_what_it_left():
         assert pool.status(c).state == "ended"
     finally:
         gate("cut-sync:go").set()
+
+
 # --- waits cut short ----------------------------------------------------------------------
 
 
@@ -922,6 +925,80 @@ def test_a_sync_teleport_cut_by_ctrl_c_ends_its_run(monkeypatch, exit_):
         (run,) = runs
         assert pool.wait(run, 5).exit == exit_
     finally:
+        pool.cleanup()
+
+
+LAUNCH_GATES: dict[str, threading.Event] = {}
+
+
+def launch_gate(name: str) -> threading.Event:
+    return LAUNCH_GATES.setdefault(name, threading.Event())
+
+
+class LaunchGated(nu.Fabric):
+    """A fabric whose setup says it began, then waits to be let in; its cleanup says it ran."""
+
+    def __init__(self, key: str) -> None:
+        self.key = key
+
+    def setup(self, ctx: object) -> None:
+        launch_gate(self.key + ":entering").set()
+        launch_gate(self.key + ":enter").wait(20)
+
+    def cleanup(self) -> None:
+        launch_gate(self.key + ":left").set()
+
+
+def _ends_unheld(pool: threads.ThreadPool, key: str) -> None:
+    """The carrier whose launch was cut comes up, takes nothing, tears its ctx down and ends."""
+    (carrier,) = pool._carriers.held()
+    launch_gate(key + ":enter").set()
+    assert carrier.gone.wait(5)
+    assert carrier.cause == "stopped"
+    assert launch_gate(key + ":left").is_set()
+    assert pool.carriers() == []
+
+
+async def test_a_cancelled_alaunch_leaves_no_carrier():
+    """Nobody got its handle, so the carrier that comes up after ends, as on mp."""
+    pool = threads.ThreadPool(name="orphan")
+    await pool.asetup(nu.lang.runtime.Context())
+    try:
+        launch = asyncio.ensure_future(pool.alaunch(nu.Provide(LaunchGated, kwargs={"key": "a"})))
+        assert await asyncio.to_thread(launch_gate("a:entering").wait, 10)
+        launch.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await launch
+        await asyncio.to_thread(_ends_unheld, pool, "a")
+    finally:
+        launch_gate("a:enter").set()
+        await pool.acleanup()
+
+
+def test_a_launch_cut_by_ctrl_c_leaves_no_carrier(monkeypatch):
+    pool = threads.ThreadPool(name="orphan")
+    pool.setup(nu.lang.runtime.Context())
+    provision = pool._provision
+
+    class Cut(concurrent.futures.Future):
+        """The launch's wait: a Ctrl+C while the ctx enters."""
+
+        def result(self, timeout: float | None = None) -> object:
+            assert launch_gate("s:entering").wait(10)
+            raise KeyboardInterrupt
+
+    def cut(ctx: object) -> object:
+        carrier = provision(ctx)
+        carrier.ready = Cut()
+        return carrier
+
+    try:
+        monkeypatch.setattr(pool, "_provision", cut)
+        with pytest.raises(KeyboardInterrupt):
+            pool.launch(nu.Provide(LaunchGated, kwargs={"key": "s"}))
+        _ends_unheld(pool, "s")
+    finally:
+        launch_gate("s:enter").set()
         pool.cleanup()
 
 
