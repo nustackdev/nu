@@ -174,11 +174,28 @@ def _cause(hint: str | None, *, started: bool, escalated: bool) -> str:
     return "crashed" if started else "init_failed"
 
 
+def _client_address() -> str:
+    """The ``ray://host:port`` this process's Ray Client session runs on; "" when it cannot be read.
+
+    Read from Ray Client's own worker (its connection string), which Ray
+    keeps but does not publish: "" if a Ray release moves it.
+    """
+    with contextlib.suppress(Exception):
+        context = _ray().util.client.ray.get_context()  # type: ignore[attr-defined]
+        conn = context.client_worker._conn_str
+        if isinstance(conn, str) and conn:
+            return conn if conn.startswith("ray://") else f"ray://{conn}"
+    return ""
+
+
 def _ray_address(ctx: Context) -> str:
     """The address a fresh driver connects to for this pool's actors ("" when unknown).
 
-    Under Ray Client it is the client address the bound ``RayCluster`` used;
-    otherwise the cluster's GCS address.
+    Under Ray Client it is the address the client session runs on, whether
+    a ``RayCluster`` or a bare ``ray.init("ray://...")`` opened it (the bound
+    ``RayCluster``'s address when the session's cannot be read); otherwise
+    the cluster's GCS address. "" leaves a handle that only this driver can
+    ``probe`` and ``reap`` (another one must already be connected there).
     """
     ray = _ray()
     from .resources import RayCluster
@@ -187,6 +204,9 @@ def _ray_address(ctx: Context) -> str:
     with contextlib.suppress(Exception):
         client = bool(ray.util.client.ray.is_connected())  # type: ignore[attr-defined]
     if client:
+        address = _client_address()
+        if address:
+            return address
         if ctx is not None and ctx.has(RayCluster):
             address = ctx.get(RayCluster).address
             if isinstance(address, str) and address.startswith("ray://"):

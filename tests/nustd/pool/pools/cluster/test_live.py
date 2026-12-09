@@ -222,3 +222,17 @@ async def test_a_detached_actor_outlives_its_client_driver_and_a_fresh_one_reaps
         )
     finally:
         ActorPool.reap(handle)  # never leave a detached actor behind
+
+
+async def test_a_pool_under_a_bare_client_init_issues_handles_a_fresh_driver_reaps():
+    # The test process's own session is a bare ray.init("ray://..."), no RayCluster bound.
+    pool = ActorPool(name="bare", grace=2.0)
+    await pool.asetup(None)  # type: ignore[arg-type]
+    try:
+        handle = await pool.alaunch()
+        assert handle["address"] == ADDRESS
+        await asyncio.to_thread(_in_fresh_driver, _REAP, json.dumps(handle))
+        status = await pool.await_exit(handle, 60)
+        assert (status.state, status.cause) == ("ended", "crashed")
+    finally:
+        await pool.acleanup()

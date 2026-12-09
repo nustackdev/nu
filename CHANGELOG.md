@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Cluster handles from a bare Ray Client connection carry its address for reaping
 - Reaching a cluster handle from a fresh driver retries the cluster's flaky session starts
 - Two Ray brackets in one program keep Ray up until the last one closes
 - Killing a cluster actor also ends the subprocesses of an mp pool inside it
