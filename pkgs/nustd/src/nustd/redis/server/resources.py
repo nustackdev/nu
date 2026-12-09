@@ -334,6 +334,7 @@ class RedisServer(Fabric):
             while not self._ready_step(deadline):
                 time.sleep(delay)
                 delay = min(delay * 1.5, 0.005)
+            self._arm_keeper()
         except BaseException:
             self.cleanup()
             raise
@@ -382,6 +383,7 @@ class RedisServer(Fabric):
             while not self._ready_step(deadline):
                 await asyncio.sleep(delay)
                 delay = min(delay * 1.5, 0.005)
+            self._arm_keeper()
         except BaseException:
             self.cleanup()
             raise
@@ -447,6 +449,16 @@ class RedisServer(Fabric):
         # well closes the window where a crash would leave no record at all.
         (self.data_dir / _PID_FILE).write_text(f"{self._server_pid}\n")
         (self.data_dir / _OWNER_FILE).write_text(f"{self._owner_pid}\n")
+
+    def _arm_keeper(self) -> None:
+        """Tell the keeper the server answered: from now on it restarts one that dies.
+
+        A server that never answered is not restarted, its first exit is the
+        startup error. A keeper that misses this keeps it that way, the safe side.
+        """
+        if self._keeper_fd is not None:
+            with contextlib.suppress(OSError):
+                os.write(self._keeper_fd, b"ready\n")
 
     def _ready_step(self, deadline: float) -> bool:
         """One readiness probe: True once PONG, raise if dead or out of time."""

@@ -533,6 +533,28 @@ def test_a_crash_looping_server_is_given_up_and_leaves_no_socket(data_dir):
         srv.cleanup()
 
 
+@pytest.mark.parametrize("lifecycle", ["sync", "async"])
+def test_a_server_that_never_came_up_is_reported_once_without_restarts(data_dir, lifecycle):
+    """A config the server rejects is one startup error, quickly: nothing to restart."""
+    from nustd.redis.server import RedisStartupError
+
+    srv = RedisServer(data_dir=data_dir, config={"no-such-directive": "x"})
+    started = time.monotonic()
+    with pytest.raises(RedisStartupError) as raised:
+        if lifecycle == "sync":
+            srv.setup(None)
+        else:
+            asyncio.run(srv.asetup(None))
+    took = time.monotonic() - started
+    log = (Path(data_dir) / "redis.log").read_text()
+    assert log.count("FATAL CONFIG FILE ERROR") == 1
+    assert "nu keeper" not in log
+    assert "code 1" in str(raised.value)
+    # Six tries with their doubling waits took 1.5 s and more; one try is far under.
+    assert took < 1.0, took
+    assert not Path(socket_path_at(data_dir)).exists()
+
+
 def test_a_server_stopped_on_purpose_is_not_started_again(data_dir):
     """A SIGTERM'd server exits 0: a stop someone meant, which its keeper does not undo."""
     srv = RedisServer(data_dir=data_dir)

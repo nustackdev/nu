@@ -23,7 +23,10 @@ The server is the keeper's child, so the pid it signals cannot have been
 reused: it is not reaped until the keeper waits on it. If the server dies
 on its own (a crash, the OOM killer, a stray kill: a signal or a non-zero
 code), the keeper starts it again on the same socket and config, after a short wait that doubles each
-time: every client reconnects to the same address. Past :data:`RESTARTS`
+time: every client reconnects to the same address. Only a server that was
+up is started again: the owner writes ``ready`` on stdin once it answered,
+and before that its first exit ends the keeper with its code, so a server
+that cannot start (a config it rejects) fails once. Past :data:`RESTARTS`
 restarts within :data:`WINDOW` seconds the server is crash looping, and the
 keeper exits with its code. A server that exits 0 was stopped on purpose
 (a SIGTERM, a ``SHUTDOWN``): the keeper exits with it, as before. Each
@@ -158,6 +161,7 @@ def main(argv: list[str]) -> int:
     code: int | None = None
     ended: list[float] = []
     respawn_at = 0.0
+    armed = False  # the owner saw the server answer: a death from now on is a crash
     while not stops:
         timeout = _WATCH_EVERY
         if pid is None:
@@ -169,6 +173,8 @@ def main(argv: list[str]) -> int:
             data = os.read(0, 512)
             if b"stop" in data:
                 break
+            if b"ready" in data:
+                armed = True
             if not data:
                 if watch:
                     break
@@ -189,8 +195,8 @@ def main(argv: list[str]) -> int:
         code = _reaped(pid)
         if code is None:
             continue
-        if code == 0:
-            break  # stopped on purpose: not ours to undo
+        if code == 0 or not armed:
+            break  # stopped on purpose, or never came up: not ours to undo
         wait = _restart_wait(ended, time.monotonic())
         if wait is None:
             gave_up = f"exited ({code}) {len(ended)} times in {WINDOW:.0f} s, giving up"
