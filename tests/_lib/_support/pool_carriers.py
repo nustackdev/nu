@@ -51,6 +51,7 @@ __all__ = [
     "Guarded",
     "HoldAfterHangup",
     "IgnoreTerm",
+    "Interrupts",
     "LeftThread",
     "LeftWork",
     "LingerAfterSend",
@@ -474,6 +475,25 @@ class Exits(ScalarQuery):
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         async def athunk(rt: Runtime) -> object:
             sys.exit(self._code)
+
+        return athunk
+
+
+class Interrupts(ScalarQuery):
+    """Raises ``KeyboardInterrupt``: a body that ends as a Ctrl+C would end it."""
+
+    def __init__(self) -> None:
+        super().__init__()
+
+    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        def thunk(rt: Runtime) -> object:
+            raise KeyboardInterrupt
+
+        return thunk
+
+    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        async def athunk(rt: Runtime) -> object:
+            raise KeyboardInterrupt
 
         return athunk
 

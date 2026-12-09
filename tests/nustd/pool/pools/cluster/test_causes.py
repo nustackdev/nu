@@ -15,13 +15,13 @@ from typing import TYPE_CHECKING
 
 import pytest
 from _support.pool_bodies import cooperative, ok_body
-from _support.pool_carriers import ASlowTouch, Deaf, Exits, SlowInit
+from _support.pool_carriers import ASlowTouch, Deaf, Exits, Interrupts, SlowInit
 from _support.pool_cases.case_cluster import ensure_ray
 
 import nu
 from nu.lang.runtime import Context
 from nustd.pool import carrier_of
-from nustd.pool.pools.cluster import ActorPool, CarrierGone, PoolClosed
+from nustd.pool.pools.cluster import ActorPool, Cancelled, CarrierGone, PoolClosed
 
 
 if TYPE_CHECKING:
@@ -118,6 +118,18 @@ async def test_a_dispatched_body_that_exits_ends_its_run_lost(make):
     assert (run.state, run.exit) == ("ended", "lost")
     carrier = await pool.await_exit(w, 10)
     assert (carrier.state, carrier.cause) == ("ended", "crashed")
+
+
+async def test_a_body_that_raises_keyboard_interrupt_ends_cancelled_not_in_the_driver(make):
+    """As a process carrier reads a body its SIGINT ended: cancelled, though nobody asked."""
+    pool = await make()
+    w = await pool.alaunch()
+    with pytest.raises(Cancelled):
+        await pool.ateleport(Interrupts(), w)
+    run = await pool.await_exit(await pool.adispatch(Interrupts(), w), 10)
+    assert (run.state, run.exit) == ("ended", "failed")
+    assert isinstance(run.error, Cancelled), run
+    assert pool.status(w).state == "running"
 
 
 # --- a stop that had to cut its carrier short ------------------------------------------
