@@ -738,6 +738,25 @@ def gate(name: str) -> threading.Event:
     return GATES.setdefault(name, threading.Event())
 
 
+class Gated(nu.Fabric):
+    """A fabric whose setup and cleanup each wait for the test to let them through."""
+
+    def __init__(self, key: str) -> None:
+        self.key = key
+
+    def setup(self, ctx: object) -> None:
+        gate(self.key + ":entering").set()
+        gate(self.key + ":enter").wait(20)
+
+    def cleanup(self) -> None:
+        gate(self.key + ":leaving").set()
+        gate(self.key + ":leave").wait(20)
+
+
+def gated(key: str) -> nu.Provide:
+    return nu.Provide(Gated, kwargs={"key": key})
+
+
 @nu.host(base=nu.lang.ScalarQuery)
 def stuck(key: object) -> object:
     """A body deaf to interrupts: says it runs, then waits for the test to let it go."""
@@ -768,6 +787,63 @@ async def test_async_carrier_waits_that_time_out_leave_nothing_behind():
     finally:
         gate("poll:go").set()
         await pool.acleanup()
+
+
+def _join(prefix: str) -> None:
+    for thread in threading.enumerate():
+        if thread.name.startswith(prefix):
+            thread.join(5)
+            assert not thread.is_alive()
+
+
+def test_a_carrier_abandoned_while_its_ctx_enters_stays_ended():
+    pool = threads.ThreadPool(name="late", grace=0.1, ctx=gated("late"))
+    pool.setup(nu.lang.runtime.Context())
+    run = pool.dispatch(ok_body())
+    assert gate("late:entering").wait(10)
+    pool.cleanup()  # the ctx is still entering: abandoned
+    first = pool.status(carrier_of(run))
+    try:
+        assert (pool.status(run).exit, first.state) == ("lost", "ended")
+        gate("late:enter").set()
+        assert gate("late:leaving").wait(10)  # entered late, now coming down
+        assert pool.status(carrier_of(run)).state == "ended"
+    finally:
+        gate("late:enter").set()
+        gate("late:leave").set()
+    _join("nu:late-")
+    assert pool.status(carrier_of(run)) == first  # ended once
+
+
+def test_a_held_carrier_abandoned_while_its_ctx_enters_stays_ended():
+    pool = threads.ThreadPool(name="late-held", grace=0.1)
+    pool.setup(nu.lang.runtime.Context())
+    errors: list[BaseException] = []
+
+    def launch() -> None:
+        try:
+            pool.launch(gated("late-held"))
+        except BaseException as exc:
+            errors.append(exc)
+
+    launcher = threading.Thread(target=launch, daemon=True)
+    launcher.start()
+    try:
+        assert gate("late-held:entering").wait(10)
+        (carrier,) = pool._carriers.live()
+        pool.cleanup()
+        launcher.join(5)
+        assert isinstance(errors[0], CarrierGone)
+        first = pool.status(carrier.handle)
+        gate("late-held:enter").set()
+        assert gate("late-held:leaving").wait(10)
+        assert pool.carriers() == []
+        assert pool.status(carrier.handle).state == "ended"
+    finally:
+        gate("late-held:enter").set()
+        gate("late-held:leave").set()
+    _join("nu:late-held-")
+    assert pool.status(carrier.handle) == first
 
 
 # --- missing verbs ------------------------------------------------------------------------

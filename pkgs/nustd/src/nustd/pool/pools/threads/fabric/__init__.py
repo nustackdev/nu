@@ -331,8 +331,9 @@ class ThreadPool(PoolFabric):
             self._end_carrier(carrier, "init_failed")
             return
         with self._lock:
-            carrier.state = "stopping" if carrier.ending else "running"
-            carrier.started_at = time.time()
+            if carrier.state != "ended":  # the close may have abandoned it while it entered
+                carrier.state = "stopping" if carrier.ending else "running"
+                carrier.started_at = time.time()
         _settle(carrier.ready)
         try:
             while True:
@@ -546,8 +547,9 @@ class ThreadPool(PoolFabric):
             self._end_carrier(carrier, "init_failed")
             return
         with self._lock:
-            carrier.state = "running"
-            carrier.started_at = time.time()
+            if carrier.state != "ended":  # the close may have abandoned it while it entered
+                carrier.state = "running"
+                carrier.started_at = time.time()
         _settle(carrier.ready)
         try:
             self._run(carrier, item, base)

@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A thread carrier abandoned at close while its ctx entered stays ended
 - Polling a thread carrier with a timed async wait no longer piles up waiters
 - An ended mp run's record no longer keeps a copy of its shipped body
 - A thread pool teleport that never ran always says why its carrier went
