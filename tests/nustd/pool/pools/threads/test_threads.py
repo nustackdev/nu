@@ -678,6 +678,57 @@ def test_probe_reads_lost_when_the_owner_process_is_gone():
         pool.cleanup()
 
 
+# --- a thread the OS refuses to start ---------------------------------------------------------
+
+
+@pytest.fixture
+def no_new_thread(monkeypatch):
+    """The next pool thread start fails as the OS does at its thread limit."""
+    real = threading.Thread.start
+    left = [1]
+
+    def start(self):
+        if self.name.startswith("nu:") and left[0] > 0:
+            left[0] -= 1
+            msg = "can't start new thread"
+            raise RuntimeError(msg)
+        return real(self)
+
+    monkeypatch.setattr(threading.Thread, "start", start)
+
+
+@pytest.mark.parametrize("limit", [1, 2])
+def test_a_thread_that_fails_to_start_leaves_no_run_and_costs_no_slot(no_new_thread, limit):
+    pool = threads.ThreadPool(name="no-thread", limit=limit, grace=0.5)
+    pool.setup(nu.lang.runtime.Context())
+    try:
+        with pytest.raises(RuntimeError, match="can't start new thread"):
+            pool.dispatch(ok_body())
+        # The caller holds no handle, so nothing may be left to run later.
+        assert pool._book.live() == []
+        assert pool._carriers.live() == []
+        # Threads start again: every slot of the limit still serves.
+        held = [pool.dispatch(cooperative()) for _ in range(limit - 1)]
+        assert pool.wait(pool.dispatch(ok_body()), 10).exit == "ok"
+        for run in held:
+            pool.interrupt(run)
+            assert pool.wait(run, 10).exit == "interrupted"
+    finally:
+        pool.cleanup()
+
+
+def test_a_launch_whose_thread_fails_to_start_leaves_no_carrier(no_new_thread):
+    pool = threads.ThreadPool(name="no-thread-held", grace=5.0)
+    pool.setup(nu.lang.runtime.Context())
+    try:
+        with pytest.raises(RuntimeError, match="can't start new thread"):
+            pool.launch()
+        assert pool._carriers.live() == []
+        assert pool.wait(pool.dispatch(ok_body(), pool.launch()), 10).exit == "ok"
+    finally:
+        pool.cleanup()
+
+
 # --- close ---------------------------------------------------------------------------------
 
 

@@ -295,7 +295,7 @@ class ThreadPool(PoolFabric):
             ]
 
     def _provision(self, ctx: Bracket | None) -> _Carrier:
-        """Register a held carrier and start its thread."""
+        """Start a held carrier's thread and register it."""
         bracket = ctx if ctx is not None else self.ctx
         handle = self.ids.carrier(self.kind, pool=self.name)
         carrier = _Carrier(handle, bracket, self._lock, held=True)
@@ -304,15 +304,15 @@ class ThreadPool(PoolFabric):
             if self._closed:
                 msg = f"the thread pool {self.name!r} is closed"
                 raise PoolClosed(msg, cause="stopped")
-            self._carriers.add(carrier)
             thread = threading.Thread(
                 target=cvars.run,
                 args=(self._hold, carrier),
                 name=f"nu:{self.name}-c{self._held_count}",
                 daemon=True,
             )
+            thread.start()  # first: a start the OS refuses leaves nothing registered
+            self._carriers.add(carrier)
             self._held_count += 1
-        thread.start()
         return carrier
 
     def _hold(self, carrier: _Carrier) -> None:
@@ -446,11 +446,12 @@ class ThreadPool(PoolFabric):
         item = _Item(handle, program, cvars, keep)
         with self._lock:
             self._refuse_closed()
+            # Before the run is booked: a start the OS refuses raises here, and leaves no run.
+            if self._idle <= len(self._queue) and len(self._threads) < self.limit:
+                self._spawn()
             self._carriers.add(own)
             self._book.add(handle, state="pending", queue="pool", data=item)
             self._queue.append(item)
-            if self._idle < len(self._queue) and len(self._threads) < self.limit:
-                self._spawn()
             self._cond.notify()
         return handle
 
@@ -506,9 +507,9 @@ class ThreadPool(PoolFabric):
         thread = threading.Thread(
             target=self._serve, name=f"nu:{self.name}-t{len(self._threads)}", daemon=True
         )
+        thread.start()  # counted only once started: a failed start costs no slot
         self._threads.add(thread)
         self._idle += 1
-        thread.start()
 
     def _serve(self) -> None:
         """A pool thread: carry pool-placed runs in order until the pool closes."""
