@@ -222,6 +222,12 @@ def _conf_value(value: object) -> str:
     return str(value)
 
 
+def _quoted(path: object) -> str:
+    """One config argument whatever ``path`` holds: the server splits a bare value on spaces and quotes."""
+    escapes = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r"}
+    return '"' + "".join(escapes.get(c, c) for c in str(path)) + '"'
+
+
 # --- the fabric -------------------------------------------------------------
 
 
@@ -469,11 +475,11 @@ class RedisServer(Fabric):
         log_path = self._log_path()
         directives.update(
             {
-                "dir": str(self.data_dir),
-                "unixsocket": self.socket_path,
+                "dir": _quoted(self.data_dir),
+                "unixsocket": _quoted(self.socket_path),
                 "unixsocketperm": "700",
-                "pidfile": str(self.data_dir / _PID_FILE),
-                "logfile": str(log_path) if log_path is not None else "/dev/null",
+                "pidfile": _quoted(self.data_dir / _PID_FILE),
+                "logfile": _quoted(log_path if log_path is not None else "/dev/null"),
             },
         )
         lines = ["# written by nustd.redis; rewritten on every start"]

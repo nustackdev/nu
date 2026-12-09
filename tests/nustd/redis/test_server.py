@@ -125,6 +125,35 @@ def test_a_very_long_data_dir_starts_a_server(data_dir):
         srv.cleanup()
 
 
+@pytest.mark.parametrize(
+    "name",
+    [
+        "my space",
+        "it's",
+        'say "hi"',
+        "back\\slash\\",
+        " #hash",
+        "юникод 日本",
+        "tab\tnew\nline\r",
+        "all \"'\\# of it",
+    ],
+)
+def test_a_dir_and_socket_with_awkward_characters_start_a_server(data_dir, name):
+    awkward = Path(data_dir, name)
+    srv = RedisServer(data_dir=awkward / "vk", socket_path=str(awkward / "s"))
+    srv.setup(None)
+    pid = srv.pid
+    try:
+        assert srv.ping()
+        assert (awkward / "s").exists()
+        assert (awkward / "vk" / "redis.pid").read_text().strip() == str(pid)
+        assert (awkward / "vk" / "redis.log").stat().st_size > 0
+    finally:
+        srv.cleanup()
+    assert _wait_gone(pid)
+    assert not (awkward / "s").exists()
+
+
 # --- ping -------------------------------------------------------------------
 
 
