@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import glob
 import hashlib
 import os
 import signal
@@ -415,7 +416,7 @@ class RedisServer(Fabric):
                     "1" if self.watchdog else "0",
                     self.socket_path,
                     str(binary),
-                    str(conf),
+                    glob.escape(str(conf)),  # the server globs a config path that holds a * ? or [
                 ],
                 stdin=read_fd,
                 stdout=subprocess.PIPE,

@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A private valkey server reads its own config when its path holds a bracket
 - A private valkey server starts in a directory whose path holds spaces or quotes
 - A stop or cancel right behind a dispatch ack finds the body already started
 - A thread pool close cut short still records the runs it left as lost

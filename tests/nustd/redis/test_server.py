@@ -136,6 +136,7 @@ def test_a_very_long_data_dir_starts_a_server(data_dir):
         "юникод 日本",
         "tab\tnew\nline\r",
         "all \"'\\# of it",
+        "[glob] *?",
     ],
 )
 def test_a_dir_and_socket_with_awkward_characters_start_a_server(data_dir, name):
