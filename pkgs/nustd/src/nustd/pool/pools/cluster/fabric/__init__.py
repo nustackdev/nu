@@ -234,7 +234,7 @@ class _Carrier(CarrierRecord):
     """The driver's books on one actor.
 
     Attributes:
-        actor: its Ray actor handle, once created.
+        actor: its Ray actor handle, from its creation until its end is recorded.
         hint: what this pool was asked to do to it (``stopped``, ``killed``,
             ``init_failed``), from which its cause is set.
         escalated: a stop had to force its end.
@@ -476,19 +476,19 @@ class ActorPool(PoolFabric):
             _cancel_ref(ref)
 
     async def _call(
-        self, w: _Carrier, method: object, *args: object, timeout: float | None = None
+        self, w: _Carrier, method: str, *args: object, timeout: float | None = None
     ) -> object:
-        """Call an actor method of ``w`` and await its reply.
+        """Call the actor method ``method`` of ``w`` and await its reply.
 
         A cancel or a timeout of the await cancels the remote call too. This
         is the cancel fix: without the ``ray.cancel`` an actor coroutine whose
         caller went away runs on to its end. ``w`` recorded ended first (its
         reply may never come) raises ``CarrierGone``, as does Ray gone, with
-        no call made.
+        no call made (an ended carrier no longer holds its actor).
         """
-        if self._ray_gone():
+        if self._ray_gone() or w.actor is None:
             raise self._gone_error(w)
-        ref = method.remote(*args)  # type: ignore[attr-defined]
+        ref = getattr(w.actor, method).remote(*args)
         call = asyncio.ensure_future(_awaited(ref))
         try:
             done, _ = await asyncio.wait(
@@ -506,14 +506,15 @@ class ActorPool(PoolFabric):
             raise asyncio.TimeoutError
         raise self._gone_error(w)
 
-    def _fire(self, method: object, *args: object) -> None:
-        """Call an actor method nobody waits on, so its error is not left unhandled.
+    def _fire(self, w: _Carrier, method: str, *args: object) -> None:
+        """Call the actor method ``method`` of ``w`` with nobody waiting, so its error is not left unhandled.
 
-        The call is made now, in order with the caller's; none when Ray is gone.
+        The call is made now, in order with the caller's; none when Ray is
+        gone or ``w`` holds no actor (not created yet, or ended).
         """
-        if self._ray_gone():
+        if self._ray_gone() or w.actor is None:
             return
-        ref = method.remote(*args)  # type: ignore[attr-defined]
+        ref = getattr(w.actor, method).remote(*args)
 
         async def quietly() -> None:
             try:
@@ -568,7 +569,7 @@ class ActorPool(PoolFabric):
             return RuntimeError(
                 f"a reply from cluster carrier {w.id} cannot be loaded here: {what}"
             )
-        if isinstance(exc, RayError) and w.actor is not None:
+        if isinstance(exc, RayError) and (w.actor is not None or w.state == "ended"):
             await asyncio.wait({w.ended}, timeout=self.grace)
             if w.state == "ended":
                 return None
@@ -673,8 +674,10 @@ class ActorPool(PoolFabric):
         if w.state == "ended":
             return
         # An end recorded here is not always one seen: the actor may only be out
-        # of reach (a network blip). No verb reaches an ended carrier: end it now.
+        # of reach (a network blip). No verb reaches an ended carrier: end it now,
+        # and let go of its handle, which the ended record would keep for good.
         self._end_actor(w)
+        w.actor = None
         cause = _cause(w.hint, started=w.started, escalated=w.escalated)
         gone = CarrierGone(
             f"cluster carrier {w.id} is gone ({cause})", handle=w.handle, cause=cause
@@ -694,7 +697,7 @@ class ActorPool(PoolFabric):
 
     async def _watch(self, w: _Carrier) -> None:
         """Wait on the actor's ``watch`` call; its failure is the actor's end."""
-        if self._ray_gone():
+        if self._ray_gone() or w.actor is None:
             return
         ref = w.actor.watch.remote()  # type: ignore[attr-defined]
         try:
@@ -797,7 +800,7 @@ class ActorPool(PoolFabric):
         self._spawn(self._watch(w))
         bracket = self.ctx if ctx is None else ctx
         try:
-            kind, info = await self._call(w, w.actor.start, bracket, timeout=self.ready_timeout)  # type: ignore[attr-defined,misc]
+            kind, info = await self._call(w, "start", bracket, timeout=self.ready_timeout)  # type: ignore[misc]
         except BaseException as exc:
             # A stop or a kill that ended it as it came up keeps its own cause.
             self._kill_now(w, w.hint or "init_failed")
@@ -873,10 +876,10 @@ class ActorPool(PoolFabric):
         """Ship a started run's body to ``w`` and wait for the ack; then join it in the background."""
         rid = run.id
         try:
-            await self._call(w, w.actor.dispatch, item.ticket, item.term, timeout=self.ack_timeout)  # type: ignore[attr-defined]
+            await self._call(w, "dispatch", item.ticket, item.term, timeout=self.ack_timeout)
         except BaseException as exc:
             # The caller would never get the handle: make sure the body does not run on.
-            self._fire(w.actor.cancel, item.ticket)  # type: ignore[attr-defined]
+            self._fire(w, "cancel", item.ticket)
             if isinstance(exc, _actor_errors()):
                 await self._await_end(w, self.grace)
                 raise self._gone_error(w) from exc
@@ -888,9 +891,9 @@ class ActorPool(PoolFabric):
         record = self._book.find(run)
         if record is not None and record.state != "ended":
             if record.signal.is_set():
-                self._fire(w.actor.interrupt, item.ticket)  # type: ignore[attr-defined]
+                self._fire(w, "interrupt", item.ticket)
             if record.asked in ("cancelled", "stopped", "killed"):
-                self._fire(w.actor.cancel, item.ticket)  # type: ignore[attr-defined]
+                self._fire(w, "cancel", item.ticket)
         self._spawn(self._join(w, run, item))
 
     async def _send_quietly(self, w: _Carrier, run: RunHandle, item: _Item) -> None:
@@ -900,7 +903,7 @@ class ActorPool(PoolFabric):
     async def _join(self, w: _Carrier, run: RunHandle, item: _Item) -> None:
         """Wait for a dispatched body's end on the actor and record it."""
         try:
-            kind, error = await self._call(w, w.actor.join, item.ticket)  # type: ignore[attr-defined,misc]
+            kind, error = await self._call(w, "join", item.ticket)  # type: ignore[misc]
         except asyncio.CancelledError:
             raise
         except _actor_errors():
@@ -1037,7 +1040,7 @@ class ActorPool(PoolFabric):
             self._book.add(run, data=item)
             self._take(w, run)
         try:
-            kind, value = await self._call(w, w.actor.execute, item.ticket, term)  # type: ignore[attr-defined,misc]
+            kind, value = await self._call(w, "execute", item.ticket, term)  # type: ignore[misc]
         except asyncio.CancelledError:
             self._book.ask(run, "cancelled")
             self._book.end(run)
@@ -1101,7 +1104,7 @@ class ActorPool(PoolFabric):
             return
         w = self._carriers.get(str(run["carrier"]))
         if w is not None and w.started and record.state != "pending":
-            self._fire(w.actor.interrupt, record.data.ticket)  # type: ignore[attr-defined]
+            self._fire(w, "interrupt", record.data.ticket)
 
     async def _acancel(self, run: RunHandle) -> None:
         """Cancel a run's body at its next await on the actor; a pending run is revoked. Never waits.
@@ -1122,7 +1125,7 @@ class ActorPool(PoolFabric):
             return
         w = self._carriers.get(str(run["carrier"]))
         if w is not None and w.started:
-            self._fire(w.actor.cancel, record.data.ticket)  # type: ignore[attr-defined]
+            self._fire(w, "cancel", record.data.ticket)
 
     # --- either -------------------------------------------------------------------------------
 
@@ -1171,7 +1174,7 @@ class ActorPool(PoolFabric):
             # Not in order (a run or the teardown cut short at the deadline): forced.
             if w.started and not await self._call(
                 w,
-                w.actor.shutdown,  # type: ignore[attr-defined]
+                "shutdown",
                 time.time() + _SHUTDOWN * grace,
                 timeout=_SHUTDOWN * grace + 0.05,
             ):
