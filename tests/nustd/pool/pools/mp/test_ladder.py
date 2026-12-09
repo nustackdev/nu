@@ -31,6 +31,7 @@ from _support.pool_carriers import (
     Die,
     ForkSleeper,
     IgnoreTerm,
+    LingerAfterSend,
     SlowInit,
     Spin,
     Stubborn,
@@ -232,6 +233,23 @@ def test_stop_on_a_cooperative_carrier_runs_finally_and_teardown(tmp_path):
         assert w not in pool.carriers()
     finally:
         pool.cleanup()
+
+
+def test_a_stop_right_behind_the_ack_finds_the_body_started(pool, tmp_path):
+    """A stop sent the moment the ack is in still unwinds a body, not a job that never began.
+
+    The carrier may be inside the ack's send as the stop frame lands. The
+    ack says the run started: the body gets its first step before the next
+    frame is read, so the stop cancels it inside its ``try``.
+    """
+    fin = tmp_path / "finally"
+    w = pool.launch()
+    # Every send lingers: the stop frame is in before the loop is back from the ack.
+    pool.teleport(LingerAfterSend(0.3), w)
+    pool.dispatch(AGuarded(str(fin), 60), w)
+    status = pool.stop(w)
+    assert (status.state, status.exitcode, status.cause) == ("ended", 0, "stopped")
+    assert fin.read_text() == "finally ran"
 
 
 def test_stop_on_a_wedged_carrier_ends_by_sigkill_within_grace(pool):

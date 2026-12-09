@@ -598,6 +598,12 @@ async def _serve(
                 # landing the moment the parent has the ack finds it.
                 await send(("ack", token))
                 acked.set()
+                # The ack says the run started, so the body gets its first
+                # step before the next frame is read. The parent acts on the
+                # ack while we are still inside its send: a stop or a cancel
+                # already in the inbox would otherwise end a job that never
+                # entered its body, and no ``finally`` of its would run.
+                await asyncio.sleep(0)
     finally:
         closing = True
         for task in tasks:

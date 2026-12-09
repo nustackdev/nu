@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A stop or cancel right behind a dispatch ack finds the body already started
 - A thread pool close cut short still records the runs it left as lost
 - A thread carrier abandoned at close while its ctx entered stays ended
 - Polling a thread carrier with a timed async wait no longer piles up waiters
