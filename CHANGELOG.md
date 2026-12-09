@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Nested cluster pool tests skip on a shared cluster they cannot inspect
 - A cluster term that cannot load fails its run, not the Ray Client connection
 - A cluster carrier reads ended only once Ray says its actor is gone
 - A cut cluster teleport or dispatch holds its carrier until its body really ends

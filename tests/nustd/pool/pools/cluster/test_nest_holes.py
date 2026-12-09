@@ -30,7 +30,7 @@ from typing import TYPE_CHECKING
 import pytest
 from _support.pool_bodies import Mark
 from _support.pool_carriers import DeafSlowTouch, Sleeper
-from _support.pool_cases.case_cluster import ensure_ray
+from _support.pool_cases.case_cluster import ensure_ray, ray_mode
 
 import nu
 from nustd.pool.pools import cluster, mp
@@ -45,6 +45,11 @@ pytestmark = [pytest.mark.ray, pytest.mark.timeout(180)]
 
 @pytest.fixture(autouse=True)
 def _ray() -> None:
+    if ray_mode() == "cluster":
+        # The actors run as the cluster daemons' user on other hosts: their
+        # processes cannot be inspected or signalled from here, and a private
+        # subprocess driver has no place on a shared cluster.
+        pytest.skip("needs a private local Ray (tier A)")
     ok, why = ensure_ray()
     if not ok:
         pytest.skip(why)
