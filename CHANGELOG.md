@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Work a dispatched run hands off at once survives a stop sent right after
 - A thread pool launch that fails reads its carrier ended at once
 - Cancelling a thread pool teleport whose run already ended stays a plain cancel
 - A teleport keeps its own result however many other runs end while it waits

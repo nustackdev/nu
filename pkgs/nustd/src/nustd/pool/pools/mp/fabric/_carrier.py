@@ -33,13 +33,15 @@ fails that run alone. Frames::
 
 Every frame past ``ready`` carries its run's token, so the parent matches a
 reply, or a late frame from a run it already answered for, to its run. The ``ack``
-always goes out *before* anything the job sends, and before its body gets
-the loop: the job's task is created and put on the books first, so an
+always goes out *before* anything the job sends, and before its body can
+hold it back: the job's task is created and put on the books first, so an
 interrupt arriving as the parent reads the ack finds it, and then it waits
-for the ack to be written before it starts. The send lock alone does not
-order them: the previous run's last frame may still hold it (the parent
-sends the next run the moment it has that frame), and a body that never
-yields, started ahead of the ack, would keep the ack from ever going out.
+until the ack is being written on its thread before it starts. The send
+lock alone does not order them: the previous run's last frame may still
+hold it (the parent sends the next run the moment it has that frame), and a
+body that never yields, started ahead of the ack, would keep the ack from
+ever going out. The body runs while the ack is in flight, and the next
+frame is read only once it is written.
 
 A cancel names a token the parent sent before it, so the task is always
 there to cancel, unless it already finished, and then the cancel is dropped.
@@ -538,9 +540,15 @@ async def _run(conn: Connection, bracket: Bracket | None) -> None:
     loop = asyncio.get_running_loop()
     send_lock = asyncio.Lock()
 
-    async def send(frame: tuple) -> None:
+    async def send(frame: tuple, writing: asyncio.Event | None = None) -> None:
+        """Write ``frame`` under the send lock; ``writing`` is set once the write is under way."""
         async with send_lock:
-            await asyncio.to_thread(_send_quiet, conn, frame)
+            # The write runs on a thread, so once it is under way it needs
+            # no loop turn: a body let go by ``writing`` cannot hold it back.
+            written = loop.run_in_executor(None, _send_quiet, conn, frame)
+            if writing is not None:
+                writing.set()
+            await written
 
     _serving.loop = loop
     _serving.main = asyncio.current_task()
@@ -624,18 +632,16 @@ async def _serve(
             jobs[token] = task
             task.add_done_callback(lambda t, token=token: over(token, t))
             if acked is not None:
-                # The ack goes out first: the job waits for it, so neither a
-                # frame of its nor a body that holds the loop can pass it.
-                # The job is on the books before the ack, so an interrupt
-                # landing the moment the parent has the ack finds it.
-                await send(("ack", token))
-                acked.set()
-                # The ack says the run started, so the body gets its first
-                # step before the next frame is read. The parent acts on the
-                # ack while we are still inside its send: a stop or a cancel
-                # already in the inbox would otherwise end a job that never
-                # entered its body, and no ``finally`` of its would run.
-                await asyncio.sleep(0)
+                # The ack goes out first: the job waits until it is being
+                # written, so no frame of its can pass it (the lock is held)
+                # and a body that holds the loop cannot keep it back (the
+                # write is on its thread by then). The body runs while the
+                # ack is in flight and the next frame is read only once it is
+                # written, so what the body hands off at its start is handed
+                # off before a stop or cancel the parent sends on the ack
+                # is read. The job is on the books before the ack, so an
+                # interrupt landing the moment the parent has the ack finds it.
+                await send(("ack", token), writing=acked)
     finally:
         closing = True
         for task in tasks:
@@ -684,7 +690,7 @@ async def _run_one(
 ) -> None:
     """Compile and evaluate one request, then report its outcome upstream.
 
-    A dispatched one starts only once its ack is written (``acked``).
+    A dispatched one starts only once its ack is being written (``acked``).
 
     The task is in ``bodies`` exactly while the body runs, which is where a
     SIGINT may raise ``KeyboardInterrupt``; that ends the job (a cancel, to
