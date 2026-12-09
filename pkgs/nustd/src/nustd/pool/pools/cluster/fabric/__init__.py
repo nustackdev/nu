@@ -1241,7 +1241,9 @@ class ActorPool(PoolFabric):
         going then escalates on its actor (held or placed): ``ray.kill``,
         the run ``stopped``, the actor lost with cause ``killed``. A pending
         run is revoked. Cancelled midway, a carrier is killed and a run
-        cancelled before the cancellation goes on up.
+        cancelled before the cancellation goes on up. Past ``grace``, while
+        Ray has not yet landed the kill, the status reads ``stopping`` (the
+        run still live) until Ray confirms its actor gone: ``wait`` for it.
         """
         budget = self.grace if grace is None else grace
         if isinstance(target, RunHandle):
@@ -1318,10 +1320,12 @@ class ActorPool(PoolFabric):
     async def _akill(self, target: Handle) -> None:
         """``ray.kill`` a carrier (a run's carrier) now and wait for its end. A pending run is revoked.
 
-        No teardown runs. The carrier's run ends ``killed``, the runs queued
-        on it ``revoked``. Idempotent, and a no-op on a carrier gone or a
-        run ended (its held carrier may run another by now). A handle
-        another pool issued goes to ``reap``.
+        The wait is the pool's ``grace`` at most: a kill Ray has not landed by
+        then leaves the carrier ``stopping`` (its run live) until Ray confirms
+        its actor gone, so ``wait`` for it. No teardown runs. The carrier's run
+        ends ``killed``, the runs queued on it ``revoked``. Idempotent, and a
+        no-op on a carrier gone or a run ended (its held carrier may run another
+        by now). A handle another pool issued goes to ``reap``.
         """
         if isinstance(target, RunHandle):
             self._record(target)

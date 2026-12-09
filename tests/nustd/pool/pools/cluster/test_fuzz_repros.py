@@ -1,7 +1,6 @@
 """Holes the cluster pool fuzzer (``fuzz_cluster.py``) found, as deterministic repros.
 
-Each is named after its hole. One still open is ``xfail(strict=True)``
-until its fix lands; the mark comes off with the fix.
+Each is named after its hole and fails without its fix.
 """
 
 from __future__ import annotations
