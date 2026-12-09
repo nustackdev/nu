@@ -218,6 +218,68 @@ async def test_the_actors_keep_the_jobs_env_vars_and_a_child_kill_value_the_user
     assert ast.literal_eval(lines[-1]) == want
 
 
+_BRACKET_LOCAL = textwrap.dedent(
+    """
+    import asyncio, os, signal, sys, time
+    import nu
+    from nu.lang.runtime import Context
+    from nustd.pool.pools.cluster import ActorPool, RayCluster
+
+    bracket = RayCluster(
+        address="local", include_dashboard=False, num_cpus=2, logging_level=30,
+        runtime_env={"env_vars": {"NU_T199_MINE": "x"}},
+    )
+    bracket.setup(None)
+
+    @nu.host(base=nu.lang.ScalarQuery)
+    def spawn(_):
+        import subprocess
+        # Its own session: only the worker's child kill reaches it, not its group's end.
+        child = subprocess.Popen(["sleep", "120"], start_new_session=True)
+        return [os.environ.get("NU_T199_MINE"), child.pid]
+
+    async def main():
+        pool = ActorPool(name="bracket-local", grace=2.0)
+        await pool.asetup(Context())
+        try:
+            own_env = "runtime_env" in pool._options("n")
+            w = await pool.alaunch()
+            mine, pid = await pool.ateleport(spawn(nu.Literal(0)), w)
+            await pool.akill(w)
+            return own_env, mine, pid
+        finally:
+            await pool.acleanup()
+
+    own_env, mine, pid = asyncio.run(main())
+    bracket.cleanup()
+    time.sleep(3)
+    try:
+        os.kill(pid, signal.SIGKILL)
+        survived = True
+    except ProcessLookupError:
+        survived = False
+    print(repr([own_env, mine, survived]), flush=True)
+    """
+)
+
+
+async def test_a_ray_cluster_that_starts_ray_turns_child_kill_off_with_no_actor_runtime_env():
+    """An actor runtime env costs Ray's prestarted workers (each launch ~0.2 s more)."""
+    done = await asyncio.to_thread(
+        subprocess.run,
+        [sys.executable, "-c", _BRACKET_LOCAL],
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    lines = [ln for ln in done.stdout.splitlines() if ln.startswith("[")]
+    assert lines, done.stderr[-2000:]
+    own_env, mine, survived = ast.literal_eval(lines[-1])
+    assert not own_env, "the actors still carry a runtime env of their own"
+    assert mine == "x", "the job lost the user's runtime env"
+    assert survived, "the killed actor's worker still killed its children"
+
+
 _SHARED = textwrap.dedent(
     """
     import asyncio, sys

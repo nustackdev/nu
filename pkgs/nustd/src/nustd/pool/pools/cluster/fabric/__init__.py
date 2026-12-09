@@ -82,6 +82,7 @@ from nustd.pool.fabric import (
 )
 
 from ._actor import actor_class
+from .resources import _CHILD_KILL, _child_kill_off
 
 
 if TYPE_CHECKING:
@@ -105,11 +106,6 @@ _MIN_STOP = 0.5
 _SHUTDOWN = 0.8
 # How often an open pool checks that its Ray connection is still there.
 _POLL = 0.5
-# Ray's worker SIGKILLs its direct children as it exits. Off on the pool's
-# actors, so an mp pool nested in one still reaps its bodies' subprocesses
-# when the actor is killed; a value the user set (job env or the driver's
-# own environment) is kept.
-_CHILD_KILL = "RAY_kill_child_processes_on_worker_exit"
 
 
 def _ray() -> object:
@@ -372,6 +368,15 @@ class ActorPool(PoolFabric):
           outlives a driver that dies without closing; ``reap`` by handle
           ends it from any driver.
         - A stream-rooted body cannot cross back; reduce it in the body.
+        - Each actor runs with Ray's ``kill_child_processes_on_worker_exit``
+          off, so an mp pool nested in one still reaps its bodies'
+          subprocesses when the actor is killed. A ``RayCluster`` that starts
+          a local Ray (``address="local"``) turns it off for the whole
+          cluster. Anywhere else, unless the job's env vars or this driver's
+          environment set ``RAY_kill_child_processes_on_worker_exit``, each
+          actor carries it in a runtime env of its own, and Ray cannot hand
+          such an actor one of its prestarted workers: every launch takes
+          about 0.2 s more. A value the user set is kept.
     """
 
     kind: ClassVar[str] = "cluster"
@@ -842,7 +847,11 @@ class ActorPool(PoolFabric):
             resources[f"node:{self.node}"] = 0.001
         if resources:
             options["resources"] = resources
-        if _CHILD_KILL not in os.environ and _CHILD_KILL not in _job_env_vars():
+        if (
+            _CHILD_KILL not in os.environ
+            and _CHILD_KILL not in _job_env_vars()
+            and not _child_kill_off()
+        ):
             # Ray merges these env vars into the job's own, per key.
             options["runtime_env"] = {"env_vars": {_CHILD_KILL: "0"}}
         return options

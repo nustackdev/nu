@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A local Ray started by the cluster bracket keeps actor launches fast
 - Cluster terms keep Ray's own fast serialization, object refs included, off Ray Client
 - Cluster stop and kill docs say a carrier may still read stopping
 - A cluster body's own unasked cancel now ends its run failed, as on mp
