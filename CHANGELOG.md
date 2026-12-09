@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A pool host test reports ready only once it can take a SIGINT
 - A shape or entity declared with a name keyword imports on Python 3.10
 - A private valkey server reads its own config when its path holds a bracket
 - A private valkey server starts in a directory whose path holds spaces or quotes

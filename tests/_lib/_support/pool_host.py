@@ -62,17 +62,19 @@ def _kill_mode() -> None:
 
 
 def _sigint_mode() -> None:
+    import signal
+
+    # A parent that ignores SIGINT (a background job, nohup) hands that down: take it back.
+    signal.signal(signal.SIGINT, signal.default_int_handler)
     pool = ProcessPool(name="host")
     pool.setup(None)
     spinning = pool.launch()
     idle = pool.launch()
     pool.dispatch(Spin(600), spinning)
-    _say(
-        ready=True,
-        host=os.getpid(),
-        pids=[pool.status(spinning).handle["pid"], pool.status(idle).handle["pid"]],
-    )
+    pids = [pool.status(spinning).handle["pid"], pool.status(idle).handle["pid"]]
     try:
+        # Inside the try: the SIGINT can land as soon as the line is out, before the sleep starts.
+        _say(ready=True, host=os.getpid(), pids=pids)
         time.sleep(600)
     except KeyboardInterrupt:
         time.sleep(0.3)  # had the SIGINT reached the spinning carrier, its body would be over
