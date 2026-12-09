@@ -413,6 +413,10 @@ class ActorPool(PoolFabric):
         task.add_done_callback(self._bg.discard)
         return task
 
+    def _off_ray(self) -> bool:
+        """Whether this pool's Ray connection is gone, with nothing recorded (see ``_ray_gone``)."""
+        return self._session is not None and _session() != self._session
+
     def _ray_gone(self) -> bool:
         """Whether this pool's Ray connection is gone; if so, its live carriers are recorded ended.
 
@@ -420,7 +424,7 @@ class ActorPool(PoolFabric):
         connection than the pool's). The pool then never calls Ray: a call
         would auto-init a bare ``ray.init()``, or hit a stranger's session.
         """
-        if self._session is None or _session() == self._session:
+        if not self._off_ray():
             return False
         for w in self._carriers.live():
             self._carrier_ended(w)
@@ -680,7 +684,7 @@ class ActorPool(PoolFabric):
 
     def _end_actor(self, w: _Carrier) -> None:
         """``ray.kill`` ``w``'s actor, once."""
-        if w.actor is None or w.killed:
+        if w.actor is None or w.killed or self._off_ray():  # Ray gone: no call, it went with it
             return
         w.killed = True
         with contextlib.suppress(Exception):
