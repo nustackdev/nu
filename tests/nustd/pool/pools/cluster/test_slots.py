@@ -124,3 +124,44 @@ async def test_an_actor_ray_refuses_to_create_gives_its_slot_back(verb):
     *errors, used = seen
     assert errors == ["CarrierGone"] * 3, f"a run waited behind a slot nobody holds: {seen}"
     assert used == 0, used
+
+
+@nu.host(base=nu.lang.ScalarQuery)
+def a_lock() -> object:
+    """A value no pickle carries back."""
+    import threading
+
+    return threading.Lock()
+
+
+async def test_a_placed_teleport_whose_value_cannot_cross_gives_its_slot_back():
+    """limit 1: a teleport fails off the expected paths; the next one still gets the slot."""
+    seen, keep = keeper()
+    await arun(
+        nu.Sequential(
+            keep(nu.TryCatch(no_error(facade.teleport(a_lock())), catch=lambda err: kind_of(err))),
+            keep(nu.Timeout(20.0, facade.teleport(nu.Add(1, 1)), on_timeout=nu.Delay(0))),
+            nu.Delay(1.0),
+            keep(slots_used(facade.at)),
+        ),
+        limit=1,
+    )
+    error, again, used = seen
+    assert error != "no error", seen
+    assert again == 2, f"the pool's one slot never came back ({again}) after {error}"
+    assert used == 0, used
+
+
+async def test_a_placed_teleport_cancelled_while_its_actor_is_never_placed_gives_its_slot_back():
+    seen, keep = keeper()
+    await arun(
+        nu.Sequential(
+            keep(nu.Timeout(1.0, facade.teleport(nu.Add(1, 1)), on_timeout=nu.Delay(0))),
+            nu.Delay(4.0),
+            keep(slots_used(facade.at)),
+        ),
+        limit=1,
+        resources={"nope": 1},
+        ready_timeout=60.0,
+    )
+    assert seen == [None, 0], f"the cancelled launch still holds its slot: {seen}"

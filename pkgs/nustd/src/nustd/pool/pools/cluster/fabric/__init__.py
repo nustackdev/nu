@@ -825,8 +825,8 @@ class ActorPool(PoolFabric):
         try:
             return await self._teleport_on(w, term)
         finally:
-            if not self._busy(w):
-                await self._stop_quietly(w)
+            # Its own carrier, for this one run: stopped however the run ended, so its slot comes back.
+            await self._stop_quietly(w)
 
     async def _teleport_on(self, w: _Carrier, term: object) -> object:
         run = self.ids.run(w.handle)

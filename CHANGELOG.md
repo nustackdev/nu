@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A placed cluster teleport that fails still stops its actor and frees its slot
 - A cluster actor Ray refuses to create fails its run and frees its slot
 - A queued cluster pool run gives its slot back when its carrier ends early
 - Killing a cluster run that already ended leaves its carrier and next run alone
