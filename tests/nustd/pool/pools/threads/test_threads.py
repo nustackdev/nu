@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import contextvars
+import gc
 import json
 import os
 import socket
@@ -725,6 +726,47 @@ async def test_astop_waits_on_the_loop():
         assert (await pool.astop(run, 2.0)).exit == "stopped"
         assert (await pool.astop(c, 2.0)).cause == "stopped"
     finally:
+        await pool.acleanup()
+
+
+# --- waits and closes that are cut short --------------------------------------------------
+
+GATES: dict[str, threading.Event] = {}
+
+
+def gate(name: str) -> threading.Event:
+    return GATES.setdefault(name, threading.Event())
+
+
+@nu.host(base=nu.lang.ScalarQuery)
+def stuck(key: object) -> object:
+    """A body deaf to interrupts: says it runs, then waits for the test to let it go."""
+    gate(f"{key}:running").set()
+    gate(f"{key}:go").wait(20)
+    return None
+
+
+def _loop_futures() -> int:
+    gc.collect()
+    return sum(isinstance(o, asyncio.Future) and not o.done() for o in gc.get_objects())
+
+
+async def test_async_carrier_waits_that_time_out_leave_nothing_behind():
+    pool = threads.ThreadPool(name="poll", grace=0.1)
+    await pool.asetup(nu.lang.runtime.Context())
+    try:
+        c = await pool.alaunch()
+        await pool.adispatch(stuck("poll"), c)
+        before = _loop_futures()
+        for _ in range(20):
+            assert (await pool.await_exit(c, 0.001)).state == "running"
+        for _ in range(20):
+            assert (await pool.astop(c, 0.001)).state == "stopping"
+        assert _loop_futures() == before  # nothing kept on the carrier per wait
+        gate("poll:go").set()
+        assert (await pool.await_exit(c, 5)).cause == "stopped"  # the waits left its end intact
+    finally:
+        gate("poll:go").set()
         await pool.acleanup()
 
 

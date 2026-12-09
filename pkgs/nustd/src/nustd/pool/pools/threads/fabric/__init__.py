@@ -54,6 +54,7 @@ from nustd.pool.fabric import (
     CarrierHandle,
     CarrierRecord,
     CarrierStatus,
+    Flag,
     Ids,
     PoolClosed,
     PoolError,
@@ -115,7 +116,7 @@ class _Carrier(CarrierRecord):
     """One carrier: a held thread, or the carrier of its own a pool-placed run gets.
 
     Fields change under the pool's lock. ``ready`` resolves once it is up
-    (its ctx entered); ``gone`` once it ended and its ctx came down.
+    (its ctx entered); ``gone`` is set once it ended and its ctx came down.
     """
 
     __slots__ = ("cond", "ctx", "ending", "gone", "queue", "ready")
@@ -134,7 +135,7 @@ class _Carrier(CarrierRecord):
         self.ending = False  # held only: asked to stop, takes no more runs
         self.cond = threading.Condition(lock)
         self.ready: concurrent.futures.Future = concurrent.futures.Future()
-        self.gone: concurrent.futures.Future = concurrent.futures.Future()
+        self.gone = Flag()
 
 
 class ThreadPool(PoolFabric):
@@ -223,16 +224,14 @@ class ThreadPool(PoolFabric):
         """Close: revoke queued, interrupt running, wait ``grace`` for carriers to end, abandon the rest."""
         deadline = self._close()
         for carrier in self._live_carriers():
-            with contextlib.suppress(concurrent.futures.TimeoutError):
-                carrier.gone.result(max(deadline - time.monotonic(), 0.0))
+            carrier.gone.wait(max(deadline - time.monotonic(), 0.0))
         self._abandon()
 
     async def acleanup(self) -> None:
         """Async ``cleanup``: the waits are awaits on the loop, no thread held."""
         deadline = self._close()
         for carrier in self._live_carriers():
-            gone = asyncio.wrap_future(carrier.gone)
-            await asyncio.wait({gone}, timeout=max(deadline - time.monotonic(), 0.0))
+            await carrier.gone.await_(max(deadline - time.monotonic(), 0.0))
         self._abandon()
 
     def _close(self) -> float:
@@ -375,7 +374,7 @@ class ThreadPool(PoolFabric):
             carrier.ready,
             CarrierGone(f"{carrier.id} ended ({cause})", handle=carrier.handle, cause=cause),
         )
-        _settle(carrier.gone)
+        carrier.gone.set()
 
     def _live_carriers(self) -> list[_Carrier]:
         return self._carriers.live()
@@ -650,8 +649,7 @@ class ThreadPool(PoolFabric):
         budget = self.grace if grace is None else float(grace)
         if isinstance(target, CarrierHandle):
             carrier = self._begin_stop(self._carrier(target))
-            with contextlib.suppress(concurrent.futures.TimeoutError):
-                carrier.gone.result(budget)
+            carrier.gone.wait(budget)
             return self._carrier_status(carrier)
         record = self._begin_stop_run(target)
         if record is not None:
@@ -663,7 +661,7 @@ class ThreadPool(PoolFabric):
         budget = self.grace if grace is None else float(grace)
         if isinstance(target, CarrierHandle):
             carrier = self._begin_stop(self._carrier(target))
-            await asyncio.wait({asyncio.wrap_future(carrier.gone)}, timeout=budget)
+            await carrier.gone.await_(budget)
             return self._carrier_status(carrier)
         record = self._begin_stop_run(target)
         if record is not None:
@@ -714,8 +712,7 @@ class ThreadPool(PoolFabric):
         """Block until the run or carrier ends, at most ``timeout``; its status then."""
         if isinstance(target, CarrierHandle):
             carrier = self._carrier(target)
-            with contextlib.suppress(concurrent.futures.TimeoutError):
-                carrier.gone.result(timeout)
+            carrier.gone.wait(timeout)
             return self._carrier_status(carrier)
         return self._book.wait(self._record(target).handle, timeout)
 
@@ -723,7 +720,7 @@ class ThreadPool(PoolFabric):
         """Wait on the loop until the run or carrier ends, at most ``timeout``; its status then."""
         if isinstance(target, CarrierHandle):
             carrier = self._carrier(target)
-            await asyncio.wait({asyncio.wrap_future(carrier.gone)}, timeout=timeout)
+            await carrier.gone.await_(timeout)
             return self._carrier_status(carrier)
         return await self._book.await_(self._record(target).handle, timeout)
 

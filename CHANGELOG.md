@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Polling a thread carrier with a timed async wait no longer piles up waiters
 - An ended mp run's record no longer keeps a copy of its shipped body
 - A thread pool teleport that never ran always says why its carrier went
 - A thread carrier asked to stop refuses new runs instead of queueing them
