@@ -148,6 +148,10 @@ async def _awaited(ref: object) -> object:
     return await ref  # type: ignore[misc]
 
 
+_UNREAD = "?"
+"""``_session`` when Ray is initialized but its connection could not be read now."""
+
+
 def _session() -> str | None:
     """This process's Ray connection now; None without one. Never connects.
 
@@ -162,7 +166,7 @@ def _session() -> str | None:
     with contextlib.suppress(Exception):
         context = get_runtime_context()
         return f"{context.get_session_name()}/{context.get_worker_id()}"
-    return ""
+    return _UNREAD  # a read that failed (a Ray Client call): not a different connection
 
 
 def _job_env_vars() -> dict:
@@ -464,7 +468,15 @@ class ActorPool(PoolFabric):
 
     def _off_ray(self) -> bool:
         """Whether this pool's Ray connection is gone, with nothing recorded (see ``_ray_gone``)."""
-        return self._session is not None and _session() != self._session
+        if self._session is None:
+            return False
+        now = _session()
+        if now == _UNREAD:  # unknown is not gone: Ray is initialized
+            return False
+        if self._session == _UNREAD:  # first read failed at setup: take this one
+            self._session = now
+            return now is None
+        return now != self._session
 
     def _ray_gone(self) -> bool:
         """Whether this pool's Ray connection is gone; if so, its live carriers are recorded ended.

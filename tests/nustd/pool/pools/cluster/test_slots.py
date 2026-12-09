@@ -165,3 +165,31 @@ async def test_a_placed_teleport_cancelled_while_its_actor_is_never_placed_gives
         ready_timeout=60.0,
     )
     assert seen == [None, 0], f"the cancelled launch still holds its slot: {seen}"
+
+
+async def test_a_failed_read_of_the_ray_connection_is_not_ray_gone(monkeypatch):
+    """Reading which Ray the pool is on can fail (a Ray Client call): the pool's carriers live on."""
+    import ray.runtime_context as rc
+
+    def broken() -> object:
+        raise ConnectionError("the client server did not answer")
+
+    @nu.host(base=nu.lang.ScalarAction, mutates=frozenset({0}))
+    def break_reads(_what: object) -> None:
+        monkeypatch.setattr(rc, "get_runtime_context", broken)
+
+    seen, keep = keeper()
+    await arun(
+        nu.let(
+            lambda c: nu.Sequential(
+                break_reads("ray connection reads"),
+                nu.Delay(1.2),  # past the pool's poll for Ray gone
+                keep(facade.status(c)),
+                keep(facade.teleport(nu.Add(1, 1), c)),
+            ),
+            c=facade.launch(),
+        ),
+    )
+    status, value = seen
+    assert status.state != "ended", f"a failed read was taken for Ray gone: {status}"
+    assert value == 2
