@@ -831,7 +831,8 @@ def test_a_held_carrier_abandoned_while_its_ctx_enters_stays_ended():
     launcher.start()
     try:
         assert gate("late-held:entering").wait(10)
-        (carrier,) = pool._carriers.live()
+        with pool._lock:  # the launch registers its carrier under the lock it started the thread in
+            (carrier,) = pool._carriers.live()
         pool.cleanup()
         launcher.join(5)
         assert isinstance(errors[0], CarrierGone)
