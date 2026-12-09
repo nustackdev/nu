@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Killing a cluster run that already ended leaves its carrier and next run alone
 - Work a dispatched run hands off at once survives a stop sent right after
 - A thread pool launch that fails reads its carrier ended at once
 - Cancelling a thread pool teleport whose run already ended stays a plain cancel

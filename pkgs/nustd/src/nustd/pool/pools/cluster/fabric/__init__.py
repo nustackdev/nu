@@ -995,12 +995,13 @@ class ActorPool(PoolFabric):
         """``ray.kill`` a carrier (a run's carrier) now and wait for its end. A pending run is revoked.
 
         No teardown runs. The carrier's run ends ``killed``, the runs queued
-        on it ``revoked``. Idempotent, and a no-op on a carrier gone. A
-        handle another pool issued goes to ``reap``.
+        on it ``revoked``. Idempotent, and a no-op on a carrier gone or a
+        run ended (its held carrier may run another by now). A handle
+        another pool issued goes to ``reap``.
         """
         if isinstance(target, RunHandle):
             self._record(target)
-            if self._drop(target):
+            if self._drop(target) or self._book.ask(target, "killed") is None:
                 return
         w = self._carriers.get(str(target["carrier"]))
         if w is None or w.state == "ended":
