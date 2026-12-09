@@ -40,6 +40,7 @@ from nustd.pool import (
     Unsupported,
     carrier_of,
 )
+from nustd.pool.fabric import Flag
 from nustd.pool.pools import threads
 
 
@@ -844,6 +845,49 @@ def test_a_held_carrier_abandoned_while_its_ctx_enters_stays_ended():
         gate("late-held:leave").set()
     _join("nu:late-held-")
     assert pool.status(carrier.handle) == first
+
+
+async def test_a_cancelled_aclose_still_records_what_it_left():
+    pool = threads.ThreadPool(name="cut", grace=30.0)
+    await pool.asetup(nu.lang.runtime.Context())
+    try:
+        c = await pool.alaunch()
+        run = await pool.adispatch(stuck("cut"), c)
+        assert await asyncio.to_thread(gate("cut:running").wait, 10)
+        closing = asyncio.ensure_future(pool.acleanup())
+        await asyncio.sleep(0)  # the close is in its wait
+        closing.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await closing
+        assert pool.status(run).exit == "lost"
+        assert pool.status(c).state == "ended"
+    finally:
+        gate("cut:go").set()
+
+
+class Cut(Flag):
+    """A carrier's end whose wait is hit by Ctrl+C."""
+
+    __slots__ = ()
+
+    def wait(self, timeout: float | None = None) -> bool:
+        raise KeyboardInterrupt
+
+
+def test_a_close_cut_by_ctrl_c_still_records_what_it_left():
+    pool = threads.ThreadPool(name="cut-sync", grace=30.0)
+    pool.setup(nu.lang.runtime.Context())
+    try:
+        c = pool.launch()
+        run = pool.dispatch(stuck("cut-sync"), c)
+        assert gate("cut-sync:running").wait(10)
+        pool._carrier(c).gone = Cut()
+        with pytest.raises(KeyboardInterrupt):
+            pool.cleanup()
+        assert pool.status(run).exit == "lost"
+        assert pool.status(c).state == "ended"
+    finally:
+        gate("cut-sync:go").set()
 
 
 # --- missing verbs ------------------------------------------------------------------------

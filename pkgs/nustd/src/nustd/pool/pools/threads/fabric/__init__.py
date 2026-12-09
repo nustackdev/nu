@@ -223,16 +223,20 @@ class ThreadPool(PoolFabric):
     def cleanup(self) -> None:
         """Close: revoke queued, interrupt running, wait ``grace`` for carriers to end, abandon the rest."""
         deadline = self._close()
-        for carrier in self._live_carriers():
-            carrier.gone.wait(max(deadline - time.monotonic(), 0.0))
-        self._abandon()
+        try:
+            for carrier in self._live_carriers():
+                carrier.gone.wait(max(deadline - time.monotonic(), 0.0))
+        finally:  # also when the wait is cut (Ctrl+C): what still runs is recorded
+            self._abandon()
 
     async def acleanup(self) -> None:
         """Async ``cleanup``: the waits are awaits on the loop, no thread held."""
         deadline = self._close()
-        for carrier in self._live_carriers():
-            await carrier.gone.await_(max(deadline - time.monotonic(), 0.0))
-        self._abandon()
+        try:
+            for carrier in self._live_carriers():
+                await carrier.gone.await_(max(deadline - time.monotonic(), 0.0))
+        finally:  # also when the wait is cancelled: what still runs is recorded
+            self._abandon()
 
     def _close(self) -> float:
         """Refuse new work, revoke both queues, interrupt what runs; the deadline for the wait."""
