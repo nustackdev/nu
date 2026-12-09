@@ -130,18 +130,42 @@ def _cancel_ref(ref: object) -> None:
         _ray().cancel(ref)  # type: ignore[attr-defined]
 
 
-def _shipped(obj: object) -> bytes:
-    """``obj`` (a term or a ``ctx`` bracket) as wire bytes, for the actor to load.
+def _shipped(obj: object) -> object:
+    """``obj`` (a term or a ``ctx`` bracket) as the actor call's argument.
 
-    Never handed to Ray as itself: under Ray Client the client server loads
-    every call argument before the actor sees it, outside its own error
-    handling, so one that cannot load there ends the whole client
-    connection. Bytes load anywhere; the actor loads the object itself, and
-    its load error is the run's own (as an mp carrier's).
+    Under Ray Client, ``(bytes, objects)`` for the actor to load: the client
+    server loads every call argument before the actor sees it, outside its
+    own error handling, so one that cannot load there would end the whole
+    client connection. Bytes load anywhere; the actor loads the object
+    itself, and its load error is the run's own (as an mp carrier's). What
+    Ray Client must translate itself (an ``ObjectRef``, an actor handle, a
+    remote function in ``obj``) is left out of the bytes and sent beside
+    them, as Ray Client sends it, so it still reads on the actor.
+    Otherwise ``obj`` itself: Ray's own serialization keeps an ``ObjectRef``
+    in it readable on the actor and large buffers (numpy) out of band.
     """
-    from nu.lang import wire
+    from ray.util.client import ray as client
 
-    return wire.dumps(obj)
+    if not client.is_connected():
+        return obj
+    import io
+
+    from ray.util.client.client_pickler import ClientPickler
+
+    from nu.engine.collector import paused
+
+    objects: list[object] = []
+
+    class _Split(ClientPickler):
+        def persistent_id(self, value: object) -> object:
+            if super().persistent_id(value) is None:
+                return None
+            objects.append(value)
+            return len(objects) - 1
+
+    with io.BytesIO() as out, paused():
+        _Split(None, out).dump(obj)
+        return out.getvalue(), objects
 
 
 async def _awaited(ref: object) -> object:
@@ -586,8 +610,9 @@ class ActorPool(PoolFabric):
     async def _call_error(self, w: _Carrier, exc: Exception) -> Exception | None:
         """The error a run on ``w`` ends with when its call failed and Ray did not say the actor is gone.
 
-        Ray fails such a call around the body, not in it: a value that
-        cannot be pickled back ("result is not sendable", as mp
+        Ray fails such a call around the body, not in it: a term that cannot
+        load on the actor (raised as the load's own error, as mp does), a
+        value that cannot be pickled back ("result is not sendable", as mp
         says), a reply that cannot load here. Any other error of Ray's own (a
         worker or a node lost) waits for the watch; None when ``w`` turned
         out gone, and its end has recorded the run's.

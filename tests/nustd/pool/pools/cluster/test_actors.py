@@ -99,6 +99,26 @@ async def test_teleport_yields_the_value_and_raises_the_body_error_as_itself():
         await arun(nu.let(lambda w: facade.teleport(nu.Div(1, 0), w), w=facade.launch()))
 
 
+async def test_a_term_holding_an_object_ref_reads_it_on_the_actor():
+    """A ref in a term stays readable there: Ray serializes it with its owner's address."""
+    import ray
+
+    ref = ray.put([0, 1, 2, 3, 4])
+    seen, keep = keeper()
+
+    @nu.host(base=nu.lang.ScalarQuery)
+    def read_ref() -> object:
+        return ray.get(ref, timeout=10)
+
+    await arun(
+        nu.let(
+            lambda w: keep(nu.Timeout(20, facade.teleport(read_ref(), w), on_timeout="hung")),
+            w=facade.launch(),
+        )
+    )
+    assert seen == [[0, 1, 2, 3, 4]]
+
+
 async def test_cancelling_a_teleport_cancels_the_body_on_the_actor(tmp_path):
     fin = tmp_path / "finally"
     seen, keep = keeper()
