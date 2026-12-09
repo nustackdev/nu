@@ -514,3 +514,33 @@ async def test_acleanup_with_a_deaf_body_keeps_the_loop_running_and_returns_by_g
     assert 0.3 <= took < 5.0
     assert ticks >= 3  # the loop ran while the close waited
     assert pool.status(run).exit == "lost"
+
+
+# --- the preset ---------------------------------------------------------------------------
+
+
+def test_two_tagged_pools_in_one_scope_each_answer_for_their_own_runs():
+    io, cpu = threads.Pool("io"), threads.Pool("cpu")
+    names, _ = nu.run(
+        threads.pool(
+            name="io",
+            tags=("io",),
+            body=threads.pool(
+                name="cpu",
+                tags=("cpu",),
+                body=nu.List.of(
+                    io.teleport(thread_name()),
+                    cpu.teleport(thread_name()),
+                    cpu.teleport(thread_name(), cpu.launch()),
+                ),
+            ),
+        )
+    )
+    assert list(names) == ["nu:io-t0", "nu:cpu-t0", "nu:cpu-c0"]
+    assert until(lambda: pool_threads("io") == [] and pool_threads("cpu") == [])
+
+
+def test_the_preset_refuses_a_limit_under_one_when_the_pool_opens():
+    tree = threads.pool(limit=nu.Sub(1, 1), body=nu.Add(1, 1))
+    with pytest.raises(ValueError, match="limit"):
+        nu.run(tree)
