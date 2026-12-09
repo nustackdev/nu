@@ -12,37 +12,14 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
-- A cluster launch the close catches hands back its ended handle, as mp does
-- A local Ray started by the cluster bracket keeps actor launches fast
-- Cluster terms keep Ray's own fast serialization, object refs included, off Ray Client
-- Cluster stop and kill docs say a carrier may still read stopping
-- A cluster body's own unasked cancel now ends its run failed, as on mp
-- Closing an old Ray bracket leaves a newer one's Ray running
-- A failed read of the cluster pool's Ray connection no longer ends its carriers
-- Nested cluster pool tests skip on a shared cluster they cannot inspect
-- A cluster term that cannot load fails its run, not the Ray Client connection
-- A cluster carrier reads ended only once Ray says its actor is gone
-- A cut cluster teleport or dispatch holds its carrier until its body really ends
-- Add a seeded fuzzer that checks the cluster pool's contract under random concurrent verbs
-- Long-lived cluster pools no longer hold on to the actors of ended carriers
-- Cluster handles from a bare Ray Client connection carry its address for reaping
-- Reaching a cluster handle from a fresh driver retries the cluster's flaky session starts
-- Two Ray brackets in one program keep Ray up until the last one closes
-- Killing a cluster actor also ends the subprocesses of an mp pool inside it
-- Live cluster tests retry flaky session starts and write reports where actors can
-- Ending a cluster carrier after its Ray went away makes no Ray call
-- A cluster body raising KeyboardInterrupt ends its own run, never the driver
-- A cluster stop that cut a body or teardown short reads killed, every time
-- A cluster body that exits its process ends its carrier, never the driver
-- A cluster carrier stopped or closed while still coming up reads stopped, not failed
-- A cluster carrier the pool reads as ended never leaves its actor running
-- A cluster teleport whose body raises its own cancel no longer wedges its carrier
-- A cluster run failing outside its body ends failed and frees its carrier
-- A cluster pool whose Ray went away never reconnects, and releases its waiting callers
-- A placed cluster teleport that fails still stops its actor and frees its slot
-- A cluster actor Ray refuses to create fails its run and frees its slot
-- A queued cluster pool run gives its slot back when its carrier ends early
-- Killing a cluster run that already ended leaves its carrier and next run alone
+- A cluster carrier read as ended has its actor gone; kills hit only their target
+- Cluster runs that fail around their body or get cut never wedge their carrier
+- Cluster limit slots are never lost, so a busy pool's queue keeps draining
+- A cluster pool whose Ray went away never calls Ray and releases its waiting callers
+- Cluster causes and errors read as mp's: own cancels, interrupts, exits, forced stops, closes
+- Ray Client clusters handle unloadable terms, flaky session starts and reaping from fresh drivers
+- Killing a cluster actor ends nested mp pools' bodies; Ray brackets share one init
+- A seeded fuzzer and fault tests now hold the cluster pool to its contract
 - Work a dispatched run hands off at once survives a stop sent right after
 - A thread pool launch that fails reads its carrier ended at once
 - Cancelling a thread pool teleport whose run already ended stays a plain cancel
