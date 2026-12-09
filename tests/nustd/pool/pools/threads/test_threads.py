@@ -1189,3 +1189,23 @@ async def test_a_teleport_keeps_its_value_when_history_drops_its_run():
         assert len(pool._book._ended) == 2  # the history bound still holds
     finally:
         await pool.acleanup()
+
+
+async def test_a_teleport_cancelled_after_history_drops_its_run_is_cancelled():
+    """A cancel landing once the run ended and left the history is still a plain cancel."""
+    pool = threads.ThreadPool(name="kept", limit=4)
+    await pool.asetup(nu.lang.runtime.Context())
+    pool._book._kept = pool._carriers._kept = 2
+    try:
+        waiting = asyncio.ensure_future(pool.ateleport(nu.Add(1, 1)))
+        await asyncio.sleep(0)  # its run is queued and it waits
+        for i in range(5):
+            pool.dispatch(nu.Add(i, 1))
+        deadline = time.monotonic() + 10
+        while pool._book.live() and time.monotonic() < deadline:
+            time.sleep(0.01)  # the loop held: every run ends, the first drops from history
+        waiting.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await waiting
+    finally:
+        await pool.acleanup()

@@ -432,8 +432,10 @@ class ThreadPool(PoolFabric):
         try:
             status = self._book.wait(record)
         except BaseException:
-            if not self._revoke(handle):
-                self._book.ask(handle, "interrupted")
+            # Ended already: nothing to stop, and its record may have left the history.
+            with contextlib.suppress(UnknownHandle):
+                if not record.done.is_set() and not self._revoke(handle):
+                    self._book.ask(handle, "interrupted")
             raise
         return self._value(status, record, on)
 
@@ -444,8 +446,10 @@ class ThreadPool(PoolFabric):
         try:
             status = await self._book.await_(record)
         except asyncio.CancelledError:
-            if not self._revoke(handle):
-                self._book.ask(handle, "interrupted")
+            # Ended already: nothing to stop, and its record may have left the history.
+            with contextlib.suppress(UnknownHandle):
+                if not record.done.is_set() and not self._revoke(handle):
+                    self._book.ask(handle, "interrupted")
             raise
         return self._value(status, record, on)
 
