@@ -503,6 +503,36 @@ class ActorPool(PoolFabric):
         cause = w.cause or w.hint or "crashed"
         return CarrierGone(f"cluster carrier {w.id} {what} ({cause})", handle=w.handle, cause=cause)
 
+    async def _call_error(self, w: _Carrier, exc: Exception) -> Exception | None:
+        """The error a run on ``w`` ends with when its call failed and Ray did not say the actor is gone.
+
+        Ray fails such a call around the body, not in it: a term that cannot
+        load on the actor (raised as the load's own error, as mp does), a
+        value that cannot be pickled back ("result is not sendable", as mp
+        says), a reply that cannot load here. Any other error of Ray's own (a
+        worker or a node lost) waits for the watch; None when ``w`` turned
+        out gone, and its end has recorded the run's.
+        """
+        from ray.exceptions import RayError, RaySystemError, RayTaskError
+
+        if isinstance(exc, RayTaskError):
+            cause = exc.cause
+            if isinstance(cause, RaySystemError) and isinstance(cause.client_exc, Exception):
+                return cause.client_exc
+            return RuntimeError(f"result is not sendable: {cause}")
+        if isinstance(exc, RaySystemError):
+            what = exc.client_exc
+            if isinstance(what, BaseException):
+                what = f"{type(what).__name__}: {what}"
+            return RuntimeError(
+                f"a reply from cluster carrier {w.id} cannot be loaded here: {what}"
+            )
+        if isinstance(exc, RayError) and w.actor is not None:
+            await asyncio.wait({w.ended}, timeout=self.grace)
+            if w.state == "ended":
+                return None
+        return exc
+
     def _target(self, target: CarrierHandle) -> _Carrier:
         """A live carrier to send a run to."""
         w, record = self._find(target)
@@ -807,8 +837,13 @@ class ActorPool(PoolFabric):
             kind, error = await self._call(w, w.actor.join, item.ticket)  # type: ignore[attr-defined,misc]
         except asyncio.CancelledError:
             raise
-        except Exception:
+        except _actor_errors():
             return  # the actor is gone: its end records the run's
+        except Exception as exc:
+            error = await self._call_error(w, exc)
+            if error is None:
+                return
+            kind = "err"
         rid = run.id
         if kind == "cancelled":
             # Cancelled on the actor: by a verb asked here, or by its own close.
@@ -945,6 +980,11 @@ class ActorPool(PoolFabric):
         except _actor_errors() as exc:
             await self._await_end(w, self.grace)
             raise self._gone_error(w) from exc
+        except Exception as exc:
+            error = await self._call_error(w, exc)
+            if error is None:
+                raise self._gone_error(w) from exc
+            kind, value = "err", error
         if kind == "cancelled":
             self._book.ask(run, "cancelled")
         if kind == "err":
