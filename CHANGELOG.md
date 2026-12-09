@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A thread pool launch that fails reads its carrier ended at once
 - Cancelling a thread pool teleport whose run already ended stays a plain cancel
 - A teleport keeps its own result however many other runs end while it waits
 - A ws connection closing before its arm starts no longer ends every session

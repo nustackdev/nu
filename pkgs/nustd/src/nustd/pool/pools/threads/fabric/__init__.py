@@ -343,8 +343,8 @@ class ThreadPool(PoolFabric):
                 cause="init_failed",
             )
             gone.__cause__ = exc
-            _settle(carrier.ready, gone)
-            self._end_carrier(carrier, "init_failed")
+            # Ended before the launcher hears of it, so it reads the carrier ended.
+            self._end_carrier(carrier, "init_failed", error=gone)
             return
         with self._lock:
             if carrier.state != "ended":  # the close may have abandoned it while it entered
@@ -381,17 +381,19 @@ class ThreadPool(PoolFabric):
                 "%s: carrier %s failed to tear down its ctx: %r", self.name, carrier.id, exc
             )
 
-    def _end_carrier(self, carrier: _Carrier, cause: str) -> None:
-        """Mark a carrier ended (idempotent): its runs end by ``cause``, its queued ones ``revoked``."""
+    def _end_carrier(self, carrier: _Carrier, cause: str, error: CarrierGone | None = None) -> None:
+        """Mark a carrier ended (idempotent): its runs end by ``cause``, its queued ones ``revoked``.
+
+        A launch still waiting hears ``error`` when given, else a ``CarrierGone`` by ``cause``.
+        """
         with self._lock:
             carrier.queue.clear()
-            if self._carriers.end(carrier, cause) is None:
-                return
-        _settle(
-            carrier.ready,
-            CarrierGone(f"{carrier.id} ended ({cause})", handle=carrier.handle, cause=cause),
-        )
-        carrier.gone.set()
+            ended = self._carriers.end(carrier, cause) is not None
+        if error is None:
+            error = CarrierGone(f"{carrier.id} ended ({cause})", handle=carrier.handle, cause=cause)
+        _settle(carrier.ready, error)
+        if ended:
+            carrier.gone.set()
 
     def _live_carriers(self) -> list[_Carrier]:
         return self._carriers.live()
