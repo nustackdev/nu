@@ -18,7 +18,10 @@
 // search. Recent picks are kept under `recentKey` in localStorage, so two
 // apps on one origin can keep two lists; null keeps none.
 //
-// The search box has the caret when it opens. Typing filters by name, group
+// The search box has the caret when it opens. In `IconPickerContent` the
+// popover's own focus pass puts it there, so a trapping (`modal`) popover
+// knows it as the place to bring focus back to, should anything outside take
+// it (a menu that closed under the picker, handing focus to its trigger). Typing filters by name, group
 // and keywords; Enter there takes the first match and Down steps into the
 // grid. In the grid the arrows move by cell and by row, Enter or Space picks,
 // and Up off the top row goes back to the search. One cell at a time is in the
@@ -134,6 +137,8 @@ export interface IconPickerProps {
 	pack?: readonly IconPackGroup[];
 	/** The localStorage key recent picks are kept under; null keeps none. */
 	recentKey?: string | null;
+	/** Put the caret in the search as it mounts (never on touch). On unless the popover does it. */
+	autoFocus?: boolean;
 	className?: string;
 }
 
@@ -145,6 +150,7 @@ function IconPicker({
 	kinds = KINDS,
 	pack = ICON_PACK,
 	recentKey = RECENT_ICONS_KEY,
+	autoFocus = true,
 	className,
 }: IconPickerProps) {
 	const touch = useTouch();
@@ -201,12 +207,11 @@ function IconPicker({
 		if (body) body.scrollTop = 0;
 	}, [query, tab]);
 
-	// The caret starts in the search, before the popover's own focus pass, so
-	// that pass finds focus already inside and leaves it be. Not on touch: the
-	// on-screen keyboard would cover the grid before anyone asked for it.
+	// The caret starts in the search. Not on touch: the on-screen keyboard
+	// would cover the grid before anyone asked for it.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: once, on open.
 	useEffect(() => {
-		if (!touch) rootRef.current?.querySelector<HTMLInputElement>("input")?.focus();
+		if (autoFocus && !touch) rootRef.current?.querySelector<HTMLInputElement>("input")?.focus();
 	}, []);
 
 	const pick = useCallback(
@@ -398,6 +403,7 @@ function IconPickerContent({
 	recentKey,
 	className,
 	"aria-label": ariaLabel = "Choose an icon",
+	onOpenAutoFocus,
 	...content
 }: IconPickerContentProps) {
 	const touch = useTouch();
@@ -407,6 +413,21 @@ function IconPickerContent({
 			{...(touch ? {} : { "data-slot": "icon-picker-content" })}
 			aria-label={ariaLabel}
 			className={cn("flex flex-col p-0", !touch && "w-82")}
+			// The caret to the search in the popover's own focus pass, not before
+			// it: a trap set up after the caret landed would not know where it is.
+			// On touch the sheet does as it does.
+			onOpenAutoFocus={
+				touch
+					? onOpenAutoFocus
+					: (e) => {
+							onOpenAutoFocus?.(e);
+							if (e.defaultPrevented) return;
+							e.preventDefault();
+							(e.currentTarget as HTMLElement | null)
+								?.querySelector<HTMLInputElement>("[data-slot=icon-picker] input")
+								?.focus();
+						}
+			}
 			{...content}
 		>
 			<IconPicker
@@ -417,6 +438,7 @@ function IconPickerContent({
 				kinds={kinds}
 				pack={pack}
 				recentKey={recentKey}
+				autoFocus={false}
 				className={className}
 			/>
 		</PopoverContent>

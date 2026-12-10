@@ -96,6 +96,7 @@ describe("Icon", () => {
 			["lg", "size-5"],
 			["xl", "size-6"],
 			["2xl", "size-8"],
+			["3xl", "size-12"],
 		] as const;
 		act(() =>
 			root.render(
