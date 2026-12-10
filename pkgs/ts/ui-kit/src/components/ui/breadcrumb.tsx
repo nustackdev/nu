@@ -20,6 +20,9 @@
 // trail built from Fragments folds as well as a flat one. It assumes the
 // usual shape: crumbs and separators taking turns, a crumb first and last.
 // The nav sizes like any element: in a row it is as wide as its crumbs.
+//
+// A crumb can lead with its icon (`BreadcrumbItem` `icon`), a 16px glyph
+// that never shrinks: a narrow crumb truncates its text, not its icon.
 
 import { Slot as SlotPrimitive } from "radix-ui";
 import { ChevronRight, MoreHorizontal } from "lucide-react";
@@ -107,16 +110,39 @@ export function BreadcrumbList({
 	);
 }
 
+export interface BreadcrumbItemProps
+	extends React.LiHTMLAttributes<HTMLLIElement> {
+	/**
+	 * What the crumb is, before its text: a 16px glyph (an `Icon`, a lucide
+	 * svg, an emoji) or a small control holding one. It never shrinks, so a
+	 * narrow crumb truncates its text (a `min-w-0` item, a `truncate` link)
+	 * and keeps its icon whole.
+	 */
+	icon?: React.ReactNode;
+}
+
 export function BreadcrumbItem({
 	className,
+	icon,
+	children,
 	...props
-}: React.LiHTMLAttributes<HTMLLIElement>) {
+}: BreadcrumbItemProps) {
 	return (
 		<li
 			data-slot="breadcrumb-item"
 			className={cn("inline-flex items-center gap-1.5", className)}
 			{...props}
-		/>
+		>
+			{icon != null ? (
+				<span
+					data-slot="breadcrumb-icon"
+					className="inline-flex shrink-0 items-center text-text-muted [&>svg]:size-4"
+				>
+					{icon}
+				</span>
+			) : null}
+			{children}
+		</li>
 	);
 }
 

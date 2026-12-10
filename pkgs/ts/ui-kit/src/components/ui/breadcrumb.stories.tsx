@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Slash } from "lucide-react";
+import { Folder, Slash } from "lucide-react";
 import { Fragment } from "react";
 import {
 	Breadcrumb,
@@ -130,6 +130,30 @@ export const Deep: StoryObj = {
 								{i === trail.length - 1 ? null : <BreadcrumbSeparator />}
 							</Fragment>
 						))}
+					</BreadcrumbList>
+				</Breadcrumb>
+			))}
+		</div>
+	),
+};
+
+// Each crumb leads with what it is. The icon never shrinks: in a narrow
+// row the text truncates and the icon stays whole.
+export const WithIcons: StoryObj = {
+	render: () => (
+		<div className="space-y-6 p-8">
+			{["w-auto", "w-56"].map((width) => (
+				<Breadcrumb key={width} className={width}>
+					<BreadcrumbList className="flex-nowrap">
+						<BreadcrumbItem className="min-w-0" icon={<Folder />}>
+							<BreadcrumbLink href="#" className="block truncate">
+								Workspaces
+							</BreadcrumbLink>
+						</BreadcrumbItem>
+						<BreadcrumbSeparator />
+						<BreadcrumbItem className="min-w-0" icon={<Folder />}>
+							<BreadcrumbPage className="block truncate">A long project name</BreadcrumbPage>
+						</BreadcrumbItem>
 					</BreadcrumbList>
 				</Breadcrumb>
 			))}

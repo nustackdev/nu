@@ -58,6 +58,7 @@ export {
 	BottomSheetTrigger,
 	bottomSheetItemVariants,
 } from "./components/ui/bottom-sheet";
+export type { BreadcrumbItemProps } from "./components/ui/breadcrumb";
 export {
 	Breadcrumb,
 	BreadcrumbEllipsis,
