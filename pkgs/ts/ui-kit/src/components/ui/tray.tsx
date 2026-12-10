@@ -86,6 +86,11 @@
 // once focus goes elsewhere. Restoring a saved stack on load moves nothing.
 // Each resize handle is a labelled separator that names its keys.
 //
+// A right-click anywhere on a window's header (the open item in bottom, the
+// slim header in side and free) opens the app's `TrayHeader` `menu` as a
+// context menu at the pointer, the same items its more menu holds. Not on
+// touch: the sheet's header has its more menu.
+//
 // Motion: none on desktop. Windows, the bar, the side panel and drags appear
 // and move as they are; only hover colors fade, on the fast token. The phone
 // sheet keeps its own motion.
@@ -143,6 +148,7 @@ import { CLICK_SLOP, resizeLine } from "../../lib/resize";
 import { ROVING_KEY, useRovingFocus } from "../../lib/roving";
 import { useTouch } from "../../lib/touch";
 import { cn } from "../../lib/utils";
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "./context-menu";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -2417,17 +2423,53 @@ function Tray({ id, title, icon, locked, className, children, ...props }: TrayPr
 export interface TrayHeaderProps {
 	/** What the tray puts in its header: `TrayActions`. */
 	children?: ReactNode;
+	/**
+	 * Items (kit `ContextMenuItem`s and the like) a right-click anywhere on
+	 * the header opens, at the pointer. Desktop only.
+	 */
+	menu?: ReactNode;
+	/** Classes for that menu, e.g. the width of the app's other menus. */
+	menuClassName?: string;
+	/** Hears the right-click menu open and close. */
+	onMenuOpenChange?: (open: boolean) => void;
 }
 
 /**
  * The tray's part of its header. The header itself is drawn for it: in
  * bottom its open bar item, in side and free the window's slim header, on
  * touch the sheet's header while the tray is in front. This hands that
- * header the children, at its end, and draws nothing in place.
+ * header the children, at its end, and draws nothing in place. With a
+ * `menu`, a right-click on that header opens it.
  */
-function TrayHeader({ children }: TrayHeaderProps) {
+function TrayHeader({ children, menu, menuClassName, onMenuOpenChange }: TrayHeaderProps) {
 	const stack = useStack("TrayHeader");
 	const { id, slot } = useTray("TrayHeader");
+	const target = stack.touch ? null : stack.mode === "bottom" ? stack.itemSlots[id] : slot;
+	const anchor = useRef<HTMLSpanElement | null>(null);
+	const menuOn = menu !== undefined && menu !== null && menu !== false;
+	// The header is the kit's, drawn outside the app's tree: its right-click
+	// is heard here and handed to the context menu's trigger, at the same point.
+	useEffect(() => {
+		const header = target?.closest<HTMLElement>(
+			'[data-slot="tray-header"], [data-slot="tray-item"]',
+		);
+		if (!menuOn || !header) return;
+		const onContextMenu = (e: MouseEvent) => {
+			const to = anchor.current;
+			if (!to || e.defaultPrevented || e.target === to) return;
+			e.preventDefault();
+			to.dispatchEvent(
+				new MouseEvent("contextmenu", {
+					bubbles: true,
+					cancelable: true,
+					clientX: e.clientX,
+					clientY: e.clientY,
+				}),
+			);
+		};
+		header.addEventListener("contextmenu", onContextMenu);
+		return () => header.removeEventListener("contextmenu", onContextMenu);
+	}, [target, menuOn]);
 	if (stack.touch) {
 		if (!stack.actions) return null;
 		const shown = stack.visible === id;
@@ -2446,11 +2488,18 @@ function TrayHeader({ children }: TrayHeaderProps) {
 			stack.actions,
 		);
 	}
-	const target = stack.mode === "bottom" ? stack.itemSlots[id] : slot;
 	if (!target) return null;
 	return createPortal(
 		<div data-slot="tray-header-part" data-tray-id={id} className="contents">
 			{children}
+			{menuOn ? (
+				<ContextMenu onOpenChange={onMenuOpenChange}>
+					<ContextMenuTrigger asChild>
+						<span ref={anchor} data-slot="tray-header-menu-anchor" hidden />
+					</ContextMenuTrigger>
+					<ContextMenuContent className={cn("w-52", menuClassName)}>{menu}</ContextMenuContent>
+				</ContextMenu>
+			) : null}
 		</div>,
 		target,
 	);
@@ -2480,6 +2529,10 @@ export type TrayMenuProps = Omit<TrayButtonProps, "children"> & {
 	align?: React.ComponentProps<typeof DropdownMenuContent>["align"];
 	/** Classes for the open menu, e.g. a width matching the app's other menus. */
 	contentClassName?: string;
+	/** Controlled open state; the menu keeps its own when left out. */
+	open?: boolean;
+	/** Hears the menu open and close, controlled or not. */
+	onOpenChange?: (open: boolean) => void;
 };
 
 /**
@@ -2491,13 +2544,15 @@ function TrayMenu({
 	icon,
 	align = "end",
 	contentClassName,
+	open,
+	onOpenChange,
 	"aria-label": label = "More",
 	...props
 }: TrayMenuProps) {
 	const stack = useStack("TrayMenu");
 	if (children === undefined || children === null || children === false) return null;
 	return (
-		<DropdownMenu>
+		<DropdownMenu open={open} onOpenChange={onOpenChange}>
 			<DropdownMenuTrigger asChild>
 				<IconButton
 					data-slot="tray-menu"
