@@ -4,6 +4,7 @@ import { Popover as PopoverPrimitive } from "radix-ui";
 import * as React from "react";
 import { DayPicker, type DateRange } from "react-day-picker";
 
+import { floatFit, floatPlacement, floatScroll } from "../../lib/floating";
 import { useTouch } from "../../lib/touch";
 import { control, controlSize } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
@@ -245,6 +246,9 @@ function clearKeys(
 function popoverContentClasses(className?: string) {
 	return cn(
 		"z-50 rounded-md bg-bg-elevated text-text-primary border border-border-default shadow-floating",
+		// Inside the window (../../lib/floating.ts): a calendar that cannot fit scrolls.
+		floatFit,
+		floatScroll,
 		"data-[state=open]:duration-base data-[state=open]:ease-out",
 		"data-[state=closed]:duration-base data-[state=closed]:ease-in",
 		"data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
@@ -305,6 +309,7 @@ function PickerContent({
 		<PopoverPrimitive.Portal>
 			<PopoverPrimitive.Content
 				data-slot={slot}
+				{...floatPlacement}
 				align="start"
 				sideOffset={4}
 				className={popoverContentClasses()}

@@ -15,6 +15,7 @@
 import { Popover as PopoverPrimitive, Slot as SlotPrimitive } from "radix-ui";
 import type * as React from "react";
 
+import { floatFit, floatPlacement, floatScroll } from "../../lib/floating";
 import { usePortalContainer } from "../../lib/portal";
 import { useTouch } from "../../lib/touch";
 import { cn } from "../../lib/utils";
@@ -127,10 +128,14 @@ function PopoverContent({
 		<PopoverPrimitive.Portal container={portal}>
 			<PopoverPrimitive.Content
 				data-slot="popover-content"
+				{...floatPlacement}
 				align={align}
 				sideOffset={sideOffset}
 				className={cn(
 					"z-50 w-72 p-3 outline-hidden",
+					// Inside the window, scrolling what does not fit (../../lib/floating.ts).
+					floatFit,
+					floatScroll,
 					"bg-bg-elevated text-text-primary border border-border-default rounded-md shadow-floating",
 					// Motion tokens per motion.md §3 Popover.
 					"data-[state=open]:animate-in data-[state=closed]:animate-out",

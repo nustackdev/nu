@@ -19,6 +19,7 @@ import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
 import { Check, ChevronRight, Circle } from "lucide-react";
 import type * as React from "react";
 
+import { floatFit, floatPlacement, floatScrollRows } from "../../lib/floating";
 import { usePortalContainer } from "../../lib/portal";
 import { useTouch } from "../../lib/touch";
 import { cn } from "../../lib/utils";
@@ -70,8 +71,13 @@ const menuSeparatorClasses = "-mx-1 my-1 h-px bg-border-default";
 // The trailing shortcut: muted, in the text face, a step down from the label.
 const menuShortcutClasses = "ml-auto pl-4 text-xs tracking-wide text-text-muted";
 
+// Inside the window: capped to the room on its side, the rows scrolling
+// past the cap (../../lib/floating.ts). A hand-built menu has no popper, so
+// the cap's variable is unset there and it simply has none.
 const menuContentClasses = [
-	"z-50 min-w-[10rem] overflow-hidden p-1",
+	"z-50 min-w-[10rem] p-1",
+	floatFit,
+	floatScrollRows,
 	"bg-bg-elevated text-text-primary border border-border-default rounded-md shadow-floating",
 	"data-[state=open]:animate-in data-[state=closed]:animate-out",
 	"data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0",
@@ -156,6 +162,7 @@ function DropdownMenuContent({
 		<DropdownMenuPrimitive.Portal container={portal}>
 			<DropdownMenuPrimitive.Content
 				data-slot="dropdown-menu-content"
+				{...floatPlacement}
 				sideOffset={sideOffset}
 				className={cn(menuContentClasses, className)}
 				{...props}
@@ -414,13 +421,19 @@ function DropdownMenuSubContent({
 	...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent>) {
 	const touch = useTouch();
+	const portal = usePortalContainer();
 	if (touch) return <MenuSheetSubContent className={className} {...sheetContentProps(props)} />;
+	// Portalled like the menu, so the parent's scroller never clips it, and
+	// kept inside the window the same way.
 	return (
-		<DropdownMenuPrimitive.SubContent
-			data-slot="dropdown-menu-sub-content"
-			className={cn(menuContentClasses, className)}
-			{...props}
-		/>
+		<DropdownMenuPrimitive.Portal container={portal}>
+			<DropdownMenuPrimitive.SubContent
+				data-slot="dropdown-menu-sub-content"
+				{...floatPlacement}
+				className={cn(menuContentClasses, className)}
+				{...props}
+			/>
+		</DropdownMenuPrimitive.Portal>
 	);
 }
 

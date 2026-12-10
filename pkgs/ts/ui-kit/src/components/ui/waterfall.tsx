@@ -369,7 +369,7 @@ function Waterfall({
 					</div>
 				) : null}
 				{tappedBar && tapped ? (
-					<AnchorTip slot="waterfall-tip" anchor={tappedBar} keepOnScreen>
+					<AnchorTip slot="waterfall-tip" anchor={tappedBar}>
 						{tipBody(tapped)}
 					</AnchorTip>
 				) : null}

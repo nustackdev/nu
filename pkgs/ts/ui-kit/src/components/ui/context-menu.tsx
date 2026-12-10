@@ -18,7 +18,9 @@ import { ContextMenu as ContextMenuPrimitive, Slot as SlotPrimitive } from "radi
 import { Check, ChevronRight, Circle } from "lucide-react";
 import type * as React from "react";
 
+import { floatFit, floatPlacement, floatScrollRows } from "../../lib/floating";
 import { useLongPress } from "../../lib/gestures";
+import { usePortalContainer } from "../../lib/portal";
 import { useTouch } from "../../lib/touch";
 import { cn } from "../../lib/utils";
 import {
@@ -48,8 +50,11 @@ import {
 } from "./menu-sheet";
 import { Shortcut } from "./shortcut";
 
+// Inside the window, as every floating surface (../../lib/floating.ts).
 const contextMenuContentClasses = [
-	"z-50 min-w-[10rem] overflow-hidden p-1",
+	"z-50 min-w-[10rem] p-1",
+	floatFit,
+	floatScrollRows,
 	"bg-bg-elevated text-text-primary border border-border-default rounded-md shadow-floating",
 	"data-[state=open]:animate-in data-[state=closed]:animate-out",
 	"data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0",
@@ -162,11 +167,13 @@ function ContextMenuContent({
 	...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.Content>) {
 	const touch = useTouch();
+	const portal = usePortalContainer();
 	if (touch) return <MenuSheetContent className={className} {...sheetContentProps(props)} />;
 	return (
-		<ContextMenuPrimitive.Portal>
+		<ContextMenuPrimitive.Portal container={portal}>
 			<ContextMenuPrimitive.Content
 				data-slot="context-menu-content"
+				{...floatPlacement}
 				className={cn(contextMenuContentClasses, className)}
 				{...props}
 			/>
@@ -359,13 +366,18 @@ function ContextMenuSubContent({
 	...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.SubContent>) {
 	const touch = useTouch();
+	const portal = usePortalContainer();
 	if (touch) return <MenuSheetSubContent className={className} {...sheetContentProps(props)} />;
+	// Portalled like the menu, so the parent's scroller never clips it.
 	return (
-		<ContextMenuPrimitive.SubContent
-			data-slot="context-menu-sub-content"
-			className={cn(contextMenuContentClasses, className)}
-			{...props}
-		/>
+		<ContextMenuPrimitive.Portal container={portal}>
+			<ContextMenuPrimitive.SubContent
+				data-slot="context-menu-sub-content"
+				{...floatPlacement}
+				className={cn(contextMenuContentClasses, className)}
+				{...props}
+			/>
+		</ContextMenuPrimitive.Portal>
 	);
 }
 

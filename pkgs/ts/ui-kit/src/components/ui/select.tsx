@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { Select as SelectPrimitive } from "radix-ui";
 import * as React from "react";
 
+import { floatFit, floatPlacement } from "../../lib/floating";
 import { useTouch } from "../../lib/touch";
 import { control, field } from "../../lib/recipes";
 import { cn } from "../../lib/utils";
@@ -355,8 +356,14 @@ function SelectContent({
 			<SelectPrimitive.Content
 				data-slot="select-content"
 				position={position}
+				// Popper mode keeps inside the window like every floating surface
+				// (../../lib/floating.ts): capped to the room on its side, the
+				// viewport scrolling under the scroll buttons. Item aligned mode
+				// fits itself to the window.
+				{...(position === "popper" ? floatPlacement : {})}
 				className={cn(
 					"relative z-50 min-w-[8rem] overflow-hidden rounded-md",
+					position === "popper" && floatFit,
 					"bg-bg-elevated text-text-primary border border-border-default shadow-floating",
 					"data-[state=open]:duration-base data-[state=open]:ease-out",
 					"data-[state=closed]:duration-base data-[state=closed]:ease-in",

@@ -97,7 +97,11 @@ function CommandPalette({
 									"pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
 								]
 							: [
-									"fixed left-1/2 top-[20%] z-50 w-full max-w-lg -translate-x-1/2",
+									"fixed left-1/2 top-[20%] z-50 w-full -translate-x-1/2",
+									// Inside the window, as every floating surface
+									// (../../lib/floating.ts): 8px clear of the sides and
+									// the bottom, the list giving up height to the input.
+									"max-w-[min(32rem,calc(100vw-1rem))] flex max-h-[calc(80dvh-0.5rem)] flex-col",
 									commandSurfaceClasses,
 									"data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95",
 								],
@@ -180,7 +184,7 @@ function CommandList({
 			data-slot="command-palette-list"
 			className={cn(
 				"overflow-y-auto overflow-x-hidden p-1",
-				touch ? "min-h-0 flex-1 overscroll-contain" : "max-h-80",
+				touch ? "min-h-0 flex-1 overscroll-contain" : "max-h-80 min-h-0 scrollbar-thin",
 				className,
 			)}
 			{...props}

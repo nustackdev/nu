@@ -326,8 +326,11 @@ function IconPicker({
 	};
 
 	return (
-		<div ref={rootRef} data-slot="icon-picker" className={cn("flex flex-col", className)}>
-			<Tabs value={tab} onValueChange={(v) => setTab(v as IconKind)} className="gap-0">
+		// A column down to the body, each step free to shrink (`min-h-0`): in a
+		// popover capped to the window the tabs and search stay and the body
+		// gives up the height (../../lib/floating.ts).
+		<div ref={rootRef} data-slot="icon-picker" className={cn("flex min-h-0 flex-col", className)}>
+			<Tabs value={tab} onValueChange={(v) => setTab(v as IconKind)} className="min-h-0 gap-0">
 				<div className={cn("flex min-h-7 items-center justify-between gap-2 pt-1", pad)}>
 					{offered.length > 1 ? (
 						<TabsList variant="line" className="border-b-0">
@@ -365,7 +368,7 @@ function IconPicker({
 						tabIndex={-1}
 						data-slot="icon-picker-body"
 						className={cn(
-							"overflow-x-hidden overflow-y-auto overscroll-contain pb-2",
+							"min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain scrollbar-thin pb-2",
 							touch ? "h-[50dvh]" : "h-72",
 							pad,
 						)}
