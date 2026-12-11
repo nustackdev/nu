@@ -1534,15 +1534,25 @@ function TrayStack({
 				e.clientY >= window.innerHeight;
 			if (e.relatedTarget === null && out) done();
 		};
-		// Capture: a drop site that stops the drop's propagation still ends it here.
+		// A drop ends the drag once it has reached its site, not as it starts:
+		// the browser renders between one listener and the next, and an empty
+		// bar put down here would lose its mark, the drop's very target, before
+		// the bar's own handler ran. Capture: a drop site that stops the drop's
+		// propagation still ends it here.
+		let after = 0;
+		const dropped = () => {
+			clearTimeout(after);
+			after = window.setTimeout(done);
+		};
 		document.addEventListener("dragenter", enter, true);
 		document.addEventListener("dragleave", leave, true);
-		document.addEventListener("drop", done, true);
+		document.addEventListener("drop", dropped, true);
 		document.addEventListener("dragend", done, true);
 		return () => {
+			clearTimeout(after);
 			document.removeEventListener("dragenter", enter, true);
 			document.removeEventListener("dragleave", leave, true);
-			document.removeEventListener("drop", done, true);
+			document.removeEventListener("drop", dropped, true);
 			document.removeEventListener("dragend", done, true);
 		};
 	}, [takes]);
