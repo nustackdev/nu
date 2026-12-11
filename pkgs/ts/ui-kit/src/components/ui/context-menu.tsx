@@ -28,6 +28,7 @@ import {
 	menuItemDangerClasses,
 	menuSeparatorClasses,
 	menuShortcutClasses,
+	pressedHere,
 } from "./dropdown-menu";
 import {
 	MenuSheet,
@@ -215,6 +216,7 @@ function ContextMenuItem({
 				className,
 			)}
 			{...props}
+			onPointerUp={pressedHere(props.onPointerUp)}
 		/>
 	);
 }
@@ -245,6 +247,7 @@ function ContextMenuCheckboxItem({
 			checked={checked}
 			className={cn(menuItemClasses, "pl-8", className)}
 			{...props}
+			onPointerUp={pressedHere(props.onPointerUp)}
 		>
 			<span className="absolute left-2 flex size-4 items-center justify-center">
 				<ContextMenuPrimitive.ItemIndicator>
@@ -274,6 +277,7 @@ function ContextMenuRadioItem({
 			data-slot="context-menu-radio-item"
 			className={cn(menuItemClasses, "pl-8", className)}
 			{...props}
+			onPointerUp={pressedHere(props.onPointerUp)}
 		>
 			<span className="absolute left-2 flex size-4 items-center justify-center">
 				<ContextMenuPrimitive.ItemIndicator>

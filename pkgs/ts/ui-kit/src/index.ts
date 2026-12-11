@@ -560,6 +560,8 @@ export {
 	type TrayChange,
 	TrayClose,
 	TrayContent,
+	type TrayDrag,
+	type TrayDrop,
 	TrayHeader,
 	type TrayHeaderProps,
 	TrayMenu,
