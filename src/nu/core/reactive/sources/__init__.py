@@ -2,10 +2,10 @@
 
 ``on`` holds the single-view sources (``OnChange``, ``OnChildChange``,
 ``OnChildrenChange``, ``OnDescendantsChange``, ``OnPrimitiveChange``); ``any``
-holds ``OnAny``, one subscription over several.
+holds ``OnAny``, one subscription over several, and ``OnAnyEach``, over one per element of a list.
 """
 
-from .any import OnAny
+from .any import OnAny, OnAnyEach
 from .on import (
     OnChange,
     OnChildChange,
@@ -19,6 +19,7 @@ from .on import (
 
 __all__ = [
     "OnAny",
+    "OnAnyEach",
     "OnChange",
     "OnChildChange",
     "OnChildrenChange",

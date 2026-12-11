@@ -11,6 +11,7 @@ import nu.core.reactive
 
 REACTIVE = [
     "OnAny",
+    "OnAnyEach",
     "ReactEach",
     "ReactEvery",
     "ReactLatest",
