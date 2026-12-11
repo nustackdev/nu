@@ -13,6 +13,7 @@ import {
 	Settings,
 	Terminal,
 } from "lucide-react";
+import type * as React from "react";
 import { type ReactNode, useState } from "react";
 import { Phone } from "../../stories/phone";
 import { AppBar } from "./app-bar";
@@ -177,10 +178,12 @@ function describeChange(change: TrayChange): string {
 				: `default size for ${change.id}`;
 		case "move":
 			return change.point
-				? `moved ${change.id} to ${change.point.x}, ${change.point.y}`
+				? `moved ${change.id} to ${change.point.x}, ${change.point.y} off ${change.point.corner ?? "top-left"}`
 				: `cascade for ${change.id}`;
 		case "sideWidth":
 			return change.width === null ? "default panel width" : `panel ${change.width} wide`;
+		case "bottomHeight":
+			return change.height === null ? "default strip height" : `strip ${change.height} tall`;
 		case "closeAll":
 			return `closed ${change.ids.join(", ") || "nothing"}`;
 		case "minimize":
@@ -191,14 +194,14 @@ function describeChange(change: TrayChange): string {
 }
 
 // The main surface: a row of panes wider than the screen, as a desk would
-// be. It scrolls sideways, and pads its end by the side panel's inset, so
-// what the panel covers scrolls into view.
-function Surface({ inset }: { inset: number }) {
+// be. It scrolls sideways, and pads its end by the side panel's inset and
+// its bottom by the bottom windows', so what they cover scrolls into view.
+function Surface({ inset, bottom }: { inset: number; bottom: number }) {
 	return (
 		<div data-story-surface className="h-full overflow-auto">
 			<div
-				className="flex h-full w-max gap-3 p-6 transition-[padding] duration-(--duration-base) ease-out"
-				style={{ paddingRight: 24 + inset }}
+				className="flex min-h-full w-max gap-3 p-6"
+				style={{ paddingRight: 24 + inset, paddingBottom: 24 + bottom }}
 			>
 				{Array.from({ length: 6 }, (_, i) => (
 					<div
@@ -231,6 +234,8 @@ function TrayDemo({
 	barMenu = false,
 	modes = true,
 	offset,
+	bounds,
+	rail = false,
 	className = "flex h-screen flex-col",
 }: {
 	initial: Partial<TrayStackState>;
@@ -240,11 +245,46 @@ function TrayDemo({
 	barMenu?: boolean;
 	modes?: boolean;
 	offset?: number | { x?: number; y?: number };
+	bounds?: React.ComponentProps<typeof TrayStack>["bounds"];
+	/**
+	 * A rail on the left of the main surface: the stack goes over both, the
+	 * docked windows keep to the surface, free ones roam the frame and snap
+	 * to the rail's edge.
+	 */
+	rail?: boolean;
 	className?: string;
 }) {
 	const [state, setState, trays] = useTrayStack({ initial, max });
 	const [said, setSaid] = useState("");
 	const [inset, setInset] = useState(0);
+	const [bottom, setBottom] = useState(0);
+	const [main, setMain] = useState<HTMLElement | null>(null);
+	const [side, setSide] = useState<HTMLElement | null>(null);
+	const stack = (
+		<TrayStack
+			state={state}
+			onStateChange={(next, change) => {
+				setState(next);
+				setSaid(describeChange(change));
+			}}
+			onSideInsetChange={setInset}
+			onBottomInsetChange={setBottom}
+			modes={modes}
+			offset={offset}
+			bounds={rail ? { free: "parent", docked: main, ...bounds } : bounds}
+			snapTo={rail && side ? [side] : undefined}
+			menu={
+				barMenu ? (
+					<DropdownMenuItem>
+						<Settings />
+						Window settings
+					</DropdownMenuItem>
+				) : undefined
+			}
+		>
+			<Trays docs={docs} locked={locked} />
+		</TrayStack>
+	);
 	return (
 		<TooltipProvider>
 			<div className={className}>
@@ -271,33 +311,31 @@ function TrayDemo({
 						{(state.mode === "side" ? (state.side ? [state.side] : []) : state.open).join(" ") ||
 							"none"}
 						{inset ? ` · inset ${inset}` : ""}
+						{bottom ? ` · bottom ${bottom}` : ""}
 						{said ? ` · ${said}` : ""}
 					</span>
 				</div>
-				{/* The stack lays itself over this box: the main surface, under the toolbar. */}
-				<div className="relative min-h-0 flex-1">
-					<Surface inset={inset} />
-					<TrayStack
-						state={state}
-						onStateChange={(next, change) => {
-							setState(next);
-							setSaid(describeChange(change));
-						}}
-						onSideInsetChange={setInset}
-						modes={modes}
-						offset={offset}
-						menu={
-							barMenu ? (
-								<DropdownMenuItem>
-									<Settings />
-									Window settings
-								</DropdownMenuItem>
-							) : undefined
-						}
-					>
-						<Trays docs={docs} locked={locked} />
-					</TrayStack>
-				</div>
+				{rail ? (
+					// The stack over the whole frame: the rail and the main surface.
+					<div className="relative flex min-h-0 flex-1">
+						<aside
+							ref={setSide}
+							className="w-56 shrink-0 border-r border-border-default bg-bg-sunken p-4 text-sm text-text-muted"
+						>
+							A rail the app keeps beside its main surface.
+						</aside>
+						<main ref={setMain} className="relative min-w-0 flex-1">
+							<Surface inset={inset} bottom={bottom} />
+						</main>
+						{stack}
+					</div>
+				) : (
+					// The stack lays itself over this box: the main surface, under the toolbar.
+					<div className="relative min-h-0 flex-1">
+						<Surface inset={inset} bottom={bottom} />
+						{stack}
+					</div>
+				)}
 			</div>
 		</TooltipProvider>
 	);
@@ -310,8 +348,10 @@ export const Bottom: StoryObj = {
 	render: () => <TrayDemo initial={{ order: STACK, open: ["chat"] }} barMenu />,
 };
 
-// Several open side by side, each on its own item. Pull a window's left or
-// top edge to resize it; its item follows.
+// Several open as one strip, each on its own item, side by side. Pull a
+// window's left or right edge to change its width (its item follows, the
+// others shift along), its top edge to change the strip's height. The body
+// pads its bottom by the strip.
 export const BottomSeveral: StoryObj = {
 	render: () => (
 		<TrayDemo
@@ -319,20 +359,40 @@ export const BottomSeveral: StoryObj = {
 				order: STACK,
 				open: ["notes", "chat"],
 				sizes: { notes: { width: 320, height: 360 } },
+				bottomHeight: 360,
 			}}
 		/>
 	),
 };
 
-// One panel over the right of the body. The body pads its end by the
-// panel's width: scroll the panes sideways to bring Pane 6 out from under
-// it. Pull the panel's left edge to change its width.
+// More open than the body has room for: the bar's row scrolls, the windows
+// with it. Check: scroll the row (wheel over the bar); the windows are cut at
+// the body's edges, as before the redesign, nothing painting past them.
+export const BottomOverflow: StoryObj = {
+	render: () => (
+		<TrayDemo
+			initial={{
+				order: STACK,
+				open: STACK,
+				sizes: Object.fromEntries(STACK.map((id) => [id, { width: 520, height: 400 }])),
+			}}
+			max={STACK.length}
+		/>
+	),
+};
+
+// One panel docked at the right of the body, up to half its width. The
+// body pads its end by the panel's inset: scroll the panes sideways to
+// bring Pane 6 out from under it. Pull the panel's left edge to change its
+// width.
 export const Side: StoryObj = {
 	render: () => <TrayDemo initial={{ mode: "side", order: STACK, side: "logs" }} />,
 };
 
-// Windows anywhere: drag one by its header, resize from the right or bottom
-// edge or the corner, click one to bring it up.
+// Windows anywhere: drag one by its header (or focus it and use the
+// arrows), resize from any edge or corner, click one to bring it up. Free
+// windows keep to the browser window by default, so they may go over the
+// toolbar too; a drag snaps 8 in from its edges.
 export const Free: StoryObj = {
 	render: () => (
 		<TrayDemo
@@ -353,6 +413,33 @@ export const Free: StoryObj = {
 			}}
 		/>
 	),
+};
+
+// Free windows kept to the stack's own box (`bounds.free: "parent"`): they
+// stay under the toolbar.
+export const FreeParentBounds: StoryObj = {
+	render: () => (
+		<TrayDemo
+			initial={{ mode: "free", order: STACK, open: ["logs", "notes"] }}
+			bounds={{ free: "parent" }}
+		/>
+	),
+};
+
+// An app frame: a rail beside the main surface, the stack over both. Bottom
+// and side keep to the main surface (`bounds.docked`), free windows roam the
+// frame, rail included, and snap to the rail's edge (`snapTo`). Switch
+// modes from the bar's menu.
+export const DockedToMain: StoryObj = {
+	render: () => <TrayDemo initial={{ mode: "free", order: STACK, open: ["logs"] }} rail />,
+};
+
+export const DockedToMainBottom: StoryObj = {
+	render: () => <TrayDemo initial={{ order: STACK, open: ["logs", "chat"] }} rail />,
+};
+
+export const DockedToMainSide: StoryObj = {
+	render: () => <TrayDemo initial={{ mode: "side", order: STACK, side: "logs" }} rail />,
 };
 
 // The plan is open in the main surface (say): its item is dimmed, opens

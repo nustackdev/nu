@@ -6,11 +6,14 @@
 // The state is the app's, held wherever it likes (the kit persists nothing):
 //
 //   mode       how a desktop lays the windows out:
-//                bottom  each open window right above its item in the bar,
-//                        several side by side
-//                side    one panel over the right of the container, full
-//                        height; the app pads its body by its width
-//                free    windows anywhere, several, dragged by their header
+//                bottom  one strip: the open windows side by side in a row,
+//                        each right above its item in the bar, as wide, one
+//                        height for them all; the bar's row scrolls when
+//                        they do not fit
+//                side    one panel docked on the right of the stage, full
+//                        height; the app moves its body clear of it
+//                free    windows anywhere in the layer, the sidebar
+//                        included, several, dragged by their header
 //   order      the trays in the stack, one bar item each, in the order they
 //              came in, oldest first. Opening or raising one never moves it
 //   open       the windows open in bottom and free, in raise order: the one
@@ -20,10 +23,16 @@
 //   front      the tray last brought forward. The phone's sheet shows it
 //   minimized  the phone's sheet parked as the mini player
 //   sizes      each tray's window size, by id, once someone resizes it. An
-//              id with none takes the default, which follows the container
-//   positions  each tray's top left in free, by id, once someone drags it.
-//              An id with none takes a cascade from its place in `order`
+//              id with none takes the default, which follows the container.
+//              Free takes both axes; bottom only the width (the strip's
+//              height is its own)
+//   positions  each tray's free place, by id, once someone moves it: pinned
+//              to the layer's nearest corner (`TrayPlace`). An id with none
+//              takes a cascade from its place in `order`
 //   sideWidth  the side panel's width, null for the default
+//   bottomHeight
+//              the bottom strip's height, one for all its windows, null
+//              for the default
 //
 // Every function takes a state and returns a new one, the same object when
 // nothing changes, so a caller can skip a render or a write on identity.
@@ -37,16 +46,85 @@
 // one opening. Closing the front brings its right neighbour forward, else
 // its left one, the way a browser does.
 //
-// Sizes and places are clamped to the room the container leaves: a margin
-// on every side, and in bottom the bar's row too. A container smaller than
-// the minimum wins over the minimum: the window takes what room there is.
-// A free window is kept wholly inside its container.
+// Geometry (`TrayArea`): every box is in the stack's own px (the layer it
+// draws in). Free windows keep to one box, the docked modes (bottom and
+// side) to another; the app picks both (the stack's `bounds`), so free
+// windows may roam the whole window while docked ones keep to the app's
+// main surface. The bar sits in the docked box's bottom right corner.
+// Defaults per mode (the app overrides any, `TrayLimitRules`):
+//
+//   bottom  handles: top, left, right, top-left, top-right. Min 280 x 200.
+//           Max width 50% of the box (and never past its margins), height
+//           60% of the box.
+//           The windows are one strip: each stands on its item in the bar,
+//           as wide, so they sit side by side in bar order and never
+//           overlap. A side edge sets that window's width (the row grows
+//           or shrinks, its neighbours shift along, and it scrolls when it
+//           does not fit); the top edge sets the strip's height
+//   free    handles: every edge and corner. Min 280 x 200, max its box.
+//           Its header always stays inside the box (the body may run off
+//           the bottom); pinned to the box's nearest corner, so a resize
+//           of the box keeps it where it was parked. A move snaps to the
+//           box's edges and to any lines the app adds
+//   side    handle: left. Min width 300, max 50% of the box
+//
+// Precedence on every axis: the room beats the minimum, the minimum beats
+// the maximum (px or a share of the box). Sizes and places are stored in px
+// and clamped on read, never rewritten, so shrinking the window and growing
+// it back gives the same layout.
 
 export type TrayMode = "bottom" | "side" | "free";
 
 export type TraySize = { width: number; height: number };
 
 export type TrayPoint = { x: number; y: number };
+
+/** A corner of the free box a window is pinned to. */
+export type TrayCorner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
+
+/**
+ * Where a free window is held: `x` off the free box's edge at that corner's
+ * side, `y` off its top or bottom edge, px, to the window's own edges. A
+ * place with no corner is an older top left in the docked box, read as is.
+ */
+export type TrayPlace = TrayPoint & { corner?: TrayCorner };
+
+/** A box in the layer's px. */
+export type TrayRect = { x: number; y: number; width: number; height: number };
+
+/**
+ * Where a stack lays out, in its own px: the box free windows keep to, the
+ * box the docked modes (bottom, side) and the bar keep to, and the extra
+ * lines a free move snaps to (across: `x`, down: `y`).
+ */
+export type TrayArea = {
+	free: TrayRect;
+	docked: TrayRect;
+	lines?: { x: readonly number[]; y: readonly number[] };
+};
+
+/** One axis's rule: a min, and a max in px and/or as a share of the box (the smaller wins). */
+export type TrayAxisRule = { min?: number; max?: number; maxShare?: number };
+
+/** A mode's size rules, per axis. */
+export type TrayLimitRule = { width?: TrayAxisRule; height?: TrayAxisRule };
+
+/** Size rules per mode; what is left out takes the default (`TRAY_LIMIT_RULES`). */
+export type TrayLimitRules = Partial<Record<TrayMode, TrayLimitRule>>;
+
+/** What a handle may pull a window to: a box its edges stay in, and each axis's min and max. */
+export type TrayLimits = {
+	left: number;
+	top: number;
+	right: number;
+	bottom: number;
+	minWidth: number;
+	maxWidth: number;
+	minHeight: number;
+	maxHeight: number;
+	/** The lowest the window's top may go (free: the header stays in the layer). */
+	maxTop?: number;
+};
 
 export type TrayStackState = {
 	/** How a desktop lays the windows out. */
@@ -63,10 +141,12 @@ export type TrayStackState = {
 	minimized: boolean;
 	/** Each tray's window size, by id; an id with none takes the default. */
 	sizes: Readonly<Record<string, TraySize>>;
-	/** Each tray's top left in free, by id; an id with none takes a cascade. */
-	positions: Readonly<Record<string, TrayPoint>>;
+	/** Each tray's place in free, by id; an id with none takes a cascade. */
+	positions: Readonly<Record<string, TrayPlace>>;
 	/** The side panel's width; null for the default. */
 	sideWidth: number | null;
+	/** The bottom strip's height, shared by its windows; null for the default. */
+	bottomHeight: number | null;
 };
 
 /** A window's edge or corner a resize pulls. */
@@ -101,8 +181,23 @@ export const TRAY_SIDE_WIDTH = 420;
 /** The side panel's narrowest, while the container has the room, px. */
 export const TRAY_SIDE_MIN = 300;
 
-/** What the side panel always leaves of the body on its left, px. */
-export const TRAY_SIDE_KEEP = 240;
+/** The side panel's widest, as a share of the stage's width. */
+export const TRAY_SIDE_SHARE = 0.5;
+
+/** A bottom window's widest, as a share of the stage's width. */
+export const TRAY_BOTTOM_WIDTH_SHARE = 0.5;
+
+/** A bottom window's tallest, as a share of the stage's height. */
+export const TRAY_BOTTOM_SHARE = 0.6;
+
+/** A window header's height: what a free window always keeps inside the layer, px. */
+export const TRAY_HEADER = 40;
+
+/** How near a free move comes to a snap line before it lands on it, px. */
+export const TRAY_SNAP = 10;
+
+/** How far in from the layer's edges a free window snaps, px. */
+export const TRAY_CLEARANCE = 8;
 
 /** The step between two free windows that never moved, px. */
 export const TRAY_CASCADE = 28;
@@ -119,8 +214,11 @@ export const TRAY_DEFAULT_SIZE: TraySize = { width: 380, height: 480 };
 /** The default height's share of the container's height. */
 export const TRAY_DEFAULT_SHARE = 0.7;
 
-/** How far one arrow key moves a resize handle, px. */
+/** How far one arrow key moves a handle or a free window, px. */
 export const TRAY_KEY_STEP = 16;
+
+/** How far one arrow key moves them with Shift held, px. */
+export const TRAY_KEY_BIG = 64;
 
 const MODES: readonly TrayMode[] = ["bottom", "side", "free"];
 
@@ -152,6 +250,7 @@ export function trayStackState(init: Partial<TrayStackState> = {}): TrayStackSta
 		sizes: init.sizes ?? {},
 		positions: init.positions ?? {},
 		sideWidth: init.sideWidth ?? null,
+		bottomHeight: init.bottomHeight ?? null,
 	};
 }
 
@@ -293,7 +392,7 @@ export function closeTray(state: TrayStackState, id: string): TrayStackState {
 	return without(state, [id]);
 }
 
-/** Empty the stack. Sizes, places and the panel's width are kept. */
+/** Empty the stack. Sizes, places, the panel's width and the strip's height are kept. */
 export function closeAllTrays(state: TrayStackState): TrayStackState {
 	return state.order.length ? without(state, state.order) : state;
 }
@@ -344,24 +443,34 @@ export function resizeTray(
 	return { ...state, sizes };
 }
 
-/** Put `id`'s free window's top left at `point`; null goes back to the cascade. */
+/** Put `id`'s free window at `place`; null goes back to the cascade. */
 export function moveTray(
 	state: TrayStackState,
 	id: string,
-	point: TrayPoint | null,
+	place: TrayPlace | null,
 ): TrayStackState {
 	const was = state.positions[id];
-	if (!was && !point) return state;
-	if (was && point && was.x === point.x && was.y === point.y) return state;
+	if (!was && !place) return state;
+	if (was && place && was.x === place.x && was.y === place.y && was.corner === place.corner) {
+		return state;
+	}
 	const positions = { ...state.positions };
-	if (point) positions[id] = { x: point.x, y: point.y };
-	else delete positions[id];
+	if (place) {
+		positions[id] = place.corner
+			? { corner: place.corner, x: place.x, y: place.y }
+			: { x: place.x, y: place.y };
+	} else delete positions[id];
 	return { ...state, positions };
 }
 
 /** Give the side panel `width`; null goes back to the default. */
 export function setTraySideWidth(state: TrayStackState, width: number | null): TrayStackState {
 	return width === state.sideWidth ? state : { ...state, sideWidth: width };
+}
+
+/** Give the bottom strip `height`; null goes back to the default. */
+export function setTrayBottomHeight(state: TrayStackState, height: number | null): TrayStackState {
+	return height === state.bottomHeight ? state : { ...state, bottomHeight: height };
 }
 
 /**
@@ -408,58 +517,252 @@ export function shownFront(state: TrayStackState, drawn: ReadonlySet<string>): s
 	return null;
 }
 
-// -- Sizes ----------------------------------------------------------------------
+// -- Geometry -------------------------------------------------------------------
 
-/**
- * The room a container `bounds` big leaves a window in `mode`: a margin off
- * every side, and in bottom the bar's row and its gap under the window too.
- */
-export function trayRoom(bounds: TraySize, mode: TrayMode = "free"): TraySize {
-	const below = mode === "bottom" ? TRAY_BAR + TRAY_GAP : 0;
-	return {
-		width: Math.max(0, bounds.width - 2 * TRAY_MARGIN),
-		height: Math.max(0, bounds.height - 2 * TRAY_MARGIN - below),
-	};
+/** The bar's offset off the docked box's right and bottom edges, the default for each axis. */
+const MARGINS: TrayPoint = { x: TRAY_MARGIN, y: TRAY_MARGIN };
+
+/** The size rules each mode takes unless the app gives its own. */
+export const TRAY_LIMIT_RULES: Readonly<Record<TrayMode, TrayLimitRule>> = {
+	bottom: {
+		width: { min: TRAY_MIN_SIZE.width, maxShare: TRAY_BOTTOM_WIDTH_SHARE },
+		height: { min: TRAY_MIN_SIZE.height, maxShare: TRAY_BOTTOM_SHARE },
+	},
+	side: { width: { min: TRAY_SIDE_MIN, maxShare: TRAY_SIDE_SHARE } },
+	free: { width: { min: TRAY_MIN_SIZE.width }, height: { min: TRAY_MIN_SIZE.height } },
+};
+
+/** A stack's area where one box, `width` by `height` at the origin, holds every mode (or `docked` the docked ones). */
+export function trayArea(width: number, height: number, docked?: TrayRect): TrayArea {
+	const free = { x: 0, y: 0, width, height };
+	return { free, docked: docked ?? free };
 }
 
-function clampAxis(value: number, min: number, room: number): number {
+function clamp(v: number, lo: number, hi: number): number {
+	return Math.min(Math.max(v, lo), hi);
+}
+
+/**
+ * `value` held between `min` and `max`, rounded. When `max` is under `min`
+ * (the room is smaller than the minimum) `max` wins: never a spill.
+ */
+export function fitTrayAxis(value: number, min: number, max: number): number {
 	const v = Number.isFinite(value) ? value : min;
-	return Math.round(Math.max(Math.min(min, room), Math.min(v, room)));
+	return Math.round(clamp(v, Math.min(min, max), max));
+}
+
+/** The side panel's right edge off the docked box's: the bar's offset, its width and the gap past it. */
+function sideRight(m: TrayPoint): number {
+	return m.x + TRAY_BAR + TRAY_GAP;
+}
+
+/** The line a bottom window rests on: the bar's top less the gap. */
+function bottomLine(area: TrayArea, m: TrayPoint): number {
+	const d = area.docked;
+	return d.y + d.height - (m.y + TRAY_BAR + TRAY_GAP);
+}
+
+/** An axis's min and max from its rule over a box `span` long, the room `room` capping the max. */
+function axis(rule: TrayAxisRule | undefined, span: number, room: number): [number, number] {
+	const min = rule?.min ?? 0;
+	let max = room;
+	if (rule?.max !== undefined) max = Math.min(max, Math.max(min, rule.max));
+	if (rule?.maxShare !== undefined)
+		max = Math.min(max, Math.max(min, Math.round(rule.maxShare * span)));
+	return [min, Math.max(0, Math.min(max, room))];
 }
 
 /**
- * `size` held between the minimum and `room`. When the room is smaller than
- * the minimum, the room wins: a window never spills out of its container.
+ * What a window in `mode` may be pulled to in `area`: its box and each
+ * axis's min and max, by `rules` over the defaults. The room beats the
+ * min, the min beats the max. `rect` is a free window's own, so a body
+ * already past the box's bottom is never pulled up by a resize. `margin`
+ * is the bar's offset.
  */
-export function clampTraySize(size: TraySize, room: TraySize): TraySize {
+export function trayLimits(
+	mode: TrayMode,
+	area: TrayArea,
+	margin: TrayPoint = MARGINS,
+	rect?: TrayRect,
+	rules: TrayLimitRules = {},
+): TrayLimits {
+	const rule = rules[mode] ?? TRAY_LIMIT_RULES[mode];
+	const d = area.docked;
+	if (mode === "free") {
+		const f = area.free;
+		const [minWidth, maxWidth] = axis(rule.width, f.width, f.width);
+		const [minHeight, maxHeight] = axis(rule.height, f.height, f.height);
+		const bottom = f.y + f.height;
+		return {
+			left: f.x,
+			top: f.y,
+			right: f.x + f.width,
+			bottom: rect ? Math.max(bottom, rect.y + rect.height) : bottom,
+			minWidth,
+			maxWidth,
+			minHeight,
+			maxHeight,
+			maxTop: Math.max(f.y, bottom - TRAY_HEADER),
+		};
+	}
+	if (mode === "bottom") {
+		const line = bottomLine(area, margin);
+		const [minWidth, maxWidth] = axis(rule.width, d.width, d.width - 2 * margin.x);
+		const [minHeight, maxHeight] = axis(rule.height, d.height, line - (d.y + margin.y));
+		return {
+			left: d.x + margin.x,
+			top: line - maxHeight,
+			right: d.x + d.width - margin.x,
+			bottom: line,
+			minWidth,
+			maxWidth,
+			minHeight,
+			maxHeight,
+		};
+	}
+	const right = d.x + d.width - sideRight(margin);
+	const [minWidth, maxWidth] = axis(rule.width, d.width, d.width - sideRight(margin) - margin.x);
 	return {
-		width: clampAxis(size.width, TRAY_MIN_SIZE.width, room.width),
-		height: clampAxis(size.height, TRAY_MIN_SIZE.height, room.height),
+		left: right - maxWidth,
+		top: d.y + margin.y,
+		right,
+		bottom: d.y + d.height - margin.y,
+		minWidth,
+		maxWidth,
+		minHeight: 0,
+		maxHeight: Math.max(0, d.height - 2 * margin.y),
 	};
 }
 
-/** A window's size before anyone resizes it: 380 wide, 70% of the height up to 480, in the room. */
-export function defaultTraySize(bounds: TraySize, mode: TrayMode = "free"): TraySize {
-	return clampTraySize(
-		{
-			width: TRAY_DEFAULT_SIZE.width,
-			height: Math.min(TRAY_DEFAULT_SIZE.height, Math.round(bounds.height * TRAY_DEFAULT_SHARE)),
-		},
-		trayRoom(bounds, mode),
-	);
+/** A window's size before anyone resizes it: 380 wide, 70% of its box's height up to 480. */
+export function defaultTraySize(area: TrayArea, mode: TrayMode = "free"): TraySize {
+	const tall = mode === "free" ? area.free.height : area.docked.height;
+	return {
+		width: TRAY_DEFAULT_SIZE.width,
+		height: Math.min(TRAY_DEFAULT_SIZE.height, Math.round(tall * TRAY_DEFAULT_SHARE)),
+	};
+}
+
+/** `size` held to `limits`, each axis on its own. */
+export function clampTraySize(size: TraySize, limits: TrayLimits): TraySize {
+	return {
+		width: fitTrayAxis(size.width, limits.minWidth, limits.maxWidth),
+		height: fitTrayAxis(size.height, limits.minHeight, limits.maxHeight),
+	};
 }
 
 /**
- * The size `id`'s window draws at in a container `bounds` big, in the
- * state's mode: the stored one or the default, clamped. Unmeasured (null
- * bounds) the stored one or the default stands as is.
+ * The size `id`'s window draws at in `area`, in the state's mode (bottom or
+ * free): the stored one or the default, clamped on read. In bottom the
+ * height is the strip's, the same for every window.
  */
-export function traySizeIn(state: TrayStackState, id: string, bounds: TraySize | null): TraySize {
-	const stored = state.sizes[id];
-	if (!bounds) return stored ?? TRAY_DEFAULT_SIZE;
-	return stored
-		? clampTraySize(stored, trayRoom(bounds, state.mode))
-		: defaultTraySize(bounds, state.mode);
+export function traySizeIn(
+	state: TrayStackState,
+	id: string,
+	area: TrayArea,
+	margin: TrayPoint = MARGINS,
+	rules: TrayLimitRules = {},
+): TraySize {
+	const mode = state.mode === "side" ? "free" : state.mode;
+	const fallback = defaultTraySize(area, mode);
+	const own = state.sizes[id] ?? fallback;
+	const stored =
+		mode === "bottom" ? { width: own.width, height: state.bottomHeight ?? fallback.height } : own;
+	return clampTraySize(stored, trayLimits(mode, area, margin, undefined, rules));
+}
+
+/**
+ * Where a free window that never moved sits: where the side panel would
+ * (by the docked box's top right, clear of the bar), a cascade step per
+ * place in the bar.
+ */
+export function defaultTrayPlace(
+	index: number,
+	area: TrayArea,
+	margin: TrayPoint = MARGINS,
+): TrayPlace {
+	const step = Math.max(0, index) * TRAY_CASCADE;
+	const { free: f, docked: d } = area;
+	return {
+		corner: "top-right",
+		x: f.x + f.width - (d.x + d.width) + sideRight(margin) + step,
+		y: d.y - f.y + margin.y + step,
+	};
+}
+
+/** Where a window `size` big at `place` sits, before the header rule. */
+function fromPlace(place: TrayPlace, size: TraySize, area: TrayArea): TrayPoint {
+	const x = Number.isFinite(place.x) ? place.x : 0;
+	const y = Number.isFinite(place.y) ? place.y : 0;
+	if (!place.corner) return { x: area.docked.x + x, y: area.docked.y + y };
+	const f = area.free;
+	const right = place.corner.endsWith("right");
+	const bottom = place.corner.startsWith("bottom");
+	return {
+		x: right ? f.x + f.width - x - size.width : f.x + x,
+		y: bottom ? f.y + f.height - y - size.height : f.y + y,
+	};
+}
+
+/**
+ * The one placement rule for a free window: wholly inside its box across,
+ * its header inside it down (the body may run off the bottom).
+ */
+function keepHeader(p: TrayPoint, size: TraySize, area: TrayArea): TrayPoint {
+	const f = area.free;
+	return {
+		x: Math.round(clamp(p.x, f.x, Math.max(f.x, f.x + f.width - size.width))),
+		y: Math.round(clamp(p.y, f.y, Math.max(f.y, f.y + f.height - TRAY_HEADER))),
+	};
+}
+
+/** Where `id`'s free window draws in `area`, and how big: stored or cascaded, clamped on read. */
+export function trayFreeRect(
+	state: TrayStackState,
+	id: string,
+	area: TrayArea,
+	margin: TrayPoint = MARGINS,
+	rules: TrayLimitRules = {},
+): TrayRect {
+	const size = clampTraySize(
+		state.sizes[id] ?? defaultTraySize(area, "free"),
+		trayLimits("free", area, margin, undefined, rules),
+	);
+	const index = Math.max(0, state.order.indexOf(id));
+	const place = state.positions[id] ?? defaultTrayPlace(index, area, margin);
+	const p = keepHeader(fromPlace(place, size, area), size, area);
+	return { ...p, ...size };
+}
+
+/**
+ * The place a free window at `rect` is pinned by: its box's nearest
+ * corner, and its distance off that corner's edges. Down, only the part of
+ * the body inside the box counts.
+ */
+export function trayPlaceOf(rect: TrayRect, area: TrayArea): TrayPlace {
+	const f = area.free;
+	const y = rect.y - f.y;
+	const x = rect.x - f.x;
+	const seen = Math.max(0, Math.min(rect.height, f.height - y));
+	const left = x + rect.width / 2 < f.width / 2;
+	const top = y + seen / 2 < f.height / 2;
+	return {
+		corner: `${top ? "top" : "bottom"}-${left ? "left" : "right"}` as TrayCorner,
+		x: Math.round(left ? x : f.width - x - rect.width),
+		y: Math.round(top ? y : f.height - y - rect.height),
+	};
+}
+
+/** The side panel in `area`: docked at the box's right, clear of the bar, full height. */
+export function traySideRect(
+	state: TrayStackState,
+	area: TrayArea,
+	margin: TrayPoint = MARGINS,
+	rules: TrayLimitRules = {},
+): TrayRect {
+	const limits = trayLimits("side", area, margin, undefined, rules);
+	const width = fitTrayAxis(state.sideWidth ?? TRAY_SIDE_WIDTH, limits.minWidth, limits.maxWidth);
+	return { x: limits.right - width, y: limits.top, width, height: limits.maxHeight };
 }
 
 /** Which way each axis grows as `edge` moves: +1 with the pointer, -1 against it, 0 not at all. */
@@ -471,31 +774,94 @@ export function trayEdgeSigns(edge: TrayEdge): { x: -1 | 0 | 1; y: -1 | 0 | 1 } 
 }
 
 /**
- * The size after `edge` moved `dx`, `dy` from where it was when the window
- * was `start`, held to `room`. A left or top edge grows the window as it
- * goes left or up; a right or bottom one as it goes right or down. An edge
- * leaves the other axis as it was.
+ * The window after `edge` moved `dx`, `dy` from where it was at `start`,
+ * held to `limits`: the far edge stays put, the pulled one stops at the
+ * box, the max and the min (the room winning over the min). An edge leaves
+ * the other axis as it was.
  */
-export function resizeTrayBy(
-	start: TraySize,
+export function resizeTrayRect(
+	start: TrayRect,
 	edge: TrayEdge,
 	dx: number,
 	dy: number,
-	room: TraySize,
-): TraySize {
+	limits: TrayLimits,
+): TrayRect {
 	const s = trayEdgeSigns(edge);
-	return clampTraySize(
-		{ width: start.width + s.x * dx, height: start.height + s.y * dy },
-		{
-			// An axis the edge does not pull keeps what it had, even past the room.
-			width: s.x ? room.width : Math.max(room.width, start.width),
-			height: s.y ? room.height : Math.max(room.height, start.height),
-		},
-	);
+	const minW = Math.min(limits.minWidth, limits.maxWidth);
+	const minH = Math.min(limits.minHeight, limits.maxHeight);
+	let { x, y, width, height } = start;
+	if (s.x === 1) {
+		const most = Math.min(limits.right, start.x + limits.maxWidth);
+		width = clamp(start.x + start.width + dx, start.x + minW, Math.max(start.x + minW, most)) - x;
+	} else if (s.x === -1) {
+		const r = start.x + start.width;
+		const least = Math.max(limits.left, r - limits.maxWidth);
+		x = Math.min(Math.max(start.x + dx, least), r - minW);
+		width = r - x;
+	}
+	if (s.y === 1) {
+		const most = Math.min(limits.bottom, start.y + limits.maxHeight);
+		height = clamp(start.y + start.height + dy, start.y + minH, Math.max(start.y + minH, most)) - y;
+	} else if (s.y === -1) {
+		const b = start.y + start.height;
+		const least = Math.max(limits.top, b - limits.maxHeight);
+		y = Math.min(
+			Math.max(start.y + dy, least),
+			b - minH,
+			limits.maxTop ?? Number.POSITIVE_INFINITY,
+		);
+		height = b - y;
+	}
+	return {
+		x: Math.round(x),
+		y: Math.round(y),
+		width: Math.round(width),
+		height: Math.round(height),
+	};
 }
 
-/** Where an arrow key moves a resize handle; null for a key it does not take. */
-export function trayKeyDelta(key: string, step: number = TRAY_KEY_STEP): TrayPoint | null {
+/**
+ * A free window at `start` carried `dx`, `dy`: wholly inside its box
+ * across, its header inside it down. Within `TRAY_SNAP` of a line it lands
+ * on it: the box's edges `TRAY_CLEARANCE` in, and the area's own lines
+ * (`lines`) from either side. Nothing else snaps.
+ */
+export function moveTrayRect(start: TrayRect, dx: number, dy: number, area: TrayArea): TrayRect {
+	const f = area.free;
+	const w = start.width;
+	const h = start.height;
+	const xMin = f.x;
+	const yMin = f.y;
+	const xMax = Math.max(xMin, f.x + f.width - w);
+	const yMax = Math.max(yMin, f.y + f.height - TRAY_HEADER);
+	let x = clamp(start.x + dx, xMin, xMax);
+	let y = clamp(start.y + dy, yMin, yMax);
+	const e = TRAY_CLEARANCE;
+	const targets = (lo: number, hi: number, span: number, extra: readonly number[]) => {
+		const out = [lo + e, hi - e - span];
+		for (const at of extra) {
+			if (at > lo && at < hi) out.push(at + e, at - e - span);
+		}
+		return out;
+	};
+	for (const to of targets(f.x, f.x + f.width, w, area.lines?.x ?? [])) {
+		if (to >= xMin && to <= xMax && Math.abs(x - to) < TRAY_SNAP) {
+			x = to;
+			break;
+		}
+	}
+	for (const to of targets(f.y, f.y + f.height, h, area.lines?.y ?? [])) {
+		if (to >= yMin && to <= yMax && Math.abs(y - to) < TRAY_SNAP) {
+			y = to;
+			break;
+		}
+	}
+	return { x: Math.round(x), y: Math.round(y), width: w, height: h };
+}
+
+/** Where an arrow key moves a handle or a window, a big step with Shift; null for a key it does not take. */
+export function trayKeyDelta(key: string, big = false): TrayPoint | null {
+	const step = big ? TRAY_KEY_BIG : TRAY_KEY_STEP;
 	switch (key) {
 		case "ArrowLeft":
 			return { x: -step, y: 0 };
@@ -510,73 +876,28 @@ export function trayKeyDelta(key: string, step: number = TRAY_KEY_STEP): TrayPoi
 	}
 }
 
-// -- Free places ----------------------------------------------------------------
+// -- Insets ---------------------------------------------------------------------
 
 /**
- * `point` held so a window `size` big stays wholly inside a container
- * `bounds` big. A window bigger than the container sits at its top left.
- */
-export function clampTrayPoint(point: TrayPoint, size: TraySize, bounds: TraySize): TrayPoint {
-	const axis = (v: number, span: number, room: number) =>
-		Math.round(Math.max(0, Math.min(Number.isFinite(v) ? v : 0, room - span)));
-	return {
-		x: axis(point.x, size.width, bounds.width),
-		y: axis(point.y, size.height, bounds.height),
-	};
-}
-
-/**
- * Where a free window that never moved sits: a cascade down and right from
- * the top left, a step per place in the bar, kept inside the container.
- */
-export function defaultTrayPoint(index: number, size: TraySize, bounds: TraySize): TrayPoint {
-	const step = Math.max(0, index) * TRAY_CASCADE;
-	return clampTrayPoint({ x: TRAY_MARGIN * 2 + step, y: TRAY_MARGIN + step }, size, bounds);
-}
-
-/** Where `id`'s free window draws, `size` big, in a container `bounds` big. */
-export function trayPointIn(
-	state: TrayStackState,
-	id: string,
-	size: TraySize,
-	bounds: TraySize | null,
-): TrayPoint {
-	const stored = state.positions[id];
-	const index = Math.max(0, state.order.indexOf(id));
-	if (!bounds) return stored ?? { x: TRAY_MARGIN * 2 + index * TRAY_CASCADE, y: TRAY_MARGIN };
-	return stored ? clampTrayPoint(stored, size, bounds) : defaultTrayPoint(index, size, bounds);
-}
-
-// -- The side panel ---------------------------------------------------------------
-
-/**
- * `width` held for the side panel in a container `bounds` wide: no
- * narrower than its minimum, and leaving the gutter and some body on its
- * left. A narrow container wins over the minimum.
- */
-export function clampTraySideWidth(width: number, bounds: TraySize): number {
-	const most = Math.max(0, bounds.width - TRAY_SIDE_GUTTER - TRAY_SIDE_KEEP);
-	return clampAxis(width, TRAY_SIDE_MIN, most);
-}
-
-/** The side panel's width, without the gutter, in a container `bounds` big. */
-export function traySideWidthIn(state: TrayStackState, bounds: TraySize | null): number {
-	const w = state.sideWidth ?? TRAY_SIDE_WIDTH;
-	return bounds ? clampTraySideWidth(w, bounds) : w;
-}
-
-/**
- * How far the app pads its body on the right so it can scroll what is under
- * the side panel into view: the panel's width and its gutter while it is
- * open, else nothing. `live` as for `shownWindows`.
+ * How far the side panel reaches in from the docked box's right edge while
+ * it is open: its width and its gutter, else nothing. `live` as for
+ * `shownWindows`. What the app does with it is the app's.
  */
 export function traySideInset(
 	state: TrayStackState,
-	bounds: TraySize | null,
+	area: TrayArea,
 	live: ReadonlySet<string>,
+	margin: TrayPoint = MARGINS,
+	rules: TrayLimitRules = {},
 ): number {
-	if (shownWindows(state, live).length === 0 || state.mode !== "side") return 0;
-	return traySideWidthIn(state, bounds) + TRAY_SIDE_GUTTER;
+	if (state.mode !== "side" || shownWindows(state, live).length === 0) return 0;
+	return traySideRect(state, area, margin, rules).width + TRAY_BAR + 2 * margin.x;
+}
+
+/** How far the tallest of `rects` (the bottom strip's windows) reaches up from the docked box's bottom edge, 0 for none. */
+export function trayBottomInset(rects: readonly TrayRect[], area: TrayArea): number {
+	const floor = area.docked.y + area.docked.height;
+	return rects.reduce((most, r) => Math.max(most, Math.round(floor - r.y)), 0);
 }
 
 // -- Focus ----------------------------------------------------------------------
