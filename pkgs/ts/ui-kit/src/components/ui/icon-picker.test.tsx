@@ -7,7 +7,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { controlSize } from "../../lib/recipes";
 import { TouchProvider } from "../../lib/touch";
-import { IconPicker, IconPickerField, type IconPickerProps } from "./icon-picker";
+import { IconPicker, IconPickerContent, IconPickerField, type IconPickerProps } from "./icon-picker";
+import { Popover, PopoverTrigger } from "./popover";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -238,6 +239,27 @@ describe("IconPickerField", () => {
 		act(() => button("Remove")?.click());
 		expect(changed).toHaveBeenCalledWith("");
 		expect(trigger()?.textContent).toBe("No icon");
+	});
+});
+
+describe("IconPickerContent", () => {
+	it("takes the caret in the popover's pass, so a modal one brings it back", async () => {
+		const outside = document.createElement("button");
+		document.body.append(outside);
+		await act(async () => {
+			root.render(
+				<Popover modal defaultOpen>
+					<PopoverTrigger>Icon</PopoverTrigger>
+					<IconPickerContent value="" onPick={onPick} />
+				</Popover>,
+			);
+			await new Promise((r) => setTimeout(r, 0));
+		});
+		expect(document.activeElement).toBe(search());
+		// Something outside takes the focus (a menu closing under the picker).
+		act(() => outside.focus());
+		expect(document.activeElement).toBe(search());
+		expect(document.querySelector('[data-slot="icon-picker"]')).not.toBeNull();
 	});
 });
 

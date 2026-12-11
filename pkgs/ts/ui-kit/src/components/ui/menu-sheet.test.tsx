@@ -251,7 +251,7 @@ describe("CommandPalette", () => {
 
 	it("is a centered dialog on desktop", () => {
 		act(() => root.render(palette));
-		expect(content()?.className).toContain("max-w-lg");
+		expect(content()?.className).toContain("max-w-[min(32rem,calc(100vw-1rem))]");
 		expect(document.querySelector('[data-slot="command-palette-shortcut"]')).not.toBeNull();
 		expect(content()?.textContent).not.toContain("Cancel");
 	});

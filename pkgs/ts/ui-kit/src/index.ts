@@ -58,6 +58,7 @@ export {
 	BottomSheetTrigger,
 	bottomSheetItemVariants,
 } from "./components/ui/bottom-sheet";
+export type { BreadcrumbItemProps } from "./components/ui/breadcrumb";
 export {
 	Breadcrumb,
 	BreadcrumbEllipsis,
@@ -706,6 +707,16 @@ export {
 	useMedia,
 	useMediaKeys,
 } from "./lib/media/use-media";
+// Keeping floating content inside the window, for a host's own popper.
+export {
+	FLOAT_EDGE,
+	floatColumn,
+	floatFit,
+	floatList,
+	floatPlacement,
+	floatScroll,
+	floatScrollRows,
+} from "./lib/floating";
 export { controlSize } from "./lib/recipes";
 export {
 	CLICK_SLOP,

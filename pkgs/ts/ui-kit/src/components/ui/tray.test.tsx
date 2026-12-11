@@ -11,6 +11,7 @@ import { act, useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TouchProvider } from "../../lib/touch";
+import { ContextMenuItem } from "./context-menu";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -188,7 +189,13 @@ function TestTray({
 }) {
 	return (
 		<Tray id={id} title={`Tray ${id}`} locked={locked}>
-			<TrayHeader>
+			<TrayHeader
+				menu={
+					appItems ? (
+						<ContextMenuItem data-app-context>Open to the side</ContextMenuItem>
+					) : undefined
+				}
+			>
 				<TrayActions>
 					<Toggle id={id} />
 					{appItems && (
@@ -713,6 +720,33 @@ describe("TrayStack in bottom", () => {
 	it("draws no handles on a shut window", () => {
 		mount({ initial: { order: ["a"] } });
 		expect(tray("a")?.querySelector("[role=separator]")).toBeNull();
+	});
+});
+
+describe("TrayStack header menu", () => {
+	const rightClick = (el: Element | null | undefined) =>
+		act(() => {
+			el?.dispatchEvent(
+				new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 }),
+			);
+		});
+
+	it("opens the app's items on a right-click on an open item, the bottom header", () => {
+		mount({ initial: { order: ["a", "b"], open: ["a"] }, appItems: true });
+		rightClick(item("a"));
+		expect(q("[data-app-context]")).not.toBeNull();
+	});
+
+	it("opens them on a right-click on the slim header in side", () => {
+		mount({ initial: { mode: "side", order: ["a"], side: "a" }, appItems: true });
+		rightClick(tray("a")?.querySelector("[data-slot=tray-header]"));
+		expect(q("[data-app-context]")).not.toBeNull();
+	});
+
+	it("opens nothing on a tray with no menu", () => {
+		mount({ initial: { order: ["a"], open: ["a"] } });
+		rightClick(item("a"));
+		expect(q("[data-slot=context-menu-content]")).toBeNull();
 	});
 });
 

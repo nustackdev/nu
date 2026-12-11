@@ -311,7 +311,6 @@ function CalendarHeatmap({
 			<AnchorTip
 				slot="calendar-heatmap-tooltip"
 				anchor={active !== null && tip ? gridRef.current?.children[active] : null}
-				keepOnScreen={touch}
 				className="max-w-none whitespace-nowrap tabular-nums"
 			>
 				{tip}

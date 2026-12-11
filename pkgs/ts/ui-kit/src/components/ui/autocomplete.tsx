@@ -1,6 +1,7 @@
 import { Popover as PopoverPrimitive } from "radix-ui";
 import * as React from "react";
 
+import { floatColumn, floatFit, floatList, floatPlacement } from "../../lib/floating";
 import { useTouch } from "../../lib/touch";
 import { cn } from "../../lib/utils";
 import { BottomSheet, BottomSheetContent, BottomSheetItem } from "./bottom-sheet";
@@ -155,6 +156,7 @@ function DesktopAutocomplete({
 			<PopoverPrimitive.Portal>
 				<PopoverPrimitive.Content
 					data-slot="autocomplete-content"
+					{...floatPlacement}
 					align="start"
 					sideOffset={4}
 					onOpenAutoFocus={(e) => e.preventDefault()}
@@ -164,7 +166,10 @@ function DesktopAutocomplete({
 						if (anchor.current?.contains(e.target as Node)) e.preventDefault();
 					}}
 					className={cn(
-						"z-50 w-[var(--radix-popover-trigger-width)] min-w-[8rem] overflow-hidden rounded-md",
+						"z-50 w-[var(--radix-popover-trigger-width)] min-w-[8rem] rounded-md",
+						// Inside the window (../../lib/floating.ts), the list scrolling.
+						floatFit,
+						floatColumn,
 						"bg-bg-elevated text-text-primary border border-border-default shadow-floating",
 						"data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-base data-[state=open]:ease-out",
 						"data-[side=bottom]:slide-in-from-top-1 data-[side=top]:slide-in-from-bottom-1",
@@ -174,7 +179,7 @@ function DesktopAutocomplete({
 						id={listId}
 						role="listbox"
 						data-slot="autocomplete-list"
-						className="max-h-72 overflow-y-auto overflow-x-hidden p-1"
+						className={cn("max-h-72 p-1", floatList)}
 					>
 						{matches.map((o, i) => (
 							// biome-ignore lint/a11y/useKeyWithClickEvents: keys reach a row through the field (aria-activedescendant).

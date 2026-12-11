@@ -17,6 +17,7 @@
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 import * as React from "react";
 
+import { floatPlacement } from "../../lib/floating";
 import { usePortalContainer } from "../../lib/portal";
 import { useTouch } from "../../lib/touch";
 import { cn } from "../../lib/utils";
@@ -122,9 +123,15 @@ function TooltipContent({
 		<TooltipPrimitive.Portal container={portal}>
 			<TooltipPrimitive.Content
 				data-slot="tooltip-content"
+				{...floatPlacement}
 				sideOffset={sideOffset}
 				className={cn(
-					"z-50 max-w-xs px-2 py-1 rounded-sm",
+					// Inside the window (../../lib/floating.ts): never wider than the
+					// room beside it, never taller. A hint is not hoverable, so it
+					// cannot scroll; what is past the cap is clipped.
+					"z-50 px-2 py-1 rounded-sm overflow-hidden",
+					"max-w-[min(20rem,var(--radix-popper-available-width))]",
+					"max-h-(--radix-popper-available-height)",
 					"bg-bg-elevated text-text-primary border border-border-default shadow-floating",
 					"text-xs leading-tight break-words",
 					"data-[state=delayed-open]:animate-in data-[state=closed]:animate-out",

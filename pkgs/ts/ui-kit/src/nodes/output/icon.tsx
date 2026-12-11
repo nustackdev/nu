@@ -2,7 +2,7 @@
 //
 // Server-owned, plain props merged by the default store `write`: `name` (any
 // value the kit Icon reads: "lucide:<name>", "emoji:<char>", "gricon:<seed>"
-// or a bare lucide name in kebab case), `size` (xs, sm, md, lg, xl, 2xl), `tone` (inherit, the text tiers, accent and the status hues),
+// or a bare lucide name in kebab case), `size` (xs, sm, md, lg, xl, 2xl, 3xl), `tone` (inherit, the text tiers, accent and the status hues),
 // `framed` (set in a soft tinted square) and `label` (the accessible name;
 // unset, the icon is decorative). Composes the kit Icon primitive. An
 // unknown name draws nothing and warns once, as a button's icon does.

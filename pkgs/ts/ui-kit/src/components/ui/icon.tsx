@@ -46,6 +46,7 @@ const iconVariants = cva("shrink-0", {
 			lg: "size-5", // 20
 			xl: "size-6", // 24
 			"2xl": "size-8", // 32
+			"3xl": "size-12", // 48
 		},
 		// The kit's tone ladder (lib/recipes.ts), plus `inherit`: no ink of
 		// its own, the surrounding text's color.
@@ -58,7 +59,7 @@ const iconVariants = cva("shrink-0", {
 });
 
 /** Icon sizes and tones by key, for a node checking a prop off the wire. */
-export const ICON_SIZES = ["xs", "sm", "md", "lg", "xl", "2xl"] as const;
+export const ICON_SIZES = ["xs", "sm", "md", "lg", "xl", "2xl", "3xl"] as const;
 export const ICON_TONES = ["inherit", ...TONES] as const;
 
 // The framed square: the glyph plus 8px a side at md, so a framed md icon
@@ -72,6 +73,7 @@ const frameVariants = cva("inline-flex shrink-0 items-center justify-center roun
 			lg: "p-3",
 			xl: "p-3",
 			"2xl": "p-3",
+			"3xl": "p-4",
 		},
 		tone: {
 			inherit: "bg-bg-sunken",
@@ -95,7 +97,15 @@ export type IconSize = NonNullable<VariantProps<typeof iconVariants>["size"]>;
 export type IconTone = NonNullable<VariantProps<typeof iconVariants>["tone"]>;
 
 /** The box in pixels, what a gricon is drawn at. */
-const PX: Record<IconSize, number> = { xs: 12, sm: 14, md: 16, lg: 20, xl: 24, "2xl": 32 };
+const PX: Record<IconSize, number> = {
+	xs: 12,
+	sm: 14,
+	md: 16,
+	lg: 20,
+	xl: 24,
+	"2xl": 32,
+	"3xl": 48,
+};
 
 // An emoji's text size per box: a touch under the box at 16 and below (an
 // emoji glyph runs wider than its font size), the box itself above.
@@ -106,6 +116,7 @@ const EMOJI_TEXT: Record<IconSize, string> = {
 	lg: "text-2xl",
 	xl: "text-[1.5rem]",
 	"2xl": "text-display",
+	"3xl": "text-[3rem]",
 };
 
 /** What `icon` takes: a lucide component, or a stored value (./icon-value.ts). */

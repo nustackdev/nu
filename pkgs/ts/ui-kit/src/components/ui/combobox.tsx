@@ -3,6 +3,7 @@ import { Check, ChevronsUpDown, Search } from "lucide-react";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import * as React from "react";
 
+import { floatColumn, floatFit, floatList, floatPlacement } from "../../lib/floating";
 import { controlSize, field } from "../../lib/recipes";
 import { useTouch } from "../../lib/touch";
 import { cn } from "../../lib/utils";
@@ -161,10 +162,15 @@ function ComboboxContent({
 		<PopoverPrimitive.Portal>
 			<PopoverPrimitive.Content
 				data-slot="combobox-content"
+				{...floatPlacement}
 				align={align}
 				sideOffset={sideOffset}
 				className={cn(
-					"z-50 w-[var(--radix-popover-trigger-width)] min-w-[8rem] overflow-hidden rounded-md",
+					"z-50 w-[var(--radix-popover-trigger-width)] min-w-[8rem] rounded-md",
+					// Inside the window (../../lib/floating.ts): the search field
+					// stays, the list gives up height and scrolls.
+					floatFit,
+					floatColumn,
 					"bg-bg-elevated text-text-primary border border-border-default shadow-floating",
 					"data-[state=open]:duration-base data-[state=open]:ease-out",
 					"data-[state=closed]:duration-base data-[state=closed]:ease-in",
@@ -175,7 +181,7 @@ function ComboboxContent({
 				)}
 				{...props}
 			>
-				<CommandPrimitive className="flex w-full flex-col overflow-hidden">
+				<CommandPrimitive className="flex min-h-0 w-full flex-col overflow-hidden">
 					{children}
 				</CommandPrimitive>
 			</PopoverPrimitive.Content>
@@ -223,7 +229,8 @@ function ComboboxList({
 		<CommandPrimitive.List
 			data-slot="combobox-list"
 			className={cn(
-				"max-h-72 overflow-y-auto overflow-x-hidden p-1",
+				"max-h-72 p-1",
+				floatList,
 				// The sheet's body scrolls, not the list.
 				touch && "max-h-none overflow-visible p-0",
 				className,

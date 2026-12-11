@@ -443,7 +443,7 @@ function Track({
 				</Tooltip>
 			)}
 			{tappedMark && (
-				<AnchorTip slot="timeline-tip" anchor={tapped} keepOnScreen>
+				<AnchorTip slot="timeline-tip" anchor={tapped}>
 					<ItemTip mark={tappedMark} span={span} name={names[tappedMark.tone]} />
 				</AnchorTip>
 			)}
