@@ -70,6 +70,8 @@ from nu.core.reactive.sources import (
     OnChildChange,
     OnChildrenChange,
     OnDescendantsChange,
+    OnLenChange,
+    OnOrderChange,
     OnPrimitiveChange,
 )
 
@@ -83,6 +85,8 @@ __all__ = [
     "OnChildChange",
     "OnChildrenChange",
     "OnDescendantsChange",
+    "OnLenChange",
+    "OnOrderChange",
     "OnPrimitiveChange",
     "ReactEach",
     "ReactEvery",

@@ -1,6 +1,6 @@
 """Reactive change subscriptions: the single-view sources.
 
-Five queries, one place. Every reactive subscription in Nu (generic Form
+Seven queries, one place. Every reactive subscription in Nu (generic Form
 observation, tree-aware shape observation, and substrate-leaf observation)
 lives here so callers reach for one namespace regardless of what they hold.
 
@@ -16,6 +16,10 @@ lives here so callers reach for one namespace regardless of what they hold.
 - ``OnDescendantsChange``: ``view.on_descendants_change(*pattern)``.
                                   Subscribe to descendants matching a pattern.
                                   Slots 1.. are the pattern segments.
+- ``OnLenChange``:         ``view.on_len_change()``. Subscribe to the
+                                  view's length (lists, sets, kh57 dicts).
+- ``OnOrderChange``:       ``view.on_order_change()``. Subscribe to an
+                                  ordered dict's order.
 - ``OnPrimitiveChange``:   leaf variant. A leaf Ref yields a scalar
                                   value, not a view, so it subscribes on its
                                   *parent* view's child-change channel keyed by
@@ -59,6 +63,8 @@ __all__ = [
     "OnChildChange",
     "OnChildrenChange",
     "OnDescendantsChange",
+    "OnLenChange",
+    "OnOrderChange",
     "OnPrimitiveChange",
 ]
 
@@ -290,6 +296,87 @@ class OnDescendantsChange(ScalarQuery):
             return observer.subscribe(options)
 
         return athunk
+
+
+class _ItemChange(ScalarQuery):
+    """Opens a subscription to one piece of a view's own state, named by ``_WATCH``.
+
+    A view keeps some state of its own next to its entries (a length, an
+    order). A watch on it fires when that state changes, not on every entry
+    write.
+    """
+
+    _WATCH: str
+
+    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        del nid, children
+
+        def thunk(rt: Runtime) -> object:
+            del rt
+            raise RuntimeError(_SYNC_UNSUPPORTED)
+
+        return thunk
+
+    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        del nid
+        view_thunk = children[0]
+        scope = _scope_of(self._children[0])
+        watch = self._WATCH
+
+        async def athunk(rt: Runtime) -> object:
+            view = await view_thunk(rt)
+            options = getattr(view, watch)()
+            observer = _resolve_observer(rt, scope)
+            return observer.subscribe(options)
+
+        return athunk
+
+
+class OnLenChange(_ItemChange):
+    """Opens a subscription to changes of a Ref's length.
+
+    Args:
+        ref: a structured Ref. Must yield a view that answers
+            ``on_len_change()`` (a view keeping its length as state: list,
+            set, kh57 dict).
+
+    Notes:
+        - Async only. The sync path raises ``RuntimeError``; use ``nu.arun``.
+        - Fires when the length changes, not when an entry is replaced in
+          place.
+        - Each evaluation opens a fresh subscription; the binder closes it.
+
+    Yields:
+        The ``Subscription`` handle from ``observer.subscribe(options)``.
+
+    Example:
+        nu.arun(nu.ReactEvery(tags.on_len_change(), body))
+    """
+
+    _WATCH = "on_len_change"
+
+
+class OnOrderChange(_ItemChange):
+    """Opens a subscription to changes of an ordered Ref's order.
+
+    Args:
+        ref: a structured Ref. Must yield a view that answers
+            ``on_order_change()`` (an ordered dict view).
+
+    Notes:
+        - Async only. The sync path raises ``RuntimeError``; use ``nu.arun``.
+        - Fires when the order changes: a key added, removed or moved. A
+          value replaced in place does not fire it.
+        - Each evaluation opens a fresh subscription; the binder closes it.
+
+    Yields:
+        The ``Subscription`` handle from ``observer.subscribe(options)``.
+
+    Example:
+        nu.arun(nu.ReactEvery(todos.on_order_change(), body))
+    """
+
+    _WATCH = "on_order_change"
 
 
 class OnPrimitiveChange(ScalarQuery):

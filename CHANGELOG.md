@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Add length and order watches to lists, sets, kh57 and ordered dicts
 - A cluster carrier read as ended has its actor gone; kills hit only their target
 - Cluster runs that fail around their body or get cut never wedge their carrier
 - Cluster limit slots are never lost, so a busy pool's queue keeps draining

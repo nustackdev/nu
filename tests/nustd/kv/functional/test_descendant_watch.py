@@ -1,14 +1,12 @@
 """Functional tests for descendant watches reaching into nested containers.
 
-A descendant pattern names logical addresses (keys, fields, ``"*"``). Some
-containers keep their children below a layer of their own (ordered and log
-dicts), which is private layout: the views layer drops it before matching
-and delivers the logical key, so a pattern crosses them as it crosses a
-plain dict.
+A descendant pattern names stored segments (keys, fields, ``"*"``). Ordered
+and log dicts keep their entries one step under their own site, as a plain
+dict does, so a pattern crosses them as it crosses a plain dict.
 
 Verifies:
 - A pattern through an ordered dict and a log dict hears a row's field write,
-  as one through a plain dict does, and the key heard is the logical path.
+  as one through a plain dict does, and the key heard is the stored path.
 - ``"*"`` over a shape's fields reaches a nested ordered dict among them.
 - A pattern on the ordered dict itself, and a pattern that stops above it,
   still hear what they name.

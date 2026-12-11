@@ -21,6 +21,7 @@ from .containers import DictRef, _require_view
 
 
 if TYPE_CHECKING:
+    from nu.core.reactive import OnOrderChange
     from nu.forms import Object
     from nu.lang import Arg
 
@@ -202,6 +203,12 @@ class OrderedDictRef(DictRef[K, V], Generic[K, V]):
         if before is not UNSET:
             return OrderedMoveBeforeCmd(self, id, before)
         return OrderedMoveAfterCmd(self, id, after)
+
+    def on_order_change(self) -> OnOrderChange:
+        """Observe the order changing: a key added, removed or moved, not a value replaced."""
+        from nu.core.reactive import OnOrderChange
+
+        return OnOrderChange(self)
 
     def first(self, default: object = UNSET) -> Object:
         """Read the first id in collection order.
