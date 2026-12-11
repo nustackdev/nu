@@ -2,7 +2,7 @@
 // through History. A plain click is a push, so the nav items light up for
 // the page they name; Option+click (or Option+Enter) reaches the host rule
 // as "alt" and Option+Cmd+click as "alt-mod", which this host only logs
-// (nuspace opens "alt-mod" to the side). Cmd-click, the _blank link and the external one stay the browser's.
+// Cmd-click, the _blank link and the external one stay the browser's.
 //
 // The host lives under /nav-demo, and Reset puts the frame back where
 // Storybook loaded it.

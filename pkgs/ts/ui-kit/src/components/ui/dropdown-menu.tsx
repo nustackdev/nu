@@ -71,6 +71,26 @@ const menuSeparatorClasses = "-mx-1 my-1 h-px bg-border-default";
 // The trailing shortcut: muted, in the text face, a step down from the label.
 const menuShortcutClasses = "ml-auto pl-4 text-xs tracking-wide text-text-muted";
 
+// A row acts on a click that starts and ends on it, or on a key, and never
+// on a release alone. Radix also picks the row a pointer is let go over when
+// the press began elsewhere (down on the trigger, up on a row). That release
+// is the gesture that opened the menu, and the row under it is whatever the
+// menu put there, not a choice: a menu flipped above its trigger or shifted
+// off the window's edge sits its last rows by the pointer, and one that
+// grows as it fills in (facts landing as it opens) slides them under a
+// pointer that never moved. A right-click's release lands the same way. So
+// every item takes this as its `onPointerUp`: the caller's handler, then the
+// event prevented, which skips Radix's own (it checks `defaultPrevented`).
+// A press on the row itself still clicks it, as the browser does.
+function pressedHere(
+	own?: React.PointerEventHandler<HTMLDivElement>,
+): React.PointerEventHandler<HTMLDivElement> {
+	return (e) => {
+		own?.(e);
+		e.preventDefault();
+	};
+}
+
 // Inside the window: capped to the room on its side, the rows scrolling
 // past the cap (../../lib/floating.ts). A hand-built menu has no popper, so
 // the cap's variable is unset there and it simply has none.
@@ -205,6 +225,7 @@ function DropdownMenuItem({
 				className,
 			)}
 			{...props}
+			onPointerUp={pressedHere(props.onPointerUp)}
 		/>
 	);
 }
@@ -235,6 +256,7 @@ function DropdownMenuCheckboxItem({
 			checked={checked}
 			className={cn(menuItemClasses, "pl-8", className)}
 			{...props}
+			onPointerUp={pressedHere(props.onPointerUp)}
 		>
 			<span className="absolute left-2 flex size-4 items-center justify-center">
 				<DropdownMenuPrimitive.ItemIndicator>
@@ -264,6 +286,7 @@ function DropdownMenuRadioItem({
 			data-slot="dropdown-menu-radio-item"
 			className={cn(menuItemClasses, "pl-8", className)}
 			{...props}
+			onPointerUp={pressedHere(props.onPointerUp)}
 		>
 			<span className="absolute left-2 flex size-4 items-center justify-center">
 				<DropdownMenuPrimitive.ItemIndicator>
@@ -476,4 +499,5 @@ export {
 	menuDetailsClasses,
 	menuSeparatorClasses,
 	menuShortcutClasses,
+	pressedHere,
 };

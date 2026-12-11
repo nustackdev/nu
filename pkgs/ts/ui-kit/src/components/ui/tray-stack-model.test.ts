@@ -171,6 +171,22 @@ describe("openTray", () => {
 		expect(state.front).toBe("d");
 	});
 
+	it("in side keeps the tray whose panel the new one takes, evicting a shut one", () => {
+		const s = trayStackState({ mode: "side", order: ["a", "b", "c"], side: "a", front: "a" });
+		const { state, evicted } = openTray(s, "d");
+		expect(evicted).toEqual(["b"]);
+		expect(state.order).toEqual(["a", "c", "d"]);
+		expect(state.side).toBe("d");
+	});
+
+	it("evicts the window raised longest ago when every tray is showing, never the one in front", () => {
+		const s = trayStackState({ order: ["a", "b", "c"], open: ["b", "c", "a"], front: "a" });
+		const { state, evicted } = openTray(s, "d");
+		expect(evicted).toEqual(["b"]);
+		expect(state.order).toEqual(["a", "c", "d"]);
+		expect(state.open).toEqual(["c", "a", "d"]);
+	});
+
 	it("evicts the leftmost shut tray even when the phone's front was on it", () => {
 		const s = trayStackState({ order: ["a", "b"], open: [], front: "a" });
 		const { state, evicted } = openTray(s, "c", 2);
