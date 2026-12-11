@@ -298,22 +298,34 @@ function without(state: TrayStackState, ids: readonly string[]): TrayStackState 
 
 /**
  * The stack held to `max` trays. The leftmost that is not showing goes
- * first (no window open, not the front), then the leftmost that is not
- * `keep`. Evicted is empty and the state the same object when it fits.
+ * first (no window open, not the front, and none open in `before`, the
+ * stack an open just changed: in side the panel it took was in view), then
+ * of the showing the one raised longest ago, never `keep`. Evicted is empty
+ * and the state the same object when it fits.
  */
 export function trimTrays(
 	state: TrayStackState,
 	max: number = TRAY_MAX,
 	keep: string | null = null,
+	before: TrayStackState = state,
 ): TrayOpened {
 	const cap = capOf(max);
 	if (state.order.length <= cap) return { state, evicted: [] };
 	const left = [...state.order];
 	const evicted: string[] = [];
-	const showing = (x: string) => isTrayOpen(state, x) || x === state.front;
+	const showing = (x: string) => isTrayOpen(state, x) || isTrayOpen(before, x) || x === state.front;
+	// Raise order: the window on top, the one in use, goes last.
+	const raised = (x: string) => state.open.indexOf(x);
+	const oldest = (xs: string[]) =>
+		xs.reduce<string | undefined>(
+			(a, x) => (a === undefined || raised(x) < raised(a) ? x : a),
+			undefined,
+		);
 	while (left.length > cap) {
 		const victim =
-			left.find((x) => x !== keep && !showing(x)) ?? left.find((x) => x !== keep) ?? left[0];
+			left.find((x) => x !== keep && !showing(x)) ??
+			oldest(left.filter((x) => x !== keep)) ??
+			left[0];
 		left.splice(left.indexOf(victim), 1);
 		evicted.push(victim);
 	}
@@ -329,7 +341,7 @@ export function trimTrays(
 export function openTray(state: TrayStackState, id: string, max: number = TRAY_MAX): TrayOpened {
 	const added = state.order.includes(id) ? state : { ...state, order: [...state.order, id] };
 	const shown = setTrayOpen(added, id, true);
-	return trimTrays(shown, max, id);
+	return trimTrays(shown, max, id, state);
 }
 
 /**
