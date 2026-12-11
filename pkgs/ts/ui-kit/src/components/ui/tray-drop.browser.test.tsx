@@ -4,6 +4,7 @@
 // this checks what the stack does with them, not the browser's drag itself.
 
 import { act } from "react";
+import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "./tooltip";
@@ -179,6 +180,40 @@ describe("TrayStack drop", () => {
 		fire(body, "drop", transfer(KIND));
 		expect(drop.onDrop).not.toHaveBeenCalled();
 	});
+});
+
+// A user's drop, as the browser runs it: between one listener and the next
+// it runs what the first queued, React's render included, so whatever the
+// stack does as a drop starts lands before the drop reaches the bar. A
+// script's dispatch runs nothing in between; a listener after the stack's
+// flushes React's work there, as the browser would.
+describe("TrayStack drop, as the browser runs it", () => {
+	for (const mode of ["bottom", "side", "free"] as const) {
+		it(`takes a drop on the mark of an empty bar in ${mode}`, async () => {
+			const drop = dropOf();
+			render(<Stack initial={{ mode }} drop={drop} />);
+			const data = transfer(KIND);
+			fire(document.body, "dragenter", data);
+			const b = bar() as HTMLElement;
+			expect(b.dataset.state).toBe("open");
+			const plus = b.querySelector("[data-slot=tray-bar-empty]") as HTMLElement;
+			expect(plus).not.toBeNull();
+			expect(fire(plus, "dragover", data)).toBe(true);
+			expect(label(b)?.textContent).toBe("Open here");
+			const between = () => flushSync(() => {});
+			document.addEventListener("drop", between, true);
+			try {
+				const e = new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: data });
+				plus.dispatchEvent(e);
+			} finally {
+				document.removeEventListener("drop", between, true);
+			}
+			await act(() => new Promise((done) => setTimeout(done)));
+			expect(drop.onDrop).toHaveBeenCalledTimes(1);
+			expect(drop.onDrop.mock.calls[0][1]).toEqual({ tray: null });
+			expect(bar()?.dataset.state).toBe("closed");
+		});
+	}
 });
 
 describe("Tray drag", () => {
