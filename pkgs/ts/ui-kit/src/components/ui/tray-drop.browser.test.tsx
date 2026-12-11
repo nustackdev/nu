@@ -58,7 +58,8 @@ function render(node: React.ReactNode) {
 
 const q = (sel: string) => host.querySelector<HTMLElement>(sel);
 const bar = () => q("[data-slot=tray-bar]");
-const slot = () => q("[data-slot=tray-drop-slot]");
+const mark = (el: Element | null) => el?.querySelector<HTMLElement>("[data-slot=tray-drop-mark]");
+const label = (el: Element | null) => mark(el)?.querySelector("[data-slot=tray-drop-label]");
 const item = (id: string) => q(`[data-tray-item="${id}"]`);
 const window_ = (id: string) => q(`[data-slot=tray][data-tray-id="${id}"]`);
 
@@ -84,12 +85,13 @@ function dropOf(over: Partial<TrayDrop> = {}): TrayDrop & { onDrop: ReturnType<t
 		accepts: (types) => types.includes(KIND),
 		onDrop: vi.fn(),
 		label: "Open here",
+		windowLabel: "Replace",
 		...over,
 	} as TrayDrop & { onDrop: ReturnType<typeof vi.fn> };
 }
 
 describe("TrayStack drop", () => {
-	it("shows an empty bar with its slot while a drag it takes is on, and only then", () => {
+	it("shows an empty bar while a drag it takes is on, and only then", () => {
 		const drop = dropOf();
 		render(<Stack initial={{}} drop={drop} />);
 		expect(bar()?.dataset.state).toBe("closed");
@@ -97,39 +99,43 @@ describe("TrayStack drop", () => {
 		expect(bar()?.dataset.state).toBe("closed");
 		fire(document.body, "dragenter", transfer(KIND));
 		expect(bar()?.dataset.state).toBe("open");
-		expect(slot()?.textContent).toBe("Open here");
+		// Laid over the page, as the bar always is: it pushes nothing.
+		expect(bar()?.classList.contains("absolute")).toBe(true);
 		// Nothing to lay out or close in a bar up for a drag alone.
 		expect(q("[data-slot=tray-bar-close-all]")).toBeNull();
 		fire(document.body, "dragend", transfer(KIND));
 		expect(bar()?.dataset.state).toBe("closed");
-		expect(slot()).toBeNull();
 	});
 
-	it("takes a drop on the bar, marked with the slot while it hovers", () => {
+	it("takes a drop on the bar, ringed and labelled while it hovers, nothing in it moved", () => {
 		const drop = dropOf();
-		render(<Stack initial={{ order: ["a"], open: [] }} drop={drop} />);
+		render(<Stack initial={{ order: ["a", "b"], open: [] }} drop={drop} />);
 		const b = bar() as HTMLElement;
 		expect(fire(b, "dragover", transfer("text/plain"))).toBe(false);
 		expect(b.hasAttribute("data-drop-over")).toBe(false);
 		const data = transfer(KIND);
 		expect(fire(b, "dragover", data)).toBe(true);
 		expect(b.hasAttribute("data-drop-over")).toBe(true);
-		expect(slot()).not.toBeNull();
+		expect(label(b)?.textContent).toBe("Open here");
+		// The mark lays over the bar, so nothing in it moves; the bar gains no item.
+		expect(mark(b)?.classList.contains("absolute")).toBe(true);
+		expect(mark(b)?.classList.contains("inset-0")).toBe(true);
+		expect(b.querySelectorAll("[data-tray-item]")).toHaveLength(2);
+		// No item is marked: a drop on the bar is a new window, or a raise.
+		expect(host.querySelector("[data-tray-item][data-drop-over]")).toBeNull();
 		expect(fire(b, "drop", data)).toBe(true);
 		expect(drop.onDrop).toHaveBeenCalledTimes(1);
 		expect(drop.onDrop.mock.calls[0][0].getData(KIND)).toBe(`${KIND}-data`);
 		expect(drop.onDrop.mock.calls[0][1]).toEqual({ tray: null });
 		expect(b.hasAttribute("data-drop-over")).toBe(false);
-		expect(slot()).toBeNull();
+		expect(mark(b)).toBeNull();
 	});
 
-	it("marks the item of the tray the drag stands for instead of a slot", () => {
-		const drop = dropOf({ trayOf: () => "a" });
-		render(<Stack initial={{ order: ["a", "b"], open: [] }} drop={drop} />);
+	it("takes the app's classes for its mark", () => {
+		const drop = dropOf({ markClassName: "app-mark" });
+		render(<Stack initial={{ order: ["a"], open: [] }} drop={drop} />);
 		fire(bar() as HTMLElement, "dragover", transfer(KIND));
-		expect(item("a")?.hasAttribute("data-drop-over")).toBe(true);
-		expect(item("b")?.hasAttribute("data-drop-over")).toBe(false);
-		expect(slot()).toBeNull();
+		expect(mark(bar())?.classList.contains("app-mark")).toBe(true);
 	});
 
 	it("clears the hover when the drag leaves the bar", () => {
@@ -155,9 +161,13 @@ describe("TrayStack drop", () => {
 		const data = transfer(KIND);
 		expect(fire(w, "dragover", data)).toBe(true);
 		expect(w.hasAttribute("data-drop-over")).toBe(true);
+		expect(label(w)?.textContent).toBe("Replace");
+		// The bar is not the target: no mark on it.
+		expect(mark(bar())).toBeNull();
 		fire(w, "drop", data);
 		expect(on.onDrop.mock.calls[0][1]).toEqual({ tray: "a" });
 		expect(w.hasAttribute("data-drop-over")).toBe(false);
+		expect(mark(w)).toBeNull();
 	});
 
 	it("leaves a drag a window's content took to that content", () => {

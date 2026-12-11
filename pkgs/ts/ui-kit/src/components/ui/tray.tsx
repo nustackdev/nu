@@ -110,13 +110,14 @@
 // drop target (`drop`) and its trays drag sources (`Tray` `drag`); the kit
 // draws the states and the app says what a drag carries and means. The bar
 // takes a drag whose types the app `accepts`, and the open windows too with
-// `windows`. While one hovers the bar it wears the Afterglow line, and so
-// does the item of the tray the drag stands for (`trayOf`), or else a dashed
-// slot at the bar's end, where a new tray lands, says the app's `label`.
-// While a drag it takes is on anywhere on the page, an empty bar shows that
-// slot alone, so there is a bar to drop on. A tray with `drag` drags out by
-// its bar item, and in side by its window's header (in free the header moves
-// the window).
+// `windows`. While one hovers the bar or a window, that box wears the drop
+// mark: an Afterglow ring over a light wash (`markClassName` to restyle it),
+// and the app's word for the drop on a badge, floating over the bar
+// (`label`) or centered on the window (`windowLabel`). The mark is drawn over
+// the box, so nothing in it moves. While a drag it takes is on anywhere on
+// the page, an empty bar shows, laid over the page like the bar always is, so
+// there is a bar to drop on. A tray with `drag` drags out by its bar item,
+// and in side by its window's header (in free the header moves the window).
 //
 // A right-click anywhere on a window's header opens the app's `TrayHeader` `menu` as a
 // context menu at the pointer, the same items its more menu holds. Not on
@@ -179,6 +180,7 @@ import { CLICK_SLOP, resizeLine } from "../../lib/resize";
 import { ROVING_KEY, useRovingFocus } from "../../lib/roving";
 import { useTouch } from "../../lib/touch";
 import { cn } from "../../lib/utils";
+import { Badge } from "./badge";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "./context-menu";
 import {
 	DropdownMenu,
@@ -278,18 +280,16 @@ export type TrayChange =
 export type TrayDrop = {
 	/** Whether the stack takes a drag carrying `types` (its `DataTransfer.types`). */
 	accepts: (types: readonly string[]) => boolean;
-	/**
-	 * The tray in the stack a drag carrying `types` stands for, null for none:
-	 * while it hovers the bar that tray's item is marked, where a new one is a
-	 * slot at the bar's end, the place `openTray` gives a new tray.
-	 */
-	trayOf?: (types: readonly string[]) => string | null;
 	/** The drop: its transfer, and the window it landed on (null: the bar). */
 	onDrop: (data: DataTransfer, on: { tray: string | null }) => void;
 	/** Whether an open window takes the drop too. False by default. */
 	windows?: boolean;
-	/** What the drop does, said in the bar's slot while a drag hovers the bar. */
+	/** What a drop on the bar does, said over the bar while a drag hovers it. */
 	label?: string;
+	/** What a drop on a window does, said on the window while a drag hovers it. */
+	windowLabel?: string;
+	/** Classes for the drop mark (ring and wash) over the hovered bar or window. */
+	markClassName?: string;
 	/** The drop effect the pointer shows. "move" by default. */
 	effect?: DataTransfer["dropEffect"];
 };
@@ -595,7 +595,7 @@ type TrayEntry = {
 };
 
 /** Where a drag the stack takes hovers: the bar (`tray` null) or a window, and the tray it stands for. */
-type DropOver = { tray: string | null; held: string | null };
+type DropOver = { tray: string | null };
 
 /** A drop site's handlers. */
 type DropHandlers = Pick<
@@ -645,6 +645,8 @@ type StackContextValue = {
 	dropOn: (id: string) => DropHandlers;
 	/** The window a drag the stack takes hovers, null for none. */
 	dropOver: string | null;
+	/** What a hovered window's drop mark says, and its classes (`TrayDrop`). */
+	dropMark: { windowLabel?: string; className?: string };
 };
 
 const StackContext = createContext<StackContextValue | null>(null);
@@ -1553,8 +1555,7 @@ function TrayStack({
 			if (!d.accepts(types)) return;
 			e.preventDefault();
 			e.dataTransfer.dropEffect = d.effect ?? "move";
-			const held = d.trayOf?.(types) ?? null;
-			setOver((o) => (o && o.tray === tray && o.held === held ? o : { tray, held }));
+			setOver((o) => (o && o.tray === tray ? o : { tray }));
 		},
 		onDragLeave: (e) => {
 			if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
@@ -1594,6 +1595,7 @@ function TrayStack({
 		unregister,
 		dropOn: windowDrop,
 		dropOver: over?.tray ?? null,
+		dropMark: { windowLabel: drop?.windowLabel, className: drop?.markClassName },
 	};
 
 	// On touch the handle is a swipe and a tap only, so the header always
@@ -1753,6 +1755,7 @@ function TrayStack({
 										incoming,
 										over: barOver,
 										label: drop?.label,
+										markClassName: drop?.markClassName,
 										handlers: dropSite(null),
 									}
 								: null
@@ -1825,6 +1828,7 @@ function TrayBar({
 		incoming: boolean;
 		over: DropOver | null;
 		label?: string;
+		markClassName?: string;
 		handlers: DropHandlers;
 	} | null;
 }) {
@@ -1861,11 +1865,6 @@ function TrayBar({
 	// the open set or the bar's room changes; the shut trays are what scroll
 	// off. A wheel or a key can still move it away until the next change.
 	const sizes = ordered.map((id) => (openIds.includes(id) ? widthOf(id) : 0)).join(",");
-	// A drag the stack takes: the item of the tray it stands for is marked,
-	// else a slot at the end shows where a new one lands. An empty bar shows
-	// the slot for as long as the drag is on, so there is a bar to drop on.
-	const held = drop?.over?.held && ids.includes(drop.over.held) ? drop.over.held : null;
-	const slot = !!drop && ((!!drop.over && !held) || (drop.incoming && ids.length === 0));
 	const toEnd = useCallback(() => {
 		const el = viewport.current;
 		if (!el) return;
@@ -1873,7 +1872,7 @@ function TrayBar({
 		else el.scrollLeft = el.scrollWidth;
 	}, [upright]);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: rerun when the order or an open width changes, read through keys
-	useLayoutEffect(toEnd, [toEnd, ordered.join("\u0000"), sizes, slot]);
+	useLayoutEffect(toEnd, [toEnd, ordered.join("\u0000"), sizes]);
 	useEffect(() => {
 		const el = viewport.current;
 		if (!el || typeof ResizeObserver === "undefined") return;
@@ -1884,9 +1883,10 @@ function TrayBar({
 		if (el.firstElementChild) observer.observe(el.firstElementChild);
 		return () => observer.disconnect();
 	}, [toEnd]);
-	const up = ids.length > 0 || slot;
-	// Up for a drag alone: the slot, nothing to lay out or close.
+	// An empty bar is up for a drag it takes alone: a place to drop on,
+	// nothing to lay out or close.
 	const bare = ids.length === 0;
+	const up = !bare || !!drop?.incoming;
 	const orderKey = ordered.join("\u0000");
 	const hasMenu = modes || Boolean(menu);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: keyed on the order's contents, not the array's identity
@@ -1925,10 +1925,7 @@ function TrayBar({
 			data-drop-over={drop?.over ? "" : undefined}
 			inert={!up}
 			className={cn(
-				"absolute flex items-center gap-0.5 rounded-lg border bg-bg-elevated p-1 shadow-floating",
-				"transition-colors duration-(--duration-fast) ease-out",
-				// A drop target is marked with an Afterglow line, never a fill.
-				drop?.over ? "border-accent" : "border-border-default",
+				"absolute flex items-center gap-0.5 rounded-lg border border-border-default bg-bg-elevated p-1 shadow-floating",
 				upright ? "flex-col" : "flex-row",
 				up ? "pointer-events-auto visible" : "invisible",
 			)}
@@ -1963,26 +1960,20 @@ function TrayBar({
 								tipSide={tipSide}
 								slotRef={slotRef}
 								stop={stop(id, i)}
-								dropOver={held === id}
 								onToggle={onToggle}
 								onClose={onClose}
 							/>
 						);
 					})}
-					{slot && (
-						<div
+					{bare && up ? (
+						<span
 							aria-hidden="true"
-							data-slot="tray-drop-slot"
-							className={cn(
-								"flex h-7 shrink-0 items-center justify-center rounded-md",
-								"border border-accent border-dashed bg-bg-hover text-text-secondary text-base",
-								upright || !drop?.label ? "w-7" : "max-w-45 gap-1.5 px-2",
-							)}
+							data-slot="tray-bar-empty"
+							className="flex size-7 shrink-0 items-center justify-center text-text-muted"
 						>
-							<Plus className="size-3.5 shrink-0" />
-							{!upright && drop?.label ? <span className="truncate">{drop.label}</span> : null}
-						</div>
-					)}
+							<Plus className="size-3.5" />
+						</span>
+					) : null}
 				</div>
 			</div>
 			{!bare && (
@@ -1991,7 +1982,7 @@ function TrayBar({
 					className={cn("shrink-0", upright ? "my-0.5 w-4.5" : "mx-0.5 h-4.5")}
 				/>
 			)}
-			{hasMenu && !(bare && slot) && (
+			{hasMenu && !bare && (
 				<DropdownMenu>
 					<DropdownMenuTrigger asChild>
 						<IconButton
@@ -2028,7 +2019,7 @@ function TrayBar({
 					</DropdownMenuContent>
 				</DropdownMenu>
 			)}
-			{!(bare && slot) && (
+			{!bare && (
 				<IconButton
 					variant="ghost"
 					size="sm"
@@ -2044,6 +2035,48 @@ function TrayBar({
 					<X />
 				</IconButton>
 			)}
+			{drop?.over ? (
+				<DropMark label={drop.label} className={drop.markClassName} labelAt="above" />
+			) : null}
+		</div>
+	);
+}
+
+/**
+ * The drop mark over a box a drag hovers (the bar, a window): an Afterglow
+ * ring over a light wash, laid over the box so nothing in it moves, and what
+ * the drop does on a badge, floating above the box or centered on it.
+ */
+function DropMark({
+	label,
+	className,
+	labelAt,
+}: {
+	label?: string;
+	className?: string;
+	labelAt: "above" | "center";
+}) {
+	return (
+		<div
+			aria-hidden="true"
+			data-slot="tray-drop-mark"
+			className={cn(
+				"pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-[inherit]",
+				"bg-accent/10 ring-[1.5px] ring-accent ring-inset",
+				className,
+			)}
+		>
+			{label ? (
+				<Badge
+					data-slot="tray-drop-label"
+					className={cn(
+						"whitespace-nowrap",
+						labelAt === "above" && "absolute right-0 bottom-full mb-1.5",
+					)}
+				>
+					{label}
+				</Badge>
+			) : null}
 		</div>
 	);
 }
@@ -2065,7 +2098,6 @@ function TrayItem({
 	tipSide,
 	slotRef,
 	stop,
-	dropOver,
 	onToggle,
 	onClose,
 }: {
@@ -2081,8 +2113,6 @@ function TrayItem({
 		onFocus: () => void;
 		onKeyDown: (e: React.KeyboardEvent) => void;
 	};
-	/** A drag the stack takes hovers the bar, standing for this tray. */
-	dropOver: boolean;
 	onToggle: (id: string) => void;
 	onClose: (id: string) => void;
 }) {
@@ -2166,13 +2196,11 @@ function TrayItem({
 			data-tray-item={id}
 			data-state={open ? "open" : "closed"}
 			data-locked={locked ? "" : undefined}
-			data-drop-over={dropOver ? "" : undefined}
 			className={cn(
 				"group/item relative flex shrink-0 items-center rounded-md",
 				"transition-colors duration-(--duration-fast) ease-out",
 				!upright && !header && "max-w-45",
 				locked && "opacity-50",
-				dropOver && "ring-1 ring-accent ring-inset",
 				open
 					? "bg-bg-press has-[[data-slot=tray-item-button]:active]:bg-bg-press-strong"
 					: !locked && "hover:bg-bg-hover has-[[data-slot=tray-item-button]:active]:bg-bg-press",
@@ -2757,14 +2785,19 @@ function Tray({ id, title, icon, locked, drag, className, children, ...props }: 
 				{...(shown ? stack.dropOn(id) : null)}
 				className={cn(
 					"absolute flex flex-col text-text-primary outline-hidden",
-					"rounded-lg border bg-bg-elevated shadow-floating",
-					// A drop target is marked with an Afterglow line, never a fill.
-					dropOver ? "border-accent ring-1 ring-accent" : "border-border-default",
+					"rounded-lg border border-border-default bg-bg-elevated shadow-floating",
 					shown ? "pointer-events-auto visible" : "invisible",
 					className,
 				)}
 				style={style}
 			>
+				{dropOver ? (
+					<DropMark
+						label={stack.dropMark.windowLabel}
+						className={stack.dropMark.className}
+						labelAt="center"
+					/>
+				) : null}
 				{/* The body clips to the window's radius; the handles sit outside it. */}
 				<div
 					className={cn(
