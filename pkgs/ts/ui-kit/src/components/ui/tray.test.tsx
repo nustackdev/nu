@@ -7,6 +7,7 @@
 // nothing out, so sizes are the stored ones or the defaults; the arithmetic
 // is the model's (./tray-stack-model.test.ts).
 
+import type * as React from "react";
 import { act, useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -103,6 +104,11 @@ type HarnessProps = {
 	/** An app menu outside the stack whose item opens "c". */
 	menu?: boolean;
 	onInset?: (inset: number) => void;
+	onBottomInset?: (inset: number) => void;
+	edges?: React.ComponentProps<typeof TrayStack>["edges"];
+	limits?: React.ComponentProps<typeof TrayStack>["limits"];
+	bounds?: React.ComponentProps<typeof TrayStack>["bounds"];
+	snapTo?: React.ComponentProps<typeof TrayStack>["snapTo"];
 	expose?: (trays: ReturnType<typeof useTrayStack>[2]) => void;
 };
 
@@ -123,6 +129,11 @@ function Harness({
 	reject,
 	menu = false,
 	onInset,
+	onBottomInset,
+	edges,
+	limits,
+	bounds,
+	snapTo,
 	expose,
 }: HarnessProps) {
 	const [state, setState, trays] = useTrayStack({ initial, max });
@@ -150,6 +161,11 @@ function Harness({
 					modes={!noModes}
 					offset={offset}
 					onSideInsetChange={onInset}
+					onBottomInsetChange={onBottomInset}
+					edges={edges}
+					limits={limits}
+					bounds={bounds}
+					snapTo={snapTo}
 					onStateChange={(next, change) => {
 						seen?.push({ state: next, change });
 						if (!reject?.(change)) setState(next);
@@ -619,7 +635,12 @@ describe("TrayStack windows", () => {
 describe("TrayStack in bottom", () => {
 	it("stands each open window on its item, as wide, with no header of its own", () => {
 		mount({
-			initial: { order: ["a", "b"], open: ["a"], sizes: { a: { width: 400, height: 300 } } },
+			initial: {
+				order: ["a", "b"],
+				open: ["a"],
+				sizes: { a: { width: 400, height: 300 } },
+				bottomHeight: 300,
+			},
 		});
 		expect(tray("a")?.querySelector("[data-slot=tray-header]")).toBeNull();
 		expect(tray("a")?.style.width).toBe("400px");
@@ -650,25 +671,37 @@ describe("TrayStack in bottom", () => {
 		expect(item("c")?.querySelector("[data-slot=tray-item-actions]")).not.toBeNull();
 	});
 
-	it("resizes from its left and top edges and the corner between, live then stored", async () => {
+	it("resizes from its top, left and right edges and both top corners, live then stored", async () => {
 		const seen: Seen = [];
 		mount({
-			initial: { order: ["a"], open: ["a"], sizes: { a: { width: 400, height: 300 } } },
+			initial: {
+				order: ["a"],
+				open: ["a"],
+				sizes: { a: { width: 400, height: 300 } },
+				bottomHeight: 300,
+			},
 			seen,
 		});
 		const edges = [...(tray("a")?.querySelectorAll<HTMLElement>("[role=separator]") ?? [])];
-		expect(edges.map((e) => e.dataset.edge)).toEqual(["left", "top", "top-left"]);
-		const left = edges[0];
-		expect(left.getAttribute("aria-label")).toBe("Resize width");
-		expect(left.getAttribute("aria-valuenow")).toBe("400");
-		expect(left.getAttribute("aria-keyshortcuts")).toBe("ArrowLeft ArrowRight");
+		expect(edges.map((e) => e.dataset.edge)).toEqual([
+			"top",
+			"left",
+			"right",
+			"top-left",
+			"top-right",
+		]);
+		const left = q("[data-edge=left]");
+		expect(left?.getAttribute("aria-label")).toBe("Resize width");
+		expect(left?.getAttribute("aria-valuenow")).toBe("400");
+		expect(left?.getAttribute("aria-keyshortcuts")).toBe("ArrowLeft ArrowRight");
 		pointer(left, "pointerdown", 100, 100);
 		pointer(document.body, "pointermove", 60, 80);
 		await frame();
 		expect(tray("a")?.style.width).toBe("440px");
 		expect(item("a")?.style.width).toBe("440px");
 		expect(tray("a")?.style.height).toBe("300px");
-		expect(left.hasAttribute("data-dragging")).toBe(true);
+		expect(left?.hasAttribute("data-dragging")).toBe(true);
+		expect(q("[data-slot=tray-size]")).toBeNull();
 		expect(document.body.style.cursor).toBe("ew-resize");
 		pointer(document.body, "pointerup", 60, 80);
 		expect(seen.at(-1)?.change).toEqual({
@@ -677,23 +710,103 @@ describe("TrayStack in bottom", () => {
 			size: { width: 440, height: 300 },
 		});
 		expect(document.body.style.cursor).toBe("");
+		// The right edge widens it too: the bar's row grows.
+		const right = q("[data-edge=right]");
+		pointer(right, "pointerdown", 100, 100);
+		pointer(document.body, "pointermove", 130, 100);
+		await frame();
+		expect(item("a")?.style.width).toBe("470px");
+		pointer(document.body, "pointerup", 130, 100);
+		expect(seen.at(-1)?.change).toEqual({
+			kind: "resize",
+			id: "a",
+			size: { width: 470, height: 300 },
+		});
+		// The top edge sets the strip's height, the window's own width kept.
 		const top = q("[data-edge=top]");
 		pointer(top, "pointerdown", 100, 100);
 		pointer(document.body, "pointermove", 60, 80);
 		await frame();
 		expect(tray("a")?.style.height).toBe("320px");
+		expect(tray("a")?.style.width).toBe("470px");
 		pointer(document.body, "pointerup", 60, 80);
+		expect(seen.at(-1)?.change).toEqual({ kind: "bottomHeight", height: 320 });
+		expect(seen.at(-1)?.state.bottomHeight).toBe(320);
+		// Its own stored height (free's) is left as it was.
+		expect(seen.at(-1)?.state.sizes.a).toEqual({ width: 470, height: 300 });
+	});
+
+	it("is one strip: one height for every window, each its own width", async () => {
+		const seen: Seen = [];
+		mount({
+			initial: {
+				order: ["a", "b", "c"],
+				open: ["a", "c"],
+				sizes: { a: { width: 400, height: 500 }, c: { width: 300, height: 250 } },
+				bottomHeight: 320,
+			},
+			seen,
+		});
+		expect(tray("a")?.style.height).toBe("320px");
+		expect(tray("c")?.style.height).toBe("320px");
+		expect(item("a")?.style.width).toBe("400px");
+		expect(item("c")?.style.width).toBe("300px");
+		// Pulling one's top moves the whole strip, live.
+		const top = tray("c")?.querySelector<HTMLElement>("[data-edge=top]") ?? null;
+		pointer(top, "pointerdown", 100, 100);
+		pointer(document.body, "pointermove", 100, 60);
+		await frame();
+		expect(tray("a")?.style.height).toBe("360px");
+		expect(tray("c")?.style.height).toBe("360px");
+		pointer(document.body, "pointerup", 100, 60);
+		expect(seen.at(-1)?.change).toEqual({ kind: "bottomHeight", height: 360 });
+		// Pulling one's side widens that one alone.
+		const right = tray("c")?.querySelector<HTMLElement>("[data-edge=right]") ?? null;
+		pointer(right, "pointerdown", 100, 100);
+		pointer(document.body, "pointermove", 140, 100);
+		await frame();
+		expect(item("c")?.style.width).toBe("340px");
+		expect(item("a")?.style.width).toBe("400px");
+		pointer(document.body, "pointerup", 140, 100);
 		expect(seen.at(-1)?.change).toEqual({
 			kind: "resize",
-			id: "a",
-			size: { width: 440, height: 320 },
+			id: "c",
+			size: { width: 340, height: 360 },
 		});
+	});
+
+	it("takes the app's handles and size rules over the defaults", async () => {
+		const seen: Seen = [];
+		mount({
+			initial: {
+				order: ["a"],
+				open: ["a"],
+				sizes: { a: { width: 400, height: 300 } },
+				bottomHeight: 300,
+			},
+			seen,
+			edges: { bottom: ["top"] },
+			limits: { bottom: { height: { min: 100, max: 320 } } },
+		});
+		const edges = [...(tray("a")?.querySelectorAll<HTMLElement>("[role=separator]") ?? [])];
+		expect(edges.map((e) => e.dataset.edge)).toEqual(["top"]);
+		expect(edges[0].getAttribute("aria-valuemax")).toBe("320");
+		pointer(edges[0], "pointerdown", 100, 100);
+		pointer(document.body, "pointermove", 100, -100);
+		await frame();
+		pointer(document.body, "pointerup", 100, -100);
+		expect(seen.at(-1)?.change).toEqual({ kind: "bottomHeight", height: 320 });
 	});
 
 	it("steps an edge along its own axis with the arrows, and resets on a double click", () => {
 		const seen: Seen = [];
 		mount({
-			initial: { order: ["a"], open: ["a"], sizes: { a: { width: 400, height: 300 } } },
+			initial: {
+				order: ["a"],
+				open: ["a"],
+				sizes: { a: { width: 400, height: 300 } },
+				bottomHeight: 300,
+			},
 			seen,
 		});
 		const left = q("[data-edge=left]");
@@ -705,14 +818,29 @@ describe("TrayStack in bottom", () => {
 			id: "a",
 			size: { width: 416, height: 300 },
 		});
+		act(() => {
+			left?.dispatchEvent(
+				new KeyboardEvent("keydown", { key: "ArrowRight", shiftKey: true, bubbles: true }),
+			);
+		});
+		expect(seen.at(-1)?.change).toEqual({
+			kind: "resize",
+			id: "a",
+			size: { width: 352, height: 300 },
+		});
 		key(q("[data-edge=top-left]"), "ArrowDown");
 		expect(seen.at(-1)?.change).toEqual({
 			kind: "resize",
 			id: "a",
-			size: { width: 416, height: 284 },
+			size: { width: 352, height: 284 },
 		});
+		expect(seen.at(-1)?.state.bottomHeight).toBe(284);
 		act(() => {
 			q("[data-edge=top]")?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+		});
+		expect(seen.at(-1)?.change).toEqual({ kind: "bottomHeight", height: null });
+		act(() => {
+			q("[data-edge=left]")?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
 		});
 		expect(seen.at(-1)?.change).toEqual({ kind: "resize", id: "a", size: null });
 	});
@@ -857,7 +985,11 @@ describe("TrayStack in free", () => {
 		expect(tray("a")?.hasAttribute("data-dragging")).toBe(true);
 		expect(document.body.style.cursor).toBe("grabbing");
 		pointer(document.body, "pointerup", 60, 30);
-		expect(seen.at(-1)?.change).toEqual({ kind: "move", id: "a", point: { x: 150, y: 70 } });
+		expect(seen.at(-1)?.change).toEqual({
+			kind: "move",
+			id: "a",
+			point: { corner: "top-left", x: 150, y: 70 },
+		});
 		expect(tray("a")?.hasAttribute("data-dragging")).toBe(false);
 	});
 
@@ -876,22 +1008,84 @@ describe("TrayStack in free", () => {
 		expect(seen.filter((s) => s.change.kind === "move")).toEqual([]);
 	});
 
-	it("resizes from its right and bottom edges and the corner between", async () => {
+	it("snaps a drag to the box's edges, drawing nothing for it", async () => {
+		const seen: Seen = [];
+		mount({ initial: state, seen });
+		const head = tray("a")?.querySelector<HTMLElement>("[data-slot=tray-header]") ?? null;
+		pointer(head, "pointerdown", 100, 100);
+		pointer(document.body, "pointermove", 10, 100);
+		await frame();
+		expect(tray("a")?.style.left).toBe("8px");
+		// The snap is felt, not shown: no guide line.
+		expect(q("[data-slot=tray-guide]")).toBeNull();
+		pointer(document.body, "pointerup", 10, 100);
+		expect(seen.at(-1)?.change).toEqual({
+			kind: "move",
+			id: "a",
+			point: { corner: "top-left", x: 8, y: 50 },
+		});
+	});
+
+	it("moves by the arrows on its focused header, a big step with Shift", () => {
+		const seen: Seen = [];
+		mount({ initial: state, seen });
+		const head = tray("a")?.querySelector<HTMLElement>("[data-slot=tray-header]") ?? null;
+		expect(head?.tabIndex).toBe(0);
+		expect(head?.getAttribute("aria-label")).toBe("Move Tray a");
+		key(head, "ArrowRight");
+		expect(seen.at(-1)?.change).toEqual({
+			kind: "move",
+			id: "a",
+			point: { corner: "top-left", x: 116, y: 50 },
+		});
+		act(() => {
+			head?.dispatchEvent(
+				new KeyboardEvent("keydown", { key: "ArrowDown", shiftKey: true, bubbles: true }),
+			);
+		});
+		expect(seen.at(-1)?.change).toEqual({
+			kind: "move",
+			id: "a",
+			point: { corner: "top-left", x: 116, y: 114 },
+		});
+		// Not from a button inside it.
+		const before = seen.length;
+		key(actionOf("a", "test-toggle"), "ArrowRight");
+		expect(seen).toHaveLength(before);
+	});
+
+	it("resizes from every edge and corner, a left or top one moving it", async () => {
 		const seen: Seen = [];
 		mount({ initial: state, seen });
 		const edges = [...(tray("a")?.querySelectorAll<HTMLElement>("[role=separator]") ?? [])];
-		expect(edges.map((e) => e.dataset.edge)).toEqual(["right", "bottom", "bottom-right"]);
-		pointer(edges[2], "pointerdown", 100, 100);
+		expect(edges.map((e) => e.dataset.edge)).toEqual([
+			"top",
+			"right",
+			"bottom",
+			"left",
+			"top-left",
+			"top-right",
+			"bottom-left",
+			"bottom-right",
+		]);
+		key(q("[data-edge=top-left]"), "ArrowUp");
+		expect(seen.at(-1)?.change).toEqual({
+			kind: "resize",
+			id: "a",
+			size: { width: 300, height: 216 },
+			place: { corner: "top-left", x: 100, y: 34 },
+		});
+		pointer(q("[data-edge=bottom-right]"), "pointerdown", 100, 100);
 		pointer(document.body, "pointermove", 140, 130);
 		await frame();
 		expect(tray("a")?.style.width).toBe("340px");
-		expect(tray("a")?.style.height).toBe("230px");
+		expect(tray("a")?.style.height).toBe("246px");
 		expect(document.body.style.cursor).toBe("nwse-resize");
 		pointer(document.body, "pointerup", 140, 130);
 		expect(seen.at(-1)?.change).toEqual({
 			kind: "resize",
 			id: "a",
-			size: { width: 340, height: 230 },
+			size: { width: 340, height: 246 },
 		});
 	});
 
@@ -912,7 +1106,194 @@ describe("TrayStack in free", () => {
 		pointer(document.body, "pointermove", 20, 10);
 		await frame();
 		pointer(document.body, "pointerup", 20, 10);
-		expect(seen.at(-1)?.change).toEqual({ kind: "move", id: "a", point: { x: 110, y: 50 } });
+		expect(seen.at(-1)?.change).toEqual({
+			kind: "move",
+			id: "a",
+			point: { corner: "top-left", x: 110, y: 50 },
+		});
+	});
+});
+
+describe("TrayStack bounds", () => {
+	// A 1440 x 900 stack, a docked box right of a 260 strip, measured.
+	function measured() {
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				observe() {}
+				disconnect() {}
+			},
+		);
+		vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+			this: HTMLElement,
+		) {
+			const box = (x: number, w: number) => new DOMRect(x, 0, w, 900);
+			if (this.dataset.slot === "tray-stack") return box(0, 1440);
+			if (this.id === "docked") return box(260, 1180);
+			// In bottom the bar and the windows draw in a box over the docked one.
+			if (this.dataset.slot === "tray-frame" && this.style.width) return box(260, 1180);
+			if (this.dataset.slot === "tray-frame") return box(0, 1440);
+			if (this.id === "strip") return box(0, 260);
+			// The bar a margin off the docked box's corner, an item at its right end.
+			if (this.dataset.slot === "tray-bar") return new DOMRect(1220, 842, 200, 38);
+			if (this.dataset.slot === "tray-item") return new DOMRect(1300, 846, 80, 30);
+			return box(0, 0);
+		});
+		const docked = document.createElement("div");
+		docked.id = "docked";
+		const strip = document.createElement("div");
+		strip.id = "strip";
+		document.body.append(docked, strip);
+		return { docked, strip };
+	}
+
+	it("keeps the docked modes and the bar to the docked box, free windows to theirs", () => {
+		const { docked } = measured();
+		const bottoms: number[] = [];
+		mount({
+			initial: {
+				order: ["a"],
+				open: ["a"],
+				sizes: { a: { width: 3000, height: 3000 } },
+				bottomHeight: 3000,
+			},
+			bounds: { free: "parent", docked },
+			onBottomInset: (n) => bottoms.push(n),
+		});
+		// Bottom: the bar and the windows in a clipping box over the docked one,
+		// the bar a margin off its corner.
+		const frameBox = q("[data-slot=tray-frame]");
+		expect(frameBox?.style.left).toBe("260px");
+		expect(frameBox?.style.width).toBe("1180px");
+		expect(frameBox?.style.overflow).toBe("hidden");
+		expect(frameBox?.contains(tray("a"))).toBe(true);
+		expect(frameBox?.contains(bar())).toBe(true);
+		expect(bar()?.style.right).toBe(`${TRAY_MARGIN}px`);
+		expect(bar()?.style.bottom).toBe(`${TRAY_MARGIN}px`);
+		// Half the docked box's width, 60% of its height.
+		expect(tray("a")?.style.width).toBe("590px");
+		expect(tray("a")?.style.height).toBe("540px");
+		expect(bottoms.at(-1)).toBe(540 + TRAY_GAP + TRAY_BAR + TRAY_MARGIN);
+		remount({
+			initial: {
+				mode: "free",
+				order: ["a"],
+				open: ["a"],
+				sizes: { a: { width: 3000, height: 3000 } },
+			},
+			bounds: { free: "parent", docked },
+		});
+		// Free: the whole box, over the strip, in a box held fixed over it
+		// that clips what runs off it, so nothing around it scrolls.
+		const freeBox = q("[data-slot=tray-frame]");
+		expect(freeBox?.style.position).toBe("fixed");
+		expect(freeBox?.style.overflow).toBe("clip");
+		expect([freeBox?.style.left, freeBox?.style.top, freeBox?.style.width]).toEqual([
+			"0px",
+			"0px",
+			"1440px",
+		]);
+		expect(bar()?.style.maxWidth).toBe(`${1180 - 2 * TRAY_MARGIN}px`);
+		expect(tray("a")?.style.left).toBe("0px");
+		expect(tray("a")?.style.width).toBe("1440px");
+		expect(bottoms.at(-1)).toBe(540 + TRAY_GAP + TRAY_BAR + TRAY_MARGIN);
+	});
+
+	it("lays the bottom windows out as one strip on their items, following the row's scroll, clipped", async () => {
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				observe() {}
+				disconnect() {}
+			},
+		);
+		// The items as the bar lays them out, left and right in the layer's
+		// px: a and c open, side by side, the row scrolled by `scroll`.
+		let scroll = 0;
+		const at: Record<string, [number, number]> = { b: [300, 380], a: [384, 784], c: [788, 1088] };
+		vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+			this: HTMLElement,
+		) {
+			if (this.dataset.slot === "tray-stack") return new DOMRect(0, 0, 1440, 900);
+			if (this.dataset.slot === "tray-frame") return new DOMRect(0, 0, 1440, 900);
+			if (this.dataset.slot === "tray-bar") return new DOMRect(296, 842, 1124, 38);
+			const id = this.dataset.trayItem;
+			if (this.dataset.slot === "tray-item" && id && at[id]) {
+				const [l, r] = at[id];
+				return new DOMRect(l - scroll, 846, r - l, 30);
+			}
+			return new DOMRect(0, 0, 0, 0);
+		});
+		mount({
+			initial: {
+				order: ["a", "b", "c"],
+				open: ["a", "c"],
+				sizes: { a: { width: 400, height: 300 }, c: { width: 300, height: 300 } },
+				bottomHeight: 300,
+			},
+		});
+		const span = (id: string) => {
+			const s = tray(id)?.style;
+			const right = 1440 - Number.parseFloat(s?.right ?? "0");
+			return [right - Number.parseFloat(s?.width ?? "0"), right];
+		};
+		// Each window stands on its item, as wide: side by side, never overlapping.
+		expect(span("a")).toEqual([384, 784]);
+		expect(span("c")).toEqual([788, 1088]);
+		expect(span("a")[1]).toBeLessThanOrEqual(span("c")[0]);
+		expect(tray("a")?.style.bottom).toBe(tray("c")?.style.bottom);
+		// The strip and the bar draw in one box that clips them at its edges.
+		const frameBox = q("[data-slot=tray-frame]");
+		expect(frameBox?.style.overflow).toBe("hidden");
+		expect(frameBox?.contains(tray("a"))).toBe(true);
+		expect(frameBox?.contains(bar())).toBe(true);
+		// Past the room the row scrolls, and the strip follows it.
+		expect(q("[data-slot=tray-bar-items]")?.className).toContain("overflow-x-auto");
+		scroll = 200;
+		act(() => {
+			q("[data-slot=tray-bar-items]")?.dispatchEvent(new Event("scroll"));
+		});
+		await frame();
+		expect(span("a")).toEqual([184, 584]);
+		expect(span("c")).toEqual([588, 888]);
+	});
+
+	it("caps the side panel at half the docked box", () => {
+		const { docked } = measured();
+		mount({
+			initial: { mode: "side", order: ["a"], side: "a", sideWidth: 2000 },
+			bounds: { docked },
+		});
+		expect(tray("a")?.style.width).toBe("590px");
+		expect(q("[data-slot=tray-side-resize]")?.getAttribute("aria-valuemax")).toBe("590");
+	});
+
+	it("snaps a free drag to the edges of an element the app names", async () => {
+		const { docked, strip } = measured();
+		const seen: Seen = [];
+		mount({
+			initial: {
+				mode: "free",
+				order: ["a"],
+				open: ["a"],
+				sizes: { a: { width: 300, height: 200 } },
+				positions: { a: { corner: "top-left", x: 500, y: 100 } },
+			},
+			bounds: { free: "parent", docked },
+			snapTo: [strip],
+			seen,
+		});
+		const head = tray("a")?.querySelector<HTMLElement>("[data-slot=tray-header]") ?? null;
+		pointer(head, "pointerdown", 500, 100);
+		pointer(document.body, "pointermove", 500 - 228, 100);
+		await frame();
+		expect(tray("a")?.style.left).toBe(`${260 + 8}px`);
+		pointer(document.body, "pointerup", 500 - 228, 100);
+		expect(seen.at(-1)?.change).toEqual({
+			kind: "move",
+			id: "a",
+			point: { corner: "top-left", x: 268, y: 100 },
+		});
 	});
 });
 

@@ -30,10 +30,22 @@
 // The stack shows every tray it is given and never trims the state itself.
 //
 // The container: the stack lays itself over its nearest positioned ancestor
-// (`absolute inset-0`), so it goes in a positioned box over the main surface:
-// above it, below popovers, dialogs and toasts (z-40 under the overlays'
-// 50). Menus inside a tray portal as they always do. On a phone put it in
-// the `AppFrame`'s overlay slot (see Touch below).
+// (`absolute inset-0`), so it goes in a positioned box over the app: above
+// it, below popovers, dialogs and toasts (z-40 under the overlays' 50).
+// Menus inside a tray portal as they always do. On a phone put it in the
+// `AppFrame`'s overlay slot (see Touch below).
+//
+// Bounds (`bounds`): free windows keep to one box, the docked modes (bottom
+// and side) and the bar to another. Each is the window, the stack's own box
+// (its parent), an element, or a rect getter; free defaults to the window,
+// docked to the parent. So an app can mount the stack over its whole frame,
+// keep the docked windows to its main surface and let free ones roam. Free
+// moves snap to their box's edges and to the edges of any elements or lines
+// the app names (`snapTo`). Sizes follow the mode's rules (`limits`) and the
+// handles the mode's list (`edges`), both with defaults (see
+// ./tray-stack-model.ts). The stack reports what its docked windows cover
+// (`onSideInsetChange`, `onBottomInsetChange`); what the app does with that
+// is its own.
 //
 // A `Tray` sits anywhere under the stack (inside a wrapper of the app's is
 // fine) and tells the stack its id, title, icon and whether the app locks
@@ -41,24 +53,30 @@
 // state lists with no tray drawn is not shown.
 //
 // On a desktop there is one bar, always the same object: it floats a margin
-// off the container's bottom right corner in every mode, and holds an item
-// per tray, a divider, a menu (the three modes, checked, unless the app
-// turns them off with `modes`, then the app's own items; no chip when it
-// would be empty) and a close all. Only its direction changes with the mode:
+// off the docked box's bottom right corner in every mode, over every window, and
+// holds an item per tray, a divider, a menu (the three modes, checked,
+// unless the app turns them off with `modes`, then the app's own items; no
+// chip when it would be empty) and a close all. Every window wears the same
+// card. The limits per mode are the model's (./tray-stack-model.ts):
 //   - bottom: the bar runs sideways, each item its icon and title. An open
 //     item widens to its window's width and carries that window's actions;
 //     the window sits right on top of it, as wide, with no header of its own
-//     (the item is its header). Several open side by side. The window's left
-//     and top edges, and the corner between them, resize it
-//   - side: one window on the right, the height of the container less the
-//     margins, its width pulled from its left edge. It looks like any other
-//     window (same card, same gaps, the bar beside it in its corner); only its
-//     behavior differs: it overlays the body, which the app pads on the right
-//     (`onSideInsetChange`) so it can scroll what is under it into view. A
-//     slim header: icon, title, actions
-//   - free: windows anywhere, each with the slim header to drag it by,
-//     resized from its right and bottom edges and the corner between them, a
-//     press anywhere on one brings it to the top. Kept inside the container
+//     (the item is its header). The open windows are one strip: side by
+//     side in the bar's order, one height for all, never overlapping; when
+//     they do not fit, the bar's row scrolls and the strip follows it. The
+//     bar and the strip draw in a box over the docked one that clips them. A
+//     window's left and right edges set its own width (the row grows or
+//     shrinks, its neighbours shift along), its top edge the strip's height
+//     (`bottomHeight`), a top corner both. `onBottomInsetChange` says how
+//     far the strip reaches up
+//   - side: one panel docked at the box's right, with a slim header (icon,
+//     title, actions), its full height less the
+//     margins, its width pulled from its left edge, up to half the box.
+//     `onSideInsetChange` says how far it reaches in
+//   - free: windows anywhere in their box, each dragged by its slim header and
+//     resized from every edge and corner. Its header never leaves the box.
+//     Pinned to its nearest corner of the box, so a resize of the box keeps
+//     it where it was parked. A press anywhere on one brings it to the top
 //   - in side and free the bar stands upright, icons alone, the titles in a
 //     tooltip
 //   - an item's click opens or shuts its window (in side it switches the
@@ -84,10 +102,11 @@
 // a tray closed out of the stack hands it to the window in front, or back
 // where it came from. A move that waits on a tray drawn late is dropped
 // once focus goes elsewhere. Restoring a saved stack on load moves nothing.
-// Each resize handle is a labelled separator that names its keys.
+// Each resize handle is a labelled separator that names its keys: the
+// arrows step 16, Shift 64, a double click goes back to the default. A free
+// window's header takes the same keys to move it, with the same snap.
 //
-// A right-click anywhere on a window's header (the open item in bottom, the
-// slim header in side and free) opens the app's `TrayHeader` `menu` as a
+// A right-click anywhere on a window's header opens the app's `TrayHeader` `menu` as a
 // context menu at the pointer, the same items its more menu holds. Not on
 // touch: the sheet's header has its more menu.
 //
@@ -161,17 +180,18 @@ import { IconButton } from "./icon-button";
 import { Separator } from "./separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 import {
-	clampTrayPoint,
-	clampTraySideWidth,
 	closeAllTrays,
 	closeTray,
+	defaultTraySize,
 	focusTray,
 	isTrayOpen,
 	moveTray,
+	moveTrayRect,
 	openTray,
 	raiseTray,
 	resizeTray,
-	resizeTrayBy,
+	resizeTrayRect,
+	setTrayBottomHeight,
 	setTrayMode,
 	setTraySideWidth,
 	setTraysMinimized,
@@ -182,23 +202,28 @@ import {
 	TRAY_GAP,
 	TRAY_MARGIN,
 	TRAY_MAX,
-	TRAY_MIN_SIZE,
-	TRAY_SIDE_KEEP,
-	TRAY_SIDE_MIN,
 	TRAY_TOUCH_BAR,
+	type TrayArea,
 	type TrayEdge,
 	type TrayFocusMove,
+	type TrayLimitRules,
+	type TrayLimits,
 	type TrayMode,
+	type TrayPlace,
 	type TrayPoint,
+	type TrayRect,
 	type TraySize,
 	type TrayStackState,
 	toggleTray,
+	trayArea,
+	trayBottomInset,
 	trayEdgeSigns,
 	trayFocusAfter,
+	trayFreeRect,
 	trayKeyDelta,
-	trayPointIn,
-	trayRoom,
-	traySideWidthIn,
+	trayLimits,
+	trayPlaceOf,
+	traySideRect,
 	traySizeIn,
 	trayStackState,
 	trayTouchFocusAfter,
@@ -221,8 +246,16 @@ export type TrayChange =
 	/** Every tray taken out of the stack. */
 	| { kind: "closeAll"; ids: string[] }
 	| { kind: "mode"; mode: TrayMode }
-	| { kind: "resize"; id: string; size: TraySize | null }
-	| { kind: "move"; id: string; point: TrayPoint | null }
+	/**
+	 * A window resized (null: back to the default). A free one pulled by a
+	 * left or top edge moved too (`place`). In bottom, a pull with a side in
+	 * it: `size` is the window as drawn, its height the strip's.
+	 */
+	| { kind: "resize"; id: string; size: TraySize | null; place?: TrayPlace }
+	/** The bottom strip's height, from a window's top edge (null: back to the default). */
+	| { kind: "bottomHeight"; height: number | null }
+	/** A free window moved: its new place, pinned to its nearest corner. */
+	| { kind: "move"; id: string; point: TrayPlace | null }
 	| { kind: "sideWidth"; width: number | null };
 
 /** The three modes, in the layout menu's order, with their names. */
@@ -232,10 +265,11 @@ export const TRAY_MODES: readonly { mode: TrayMode; label: string }[] = [
 	{ mode: "free", label: "Free" },
 ];
 
-/** The edges a window resizes from, per mode: the ones facing away from where it is held. */
-const EDGES: Record<"bottom" | "free", readonly TrayEdge[]> = {
-	bottom: ["left", "top", "top-left"],
-	free: ["right", "bottom", "bottom-right"],
+/** The edges a window resizes from, per mode: never the side a docked one rests on. */
+const EDGES: Record<TrayMode, readonly TrayEdge[]> = {
+	bottom: ["top", "left", "right", "top-left", "top-right"],
+	free: ["top", "right", "bottom", "left", "top-left", "top-right", "bottom-left", "bottom-right"],
+	side: ["left"],
 };
 
 const EDGE_LABEL: Record<TrayEdge, string> = {
@@ -266,10 +300,67 @@ const TRANSITION_SLACK_MS = 60;
  */
 const FOCUS_CLAIM_MS = 1000;
 
-/** The z order inside the layer: the windows, the side panel's edge, the bar. */
+/** The z order inside the layer: the windows, then the bar. */
 const Z_WINDOW = 10;
-const Z_EDGE = 90;
 const Z_BAR = 100;
+
+/**
+ * Where the stack lays out before it is measured (no ResizeObserver, as
+ * under jsdom): one box too big to clamp anything.
+ */
+const UNMEASURED: Measured = {
+	layer: { width: 10000, height: 10000 },
+	at: { x: 0, y: 0 },
+	area: trayArea(10000, 10000),
+};
+
+/**
+ * A box a mode keeps to: the window (the viewport), the stack's own box
+ * (`parent`), an element (or a ref to one), or a getter of a rect in the
+ * viewport's px. One that is not there yet (null) reads as the parent.
+ */
+export type TrayBounds =
+	| "window"
+	| "parent"
+	| HTMLElement
+	| null
+	| React.RefObject<HTMLElement | null>
+	| (() => { left: number; top: number; width: number; height: number } | null);
+
+/** A line a free move snaps to: an element's (or a ref's) four edges, or one line in the stack's px. */
+export type TraySnap =
+	| HTMLElement
+	| React.RefObject<HTMLElement | null>
+	| { x: number }
+	| { y: number };
+
+/** The stack's box and its layout area, measured. */
+/** The stack's box (its size, and its top left in the viewport) and its layout area, measured. */
+type Measured = { layer: TraySize; at: TrayPoint; area: TrayArea };
+
+function elementOf(x: TrayBounds | TraySnap | undefined): HTMLElement | null {
+	if (!x || typeof x === "string" || typeof x === "function") return null;
+	if (typeof HTMLElement !== "undefined" && x instanceof HTMLElement) return x;
+	return "current" in x ? (x.current ?? null) : null;
+}
+
+/** `bounds` as a box in the viewport's px; null for the parent. */
+function viewportBox(
+	bounds: TrayBounds | undefined,
+): { left: number; top: number; width: number; height: number } | null {
+	if (bounds === "window") {
+		const doc = document.documentElement;
+		return {
+			left: 0,
+			top: 0,
+			width: doc.clientWidth || window.innerWidth,
+			height: doc.clientHeight || window.innerHeight,
+		};
+	}
+	if (typeof bounds === "function") return bounds();
+	const el = elementOf(bounds);
+	return el ? el.getBoundingClientRect() : null;
+}
 
 /** The element in `root` whose `attr` is `value`, read without building a selector from it. */
 function byData(
@@ -450,8 +541,14 @@ const CORNER_LINE = [
 /** What the stack knows of a tray drawn under it: enough for its item or tab. */
 type TrayEntry = { title: string; icon?: ReactNode; domId: string; locked?: boolean | string };
 
-/** Where and how big a desktop window draws. */
-type Placement = { style: React.CSSProperties; size: TraySize; z: number };
+/** Where and how big a desktop window draws, and what its handles may pull it to. */
+type Placement = {
+	style: React.CSSProperties;
+	size: TraySize;
+	z: number;
+	limits: TrayLimits;
+	edges: readonly TrayEdge[];
+};
 
 type StackContextValue = {
 	touch: boolean;
@@ -476,6 +573,8 @@ type StackContextValue = {
 	moving: string | null;
 	raise: (id: string) => void;
 	startMove: (e: React.PointerEvent, id: string) => void;
+	/** A free window's header's arrow keys: move it. */
+	keyMove: (e: React.KeyboardEvent, id: string) => void;
 	resizer: (id: string, edge: TrayEdge) => React.HTMLAttributes<HTMLDivElement>;
 	close: (id: string) => void;
 	register: (id: string, entry: TrayEntry) => void;
@@ -581,17 +680,34 @@ export interface TrayStackProps
 	 */
 	modes?: boolean;
 	/**
-	 * How far the bar sits off the container's right and bottom edges, px: one
-	 * number for both, or each axis. 20 by default; keep to the spacing scale
-	 * (16, 20, 24). The side window and the body inset follow it.
+	 * How far the bar sits off the docked box's right and bottom edges, px:
+	 * one number for both, or each axis. 20 by default; keep to the spacing
+	 * scale (16, 20, 24). The windows' margins and the insets follow it.
 	 */
 	offset?: number | { x?: number; y?: number };
 	/**
-	 * How far the app pads its body on the right so it can scroll what is
-	 * under the side panel into view: the panel's width and gutter while it is
-	 * open in side, live while it is pulled, else 0. Called on each change.
+	 * The boxes the windows keep to: `free` for free windows ("window" by
+	 * default), `docked` for bottom, side and the bar ("parent" by default).
+	 */
+	bounds?: { free?: TrayBounds; docked?: TrayBounds };
+	/** More lines a free move snaps to, beside its box's edges. */
+	snapTo?: readonly TraySnap[];
+	/** Size rules per mode, over the defaults (`TRAY_LIMIT_RULES`). */
+	limits?: TrayLimitRules;
+	/** The handles per mode, over the defaults (bottom: top, left, right and the top corners; free: all; side: left). */
+	edges?: Partial<Record<TrayMode, readonly TrayEdge[]>>;
+	/**
+	 * How far the side panel reaches in from the docked box's right edge: its
+	 * width and gutter while it is open in side, live while it is pulled, else
+	 * 0. Called on each change.
 	 */
 	onSideInsetChange?: (inset: number) => void;
+	/**
+	 * How far the tallest bottom window reaches up from the docked box's
+	 * bottom edge while any is open in bottom, live while one is pulled, else
+	 * 0. Called on each change.
+	 */
+	onBottomInsetChange?: (inset: number) => void;
 	/** The trays: `Tray` elements, anywhere under the stack. */
 	children?: ReactNode;
 }
@@ -640,10 +756,20 @@ function liveTray(el: HTMLElement): boolean {
 	return (s === "front" || s === "open") && !el.closest("[inert]");
 }
 
-const UNBOUNDED: TraySize = {
-	width: Number.POSITIVE_INFINITY,
-	height: Number.POSITIVE_INFINITY,
-};
+/** The fields a gesture changes, held as a draft while it lasts. */
+type Geometry = Pick<TrayStackState, "sizes" | "positions" | "sideWidth" | "bottomHeight">;
+
+function geometryOf(state: TrayStackState): Geometry {
+	const { sizes, positions, sideWidth, bottomHeight } = state;
+	return { sizes, positions, sideWidth, bottomHeight };
+}
+
+/** A live gesture: the geometry it has reached, on which window, from which handle (null: a move). */
+type Draft = { geo: Geometry; id: string; edge: TrayEdge | null };
+
+function sameMeasure(a: Measured | null, b: Measured): boolean {
+	return !!a && JSON.stringify(a) === JSON.stringify(b);
+}
 
 function TrayStack({
 	state,
@@ -652,18 +778,23 @@ function TrayStack({
 	menu,
 	modes = true,
 	offset,
+	bounds,
+	snapTo,
+	limits: rules,
+	edges,
 	onSideInsetChange,
+	onBottomInsetChange,
 	className,
 	children,
 	...props
 }: TrayStackProps) {
 	const touch = useTouch();
 	const { mode } = state;
-	// The bar's offset, and what follows it: the side window's right edge
-	// (the bar's width and the bottom gap past it) and the side gutter.
+	// The bar's offset, and what follows it: the windows' margins and the
+	// side gutter (the bar and a margin either side of it).
 	const ox = typeof offset === "number" ? offset : (offset?.x ?? TRAY_MARGIN);
 	const oy = typeof offset === "number" ? offset : (offset?.y ?? TRAY_MARGIN);
-	const sideRight = ox + TRAY_BAR + TRAY_GAP;
+	const margin = useMemo(() => ({ x: ox, y: oy }), [ox, oy]);
 	const sideGutter = TRAY_BAR + 2 * ox;
 
 	// The trays drawn under the stack, by id: each one says so as it mounts.
@@ -734,56 +865,121 @@ function TrayStack({
 		setItemSlots((s) => (s[id] === el ? s : { ...s, [id]: el }));
 	}, []);
 
-	// The container's size, for the clamps. Unmeasured (no ResizeObserver, as
-	// under jsdom) the stored sizes or the defaults stand as they are.
-	const [bounds, setBounds] = useState<TraySize | null>(null);
-	useLayoutEffect(() => {
+	// The boxes the modes keep to and the snap lines, in the stack's own px,
+	// for the layout and the clamps. Measured after every render (the app's
+	// boxes are read off the page, cheap) and again on any resize of the
+	// stack, the elements named or the window. Unmeasured (no ResizeObserver,
+	// as under jsdom) the stack lays out in one box too big to clamp anything.
+	const [measured, setMeasured] = useState<Measured | null>(null);
+	const given = useRef({ bounds, snapTo });
+	given.current = { bounds, snapTo };
+	const measure = useCallback(() => {
 		const el = layerRef.current;
 		if (!el || typeof ResizeObserver === "undefined") return;
-		const measure = () => {
-			const width = el.clientWidth;
-			const height = el.clientHeight;
-			// A box not laid out yet (inside a hidden tab) reads 0: no answer.
-			if (width <= 0 || height <= 0) return;
-			setBounds((was) =>
-				was && was.width === width && was.height === height ? was : { width, height },
-			);
+		const box = el.getBoundingClientRect();
+		const width = Math.round(box.width);
+		const height = Math.round(box.height);
+		// A box not laid out yet (inside a hidden tab) reads 0: no answer.
+		if (width <= 0 || height <= 0) return;
+		const own: TrayRect = { x: 0, y: 0, width, height };
+		const rectOfBox = (b: TrayBounds | undefined): TrayRect => {
+			const r = viewportBox(b);
+			if (!r || r.width <= 0 || r.height <= 0) return own;
+			return {
+				x: Math.round(r.left - box.left),
+				y: Math.round(r.top - box.top),
+				width: Math.round(r.width),
+				height: Math.round(r.height),
+			};
 		};
-		measure();
+		const { bounds: b, snapTo: snaps } = given.current;
+		const lines = { x: [] as number[], y: [] as number[] };
+		for (const snap of snaps ?? []) {
+			const target = elementOf(snap as TraySnap);
+			if (target) {
+				const r = target.getBoundingClientRect();
+				lines.x.push(Math.round(r.left - box.left), Math.round(r.right - box.left));
+				lines.y.push(Math.round(r.top - box.top), Math.round(r.bottom - box.top));
+			} else if ("x" in snap && typeof snap.x === "number") lines.x.push(snap.x);
+			else if ("y" in snap && typeof snap.y === "number") lines.y.push(snap.y);
+		}
+		const next: Measured = {
+			layer: { width, height },
+			at: { x: Math.round(box.left), y: Math.round(box.top) },
+			area: {
+				free: rectOfBox(b?.free ?? "window"),
+				docked: rectOfBox(b?.docked ?? "parent"),
+				lines,
+			},
+		};
+		setMeasured((was) => (sameMeasure(was, next) ? was : next));
+	}, []);
+	useLayoutEffect(() => {
+		if (!touch) measure();
+	});
+	// What to watch: the stack's box and every element named.
+	const watched = [bounds?.free, bounds?.docked, ...(snapTo ?? [])]
+		.map((x) => elementOf(x as TrayBounds))
+		.filter((x): x is HTMLElement => x !== null);
+	const watchKey = useRef<{ els: HTMLElement[]; n: number }>({ els: [], n: 0 });
+	if (
+		watched.length !== watchKey.current.els.length ||
+		watched.some((x, i) => x !== watchKey.current.els[i])
+	) {
+		watchKey.current = { els: watched, n: watchKey.current.n + 1 };
+	}
+	const watchN = watchKey.current.n;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `watchN` stands for the elements watched
+	useEffect(() => {
+		const el = layerRef.current;
+		if (!el || touch || typeof ResizeObserver === "undefined") return;
 		const observer = new ResizeObserver(measure);
 		observer.observe(el);
-		return () => observer.disconnect();
-	}, []);
+		for (const x of watchKey.current.els) observer.observe(x);
+		window.addEventListener("resize", measure);
+		// A scroll anywhere may carry the stack across the viewport, where
+		// free windows are held (see the frame below).
+		window.addEventListener("scroll", measure, { capture: true, passive: true });
+		return () => {
+			observer.disconnect();
+			window.removeEventListener("resize", measure);
+			window.removeEventListener("scroll", measure, { capture: true });
+		};
+	}, [touch, measure, watchN]);
+	const { layer, at, area } = measured ?? UNMEASURED;
+	// The box the windows and the bar draw in, in the layer's px: the docked
+	// box in bottom, the free one in free, the layer in side (see the frame).
+	const box: TrayRect = !measured
+		? { x: 0, y: 0, ...layer }
+		: mode === "bottom"
+			? area.docked
+			: mode === "free"
+				? area.free
+				: { x: 0, y: 0, ...layer };
+	const st = area.docked;
 
-	// Live gestures: the size a resize has reached, where a free window is
-	// being carried, the panel's width as it is pulled.
-	const [draftSize, setDraftSize] = useState<{
-		id: string;
-		edge: TrayEdge;
-		size: TraySize;
-	} | null>(null);
-	const [draftPoint, setDraftPoint] = useState<{ id: string; point: TrayPoint } | null>(null);
-	const [draftSide, setDraftSide] = useState<number | null>(null);
+	// A live gesture's geometry: a resize, a move, the panel pulled. The
+	// layout reads it over the state's until the gesture ends.
+	const [draft, setDraft] = useState<Draft | null>(null);
+	const geo: TrayStackState = draft ? { ...state, ...draft.geo } : state;
 
-	const sizeOf = (id: string): TraySize =>
-		draftSize?.id === id ? draftSize.size : traySizeIn(state, id, bounds);
-	const pointOf = (id: string, size: TraySize): TrayPoint =>
-		draftPoint?.id === id ? draftPoint.point : trayPointIn(state, id, size, bounds);
-	const sideWidth = draftSide ?? traySideWidthIn(state, bounds);
-
-	// Bottom: each open window stands on its item. The items are measured
-	// from the right, the edge the bar is held by, so a width pulled on one
-	// moves nothing to its right; and the bar's top, which they rest over.
+	// Bottom: each open window stands on its item, as wide. The items are
+	// measured from the right, the edge the bar is held by, so a width pulled
+	// on one moves nothing to its right; and the bar's top, which they rest
+	// over. The bar's row scrolls when they do not fit, and they follow it.
+	// All of it in the dock's own px: in bottom the bar and the windows draw
+	// in a box over the docked one that clips them (`frameRef`).
+	const frameRef = useRef<HTMLDivElement | null>(null);
 	const [anchors, setAnchors] = useState<{
 		right: Readonly<Record<string, number>>;
 		lift: number;
 	}>({ right: {}, lift: oy + TRAY_BAR });
 	const [, remeasure] = useState(0);
 	useLayoutEffect(() => {
-		const layer = layerRef.current;
+		const frame = frameRef.current;
 		const bar = barRef.current;
-		if (touch || mode !== "bottom" || !layer || !bar) return;
-		const box = layer.getBoundingClientRect();
+		if (touch || mode !== "bottom" || !frame || !bar) return;
+		const box = frame.getBoundingClientRect();
 		const right: Record<string, number> = {};
 		for (const el of bar.querySelectorAll<HTMLElement>('[data-slot="tray-item"]')) {
 			const id = el.dataset.trayItem;
@@ -805,55 +1001,57 @@ function TrayStack({
 		observer.observe(bar);
 		return () => observer.disconnect();
 	}, [touch]);
-
-	const place = (id: string): Placement => {
-		const size = sizeOf(id);
-		const at = windows.indexOf(id);
-		if (mode === "side") {
-			return {
-				size,
-				z: Z_WINDOW,
-				style: {
-					top: oy,
-					bottom: oy,
-					right: sideRight,
-					width: sideWidth,
-					zIndex: Z_WINDOW,
-				},
-			};
-		}
-		if (mode === "free") {
-			const p = pointOf(id, size);
-			const z = Z_WINDOW + Math.max(0, at);
-			return {
-				size,
-				z,
-				style: { left: p.x, top: p.y, width: size.width, height: size.height, zIndex: z },
-			};
-		}
+	// The layout: bottom on the items, side the panel, free each on its own.
+	const row = mode === "bottom" ? windows : [];
+	const rectOf = (id: string): TrayRect => {
+		if (mode === "side") return traySideRect(geo, area, margin, rules);
+		if (mode === "free") return trayFreeRect(geo, id, area, margin, rules);
+		// In the layer's px, for the handles' limits and the inset; drawn off
+		// the dock's own corner (`place`).
+		const size = traySizeIn(geo, id, area, margin, rules);
 		return {
-			size,
-			z: Z_WINDOW,
-			style: {
-				right: anchors.right[id] ?? ox,
-				bottom: anchors.lift + TRAY_GAP,
-				width: size.width,
-				height: size.height,
-				zIndex: Z_WINDOW,
-			},
+			x: st.x + st.width - (anchors.right[id] ?? ox) - size.width,
+			y: st.y + st.height - anchors.lift - TRAY_GAP - size.height,
+			...size,
 		};
 	};
+	const limitsOf = (_id: string, rect: TrayRect): TrayLimits => {
+		const limits = trayLimits(mode, area, margin, rect, rules);
+		// Bottom: a wider window makes the bar's row longer, never stopped
+		// by the box's sides, only by the max.
+		return mode === "bottom"
+			? { ...limits, left: Number.NEGATIVE_INFINITY, right: Number.POSITIVE_INFINITY }
+			: limits;
+	};
 
-	// The side inset the app pads its body by, live while the panel is pulled.
-	const inset = !touch && mode === "side" && windows.length ? sideWidth + sideGutter : 0;
-	const said = useRef(0);
-	const onInset = useRef(onSideInsetChange);
-	onInset.current = onSideInsetChange;
-	useLayoutEffect(() => {
-		if (said.current === inset) return;
-		said.current = inset;
-		onInset.current?.(inset);
-	}, [inset]);
+	const place = (id: string): Placement => {
+		const r = rectOf(id);
+		const z = mode === "free" ? Z_WINDOW + Math.max(0, windows.indexOf(id)) : Z_WINDOW;
+		const size = { width: r.width, height: r.height };
+		const right = layer.width - r.x - r.width;
+		const bottom = layer.height - r.y - r.height;
+		const style: React.CSSProperties =
+			mode === "free"
+				? { left: r.x - box.x, top: r.y - box.y, width: r.width, height: r.height, zIndex: z }
+				: mode === "side"
+					? { top: r.y, bottom, right, width: r.width, zIndex: z }
+					: {
+							right: anchors.right[id] ?? ox,
+							bottom: anchors.lift + TRAY_GAP,
+							width: r.width,
+							height: r.height,
+							zIndex: z,
+						};
+		return { style, size, z, limits: limitsOf(id, r), edges: edges?.[mode] ?? EDGES[mode] };
+	};
+
+	// The insets the app moves its body by, live while a window is pulled.
+	const sideInset =
+		!touch && mode === "side" && windows.length ? rectOf(windows[0]).width + sideGutter : 0;
+	const bottomInset =
+		!touch && mode === "bottom" && row.length ? trayBottomInset(row.map(rectOf), area) : 0;
+	useInsetReport(sideInset, onSideInsetChange);
+	useInsetReport(bottomInset, onBottomInsetChange);
 
 	// The phone's front tray stays drawn while the sheet leaves. Parked, it is
 	// still there. Closed, the app may have let it go already, so the children
@@ -1112,132 +1310,126 @@ function TrayStack({
 		gesture.current?.();
 	}, [windowsKey, mode]);
 
-	// The room a window resizes in: in free, what its place leaves of the container too.
-	const roomFor = (id: string): TraySize => {
-		if (!bounds) return UNBOUNDED;
-		if (mode !== "free") return trayRoom(bounds, mode);
-		const p = pointOf(id, sizeOf(id));
-		const most = trayRoom(bounds, "free");
-		return {
-			width: Math.min(most.width, bounds.width - p.x),
-			height: Math.min(most.height, bounds.height - p.y),
-		};
+	// What a window drawn at `r` stores, per mode: free its size and its
+	// place pinned to the nearest corner, side its width, bottom its width
+	// (a side pulled) and the strip's height (the top pulled); its own
+	// stored height, free's, is left as it was. `edge` null is a move.
+	const stored = (base: TrayStackState, id: string, r: TrayRect, edge: TrayEdge | null) => {
+		if (mode === "side") return setTraySideWidth(base, r.width);
+		if (mode === "bottom") {
+			const s = edge ? trayEdgeSigns(edge) : { x: 0, y: 0 };
+			const own = base.sizes[id] ?? defaultTraySize(area, "free");
+			const wide = s.x ? resizeTray(base, id, { width: r.width, height: own.height }) : base;
+			return s.y ? setTrayBottomHeight(wide, r.height) : wide;
+		}
+		const sized = edge === null ? base : resizeTray(base, id, { width: r.width, height: r.height });
+		return mode === "free" ? moveTray(sized, id, trayPlaceOf(r, area)) : sized;
 	};
-	const sizeRef = useRef<TraySize | null>(null);
-	const commitSize = (id: string, next: TraySize | null) =>
-		change(resizeTray(latest.current.state, id, next), { kind: "resize", id, size: next });
+	const commit = (id: string, r: TrayRect, edge: TrayEdge | null) => {
+		const now = latest.current.state;
+		const next = stored(now, id, r, edge);
+		if (mode === "side") {
+			change(next, { kind: "sideWidth", width: r.width });
+		} else if (mode === "bottom" && edge !== null && !trayEdgeSigns(edge).x) {
+			change(next, { kind: "bottomHeight", height: r.height });
+		} else if (edge === null) {
+			change(next, { kind: "move", id, point: next.positions[id] ?? null });
+		} else {
+			const what: TrayChange = {
+				kind: "resize",
+				id,
+				size: { width: r.width, height: r.height },
+			};
+			if (next.positions !== now.positions && next.positions[id]) what.place = next.positions[id];
+			change(next, what);
+		}
+	};
+	// A double click on a handle: back to the default size (the panel's
+	// width; in bottom the window's width, the strip's height, or both).
+	const reset = (id: string, edge: TrayEdge) => {
+		const now = latest.current.state;
+		if (mode === "side") {
+			change(setTraySideWidth(now, null), { kind: "sideWidth", width: null });
+			return;
+		}
+		const s = trayEdgeSigns(edge);
+		if (mode === "bottom" && !s.x) {
+			change(setTrayBottomHeight(now, null), { kind: "bottomHeight", height: null });
+			return;
+		}
+		const sized = resizeTray(now, id, null);
+		const next = mode === "bottom" && s.y ? setTrayBottomHeight(sized, null) : sized;
+		change(next, { kind: "resize", id, size: null });
+	};
+	// Follow a gesture from `e`: each move's rect drafted,
+	// the last one committed on release, nothing on a cancel.
+	const follow = (
+		e: React.PointerEvent,
+		id: string,
+		edge: TrayEdge | null,
+		cursor: string,
+		to: (dx: number, dy: number) => TrayRect,
+	) => {
+		const base = latest.current.state;
+		let last: TrayRect | null = null;
+		gesture.current = trackPointer(
+			e,
+			(dx, dy) => {
+				if (!last && Math.hypot(dx, dy) < CLICK_SLOP) return;
+				holdBody(body, cursor);
+				const next = to(dx, dy);
+				last = next;
+				setDraft({ geo: geometryOf(stored(base, id, next, edge)), id, edge });
+			},
+			(cancelled) => {
+				gesture.current = null;
+				freeBody(body);
+				setDraft(null);
+				if (last && !cancelled) commit(id, last, edge);
+			},
+		);
+	};
+
 	const resizer = (id: string, edge: TrayEdge): React.HTMLAttributes<HTMLDivElement> => ({
 		onPointerDown: (e) => {
 			if (e.button !== 0 || gesture.current) return;
 			e.preventDefault();
 			e.stopPropagation();
-			const start = sizeOf(id);
-			const within = roomFor(id);
-			const cursor = edgeCursor(edge);
-			gesture.current = trackPointer(
-				e,
-				(dx, dy) => {
-					if (!sizeRef.current && Math.hypot(dx, dy) < CLICK_SLOP) return;
-					holdBody(body, cursor);
-					sizeRef.current = resizeTrayBy(start, edge, dx, dy, within);
-					setDraftSize({ id, edge, size: sizeRef.current });
-				},
-				(cancelled) => {
-					gesture.current = null;
-					freeBody(body);
-					const last = sizeRef.current;
-					sizeRef.current = null;
-					setDraftSize(null);
-					if (last && !cancelled) commitSize(id, last);
-				},
+			const start = rectOf(id);
+			const limits = limitsOf(id, start);
+			follow(e, id, edge, edgeCursor(edge), (dx, dy) =>
+				resizeTrayRect(start, edge, dx, dy, limits),
 			);
 		},
-		onDoubleClick: () => commitSize(id, null),
+		onDoubleClick: () => reset(id, edge),
 		onKeyDown: (e) => {
 			if (e.altKey || e.ctrlKey || e.metaKey) return;
-			const step = trayKeyDelta(e.key);
+			const step = trayKeyDelta(e.key, e.shiftKey);
 			const s = trayEdgeSigns(edge);
 			if (!step || (step.x && !s.x) || (step.y && !s.y)) return;
 			e.preventDefault();
-			commitSize(id, resizeTrayBy(sizeOf(id), edge, step.x, step.y, roomFor(id)));
+			const start = rectOf(id);
+			commit(id, resizeTrayRect(start, edge, step.x, step.y, limitsOf(id, start)), edge);
 		},
 	});
 
-	// The free header's drag: the window lifts and follows the pointer, kept
-	// inside the container, and stays where it is let go. Controls never
-	// start one (NO_DRAG).
-	const pointRef = useRef<TrayPoint | null>(null);
+	// The free header's drag: the window follows the pointer, its header
+	// kept in the box, snapping to the lines, and stays where it is let go.
+	// Controls never start one (NO_DRAG).
 	const startMove = (e: React.PointerEvent, id: string) => {
 		if (e.button !== 0 || gesture.current || (e.target as Element).closest(NO_DRAG)) return;
 		e.preventDefault();
-		const size = sizeOf(id);
-		const from = pointOf(id, size);
-		const within = bounds;
-		let moved = false;
-		gesture.current = trackPointer(
-			e,
-			(dx, dy) => {
-				if (!moved && Math.hypot(dx, dy) < CLICK_SLOP) return;
-				if (!moved) {
-					moved = true;
-					holdBody(body, "grabbing");
-				}
-				const to = { x: from.x + dx, y: from.y + dy };
-				pointRef.current = within ? clampTrayPoint(to, size, within) : to;
-				setDraftPoint({ id, point: pointRef.current });
-			},
-			(cancelled) => {
-				gesture.current = null;
-				freeBody(body);
-				const last = pointRef.current;
-				pointRef.current = null;
-				setDraftPoint(null);
-				if (last && !cancelled) {
-					change(moveTray(latest.current.state, id, last), { kind: "move", id, point: last });
-				}
-			},
-		);
+		const start = rectOf(id);
+		follow(e, id, null, "grabbing", (dx, dy) => moveTrayRect(start, dx, dy, area));
 	};
-
-	// The side panel's left edge: its width, live while pulled.
-	const sideRef = useRef<number | null>(null);
-	const commitSide = (width: number | null) =>
-		change(setTraySideWidth(latest.current.state, width), { kind: "sideWidth", width });
-	const sideResizer: React.HTMLAttributes<HTMLDivElement> = {
-		onPointerDown: (e) => {
-			if (e.button !== 0 || gesture.current) return;
-			e.preventDefault();
-			const start = sideWidth;
-			const within = bounds;
-			gesture.current = trackPointer(
-				e,
-				(dx, dy) => {
-					if (sideRef.current === null && Math.hypot(dx, dy) < CLICK_SLOP) return;
-					holdBody(body, "ew-resize");
-					sideRef.current = within
-						? clampTraySideWidth(start - dx, within)
-						: Math.round(start - dx);
-					setDraftSide(sideRef.current);
-				},
-				(cancelled) => {
-					gesture.current = null;
-					freeBody(body);
-					const last = sideRef.current;
-					sideRef.current = null;
-					setDraftSide(null);
-					if (last !== null && !cancelled) commitSide(last);
-				},
-			);
-		},
-		onDoubleClick: () => commitSide(null),
-		onKeyDown: (e) => {
-			if (e.altKey || e.ctrlKey || e.metaKey) return;
-			const step = trayKeyDelta(e.key);
-			if (!step?.x) return;
-			e.preventDefault();
-			const w = sideWidth - step.x;
-			commitSide(bounds ? clampTraySideWidth(w, bounds) : w);
-		},
+	// The free header focused: the arrows move the window, a big step with Shift.
+	const keyMove = (e: React.KeyboardEvent, id: string) => {
+		if (mode !== "free" || e.target !== e.currentTarget) return;
+		if (e.altKey || e.ctrlKey || e.metaKey) return;
+		const step = trayKeyDelta(e.key, e.shiftKey);
+		if (!step) return;
+		e.preventDefault();
+		commit(id, moveTrayRect(rectOf(id), step.x, step.y, area), null);
 	};
 
 	const stack: StackContextValue = {
@@ -1251,10 +1443,11 @@ function TrayStack({
 		windows,
 		itemSlots,
 		place,
-		resizing: draftSize ? { id: draftSize.id, edge: draftSize.edge } : null,
-		moving: draftPoint?.id ?? null,
+		resizing: draft?.edge ? { id: draft.id, edge: draft.edge } : null,
+		moving: draft && draft.edge === null ? draft.id : null,
 		raise,
 		startMove,
+		keyMove,
 		resizer,
 		close,
 		register,
@@ -1338,75 +1531,97 @@ function TrayStack({
 		);
 	}
 
-	const sideOpen = mode === "side" && windows.length > 0;
-	const sideMost = bounds ? Math.max(0, bounds.width - sideGutter - TRAY_SIDE_KEEP) : undefined;
+	// The bar, a margin off the stage's bottom right corner, never wider or
+	// taller than the stage leaves.
+	const bottom = mode === "bottom";
+	// Bottom draws as it always has: the bar and the windows in a box over
+	// the docked one that clips them, the bar a margin off its corner. Free
+	// draws in a box held fixed over its own (the viewport by default) that
+	// clips them too, so a window dragged half off the bottom never makes
+	// the page, or anything around the stack, scroll. Side draws in the whole
+	// layer. One box in every mode, so nothing remounts on a switch.
+	const frameStyle: React.CSSProperties | undefined =
+		bottom && measured
+			? { left: st.x, top: st.y, width: st.width, height: st.height, overflow: "hidden" }
+			: mode === "free" && measured
+				? {
+						position: "fixed",
+						left: at.x + box.x,
+						top: at.y + box.y,
+						width: box.width,
+						height: box.height,
+						overflow: "clip",
+					}
+				: mode === "free"
+					? { overflow: "clip" }
+					: undefined;
+	const barStyle: React.CSSProperties = bottom
+		? {
+				right: ox,
+				bottom: oy,
+				zIndex: Z_BAR,
+				maxWidth: `calc(100% - ${2 * ox}px)`,
+				maxHeight: `calc(100% - ${2 * oy}px)`,
+			}
+		: {
+				right: box.x + box.width - (st.x + st.width) + ox,
+				bottom: box.y + box.height - (st.y + st.height) + oy,
+				zIndex: Z_BAR,
+				maxWidth: measured ? Math.max(0, st.width - 2 * ox) : `calc(100% - ${2 * ox}px)`,
+				maxHeight: measured ? Math.max(0, st.height - 2 * oy) : `calc(100% - ${2 * oy}px)`,
+			};
 	return (
 		<StackContext.Provider value={stack}>
 			<div
 				ref={layerRef}
 				data-slot="tray-stack"
 				data-mode={mode}
-				data-dragging={draftPoint || draftSize || draftSide !== null ? "" : undefined}
-				className={cn("pointer-events-none absolute inset-0 z-40 overflow-hidden", className)}
+				data-dragging={draft ? "" : undefined}
+				className={cn("pointer-events-none absolute inset-0 z-40", className)}
 				{...props}
 			>
-				{children}
-				{/* The panel's left edge, over the tray on it: its width. */}
-				{sideOpen && (
-					<div
-						className="pointer-events-none absolute"
-						style={{
-							top: oy,
-							bottom: oy,
-							right: sideRight,
-							width: sideWidth,
-							zIndex: Z_EDGE,
-						}}
-					>
-						{/* biome-ignore lint/a11y/useSemanticElements: a focusable resize handle, not an <hr> */}
-						<div
-							role="separator"
-							tabIndex={0}
-							aria-label="Resize panel"
-							aria-orientation="vertical"
-							aria-valuenow={sideWidth}
-							aria-valuemin={sideMost === undefined ? undefined : Math.min(sideMost, TRAY_SIDE_MIN)}
-							aria-valuemax={sideMost}
-							aria-keyshortcuts="ArrowLeft ArrowRight"
-							data-slot="tray-side-resize"
-							data-dragging={draftSide !== null ? "" : undefined}
-							className={cn(
-								"focus-ring pointer-events-auto touch-none",
-								edgeClasses("left"),
-								"focus-visible:after:opacity-100",
-							)}
-							{...sideResizer}
-						/>
-					</div>
-				)}
-				<TrayBar
-					barRef={barRef}
-					ids={shown}
-					entries={entries}
-					mode={mode}
-					state={state}
-					live={liveIds}
-					label={label}
-					menu={menu}
-					modes={modes}
-					ox={ox}
-					oy={oy}
-					slotRef={slotRef}
-					widthOf={(id) => sizeOf(id).width}
-					onToggle={toggleItem}
-					onClose={closeStop}
-					onCloseAll={closeAll}
-					onMode={setMode}
-					onScroll={() => remeasure((n) => n + 1)}
-				/>
+				<div
+					ref={frameRef}
+					data-slot="tray-frame"
+					className={cn("absolute", !(measured && mode !== "side") && "inset-0")}
+					style={frameStyle}
+				>
+					{children}
+					<TrayBar
+						barRef={barRef}
+						ids={shown}
+						entries={entries}
+						mode={mode}
+						state={state}
+						live={liveIds}
+						label={label}
+						menu={menu}
+						modes={modes}
+						style={barStyle}
+						slotRef={slotRef}
+						widthOf={(id) => rectOf(id).width}
+						onToggle={toggleItem}
+						onClose={closeStop}
+						onCloseAll={closeAll}
+						onMode={setMode}
+						onScroll={() => remeasure((n) => n + 1)}
+					/>
+				</div>
 			</div>
 		</StackContext.Provider>
 	);
+}
+
+/** Tell the app an inset whenever it changes, before the paint. */
+function useInsetReport(inset: number, report?: (inset: number) => void): void {
+	const said = useRef(0);
+	const latest = useRef(report);
+	latest.current = report;
+	useLayoutEffect(() => {
+		if (said.current === inset) return;
+		said.current = inset;
+		latest.current?.(inset);
+	}, [inset]);
 }
 
 // -- Desktop: the bar -------------------------------------------------------------
@@ -1426,8 +1641,7 @@ function TrayBar({
 	label,
 	menu,
 	modes,
-	ox,
-	oy,
+	style,
 	slotRef,
 	widthOf,
 	onToggle,
@@ -1445,8 +1659,7 @@ function TrayBar({
 	label: string;
 	menu?: ReactNode;
 	modes: boolean;
-	ox: number;
-	oy: number;
+	style: React.CSSProperties;
 	slotRef: (id: string, el: HTMLElement | null) => void;
 	widthOf: (id: string) => number;
 	onToggle: (id: string) => void;
@@ -1548,13 +1761,7 @@ function TrayBar({
 				upright ? "flex-col" : "flex-row",
 				up ? "pointer-events-auto visible" : "invisible",
 			)}
-			style={{
-				right: ox,
-				bottom: oy,
-				zIndex: Z_BAR,
-				maxWidth: `calc(100% - ${2 * ox}px)`,
-				maxHeight: `calc(100% - ${2 * oy}px)`,
-			}}
+			style={style}
 		>
 			{/* A native scroller with no scrollbar (as the tabs' row): it scrolls by
 			    wheel, trackpad and keys, and rests at its open end. */}
@@ -2317,12 +2524,11 @@ function Tray({ id, title, icon, locked, className, children, ...props }: TrayPr
 
 	const { mode } = stack;
 	const shown = stack.windows.includes(id);
-	const { style, size } = stack.place(id);
+	const { style, size, limits, edges } = stack.place(id);
 	const side = mode === "side";
 	const free = mode === "free";
 	const carried = stack.moving === id;
 	const resizing = stack.resizing?.id === id ? stack.resizing.edge : null;
-	const edges = side ? [] : EDGES[mode];
 	return (
 		<TrayContext.Provider value={ctx}>
 			<div
@@ -2354,15 +2560,24 @@ function Tray({ id, title, icon, locked, className, children, ...props }: TrayPr
 						"overflow-hidden rounded-[calc(var(--radius-lg)-1px)]",
 					)}
 				>
-					{side || free ? (
-						// The slim header: icon, title, the window's actions. In free, what it is dragged by.
+					{/* The slim header, side and free: icon, title, the window's actions.
+					    In free, what it is dragged by, and focused, what the arrows move.
+					    In bottom the open bar item is the header. */}
+					{mode !== "bottom" ? (
+						// biome-ignore lint/a11y/useSemanticElements: a header strip, not a form group
 						<div
 							data-slot="tray-header"
+							role="group"
+							tabIndex={free ? 0 : undefined}
+							aria-label={free ? `Move ${title}` : title}
+							aria-keyshortcuts={free ? "ArrowLeft ArrowRight ArrowUp ArrowDown" : undefined}
 							className={cn(
 								"flex h-10 shrink-0 items-center gap-2 border-b border-border-subtle pr-1.5 pl-3",
-								free && "cursor-grab touch-none select-none",
+								free &&
+									"cursor-grab touch-none select-none outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
 							)}
 							onPointerDown={free ? (e) => stack.startMove(e, id) : undefined}
+							onKeyDown={free ? (e) => stack.keyMove(e, id) : undefined}
 						>
 							{icon ? (
 								<span aria-hidden="true" className="flex shrink-0 text-text-muted [&_svg]:size-3.5">
@@ -2391,10 +2606,15 @@ function Tray({ id, title, icon, locked, className, children, ...props }: TrayPr
 								key={edge}
 								role="separator"
 								tabIndex={0}
-								aria-label={EDGE_LABEL[edge]}
+								aria-label={side ? "Resize panel" : EDGE_LABEL[edge]}
 								aria-orientation={s.x ? "vertical" : "horizontal"}
 								aria-valuenow={s.x ? size.width : size.height}
-								aria-valuemin={s.x ? TRAY_MIN_SIZE.width : TRAY_MIN_SIZE.height}
+								aria-valuemin={
+									s.x
+										? Math.min(limits.minWidth, limits.maxWidth)
+										: Math.min(limits.minHeight, limits.maxHeight)
+								}
+								aria-valuemax={s.x ? limits.maxWidth : limits.maxHeight}
 								aria-valuetext={corner ? `${size.width} by ${size.height}` : undefined}
 								aria-keyshortcuts={
 									corner
@@ -2403,7 +2623,15 @@ function Tray({ id, title, icon, locked, className, children, ...props }: TrayPr
 											? "ArrowLeft ArrowRight"
 											: "ArrowUp ArrowDown"
 								}
-								data-slot={corner ? "tray-resize" : s.x ? "tray-resize-x" : "tray-resize-y"}
+								data-slot={
+									side
+										? "tray-side-resize"
+										: corner
+											? "tray-resize"
+											: s.x
+												? "tray-resize-x"
+												: "tray-resize-y"
+								}
 								data-edge={edge}
 								data-dragging={resizing === edge ? "" : undefined}
 								className={cn(
