@@ -1,21 +1,21 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Ellipsis, House, LayoutGrid, Menu, Plus, Search } from "lucide-react";
 import { useEffect, useState } from "react";
-import { AppBar, AppBarAction, AppBarBack } from "../components/ui/app-bar";
-import { AppFrame, AppFrameBody } from "../components/ui/app-frame";
-import { BottomBar, BottomBarItem } from "../components/ui/bottom-bar";
-import { Button } from "../components/ui/button";
-import { Input } from "../components/ui/input";
-import { Pager, PagerPage } from "../components/ui/pager";
-import { Sheet, SheetContent } from "../components/ui/sheet";
-import { Toaster, toast } from "../components/ui/toast";
+import { Button } from "../components/actions/button";
+import { Input } from "../components/inputs/input";
+import { Toaster, toast } from "../components/status/toast";
+import { AppBar, AppBarAction, AppBarBack } from "../components/touch/app-bar";
+import { AppFrame, AppFrameBody } from "../components/touch/app-frame";
+import { BottomBar, BottomBarItem } from "../components/touch/bottom-bar";
+import { Pager, PagerPage } from "../components/touch/pager";
+import { Screen, ScreenContent } from "../components/touch/screen";
 import { History, useEntry, useMark } from "../tree/history";
 import { Phone } from "./phone";
 
 // The phone chrome together: AppFrame, each screen's own AppBar, the
-// BottomBar, the sidebar as a screen Sheet on the history mark "sidebar", and
+// BottomBar, the sidebar as a Screen on the history mark "sidebar", and
 // a Pager desk. Every move is one History move, so the AppBar's back, the
-// browser's back and the sheet's swipe all walk the same stack:
+// browser's back and the Screen's swipe all walk the same stack:
 //
 //   - open a plane from Home, then back (the ‹ shows only now)
 //   - Planes in the bar opens the sidebar; back, a swipe left or Planes again
@@ -31,13 +31,13 @@ const PLANES = ["Favorites", "Weekly review", "Ideas", "Reading list", "Journal"
 const PANES = ["Morning", "Inbox", "Projects", "Reading", "Evening"];
 const ROWS = Array.from({ length: 24 }, (_, i) => `Row ${i + 1}`);
 
-type Screen =
+type Route =
 	| { kind: "home" }
 	| { kind: "search" }
 	| { kind: "desk" }
 	| { kind: "plane"; name: string };
 
-function screenOf(hash: string): Screen {
+function screenOf(hash: string): Route {
 	const [, kind, rest] = hash.match(/^#\/([a-z]+)(?:\/(.*))?$/) ?? [];
 	if (kind === "search") return { kind: "search" };
 	if (kind === "desk") return { kind: "desk" };
@@ -174,23 +174,23 @@ function Shell() {
 	}, [screen.kind]);
 
 	const toggleSidebar = () => (sidebar ? History.dropMark("sidebar") : History.pushMark("sidebar"));
-	const at = (kind: Screen["kind"]) => !sidebar && screen.kind === kind;
+	const at = (kind: Route["kind"]) => !sidebar && screen.kind === kind;
 
 	return (
 		<AppFrame
 			className="h-full"
 			overlay={
 				<>
-					<Sheet variant="screen" mark="sidebar">
-						<SheetContent side="left" aria-label="Planes">
+					<Screen mark="sidebar">
+						<ScreenContent side="left" aria-label="Planes">
 							<AppBar title="Planes" actions={<AppBarAction label="Add plane" icon={<Plus />} />} />
 							<AppFrameBody gutter={false} className="px-[calc(var(--frame-gutter)-0.75rem)] pb-6">
 								{PLANES.map((p) => (
 									<PlaneRow key={p} name={p} />
 								))}
 							</AppFrameBody>
-						</SheetContent>
-					</Sheet>
+						</ScreenContent>
+					</Screen>
 					<Toaster />
 				</>
 			}
@@ -259,7 +259,7 @@ export const PhoneShellMouse: StoryObj = {
 };
 
 const meta: Meta = {
-	title: "UI/Phone Shell",
+	title: "Touch/Phone Shell",
 };
 
 export default meta;

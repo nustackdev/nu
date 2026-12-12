@@ -15,7 +15,7 @@
 // the element recipes (../recipes.ts) to `toDOM` for headings, lists and
 // tables, so a markdown table is drawn by the same classes as the kit's
 // `Table`, a heading by the same sizes as `Heading`. Everything else, and the
-// spacing between blocks, comes from the `Prose` container the renderer
+// spacing between blocks, comes from the `Markdown` reading surface the renderer
 // mounts the view in. So a document looks the same whether you are reading
 // it or typing in it. `createProseSchema()` with no recipes hands out no
 // classes at all and leaves every element to the container.
@@ -441,6 +441,6 @@ export const proseRecipes: ProseClasses = {
 
 /**
  * The kit's own schema: element looks from the recipes, the rest from the
- * `Prose` container around it.
+ * `Markdown` reading surface around it.
  */
 export const proseSchema: ProseSchema = createProseSchema(proseRecipes);

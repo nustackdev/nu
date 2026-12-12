@@ -3,11 +3,11 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ExternalLink } from "lucide-react";
-import { Badge } from "../../components/ui/badge";
-import { Kbd } from "../../components/ui/kbd";
-import { Line, lineChip, lineDot } from "../../components/ui/line";
-import { Shortcut } from "../../components/ui/shortcut";
-import { StatusDot } from "../../components/ui/status-dot";
+import { Kbd } from "../../components/content/kbd";
+import { Shortcut } from "../../components/content/shortcut";
+import { Line, lineChip, lineDot } from "../../components/layout/line";
+import { Badge } from "../../components/status/badge";
+import { StatusDot } from "../../components/status/status-dot";
 import { Block, Row, SinkPage, sinkParameters, ThemePair } from "./frame";
 
 const LONG =

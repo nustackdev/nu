@@ -4,7 +4,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Skeleton } from "../components/ui/skeleton";
+import { Skeleton } from "../components/status/skeleton";
 import { HANDOFF_MS, isHandoff, SKELETON_DELAY_MS } from "./delay";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

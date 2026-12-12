@@ -45,7 +45,7 @@ def _write(term):
 
 def test_is_a_leaf_under_its_own_name():
     assert issubclass(WaterfallRef, LeafRef)
-    assert _wire_type_of(WaterfallRef) == "WaterfallRef"
+    assert _wire_type_of(WaterfallRef) == "Waterfall"
 
 
 def test_slot_defaults():

@@ -200,7 +200,7 @@ class UploadFileRef(_Nullable, _FileReads, _UploadInput):
             nu.let(lambda head: show_columns(head), head=csv.slice(0, 4096)) >> csv.pull())
     """
 
-    _wire_type = "UploadFileRef"
+    _wire_type = "UploadFile"
 
     @classmethod
     def slot(
@@ -266,7 +266,7 @@ class UploadFilesRef(_UploadInput):
         nu.let(lambda head: sniff(head), head=photos.file(0).slice(0, 16))
     """
 
-    _wire_type = "UploadFilesRef"
+    _wire_type = "UploadFiles"
 
     @classmethod
     def slot(
@@ -358,7 +358,7 @@ class UploadedFileRef(_FileReads, LeafRef):
         nu.let(lambda raw: thumbnail(raw), raw=photos.file(0).bytes())
     """
 
-    _wire_type: ClassVar[str] = "UploadedFileRef"
+    _wire_type: ClassVar[str] = "UploadedFile"
 
     async def _aupload_target(
         self, rt: Runtime, nid: int

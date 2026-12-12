@@ -225,7 +225,7 @@ def test_write_carries_the_annotated_chain():
     assert [(seg, typ) for seg, typ, _ in chain] == [
         ("page", "Column"),
         ("fields", "Row"),
-        ("label", "TextRef"),
+        ("label", "Text"),
     ]
     assert chain[0][2]["gap"] == 6  # what the page slot declares
     assert chain[1][2] == {}  # Row.slot() ships nothing it was not given
@@ -248,7 +248,7 @@ def test_append_carries_the_annotated_chain():
     sess = _RecordingSession()
     ctx = Context().bind(Session, sess)
     asyncio.run(nu.arun(TApp2.table.sec.t.append(["a", "b"]), ctx))
-    assert [lvl[1] for lvl in sess.frames[0].chain] == ["Column", "Row", "DataTableRef"]
+    assert [lvl[1] for lvl in sess.frames[0].chain] == ["Column", "Row", "DataTable"]
 
 
 def test_deep_nested_page_path():
@@ -581,7 +581,7 @@ def test_user_subclass_inherits_its_parents_wire_type():
         pass
 
     assert _wire_type_of(MyForm) == "Row"
-    assert _wire_type_of(Label) == "TextRef"
+    assert _wire_type_of(Label) == "Text"
 
 
 # --- section-level chrome ops: tabs, card (mount-ref pattern) ----------------
@@ -679,7 +679,7 @@ def test_empty_state_seeds_chrome_and_merges_writes():
     handle = _mount(EmptyStateRef)
     [frame] = _frames(handle.set("No planes yet", description="Create one to start"))
     assert frame.chain[-1][1:] == (
-        "EmptyStateRef",
+        "EmptyState",
         {
             "label": "",
             "description": "",
@@ -700,7 +700,7 @@ def test_status_dot_set_carries_tone_first():
     handle = _mount(StatusDotRef)
     [frame] = _frames(handle.set("ok", label="Connected", pulse=True))
     assert frame.chain[-1][1:] == (
-        "StatusDotRef",
+        "StatusDot",
         {"tone": "neutral", "label": "", "pulse": False},
     )
     assert frame.payload == {"tone": "ok", "label": "Connected", "pulse": True}
@@ -722,7 +722,7 @@ def test_kbd_set_carries_label_first():
 
     handle = _mount(KbdRef)
     [frame] = _frames(handle.set("K", variant="ghost"))
-    assert frame.chain[-1][1:] == ("KbdRef", {"label": "", "variant": "default", "size": "md"})
+    assert frame.chain[-1][1:] == ("Kbd", {"label": "", "variant": "default", "size": "md"})
     assert frame.payload == {"label": "K", "variant": "ghost"}
     assert _frames(handle.set_size("sm"))[0].payload == {"size": "sm"}
 
@@ -733,7 +733,7 @@ def test_shortcut_carries_key_names_not_glyphs():
     handle = _mount(ShortcutRef)
     [frame] = _frames(handle.set(["mod", "K"], size="sm"))
     assert frame.chain[-1][1:] == (
-        "ShortcutRef",
+        "Shortcut",
         {"keys": [], "variant": "default", "size": "md"},
     )
     assert frame.payload == {"keys": ["mod", "K"], "size": "sm"}
@@ -757,7 +757,7 @@ def test_status_squares_set_carries_counts_first():
     handle = _mount(StatusSquaresRef)
     [frame] = _frames(handle.set({"ok": 994, "danger": 3}, max_items=5))
     assert frame.chain[-1][1:] == (
-        "StatusSquaresRef",
+        "StatusSquares",
         {"counts": {}, "max_items": 10, "labels": {}, "total": "overflow"},
     )
     assert frame.payload == {"counts": {"ok": 994, "danger": 3}, "max_items": 5}
@@ -770,7 +770,7 @@ def test_calendar_heatmap_set_carries_values_first():
     handle = _mount(CalendarHeatmapRef)
     days = {"2026-11-09": {"jobs": 2, "builds": 7}, "2026-11-10": 3}
     [frame] = _frames(handle.set(days, end="2026-11-10"))
-    assert frame.chain[-1][1] == "CalendarHeatmapRef"
+    assert frame.chain[-1][1] == "CalendarHeatmap"
     assert frame.chain[-1][2]["values"] == {}
     assert frame.chain[-1][2]["weeks"] == 53
     assert frame.payload == {"values": days, "end": "2026-11-10"}
@@ -784,7 +784,7 @@ def test_relative_time_sends_the_stamp_once():
 
     handle = _mount(RelativeTimeRef)
     [frame] = _frames(handle.set(1_762_776_000_000, mode="duration"))
-    assert frame.chain[-1][1:] == ("RelativeTimeRef", {"ts": None, "mode": "ago"})
+    assert frame.chain[-1][1:] == ("RelativeTime", {"ts": None, "mode": "ago"})
     assert frame.payload == {"ts": 1_762_776_000_000, "mode": "duration"}
     assert _frames(handle.set_mode("ago"))[0].payload == {"mode": "ago"}
 

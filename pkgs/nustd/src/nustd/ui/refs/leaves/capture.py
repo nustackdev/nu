@@ -134,7 +134,7 @@ class MicCaptureRef(_CaptureInput):
         nu.ReactEvery(memo.on_change(), nu.let(lambda raw: transcribe(raw), raw=memo.bytes()))
     """
 
-    _wire_type = "MicCaptureRef"
+    _wire_type = "MicCapture"
 
     @classmethod
     def slot(
@@ -197,7 +197,7 @@ class CameraCaptureRef(_CaptureInput):
         nu.ReactEvery(shot.on_change(), shot.pull())
     """
 
-    _wire_type = "CameraCaptureRef"
+    _wire_type = "CameraCapture"
 
     @classmethod
     def slot(

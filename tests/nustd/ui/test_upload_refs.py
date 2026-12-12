@@ -358,7 +358,7 @@ def test_reset_clears_with_the_chain(tab):
     [frame] = tab.frames
     assert frame.op == "reset"
     assert frame.ref == ONE
-    assert frame.chain[-1][1] == "UploadFileRef"
+    assert frame.chain[-1][1] == "UploadFile"
 
 
 def test_setters_write_one_prop(tab):
@@ -410,7 +410,7 @@ def test_slice_ships_the_chain_so_the_node_can_be_made(tab):
     _pick(tab, DATA)
     _run(tab, F.slice(0, 1))
     assert [seg for seg, _, _ in tab.frames[0].chain] == list(ONE)
-    assert tab.frames[0].chain[-1][1] == "UploadFileRef"
+    assert tab.frames[0].chain[-1][1] == "UploadFile"
 
 
 def test_slice_open_end_sends_null(tab):
@@ -730,7 +730,7 @@ def test_file_i_reads_one_entry_by_index_on_the_files_node(tab):
     (op, ref, payload), _ = tab.ops()
     assert (op, ref) == ("slice", MANY)
     assert payload["key"] == 1
-    assert tab.frames[0].chain[-1][:2] == ("fs", "UploadFilesRef")
+    assert tab.frames[0].chain[-1][:2] == ("fs", "UploadFiles")
 
 
 def test_file_i_open_and_discard(tab):

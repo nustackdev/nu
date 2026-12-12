@@ -1,4 +1,4 @@
-// AudioRef -- display-only audio by url: one dense player row with a
+// Audio -- display-only audio by url: one dense player row with a
 // waveform to scrub.
 //
 // Server-owned. A write is a partial merge of {src, title, autoplay, loop,
@@ -9,7 +9,7 @@
 // allows a CORS fetch and a plain scrub bar when it does not. `download`, a
 // url, ends the row with a download link.
 
-import { Audio } from "../../components/ui/audio";
+import { Audio } from "../../components/media/audio";
 import { type NodeEntry, type NodeProps, useBoolProp, useStringProp } from "../../tree";
 
 function AudioView({ path }: NodeProps) {
@@ -29,4 +29,4 @@ function AudioView({ path }: NodeProps) {
 	);
 }
 
-export const AudioRef: NodeEntry = { component: AudioView, fill: true };
+export const AudioNode: NodeEntry = { component: AudioView, fill: true };

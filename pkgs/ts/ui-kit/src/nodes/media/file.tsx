@@ -1,11 +1,11 @@
-// FileRef -- display-only file by url: one row with its name, size and
+// File -- display-only file by url: one row with its name, size and
 // type, opened in a new tab, saved by its download link.
 //
 // Server-owned. A write is a partial merge of {src, name, size, mime,
 // download} into the node's props, which is the default store behaviour, so
 // there is no handler. Composes the kit File primitive.
 
-import { File } from "../../components/ui/file";
+import { File } from "../../components/media/file";
 import { type NodeEntry, type NodeProps, useProp, useStringProp } from "../../tree";
 
 function FileView({ path }: NodeProps) {
@@ -25,4 +25,4 @@ function FileView({ path }: NodeProps) {
 	);
 }
 
-export const FileRef: NodeEntry = { component: FileView, fill: true };
+export const FileNode: NodeEntry = { component: FileView, fill: true };

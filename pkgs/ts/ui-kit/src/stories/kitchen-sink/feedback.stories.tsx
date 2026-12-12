@@ -3,17 +3,17 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Inbox, Star } from "lucide-react";
-import { Alert, AlertDescription, AlertIcon, AlertTitle } from "../../components/ui/alert";
-import { Badge } from "../../components/ui/badge";
-import { Button } from "../../components/ui/button";
-import { EmptyState } from "../../components/ui/empty-state";
-import { Progress } from "../../components/ui/progress";
-import { Skeleton } from "../../components/ui/skeleton";
-import { Spinner } from "../../components/ui/spinner";
-import { StatusDot } from "../../components/ui/status-dot";
-import { StatusPill } from "../../components/ui/status-pill";
-import { Text } from "../../components/ui/text";
-import { Block, Row, SinkPage, ThemePair, sinkParameters } from "./frame";
+import { Button } from "../../components/actions/button";
+import { Text } from "../../components/content/text";
+import { Alert, AlertDescription, AlertIcon, AlertTitle } from "../../components/status/alert";
+import { Badge } from "../../components/status/badge";
+import { EmptyState } from "../../components/status/empty-state";
+import { Progress } from "../../components/status/progress";
+import { Skeleton } from "../../components/status/skeleton";
+import { Spinner } from "../../components/status/spinner";
+import { StatusDot } from "../../components/status/status-dot";
+import { StatusPill } from "../../components/status/status-pill";
+import { Block, Row, SinkPage, sinkParameters, ThemePair } from "./frame";
 
 const ALERT_TONES = ["neutral", "info", "ok", "warn", "danger"] as const;
 const BADGE_VARIANTS = [
@@ -39,7 +39,9 @@ function Status() {
 						<AlertIcon />
 						<div>
 							<AlertTitle>Alert {tone}</AlertTitle>
-							<AlertDescription>The plane restarted and picked up where it left off.</AlertDescription>
+							<AlertDescription>
+								The plane restarted and picked up where it left off.
+							</AlertDescription>
 						</div>
 					</Alert>
 				))}
@@ -125,7 +127,11 @@ function Loading() {
 				<Skeleton className="h-12 w-24" />
 			</Row>
 			<Row label="EmptyState">
-				<EmptyState icon={<Inbox />} description="Create one to start." action={<Button size="sm">New plane</Button>}>
+				<EmptyState
+					icon={<Inbox />}
+					description="Create one to start."
+					action={<Button size="sm">New plane</Button>}
+				>
 					No planes yet
 				</EmptyState>
 				<EmptyState size="sm" icon={<Spinner size="sm" />}>

@@ -1,17 +1,17 @@
 """Leaf Refs: layer 1 content, inputs and collections. Flat re-exports.
 
 - base:   LeafRef, the abstract base.
-- output: content sinks (Heading, Text, Image, Link, Badge, StatusDot, Kbd,
-          Shortcut, Alert, Divider, EmptyState, Stat, Progress, Gauge,
-          JsonViewer).
-- page:   page furniture (Icon, Spacer, PageLink, NavItem).
+- output: server-owned sinks (Heading, Text, Html, Link, Kbd, Shortcut,
+          RelativeTime, JsonView, Alert, Badge, StatusDot, StatusPill,
+          StatusSquares, EmptyState, Skeleton, Spinner, Progress, Gauge,
+          Stat, CalendarHeatmap, Separator, Avatar, Breadcrumb).
+- page:   page furniture (Icon, Spacer, PageLink, NavLink).
 - data_table:  DataTableRef and its row ops.
 - tree:   TreeRef.
 - waterfall: WaterfallRef.
 - timeline: TimelineRef.
 - media:  ImageRef, VideoRef and AudioRef, played with the kit transport, and
           FileRef, any other file as a row.
-- display: Avatar, Breadcrumb, Skeleton, Spinner, StatusPill.
 - choice: SegmentedControl, CheckboxGroup, MultiSelect, Autocomplete.
 - input:  tab-owned inputs (Toggle among them), plus MarkdownRef and CodeRef.
 - range:  RangeSliderRef, a two-thumb slider.
@@ -66,7 +66,6 @@ from .choice import (
 )
 from .color import ColorPickerRef
 from .data_table import DataTableRef, InsertRow, RemoveRows, SetOrder, SetRow
-from .display import AvatarRef, BreadcrumbRef, SkeletonRef, SpinnerRef, StatusPillRef
 from .icon_picker import IconPickerRef
 from .inline_edit import InlineEditRef
 from .input import (
@@ -80,7 +79,7 @@ from .input import (
     NumberInputRef,
     RadioGroupRef,
     SelectRef,
-    SketchRef,
+    SketchBoardRef,
     SliderRef,
     SwitchRef,
     TagInputRef,
@@ -90,25 +89,30 @@ from .input import (
 from .media import AudioRef, FileRef, ImageRef, VideoRef
 from .output import (
     AlertRef,
+    AvatarRef,
     BadgeRef,
+    BreadcrumbRef,
     CalendarHeatmapRef,
-    DividerRef,
     EmptyStateRef,
     GaugeRef,
     HeadingRef,
     HtmlRef,
-    JsonViewerRef,
+    JsonViewRef,
     KbdRef,
     LinkRef,
     ProgressRef,
     RelativeTimeRef,
+    SeparatorRef,
     ShortcutRef,
+    SkeletonRef,
+    SpinnerRef,
     StatRef,
     StatusDotRef,
+    StatusPillRef,
     StatusSquaresRef,
     TextRef,
 )
-from .page import IconRef, NavItemRef, PageLinkRef, SpacerRef
+from .page import IconRef, NavLinkRef, PageLinkRef, SpacerRef
 from .range import RangeSliderRef
 from .time import DateRangePickerRef, DateTimePickerRef, TimePickerRef
 from .timeline import TimelineRef
@@ -140,7 +144,6 @@ __all__ = [
     "DatePickerRef",
     "DateRangePickerRef",
     "DateTimePickerRef",
-    "DividerRef",
     "EmptyStateRef",
     "FileGone",
     "FileRef",
@@ -158,7 +161,7 @@ __all__ = [
     "InputLeaf",
     "InputRef",
     "InsertRow",
-    "JsonViewerRef",
+    "JsonViewRef",
     "KbdRef",
     "LeafRef",
     "LineChart",
@@ -166,7 +169,7 @@ __all__ = [
     "MarkdownRef",
     "MicCaptureRef",
     "MultiSelectRef",
-    "NavItemRef",
+    "NavLinkRef",
     "NoFile",
     "NumberInputRef",
     "PageLinkRef",
@@ -181,11 +184,12 @@ __all__ = [
     "ScatterChart",
     "SegmentedControlRef",
     "SelectRef",
+    "SeparatorRef",
     "SetOrder",
     "SetRow",
     "ShortcutRef",
     "SkeletonRef",
-    "SketchRef",
+    "SketchBoardRef",
     "SliderRef",
     "SpacerRef",
     "Sparkline",

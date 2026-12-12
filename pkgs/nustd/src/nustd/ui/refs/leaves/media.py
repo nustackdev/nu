@@ -69,7 +69,7 @@ class ImageRef(LeafRef):
     1:1 it draws hard pixels, so small or model-sized images stay crisp.
     """
 
-    _wire_type = "ImageRef"
+    _wire_type = "Image"
 
     @classmethod
     def slot(
@@ -177,7 +177,7 @@ class VideoRef(LeafRef):
     picture fills the frame.
     """
 
-    _wire_type = "VideoRef"
+    _wire_type = "Video"
 
     @classmethod
     def slot(
@@ -292,7 +292,7 @@ class AudioRef(LeafRef):
     readers.
     """
 
-    _wire_type = "AudioRef"
+    _wire_type = "Audio"
 
     @classmethod
     def slot(
@@ -362,7 +362,7 @@ class FileRef(LeafRef):
     An empty `src` draws the row muted and inert, named `name` or "No file".
     """
 
-    _wire_type = "FileRef"
+    _wire_type = "File"
 
     @classmethod
     def slot(

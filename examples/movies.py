@@ -182,7 +182,7 @@ class MovieDetail(nustd.ui.Column):
 
 
 class Nav(nustd.ui.NavList):
-    movies = nustd.ui.NavItemRef.slot(label="Movies", href="/")
+    movies = nustd.ui.NavLinkRef.slot(label="Movies", href="/")
 
 
 class Page(nustd.ui.Container):

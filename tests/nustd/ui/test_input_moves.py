@@ -30,7 +30,7 @@ from nustd.ui.refs import (
     RangeSliderRef,
     Row,
     SelectRef,
-    SketchRef,
+    SketchBoardRef,
     SliderRef,
     SwitchRef,
     TagInputRef,
@@ -51,7 +51,7 @@ MOVING = [
     SliderRef,
     RangeSliderRef,
     ColorPickerRef,
-    SketchRef,
+    SketchBoardRef,
 ]
 
 DISCRETE = [CheckboxRef, SwitchRef, ToggleRef, SelectRef, DatePickerRef, IconPickerRef]
@@ -174,5 +174,5 @@ def test_the_discrete_inputs_have_no_on_input(cls):
 
 def test_sketch_reads_through_readable_with_its_own_lift():
     # The board's main read is Readable's; only the lift is its own.
-    assert "_acompile" not in vars(SketchRef)
-    assert "_lift" in vars(SketchRef)
+    assert "_acompile" not in vars(SketchBoardRef)
+    assert "_lift" in vars(SketchBoardRef)

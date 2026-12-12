@@ -18,7 +18,7 @@ import type { ReactElement } from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { tableMenuText } from "../../components/ui/table-handles";
+import { tableMenuText } from "../../components/data/table-handles";
 import { loadLanguage } from "../code/languages";
 import { ProseEditor } from "./editor";
 import { serializeMarkdown } from "./markdown";

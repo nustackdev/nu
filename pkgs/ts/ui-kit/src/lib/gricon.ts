@@ -1,6 +1,6 @@
 // Gricon: a generated icon. An abstract geometric mark drawn from a seed, the
 // same seed always the same mark, for a thing that has no icon of its own.
-// Drawn by the kit Icon for a "gricon:<seed>" value (../components/ui/icon.tsx).
+// Drawn by the kit Icon for a "gricon:<seed>" value (../components/media/icon.tsx).
 // Design refs:
 //   palette.md       text tiers (a gricon keeps its own colors, like an emoji)
 //

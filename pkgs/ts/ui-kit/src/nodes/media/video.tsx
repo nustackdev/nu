@@ -1,10 +1,10 @@
-// VideoRef -- display-only video by url, played with the kit transport.
+// Video -- display-only video by url, played with the kit transport.
 //
 // Server-owned. A write is a partial merge of {src, poster, fit, width,
 // height, radius, aspect, autoplay, loop, muted, download} into the node's props, which
 // is the default store behaviour, so there is no handler; playback stays in
 // the browser and nothing is sent back. Whitelists and the nullable-int
-// coercion happen at read time, like ImageRef. Composes the kit Video
+// coercion happen at read time, like Image. Composes the kit Video
 // primitive; empty src draws its "No video" frame.
 //
 // `aspect` holds the frame to a ratio ("16/9", "1:1", "4 / 3", 1.5); without
@@ -14,7 +14,7 @@
 // transport.
 
 import type { CSSProperties } from "react";
-import { Video } from "../../components/ui/video";
+import { Video } from "../../components/media/video";
 import {
 	type NodeEntry,
 	type NodeProps,
@@ -66,4 +66,4 @@ function VideoView({ path }: NodeProps) {
 	);
 }
 
-export const VideoRef: NodeEntry = { component: VideoView, fill: true };
+export const VideoNode: NodeEntry = { component: VideoView, fill: true };

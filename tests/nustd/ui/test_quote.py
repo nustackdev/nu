@@ -57,7 +57,7 @@ def test_header_defaults_to_a_row():
     quote = ui.QuoteRef("q")
     assert type(quote.header) is ui.RowRef
     [frame] = _frames(ui.TextRef("label", parent_ref=quote.header).set("Working"))
-    assert _chain(frame) == [("q", "Quote"), ("header", "Row"), ("label", "TextRef")]
+    assert _chain(frame) == [("q", "Quote"), ("header", "Row"), ("label", "Text")]
     assert frame.chain[1][2]["gap"] == 2
 
 
@@ -95,12 +95,12 @@ def test_boot_chains_draw_the_header_and_the_body():
 
     chains = [[lvl[:2] for lvl in c] for c in boot_chains((), Home) if c[0][0] == "trace"]
     assert [("trace", "Quote"), ("header", "Row")] in chains
-    assert [("trace", "Quote"), ("body", "TextRef")] in chains
+    assert [("trace", "Quote"), ("body", "Text")] in chains
 
 
 def test_body_children_sit_beside_the_header():
     col = ui.ColumnRef("col")
     note = ui.QuoteRef("note", parent_ref=col, props={"title": "Note"})
     [frame] = _frames(ui.TextRef("t", parent_ref=note).set("hi"))
-    assert _chain(frame) == [("col", "Column"), ("note", "Quote"), ("t", "TextRef")]
+    assert _chain(frame) == [("col", "Column"), ("note", "Quote"), ("t", "Text")]
     assert frame.chain[1][2] == {"title": "Note"}

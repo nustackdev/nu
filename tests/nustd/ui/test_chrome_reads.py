@@ -1,4 +1,4 @@
-"""Chrome reads and events: Tabs, Modal, Sheet, Popover, Collapsible, Accordion.
+"""Chrome reads and events: Tabs, Dialog, Drawer, Popover, Collapsible, Accordion.
 
 Each holds state the person changes in the tab (the active tab, open or
 closed, the open sections), so each is ``Changes``: reading the Ref reads
@@ -23,14 +23,14 @@ from nustd.ui.core import CHANGE, Changes
 from nustd.ui.refs import (
     AccordionRef,
     CollapsibleRef,
-    ModalRef,
+    DialogRef,
+    DrawerRef,
     PopoverRef,
-    SheetRef,
     TabsRef,
 )
 
 
-_OPEN_REFS = (ModalRef, SheetRef, PopoverRef, CollapsibleRef)
+_OPEN_REFS = (DialogRef, DrawerRef, PopoverRef, CollapsibleRef)
 _ALL = (TabsRef, AccordionRef, *_OPEN_REFS)
 
 

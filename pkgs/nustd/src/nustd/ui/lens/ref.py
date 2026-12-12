@@ -62,7 +62,7 @@ class LensRef(Changes, LeafRef):
             needs a height rather than growing to fit its deepest column.
     """
 
-    _wire_type = "LensRef"
+    _wire_type = "Lens"
 
     @classmethod
     def slot(cls, *, max_rows: int = DEFAULT_MAX_ROWS, height: int = 420) -> Self:

@@ -85,7 +85,7 @@ class WaterfallRef(Changes, LeafRef):
     none) and ``on_change()`` hears a row click.
     """
 
-    _wire_type = "WaterfallRef"
+    _wire_type = "Waterfall"
 
     @classmethod
     def slot(

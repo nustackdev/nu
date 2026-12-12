@@ -66,7 +66,7 @@ class TimePickerRef(_Nullable, Submits, InputLeaf):
     "HH:MM:SS". `min` and `max` bound the time the browser takes as valid.
     """
 
-    _wire_type = "TimePickerRef"
+    _wire_type = "TimePicker"
 
     @classmethod
     def slot(
@@ -115,7 +115,7 @@ class DateTimePickerRef(_Nullable, Submits, _Placeholder, InputLeaf):
     disabled, and on the first or last day the time takes the bound.
     """
 
-    _wire_type = "DateTimePickerRef"
+    _wire_type = "DateTimePicker"
 
     @classmethod
     def slot(
@@ -166,7 +166,7 @@ class DateRangePickerRef(Submits, _Placeholder, InputLeaf):
     or its two ends, ``set(start=a, end=b)``, each any string term.
     """
 
-    _wire_type = "DateRangePickerRef"
+    _wire_type = "DateRangePicker"
 
     @classmethod
     def slot(

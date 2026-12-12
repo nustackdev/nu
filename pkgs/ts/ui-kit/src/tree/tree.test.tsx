@@ -6,14 +6,14 @@
 // unrelated parent. Both fall out of immer's structural sharing plus a
 // shallow compare on the child list, so both are easy to lose by accident.
 
+import { OPS, type Path } from "@nustackdev/ui-core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { OPS, type Path } from "@nustackdev/ui-core";
 import { type Flow, FlowProvider, useFill, useFlow } from "./flow";
-import { type CellProps, NodeChildren, NodeView } from "./NodeView";
 import { useChildren, useProps, useStringProp } from "./hooks";
-import { registry, register } from "./registry";
+import { type CellProps, NodeChildren, NodeView } from "./NodeView";
+import { register, registry } from "./registry";
 import { tree } from "./store";
 
 // React 19 wants this before render or it logs a warning per test.
@@ -93,8 +93,14 @@ describe("useNode", () => {
 	});
 
 	it("does not re-render a node when a sibling changes", () => {
-		tree.getState().write([["box", "Box"], ["a", "Leaf", { value: "a" }]]);
-		tree.getState().write([["box", "Box"], ["b", "Leaf", { value: "b" }]]);
+		tree.getState().write([
+			["box", "Box"],
+			["a", "Leaf", { value: "a" }],
+		]);
+		tree.getState().write([
+			["box", "Box"],
+			["b", "Leaf", { value: "b" }],
+		]);
 		mount(<NodeView path={["box"]} />);
 		const before = renders["box/a"];
 
@@ -107,7 +113,10 @@ describe("useNode", () => {
 	});
 
 	it("does not re-render a parent when a child's props change", () => {
-		tree.getState().write([["box", "Box"], ["a", "Leaf", { value: "a" }]]);
+		tree.getState().write([
+			["box", "Box"],
+			["a", "Leaf", { value: "a" }],
+		]);
 		mount(<NodeView path={["box"]} />);
 		const before = renders.box;
 
@@ -133,7 +142,10 @@ describe("useChildren", () => {
 		expect(text("box")).toBe("");
 
 		act(() => {
-			tree.getState().write([["box", "Box"], ["late", "Leaf", { value: "hi" }]]);
+			tree.getState().write([
+				["box", "Box"],
+				["late", "Leaf", { value: "hi" }],
+			]);
 		});
 		expect(text("box/late")).toBe("hi");
 	});
@@ -142,7 +154,10 @@ describe("useChildren", () => {
 		mount(<NodeView path={["box"]} />);
 		act(() => {
 			for (const seg of ["z", "m", "a"]) {
-				tree.getState().write([["box", "Box"], [seg, "Leaf", { value: seg }]]);
+				tree.getState().write([
+					["box", "Box"],
+					[seg, "Leaf", { value: seg }],
+				]);
 			}
 		});
 		expect(host.querySelector('[data-testid="box"]')?.getAttribute("data-children")).toBe("z,m,a");
@@ -153,7 +168,10 @@ describe("useChildren", () => {
 		mount(<NodeView path={["box"]} />);
 		act(() => {
 			for (const seg of ["z", "0", "m", "1"]) {
-				tree.getState().write([["box", "Box"], [seg, "Leaf", { value: seg }]]);
+				tree.getState().write([
+					["box", "Box"],
+					[seg, "Leaf", { value: seg }],
+				]);
 			}
 		});
 		expect(host.querySelector('[data-testid="box"]')?.getAttribute("data-children")).toBe(
@@ -162,25 +180,37 @@ describe("useChildren", () => {
 	});
 
 	it("does not re-render a parent when a node appears elsewhere", () => {
-		tree.getState().write([["box", "Box"], ["a", "Leaf", { value: "a" }]]);
+		tree.getState().write([
+			["box", "Box"],
+			["a", "Leaf", { value: "a" }],
+		]);
 		tree.getState().write([["other", "Box"]]);
 		mount(<NodeView path={["box"]} />);
 		const before = renders.box;
 
 		act(() => {
-			tree.getState().write([["other", "Box"], ["new", "Leaf", { value: "n" }]]);
+			tree.getState().write([
+				["other", "Box"],
+				["new", "Leaf", { value: "n" }],
+			]);
 		});
 
 		expect(renders.box).toBe(before);
 	});
 
 	it("re-renders the parent when its own child list changes", () => {
-		tree.getState().write([["box", "Box"], ["a", "Leaf", { value: "a" }]]);
+		tree.getState().write([
+			["box", "Box"],
+			["a", "Leaf", { value: "a" }],
+		]);
 		mount(<NodeView path={["box"]} />);
 		const before = renders.box;
 
 		act(() => {
-			tree.getState().write([["box", "Box"], ["b", "Leaf", { value: "b" }]]);
+			tree.getState().write([
+				["box", "Box"],
+				["b", "Leaf", { value: "b" }],
+			]);
 		});
 
 		expect(renders.box).toBe(before + 1);
@@ -219,7 +249,10 @@ describe("NodeView", () => {
 	});
 
 	it("drops a subtree the server removed", () => {
-		tree.getState().write([["box", "Box"], ["a", "Leaf", { value: "a" }]]);
+		tree.getState().write([
+			["box", "Box"],
+			["a", "Leaf", { value: "a" }],
+		]);
 		mount(<NodeView path={["box"]} />);
 		expect(text("box/a")).toBe("a");
 
@@ -307,8 +340,14 @@ describe("NodeChildren cell", () => {
 	});
 
 	it("wraps every child in the cell, in insertion order", () => {
-		tree.getState().write([["b", "Boxed"], ["one", "Leaf", { value: "1" }]]);
-		tree.getState().write([["b", "Boxed"], ["two", "Leaf", { value: "2" }]]);
+		tree.getState().write([
+			["b", "Boxed"],
+			["one", "Leaf", { value: "1" }],
+		]);
+		tree.getState().write([
+			["b", "Boxed"],
+			["two", "Leaf", { value: "2" }],
+		]);
 		mount(<NodeView path={["b"]} />);
 		const cells = [...host.querySelectorAll("li")];
 		expect(cells.map((li) => li.dataset.cell)).toEqual(["b/one", "b/two"]);
@@ -316,7 +355,10 @@ describe("NodeChildren cell", () => {
 	});
 
 	it("draws children bare without one", () => {
-		tree.getState().write([["x", "Box"], ["one", "Leaf", { value: "1" }]]);
+		tree.getState().write([
+			["x", "Box"],
+			["one", "Leaf", { value: "1" }],
+		]);
 		mount(<NodeView path={["x"]} />);
 		expect(host.querySelector("li")).toBeNull();
 		expect(text("x/one")).toBe("1");
@@ -351,8 +393,15 @@ describe("flow", () => {
 	});
 
 	it("is the nearest container's", () => {
-		tree.getState().write([["r", "RowLike"], ["f", "ShowFlow"]]);
-		tree.getState().write([["r", "RowLike"], ["l", "LineLike"], ["f", "ShowFlow"]]);
+		tree.getState().write([
+			["r", "RowLike"],
+			["f", "ShowFlow"],
+		]);
+		tree.getState().write([
+			["r", "RowLike"],
+			["l", "LineLike"],
+			["f", "ShowFlow"],
+		]);
 		mount(<NodeView path={["r"]} />);
 		expect(text("r/f")).toBe("row");
 		expect(text("r/l/f")).toBe("inline");

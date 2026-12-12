@@ -396,7 +396,7 @@ def _samples() -> dict:
     }
 
 
-_FIXTURE = STORIES / "refs/chart-samples.json"
+_FIXTURE = STORIES / "nodes/chart-samples.json"
 
 
 def _rendered() -> dict:

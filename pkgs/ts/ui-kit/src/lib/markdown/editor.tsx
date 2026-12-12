@@ -27,7 +27,7 @@
 // A save goes out and may come back as the next inbound value, more than
 // once and out of order with other saves. Telling such an echo from a real
 // write is the owner's business, not this editor's: the owner sees the value
-// go out and the frames come in (see ../../nodes/input/markdown.tsx). This
+// go out and the frames come in (see ../../nodes/content/markdown.tsx). This
 // editor adopts whatever inbound value it is handed while clean.
 //
 // ## Submit
@@ -81,7 +81,7 @@ import { type Command, EditorState, type Transaction } from "prosemirror-state";
 import { EditorView, type NodeView } from "prosemirror-view";
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import { Checkbox } from "../../components/ui/checkbox";
+import { Checkbox } from "../../components/choice/checkbox";
 import type { SubmitOn } from "../keyboard";
 import { SAVE_DELAY } from "../save";
 import { useTouch } from "../touch";

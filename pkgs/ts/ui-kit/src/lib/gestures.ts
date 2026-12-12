@@ -180,8 +180,11 @@ export type SwipeDismissOptions = {
 	edge: SwipeEdge;
 	/** Listen at all. Default true. */
 	enabled?: boolean;
-	/** The drag was released far or fast enough. */
-	onDismiss: () => void;
+	/**
+	 * The drag was released far or fast enough. `offset` is where the surface
+	 * was let go, px along the axis, so a surface can slide on from there.
+	 */
+	onDismiss: (offset: number) => void;
 	/**
 	 * What follows the finger and whose size the distance is measured on,
 	 * when that is not the element listened on: a sheet swiped by its handle.
@@ -190,7 +193,7 @@ export type SwipeDismissOptions = {
 	/**
 	 * How far, px, a released drag must have gone to dismiss, read on
 	 * release. Default SWIPE_SHARE of the surface's size; give it for a
-	 * surface that only slides part of its size, like a mini player.
+	 * surface that only slides part of its size.
 	 */
 	distance?: () => number;
 };
@@ -224,12 +227,14 @@ export function useSwipeDismiss(
 		let locked: "x" | "y" | null = null;
 		let last = { at: 0, t: 0, v: 0 };
 		let swallow = false;
+		let offset = 0;
 
 		const reset = () => {
 			moved.style.transform = "";
 			moved.style.transition = "";
 			from = null;
 			locked = null;
+			offset = 0;
 		};
 		const down = (e: PointerEvent) => {
 			if (e.button !== 0 || from) return;
@@ -247,7 +252,7 @@ export function useSwipeDismiss(
 			const at = axis === "x" ? e.clientX : e.clientY;
 			const dt = e.timeStamp - last.t;
 			if (dt > 0) last = { at, t: e.timeStamp, v: (at - last.at) / dt };
-			const offset = swipeOffset(edge, dx, dy);
+			offset = swipeOffset(edge, dx, dy);
 			moved.style.transition = "none";
 			moved.style.transform = axis === "x" ? `translateX(${offset}px)` : `translateY(${offset}px)`;
 		};
@@ -257,8 +262,9 @@ export function useSwipeDismiss(
 			const dismiss =
 				locked === axis &&
 				swipeDismisses(edge, e.clientX - from.x, e.clientY - from.y, last.v, size, far.current?.());
+			const at = offset;
 			reset();
-			if (dismiss) latest.current();
+			if (dismiss) latest.current(at);
 		};
 		const cancel = (e: PointerEvent) => {
 			if (from && e.pointerId === from.id) reset();

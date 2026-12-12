@@ -40,7 +40,7 @@ from nustd.ui.refs import (
     Row,
     SegmentedControlRef,
     SelectRef,
-    SketchRef,
+    SketchBoardRef,
     SliderRef,
     SwitchRef,
     TagInputRef,
@@ -202,7 +202,7 @@ def test_reset_ships_a_reset_frame_with_the_chain():
     [frame] = _frames(handle.reset())
     assert frame.op == "reset"
     assert frame.ref == ("page", "sec", "w")
-    assert frame.chain[-1][1] == "InputRef"
+    assert frame.chain[-1][1] == "Input"
 
 
 def test_submit_inputs():
@@ -214,7 +214,7 @@ def test_submit_inputs():
         assert hasattr(cls, "on_submit"), cls.__name__
     assert hasattr(ColorPickerRef, "on_submit")
     assert not hasattr(RangeSliderRef, "on_submit")
-    for cls in (CheckboxRef, SwitchRef, SelectRef, SliderRef, SketchRef, IconPickerRef):
+    for cls in (CheckboxRef, SwitchRef, SelectRef, SliderRef, SketchBoardRef, IconPickerRef):
         assert not hasattr(cls, "on_submit"), cls.__name__
 
 

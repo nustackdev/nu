@@ -78,7 +78,7 @@ def route(
     """Run the branch the page's pathname names, and switch when it moves.
 
     Matches the pathname exactly, a trailing slash aside ("/feed/" is
-    "/feed"), the same rule the kit lights a NavItem by. The first run is
+    "/feed"), the same rule the kit lights a NavLink by. The first run is
     straight away, for wherever the page already is; after that, every move
     that changes the pathname cancels the running branch, waits for it to
     unwind (its ``finally_``, which is where ``showing`` takes its page away),

@@ -94,7 +94,7 @@ class IconPickerRef(_Placeholder, InputLeaf):
     their order. ``placeholder`` is what the trigger says with no icon.
     """
 
-    _wire_type = "IconPickerRef"
+    _wire_type = "IconPicker"
 
     @classmethod
     def slot(

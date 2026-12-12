@@ -209,7 +209,7 @@ def test_row_alone_under_card_alone():
     card = CardRef("card", props={"title": "Hosts"})
     row = RowRef("r", parent_ref=card, props={"wrap": True})
     [frame] = _frames(TextRef("t", parent_ref=row).set("hi"))
-    assert _chain(frame) == [("card", "Card"), ("r", "Row"), ("t", "TextRef")]
+    assert _chain(frame) == [("card", "Card"), ("r", "Row"), ("t", "Text")]
     assert frame.chain[0][2] == {
         "title": "Hosts",
         "subtitle": "",
@@ -304,11 +304,11 @@ def test_kit_boot_chains_of_a_page():
     chains = boot_chains((), Home)
     assert [[lvl[:2] for lvl in c] for c in chains] == [
         [("bar", "Row")],
-        [("bar", "Row"), ("a", "TextRef")],
+        [("bar", "Row"), ("a", "Text")],
         [("box", "Card")],
-        [("box", "Card"), ("b", "TextRef")],
+        [("box", "Card"), ("b", "Text")],
         [("tags", "List")],
-        [("tags", "List"), ("c", "BadgeRef")],
+        [("tags", "List"), ("c", "Badge")],
         [("names", "List")],
         [("free", "Row")],
     ]
@@ -328,8 +328,8 @@ def test_list_takes_any_node_as_an_item():
     )
     assert frames[0].payload == "second"
     assert [_chain(f) for f in frames[1:]] == [
-        [("names", "List"), ("b", "BadgeRef")],
-        [("names", "List"), ("l", "LinkRef")],
+        [("names", "List"), ("b", "Badge")],
+        [("names", "List"), ("l", "Link")],
     ]
     assert frames[1].chain[0][2] == {"items": ["first"], "variant": "bullet", "start": 1}
 
@@ -400,8 +400,8 @@ def test_section_ref_with_a_shape_keeps_its_shapes_wire_type():
 
 _NEW_NAMES = (
     "CollectionRef LeafRef ColumnRef RowRef FormRef List GridRef Grid LineRef Line "
-    "CollapsibleRef Collapsible SheetRef Sheet AvatarRef BreadcrumbRef SkeletonRef SpinnerRef "
-    "StatusPillRef ToggleRef SketchRef"
+    "CollapsibleRef Collapsible DrawerRef Drawer AvatarRef BreadcrumbRef SkeletonRef SpinnerRef "
+    "StatusPillRef ToggleRef SketchBoardRef"
 ).split()
 
 
@@ -420,13 +420,13 @@ def test_new_containers_and_shapes_draw_as_their_refs():
         ui.Grid: "Grid",
         ui.Line: "Line",
         ui.Collapsible: "Collapsible",
-        ui.Sheet: "Sheet",
+        ui.Drawer: "Drawer",
     }
     for shape, wire in pairs.items():
         assert issubclass(shape._ref_cls, CollectionRef)
         assert _wire_type_of(shape) == wire
     for leaf in (ui.AvatarRef, ui.BreadcrumbRef, ui.SkeletonRef, ui.SpinnerRef, ui.StatusPillRef):
         assert issubclass(leaf, LeafRef)
-        assert _wire_type_of(leaf) == leaf.__name__
+        assert _wire_type_of(leaf) == leaf.__name__.removesuffix("Ref")
     assert issubclass(ui.ToggleRef, LeafRef)
     assert ui.shapes.Grid is ui.Grid

@@ -1,0 +1,771 @@
+// Nodes/Inputs: the input leaves as a program draws them. A toolbar Row of
+// icon buttons and toggles (one height, so they line up), buttons with an
+// icon before the label in every variant, a searchable select next to a
+// plain one over the same options, a sketch board (a digit pad beside a board
+// a program drew on), the common states (disabled, readonly, required,
+// invalid through a Field) on every input, and a Form that submits on Enter
+// or its submit button and not on Cancel, and one that checks its fields
+// before it sends, with a disabled Fieldset in it. The send key on each
+// multi-line input (shift+Enter by default, or Enter), with what it last
+// sent under it, and a Code in diff mode: a change with highlighting, a
+// new file, and a long file whose unchanged runs fold. The moving inputs,
+// each with the last `input` event it sent under it.
+
+import type { TreeFrame } from "@nustackdev/ui-core";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useEffect } from "react";
+import { tree, unbatch } from "../../tree";
+import { type NodeSeed, NodeStage, sinkParameters, step } from "./harness";
+
+const meta: Meta = {
+	title: "Nodes/Inputs",
+	parameters: sinkParameters,
+};
+
+export default meta;
+
+type Story = StoryObj;
+
+const ghost = (segment: string, icon: string, tooltip: string) =>
+	step(segment, "Button", { label: "", variant: "ghost", icon, tooltip });
+
+export const Toolbar: Story = {
+	render: () => {
+		const bar = step("inputs-toolbar", "Row", { gap: 1, align: "center" });
+		return (
+			<NodeStage
+				root="inputs-toolbar"
+				label="icon buttons with tooltips, toggles, a divider, a labelled button"
+				chains={[
+					[bar, ghost("back", "arrow-left", "Back")],
+					[bar, ghost("reload", "refresh-cw", "Reload")],
+					[bar, ghost("search", "search", "Search")],
+					[bar, step("sep", "Separator")],
+					[bar, step("bold", "Toggle", { icon: "bold", value: true })],
+					[bar, step("wrap", "Toggle", { icon: "text-wrap", label: "Wrap" })],
+					[bar, step("sep2", "Separator")],
+					[bar, ghost("more", "more-horizontal", "More")],
+					[bar, step("run", "Button", { label: "Run", icon: "play" })],
+				]}
+			/>
+		);
+	},
+};
+
+export const Variants: Story = {
+	render: () => {
+		const row = step("inputs-variants", "Row", { gap: 2, align: "center", wrap: true });
+		return (
+			<NodeStage
+				root="inputs-variants"
+				label="icon before label, one per variant, then icon-only in each"
+				chains={[
+					[row, step("primary", "Button", { label: "Add", icon: "plus" })],
+					[row, step("secondary", "Button", { label: "Copy", icon: "copy", variant: "secondary" })],
+					[row, step("ghost", "Button", { label: "Filter", icon: "funnel", variant: "ghost" })],
+					[row, step("soft", "Button", { label: "Settings", icon: "settings", variant: "soft" })],
+					[row, step("danger", "Button", { label: "Delete", icon: "trash-2", variant: "danger" })],
+					[row, step("p-icon", "Button", { icon: "plus", tooltip: "Add" })],
+					[row, step("s-icon", "Button", { icon: "copy", tooltip: "Copy", variant: "secondary" })],
+					[row, step("g-icon", "Button", { icon: "funnel", tooltip: "Filter", variant: "ghost" })],
+					[
+						row,
+						step("o-icon", "Button", { icon: "settings", tooltip: "Settings", variant: "soft" }),
+					],
+					[
+						row,
+						step("d-icon", "Button", { icon: "trash-2", tooltip: "Delete", variant: "danger" }),
+					],
+				]}
+			/>
+		);
+	},
+};
+
+const PACKAGES = [
+	"nu",
+	"nustd",
+	"nudle",
+	"nulog",
+	"nuspace",
+	"nuagent",
+	"virtuals",
+	"invisibles",
+	"rdbpy",
+	"kh57",
+].map((value) => ({ value, label: value }));
+
+export const Selects: Story = {
+	render: () => {
+		const row = step("inputs-selects", "Row", { gap: 4, align: "end" });
+		return (
+			<NodeStage
+				root="inputs-selects"
+				label="plain and searchable over the same options"
+				chains={[
+					[row, step("plain", "Select", { label: "Package", options: PACKAGES, value: "nustd" })],
+					[
+						row,
+						step("search", "Select", {
+							label: "Package, searchable",
+							options: PACKAGES,
+							value: "",
+							placeholder: "Pick a package",
+							searchable: true,
+						}),
+					],
+				]}
+			/>
+		);
+	},
+};
+
+export const Choices: Story = {
+	render: () => {
+		const grid = step("inputs-choices", "Grid", {
+			max_columns: 2,
+			min_cell_width: 260,
+			gap: 6,
+			align: "start",
+		});
+		return (
+			<NodeStage
+				root="inputs-choices"
+				label="one pick from a row, several from a list or a dropdown, free text with suggestions"
+				chains={[
+					[
+						grid,
+						step("range", "SegmentedControl", {
+							label: "Range",
+							options: ["Day", "Week", "Month"],
+							value: "Week",
+						}),
+					],
+					[
+						grid,
+						step("genres", "CheckboxGroup", {
+							label: "Genres",
+							options: ["drama", "comedy", "sci-fi", "documentary"],
+							value: ["drama", "sci-fi"],
+							orientation: "horizontal",
+						}),
+					],
+					[
+						grid,
+						step("packages", "MultiSelect", {
+							label: "Packages",
+							options: PACKAGES,
+							value: ["nu", "nustd", "nudle"],
+							placeholder: "Pick packages",
+						}),
+					],
+					[
+						grid,
+						step("package", "Autocomplete", {
+							label: "Package, or anything",
+							options: PACKAGES,
+							value: "",
+							placeholder: "Type nu...",
+						}),
+					],
+				]}
+			/>
+		);
+	},
+};
+
+export const SketchBoard: Story = {
+	render: () => {
+		const row = step("inputs-sketch", "Row", { gap: 4, align: "start", wrap: true });
+		return (
+			<NodeStage
+				root="inputs-sketch"
+				label="a pen-only digit pad, and a board a program drew on"
+				chains={[
+					[
+						row,
+						step("digit", "SketchBoard", {
+							label: "Draw a digit",
+							width: 200,
+							tools: ["pen"],
+							controls: ["clear"],
+							defaults: { size: 0.07 },
+							value: [],
+						}),
+					],
+					[
+						row,
+						step("drawn", "SketchBoard", {
+							label: "Written by the server",
+							width: 320,
+							height: 220,
+							value: [
+								{
+									type: "rect",
+									x: 0.08,
+									y: 0.3,
+									w: 0.3,
+									h: 0.3,
+									stroke: "blue",
+									fill: "blue-soft",
+								},
+								{
+									type: "arrow",
+									points: [
+										[0.42, 0.45],
+										[0.58, 0.45],
+									],
+								},
+								{
+									type: "ellipse",
+									x: 0.62,
+									y: 0.28,
+									w: 0.3,
+									h: 0.34,
+									stroke: "violet",
+									fill: "violet-soft",
+								},
+							],
+						}),
+					],
+				]}
+			/>
+		);
+	},
+};
+
+const states = (kind: string, props: Record<string, unknown>) => {
+	const col = step(`inputs-states-${kind}`, "Column", { gap: 3 });
+	return [
+		[col, step("plain", kind, { ...props, label: "Plain" })],
+		[col, step("disabled", kind, { ...props, label: "Disabled", disabled: true })],
+		[col, step("readonly", kind, { ...props, label: "Readonly", readonly: true })],
+		[col, step("required", kind, { ...props, label: "Required", required: true })],
+		[
+			col,
+			step("invalid", "Field", {
+				label: "Invalid, through a Field",
+				help: "Help stays when the error shows",
+				error: "That will not do",
+				required: true,
+			}),
+			step("control", kind, props),
+		],
+	];
+};
+
+const STATE_KINDS: [string, Record<string, unknown>][] = [
+	["Input", { value: "Arrival", placeholder: "Title" }],
+	["NumberInput", { value: 2016 }],
+	["TextArea", { value: "Quiet, patient, strange.", rows: 2 }],
+	["Select", { options: PACKAGES, value: "nustd" }],
+	["TagInput", { value: ["sci-fi", "2016"] }],
+	["DatePicker", { value: "2016-11-11" }],
+	["DateRangePicker", { value: { start: "2016-11-11", end: "2016-11-13" } }],
+	["DateTimePicker", { value: "2016-11-11T19:30" }],
+	["TimePicker", { value: "19:30" }],
+	["Checkbox", { value: true }],
+	["Switch", { value: true }],
+	["RadioGroup", { options: ["drama", "comedy"], value: "drama" }],
+	["Slider", { value: 40 }],
+	["RangeSlider", { value: [20, 60] }],
+	["ColorPicker", { value: "#4269d0" }],
+	["IconPicker", { value: "lucide:rocket" }],
+	["SegmentedControl", { options: ["Day", "Week", "Month"], value: "Week" }],
+	["CheckboxGroup", { options: ["drama", "comedy", "sci-fi"], value: ["drama"] }],
+	["MultiSelect", { options: PACKAGES, value: ["nu", "nustd"] }],
+	["Autocomplete", { options: PACKAGES, value: "nudle", placeholder: "Package" }],
+	["InlineEdit", { value: "Arrival", placeholder: "Untitled" }],
+];
+
+export const RangeAndColor: Story = {
+	render: () => {
+		const col = step("inputs-range-color", "Column", { gap: 6 });
+		return (
+			<NodeStage
+				root="inputs-range-color"
+				label="a drag sends an input per tick, a release or an arrow key one change; Enter in the hex field submits; an icon pick sends one change"
+				chains={[
+					[
+						col,
+						step("salary", "RangeSlider", {
+							label: "Salary",
+							value: [40, 120],
+							max: 200,
+							format: "{}k",
+						}),
+					],
+					[
+						col,
+						step("share", "RangeSlider", {
+							label: "Share",
+							min: 0,
+							max: 1,
+							step: 0.05,
+							value: [0.25, 0.75],
+							marks: [0, { value: 0.5, label: "half" }, 1],
+							thumb_labels: ["From", "To"],
+						}),
+					],
+					[
+						col,
+						step("accent", "ColorPicker", {
+							label: "Accent",
+							value: "#8946db",
+							swatches: "palette",
+						}),
+					],
+					[
+						col,
+						step("ink", "ColorPicker", {
+							label: "Ink",
+							value: "#111111",
+							swatches: ["#111111", "#555555", "#999999", "#dddddd"],
+						}),
+					],
+					[col, step("mark", "IconPicker", { label: "Icon", value: "emoji:🌱" })],
+					[
+						col,
+						step("glyph", "IconPicker", {
+							label: "Glyph",
+							value: "",
+							kinds: ["lucide"],
+							placeholder: "Pick a glyph",
+						}),
+					],
+				]}
+			/>
+		);
+	},
+};
+
+export const Dates: Story = {
+	render: () => {
+		const grid = step("inputs-dates", "Grid", {
+			max_columns: 2,
+			min_cell_width: 280,
+			gap: 6,
+			align: "start",
+		});
+		return (
+			<NodeStage
+				root="inputs-dates"
+				label="a time with seconds, a date and time with bounds, a range, all clearable; Enter submits"
+				chains={[
+					[grid, step("at", "TimePicker", { label: "Alarm", value: "06:45:30", step: 1 })],
+					[
+						grid,
+						step("starts", "DateTimePicker", {
+							label: "Screening",
+							value: "2016-11-11T19:30",
+							min: "2016-11-01T10:00",
+							max: "2016-11-30T23:00",
+						}),
+					],
+					[
+						grid,
+						step("stay", "DateRangePicker", {
+							label: "Festival",
+							value: { start: "2016-11-11", end: "2016-11-13" },
+						}),
+					],
+					[grid, step("empty", "DateTimePicker", { label: "Not set", value: "" })],
+				]}
+			/>
+		);
+	},
+};
+
+export const TypesAndGroups: Story = {
+	render: () => {
+		const col = step("inputs-kinds", "Column", { gap: 6, max_width: "form" });
+		const say = step("say", "InputGroup", {});
+		const find = step("find", "InputGroup", {});
+		const job = step("job", "InputGroup", {});
+		return (
+			<NodeStage
+				root="inputs-kinds"
+				label="search with clear, password with reveal, email / url / tel, inline edit, and inputs grouped with their buttons"
+				chains={[
+					[
+						col,
+						step("search", "Input", {
+							type: "search",
+							value: "arrival",
+							placeholder: "Search films",
+						}),
+					],
+					[
+						col,
+						step("password", "Input", {
+							type: "password",
+							label: "Password",
+							value: "correct horse",
+						}),
+					],
+					[
+						col,
+						step("email", "Input", {
+							type: "email",
+							label: "Email",
+							placeholder: "you@example.com",
+						}),
+					],
+					[col, step("url", "Input", { type: "url", label: "Site", placeholder: "https://" })],
+					[col, step("tel", "Input", { type: "tel", label: "Phone", placeholder: "+1 555 0100" })],
+					[
+						col,
+						step("title", "InlineEdit", {
+							label: "Title",
+							value: "Field notes",
+							placeholder: "Untitled",
+						}),
+					],
+					[
+						col,
+						step("key", "InlineEdit", {
+							label: "Key",
+							value: "notes",
+							error: "That key is taken",
+						}),
+					],
+					[col, step("empty", "InlineEdit", { value: "", placeholder: "Add a name", size: "lg" })],
+					[
+						col,
+						find,
+						step("q", "Input", { type: "search", value: "", placeholder: "Search the base" }),
+					],
+					[col, find, step("go", "Button", { label: "Search", variant: "secondary" })],
+					[col, job, step("name", "Input", { label: "New job", placeholder: "Job name" })],
+					[col, job, step("create", "Button", { label: "Create job" })],
+					[col, say, step("text", "Input", { placeholder: "Say something" })],
+					[col, say, step("send", "Button", { label: "Say", icon: "send" })],
+					[
+						col,
+						say,
+						step("stop", "Button", { label: "Stop", icon: "square", variant: "secondary" }),
+					],
+				]}
+			/>
+		);
+	},
+};
+
+export const States: Story = {
+	render: () => {
+		const grid = step("inputs-states", "Grid", {
+			max_columns: 3,
+			min_cell_width: 240,
+			gap: 6,
+			align: "start",
+		});
+		return (
+			<NodeStage
+				root="inputs-states"
+				label="plain, disabled, readonly, required and invalid (a Field's error) on each input"
+				chains={STATE_KINDS.flatMap(([kind, props]) =>
+					states(kind, props).map((chain) => [grid, ...chain]),
+				)}
+			/>
+		);
+	},
+};
+
+export const FormSubmit: Story = {
+	render: () => {
+		const form = step("inputs-form", "Form", { title: "Log a movie", clear_on_submit: true });
+		const actions = step("actions", "Row", { gap: 2, justify: "end" });
+		return (
+			<NodeStage
+				root="inputs-form"
+				label="Enter in Title, or Log it, submits once with every value; Cancel does not submit"
+				chains={[
+					[
+						form,
+						step("title", "Field", { label: "Title", help: "As released", required: true }),
+						step("control", "Input", { value: "", placeholder: "e.g. Arrival" }),
+					],
+					[form, step("year", "NumberInput", { label: "Year", value: 2020 })],
+					[
+						form,
+						step("notes", "TextArea", {
+							label: "Notes",
+							value: "",
+							rows: 2,
+							placeholder: "shift+Enter submits",
+						}),
+					],
+					[form, actions, step("cancel", "Button", { label: "Cancel", variant: "secondary" })],
+					[form, actions, step("save", "Button", { label: "Log it", submit: true })],
+				]}
+			/>
+		);
+	},
+};
+
+export const FormChecks: Story = {
+	render: () => {
+		const form = step("inputs-checks", "Form", { title: "Sign up" });
+		const plan = step("plan", "Fieldset", { legend: "Plan (locked)", disabled: true });
+		return (
+			<NodeStage
+				root="inputs-checks"
+				label="Sign up with Name empty, a bad email or an age under 18: the Field shows why and the first one takes focus. The locked Fieldset disables what is in it"
+				chains={[
+					[
+						form,
+						step("name", "Field", { label: "Name", required: true }),
+						step("control", "Input", { value: "" }),
+					],
+					[form, step("email", "Input", { label: "Email", type: "email", value: "" })],
+					[
+						form,
+						step("age", "Field", { label: "Age", help: "18 or over" }),
+						step("control", "NumberInput", { value: null, min: 18 }),
+					],
+					[
+						form,
+						plan,
+						step("tier", "Select", { label: "Tier", value: null, options: ["Free", "Pro"] }),
+					],
+					[form, plan, step("upgrade", "Button", { label: "Upgrade", variant: "secondary" })],
+					[form, step("go", "Button", { label: "Sign up", submit: true })],
+				]}
+			/>
+		);
+	},
+};
+
+const DIFF_BEFORE = `def total(rows):
+    out = 0
+    for row in rows:
+        out += row.price
+    return out
+
+
+def average(rows):
+    return total(rows) / len(rows)
+
+
+def cheapest(rows):
+    return min(rows, key=lambda r: r.price)
+
+
+def dearest(rows):
+    return max(rows, key=lambda r: r.price)
+`;
+
+const DIFF_AFTER = DIFF_BEFORE.replace(
+	"    out = 0\n    for row in rows:\n        out += row.price\n    return out\n",
+	"    return sum(row.price for row in rows)\n",
+).replace(
+	"    return total(rows) / len(rows)\n",
+	"    return total(rows) / len(rows) if rows else 0.0\n",
+);
+
+// A long module where two edits sit far apart, so the runs between, before
+// and after them fold.
+const LONG_BEFORE = Array.from(
+	{ length: 24 },
+	(_, i) => `def step_${i}(x):\n    """Step ${i} of the pipeline."""\n    return x + ${i}\n\n`,
+).join("");
+
+const LONG_AFTER = LONG_BEFORE.replace("    return x + 3\n", "    return (x + 3) * 2\n").replace(
+	'    """Step 19 of the pipeline."""\n',
+	'    """Step 19 of the pipeline, now logged."""\n    log.debug("step 19", x)\n',
+);
+
+const NEW_FILE = `#!/bin/sh
+set -eu
+uv sync
+uv run pytest -q
+`;
+
+export const CodeDiff: Story = {
+	render: () => {
+		const col = step("inputs-diff", "Column", { gap: 6 });
+		const caption = (seg: string, value: string) =>
+			step(seg, "Text", { value, size: "xs", tone: "muted", mono: true });
+		return (
+			<NodeStage
+				root="inputs-diff"
+				label="Code with an original: a read-only unified diff, unchanged runs folded"
+				chains={[
+					[col, caption("c-lang", "python, a function rewritten and a line changed")],
+					[
+						col,
+						step("diff", "Code", {
+							value: DIFF_AFTER,
+							original: DIFF_BEFORE,
+							language: "python",
+							line_numbers: true,
+						}),
+					],
+					[col, caption("c-new", 'a new file: original=""')],
+					[
+						col,
+						step("new", "Code", {
+							value: NEW_FILE,
+							original: "",
+							language: "shell",
+							line_numbers: true,
+						}),
+					],
+					[col, caption("c-long", "~100 lines, two edits far apart, the runs around them folded")],
+					[
+						col,
+						step("long", "Code", {
+							value: LONG_AFTER,
+							original: LONG_BEFORE,
+							language: "python",
+							line_numbers: true,
+						}),
+					],
+				]}
+			/>
+		);
+	},
+};
+
+// Stands in for the program while a story is mounted: every `event` under
+// `root` lands as the text of the `sent` leaf in the grid cell it came from.
+// A batch frame is opened into its notifies first.
+function useEcho(root: string, event: string, prefix: string): void {
+	useEffect(() => {
+		const store = tree.getState();
+		store.setSender((sent: TreeFrame) => {
+			for (const frame of unbatch([sent])) {
+				const payload = frame.payload as { event?: string; value?: unknown } | null;
+				if (frame.ref?.[0] !== root || payload?.event !== event) continue;
+				// root (the grid) / cell / ...: the echo sits in the cell.
+				const { event: _event, ...fields } = payload;
+				const shown = "draft" in fields ? fields : payload.value;
+				const at = [...frame.ref.slice(0, 2), "sent"];
+				store.setProps(at, { value: `${prefix}: ${JSON.stringify(shown)}` });
+			}
+		});
+		return () => store.setSender(null);
+	}, [root, event, prefix]);
+}
+
+function EchoStage(s: NodeSeed & { label?: string; event?: string; prefix?: string }) {
+	const { event = "submit", prefix = "last sent", ...stage } = s;
+	useEcho(stage.root, event, prefix);
+	return <NodeStage {...stage} />;
+}
+
+const MOVING: [string, Record<string, unknown>][] = [
+	["Input", { value: "", placeholder: "Type" }],
+	["NumberInput", { value: 3 }],
+	["TagInput", { value: ["nu"], placeholder: "Add a tag" }],
+	["Slider", { value: 40 }],
+	["RangeSlider", { value: [20, 60] }],
+	["ColorPicker", { value: "#8946db" }],
+];
+
+export const Moving: Story = {
+	render: () => {
+		const root = "inputs-moving";
+		const grid = step(root, "Grid", {
+			max_columns: 3,
+			min_cell_width: 200,
+			gap: 4,
+			align: "start",
+		});
+		const chains = MOVING.flatMap(([kind, props]) => {
+			const cell = step(kind, "Column", { gap: 2 });
+			return [
+				[grid, cell, step("field", kind, { label: kind, ...props })],
+				[
+					grid,
+					cell,
+					step("sent", "Text", {
+						value: "input: nothing yet",
+						size: "xs",
+						tone: "secondary",
+						mono: true,
+					}),
+				],
+			];
+		});
+		return (
+			<EchoStage
+				root={root}
+				event="input"
+				prefix="input"
+				label="each keystroke or drag tick sends an input with the value; the last one heard shows under each"
+				chains={chains}
+			/>
+		);
+	},
+};
+
+const SEND_KEYS = [
+	["shift+enter", "shift+Enter sends"],
+	["enter", "Enter sends"],
+] as const;
+
+export const SendKey: Story = {
+	render: () => {
+		const root = "inputs-send-key";
+		const grid = step(root, "Grid", {
+			max_columns: 3,
+			min_cell_width: 200,
+			gap: 4,
+			align: "start",
+		});
+		const chains = SEND_KEYS.flatMap(([key, hint]) => {
+			const on = key === "enter" ? { submit_on: "enter" } : {};
+			const cell = (kind: string) => step(`${kind}-${key}`, "Column", { gap: 2 });
+			const caption = (kind: string) =>
+				step("caption", "Text", {
+					value: `${kind}, submit_on=${key === "enter" ? '"enter"' : "default"}`,
+					size: "xs",
+					tone: "muted",
+					mono: true,
+				});
+			const sent = step("sent", "Text", {
+				value: "last sent: nothing yet",
+				size: "xs",
+				tone: "secondary",
+				mono: true,
+			});
+			const ta = cell("textarea");
+			const code = cell("code");
+			const md = cell("markdown");
+			return [
+				[grid, ta, caption("TextArea")],
+				[grid, ta, step("field", "TextArea", { value: "", rows: 3, placeholder: hint, ...on })],
+				[grid, ta, sent],
+				[grid, code, caption("Code")],
+				[
+					grid,
+					code,
+					step("field", "Code", {
+						value: `# ${hint}\nprint("hi")\n`,
+						language: "python",
+						readonly: false,
+						min_height: 96,
+						...on,
+					}),
+				],
+				[grid, code, sent],
+				[grid, md, caption("Markdown")],
+				[
+					grid,
+					md,
+					step("box", "Card", { variant: "outline", size: "sm" }),
+					step("field", "Markdown", { value: "", readonly: false, placeholder: hint, ...on }),
+				],
+				[grid, md, sent],
+			];
+		});
+		return (
+			<EchoStage
+				root={root}
+				label="each input's send key, default (shift+Enter) on the first row and Enter on the second; what it sent shows under it"
+				chains={chains}
+			/>
+		);
+	},
+};

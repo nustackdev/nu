@@ -3,9 +3,9 @@
 // Gauge (not an ECharts chart) closes the page.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Chart } from "../../components/ui/chart";
-import { Gauge } from "../../components/ui/gauge";
-import { type SampleName, sample, sampleOption } from "../refs/chart-samples";
+import { Chart } from "../../components/data/chart";
+import { Gauge } from "../../components/status/gauge";
+import { type SampleName, sample, sampleOption } from "../nodes/chart-samples";
 import { Block, Row, SinkPage, sinkParameters, ThemePair } from "./frame";
 
 const GAUGE_TONES = ["accent", "accent2", "info", "ok", "warn", "danger"] as const;

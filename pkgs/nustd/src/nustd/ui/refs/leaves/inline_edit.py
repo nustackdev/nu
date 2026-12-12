@@ -41,7 +41,7 @@ class InlineEditRef(Moves, Submits, _Placeholder, InputLeaf):
     ``placeholder`` shows, muted, while the text is empty.
     """
 
-    _wire_type = "InlineEditRef"
+    _wire_type = "InlineEdit"
 
     @classmethod
     def slot(

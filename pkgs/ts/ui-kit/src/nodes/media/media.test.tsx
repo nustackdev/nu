@@ -1,4 +1,4 @@
-// ImageRef, VideoRef, AudioRef and FileRef over the real tree store, and the scrub
+// Image, Video, Audio and File over the real tree store, and the scrub
 // bar under video and audio: what each node draws from its props, the empty and fallback frames,
 // and the slider semantics a screen reader and a keyboard get.
 
@@ -6,8 +6,8 @@ import { OPS } from "@nustackdev/ui-core";
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fileGlyph, fileName, fileType } from "../../components/ui/file";
-import { MediaControls, Scrubber } from "../../components/ui/media-controls";
+import { MediaControls, Scrubber } from "../../components/media/media-controls";
+import { mimeGlyph, mimeLabel, srcFileName } from "../../lib/file";
 import { EMPTY_SNAPSHOT, type MediaApi, type MediaSnapshot } from "../../lib/media/use-media";
 import { TouchProvider } from "../../lib/touch";
 import { NodeView, tree } from "../../tree";
@@ -53,16 +53,16 @@ function dispatch(payload: unknown) {
 const slot = (name: string) => host.querySelector<HTMLElement>(`[data-slot=${name}]`);
 const cls = (el: Element | null) => el?.className.split(/\s+/) ?? [];
 
-describe("ImageRef", () => {
+describe("Image", () => {
 	it("draws square corners until a radius is set", () => {
-		mount("ImageRef", { src: "/a.png" });
+		mount("Image", { src: "/a.png" });
 		expect(cls(slot("image"))).not.toContain("rounded-md");
 		dispatch({ radius: "full" });
 		expect(cls(slot("image"))).toContain("rounded-full");
 	});
 
 	it("holds an aspect ratio and takes the full width for it", () => {
-		mount("ImageRef", { src: "/a.png", aspect: "16:9", fit: "scale-down" });
+		mount("Image", { src: "/a.png", aspect: "16:9", fit: "scale-down" });
 		const img = slot("image");
 		expect(img?.style.aspectRatio).toBe("16 / 9");
 		expect(img?.style.width).toBe("100%");
@@ -70,7 +70,7 @@ describe("ImageRef", () => {
 	});
 
 	it("draws a viewer with zoom on, 320px tall unless sized", () => {
-		mount("ImageRef", { src: "/a.png", zoom: true });
+		mount("Image", { src: "/a.png", zoom: true });
 		const viewer = slot("image-viewer");
 		expect(viewer).not.toBeNull();
 		expect(slot("image")).toBeNull();
@@ -89,7 +89,7 @@ describe("ImageRef", () => {
 		const w = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
 		const h = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(300);
 		try {
-			mount("ImageRef", { src: "/sprite.png", alt: "Sprite", zoom: true });
+			mount("Image", { src: "/sprite.png", alt: "Sprite", zoom: true });
 			const img = slot("image-viewer-stage")?.querySelector("img") as HTMLImageElement;
 			Object.defineProperty(img, "naturalWidth", { value: 16 });
 			Object.defineProperty(img, "naturalHeight", { value: 16 });
@@ -131,7 +131,7 @@ describe("ImageRef", () => {
 		const w = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
 		const h = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(300);
 		try {
-			mount("ImageRef", { src: "/a.png", alt: "Shot", zoom: true });
+			mount("Image", { src: "/a.png", alt: "Shot", zoom: true });
 			const img = slot("image-viewer-stage")?.querySelector("img") as HTMLImageElement;
 			Object.defineProperty(img, "naturalWidth", { value: 800 });
 			Object.defineProperty(img, "naturalHeight", { value: 600 });
@@ -179,12 +179,12 @@ describe("ImageRef", () => {
 	});
 
 	it("shows the download chip and the zoom cluster at rest in touch mode, hover only otherwise", () => {
-		mount("ImageRef", { src: "/a.png", alt: "Shot", download: "/a.png?download=1" });
+		mount("Image", { src: "/a.png", alt: "Shot", download: "/a.png?download=1" });
 		expect(cls(slot("media-download"))).toContain("opacity-0");
 		act(() => root.unmount());
 		tree.getState().remove([]);
 		root = createRoot(host);
-		mount("ImageRef", { src: "/a.png", alt: "Shot", download: "/a.png?download=1" }, true);
+		mount("Image", { src: "/a.png", alt: "Shot", download: "/a.png?download=1" }, true);
 		expect(cls(slot("media-download"))).not.toContain("opacity-0");
 
 		const w = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
@@ -193,7 +193,7 @@ describe("ImageRef", () => {
 			act(() => root.unmount());
 			tree.getState().remove([]);
 			root = createRoot(host);
-			mount("ImageRef", { src: "/a.png", alt: "Shot", zoom: true }, true);
+			mount("Image", { src: "/a.png", alt: "Shot", zoom: true }, true);
 			const img = slot("image-viewer-stage")?.querySelector("img") as HTMLImageElement;
 			Object.defineProperty(img, "naturalWidth", { value: 800 });
 			Object.defineProperty(img, "naturalHeight", { value: 600 });
@@ -215,7 +215,7 @@ describe("ImageRef", () => {
 		const w = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
 		const h = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(300);
 		try {
-			mount("ImageRef", { src: "/a.png", alt: "Shot", zoom: true }, true);
+			mount("Image", { src: "/a.png", alt: "Shot", zoom: true }, true);
 			const stage = slot("image-viewer-stage") as HTMLElement;
 			const img = stage.querySelector("img") as HTMLImageElement;
 			Object.defineProperty(img, "naturalWidth", { value: 800 });
@@ -266,9 +266,9 @@ describe("ImageRef", () => {
 	});
 });
 
-describe("VideoRef", () => {
+describe("Video", () => {
 	it("draws a video with its poster, flags, ratio and corners", () => {
-		mount("VideoRef", {
+		mount("Video", {
 			src: "/clip.mp4",
 			poster: "/still.jpg",
 			aspect: "16:9",
@@ -291,7 +291,7 @@ describe("VideoRef", () => {
 	});
 
 	it("draws square corners and the transport until told otherwise", () => {
-		mount("VideoRef", { src: "/clip.mp4" });
+		mount("Video", { src: "/clip.mp4" });
 		expect(slot("video")?.className).toContain("rounded-none");
 		expect(slot("video-controls")).not.toBeNull();
 		expect(host.querySelector("[role=slider][aria-label=Seek]")).not.toBeNull();
@@ -305,21 +305,21 @@ describe("VideoRef", () => {
 				v.dispatchEvent(new Event("play"));
 			});
 		};
-		mount("VideoRef", { src: "/clip.mp4" });
+		mount("Video", { src: "/clip.mp4" });
 		play();
 		expect(slot("video")?.dataset.state).toBe("playing");
 		expect(slot("video-controls")?.hasAttribute("data-shown")).toBe(false);
 		act(() => root.unmount());
 		tree.getState().remove([]);
 		root = createRoot(host);
-		mount("VideoRef", { src: "/clip.mp4" }, true);
+		mount("Video", { src: "/clip.mp4" }, true);
 		play();
 		expect(slot("video")?.dataset.state).toBe("playing");
 		expect(slot("video-controls")?.hasAttribute("data-shown")).toBe(true);
 	});
 
 	it("says there is no video without a source, and swaps one in on a write", () => {
-		mount("VideoRef", { src: "" });
+		mount("Video", { src: "" });
 		expect(host.querySelector("video")).toBeNull();
 		expect(slot("empty-state")?.textContent).toContain("No video");
 		dispatch({ src: "/b.mp4", width: 320 });
@@ -328,9 +328,9 @@ describe("VideoRef", () => {
 	});
 });
 
-describe("AudioRef", () => {
+describe("Audio", () => {
 	it("draws one row named by its title", async () => {
-		mount("AudioRef", { src: "/a.mp3", title: "take-01.mp3", loop: true });
+		mount("Audio", { src: "/a.mp3", title: "take-01.mp3", loop: true });
 		const row = slot("audio");
 		expect(row?.getAttribute("aria-label")).toBe("take-01.mp3");
 		expect(slot("audio-title")?.textContent).toBe("take-01.mp3");
@@ -341,7 +341,7 @@ describe("AudioRef", () => {
 
 	it("falls back to the plain bar where the waveform cannot decode", async () => {
 		// jsdom has no Web Audio, so the decode comes back empty.
-		mount("AudioRef", { src: "/a.mp3" });
+		mount("Audio", { src: "/a.mp3" });
 		await act(async () => {
 			await new Promise((r) => setTimeout(r, 0));
 		});
@@ -350,16 +350,16 @@ describe("AudioRef", () => {
 	});
 
 	it("says there is no audio without a source", () => {
-		mount("AudioRef", { title: "untitled" });
+		mount("Audio", { title: "untitled" });
 		expect(host.querySelector("audio")).toBeNull();
 		expect(slot("audio")?.textContent).toContain("No audio");
 		expect((slot("media-play") as HTMLButtonElement | null)?.disabled).toBe(true);
 	});
 });
 
-describe("FileRef", () => {
+describe("File", () => {
 	it("draws the name, size and type, opened in a new tab", () => {
-		mount("FileRef", {
+		mount("File", {
 			src: "/blobs/abc",
 			name: "report.pdf",
 			size: 48_200,
@@ -375,14 +375,14 @@ describe("FileRef", () => {
 	});
 
 	it("reads the url's last part without a name, and drops what it lacks", () => {
-		mount("FileRef", { src: "/files/notes%20v2.txt?x=1" });
+		mount("File", { src: "/files/notes%20v2.txt?x=1" });
 		expect(slot("file-name")?.textContent).toBe("notes v2.txt");
 		expect(slot("file-meta")).toBeNull();
 		expect(slot("media-download")).toBeNull();
 	});
 
 	it("is muted and inert without a source until one lands", () => {
-		mount("FileRef", { name: "later.csv", download: "/d" });
+		mount("File", { name: "later.csv", download: "/d" });
 		expect(slot("file")?.dataset.empty).toBe("true");
 		expect(slot("file-link")).toBeNull();
 		expect(slot("media-download")).toBeNull();
@@ -392,22 +392,22 @@ describe("FileRef", () => {
 	});
 
 	it("says there is no file with neither source nor name", () => {
-		mount("FileRef", {});
+		mount("File", {});
 		expect(slot("file-name")?.textContent).toBe("No file");
 	});
 
 	it("picks a glyph and a label by mime", () => {
-		expect(fileGlyph("image/png").displayName).toContain("Image");
-		expect(fileGlyph("text/csv").displayName).toContain("Spreadsheet");
-		expect(fileGlyph("application/zip").displayName).toContain("Archive");
-		expect(fileGlyph("").displayName).toBe(fileGlyph("application/x-thing").displayName);
-		expect(fileType("application/pdf")).toBe("PDF");
-		expect(fileType("image/svg+xml")).toBe("XML");
-		expect(fileType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).toBe(
+		expect(mimeGlyph("image/png").displayName).toContain("Image");
+		expect(mimeGlyph("text/csv").displayName).toContain("Spreadsheet");
+		expect(mimeGlyph("application/zip").displayName).toContain("Archive");
+		expect(mimeGlyph("").displayName).toBe(mimeGlyph("application/x-thing").displayName);
+		expect(mimeLabel("application/pdf")).toBe("PDF");
+		expect(mimeLabel("image/svg+xml")).toBe("XML");
+		expect(mimeLabel("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).toBe(
 			"SHEET",
 		);
-		expect(fileType("")).toBe("");
-		expect(fileName("/a/b/")).toBe("");
+		expect(mimeLabel("")).toBe("");
+		expect(srcFileName("/a/b/")).toBe("");
 	});
 });
 

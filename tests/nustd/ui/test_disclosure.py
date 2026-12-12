@@ -1,8 +1,8 @@
-"""Disclosure containers: Collapsible and Sheet, as Refs alone and as Shapes.
+"""Disclosure containers: Collapsible and Drawer, as Refs alone and as Shapes.
 
 Each carries one chrome value of its own, open vs closed, so each has a
 ``set()`` that writes only what it is given, and an ``on_change()`` for what
-the tab sends back (a Collapsible's toggles, a Sheet's dismiss). Children are
+the tab sends back (a Collapsible's toggles, a Drawer's dismiss). Children are
 separate nodes, open-ended, under a block flow.
 
 Runs against a recording session, same harness as test_layers.
@@ -104,7 +104,7 @@ def test_collapsible_boot_chain_on_a_page():
     chains = boot_chains((), Home)
     assert [[lvl[:2] for lvl in c] for c in chains if c[0][0] == "details"] == [
         [("details", "Collapsible")],
-        [("details", "Collapsible"), ("note", "TextRef")],
+        [("details", "Collapsible"), ("note", "Text")],
     ]
     [head] = [c for c in chains if [lvl[:2] for lvl in c] == [("details", "Collapsible")]]
     assert head[0][2] == {"title": "Details", "open": True}
@@ -126,7 +126,7 @@ def test_collapsible_shape_handle_drives_open_state():
     [opened, wrote] = _frames(App.home.details.set(open=True) >> App.home.details.note.set("x"))
     assert opened.ref == ("home", "details")
     assert opened.payload == {"open": True}
-    assert _chain(wrote) == [("home", "Column"), ("details", "Collapsible"), ("note", "TextRef")]
+    assert _chain(wrote) == [("home", "Column"), ("details", "Collapsible"), ("note", "Text")]
 
 
 def test_collapsible_alone_holds_children():
@@ -135,7 +135,7 @@ def test_collapsible_alone_holds_children():
     col = ColumnRef("col")
     details = CollapsibleRef("details", parent_ref=col, props={"title": "Details"})
     [frame] = _frames(TextRef("t", parent_ref=details).set("hi"))
-    assert _chain(frame) == [("col", "Column"), ("details", "Collapsible"), ("t", "TextRef")]
+    assert _chain(frame) == [("col", "Column"), ("details", "Collapsible"), ("t", "Text")]
     assert frame.chain[1][2] == {"title": "Details", "open": False}
 
 
@@ -145,7 +145,7 @@ def test_collapsible_header_is_a_row_part():
     details = CollapsibleRef("details", props={"title": "Details"})
     assert type(details.header) is RowRef
     [frame] = _frames(details.header["go"].to(ButtonRef).init())
-    assert _chain(frame) == [("details", "Collapsible"), ("header", "Row"), ("go", "ButtonRef")]
+    assert _chain(frame) == [("details", "Collapsible"), ("header", "Row"), ("go", "Button")]
     assert frame.chain[1][2]["gap"] == 2
     with pytest.raises(ValueError, match=r"reach it as \.header"):
         details["header"]
@@ -166,7 +166,7 @@ def test_collapsible_header_is_the_shape_slot():
 
     assert Home.call.header._segment == "header"
     chains = boot_chains((), Home)
-    assert [("call", "Collapsible"), ("header", "Row"), ("name", "TextRef")] in [
+    assert [("call", "Collapsible"), ("header", "Row"), ("name", "Text")] in [
         [lvl[:2] for lvl in c] for c in chains
     ]
 
@@ -178,15 +178,15 @@ def test_collapsible_refuses_unknown_props():
         CollapsibleRef("c", props={"side": "left"})
 
 
-# --- Sheet -------------------------------------------------------------------
+# --- Drawer ------------------------------------------------------------------
 
 
-def test_sheet_wire_type_and_slot_defaults():
-    from nustd.ui import Sheet, SheetRef
+def test_drawer_wire_type_and_slot_defaults():
+    from nustd.ui import Drawer, DrawerRef
 
-    assert SheetRef._wire_type == "Sheet"
-    assert _wire_type_of(Sheet) == "Sheet"
-    assert SheetRef.slot().props == {
+    assert DrawerRef._wire_type == "Drawer"
+    assert _wire_type_of(Drawer) == "Drawer"
+    assert DrawerRef.slot().props == {
         "open": False,
         "title": "",
         "side": "right",
@@ -194,20 +194,29 @@ def test_sheet_wire_type_and_slot_defaults():
     }
 
 
-def test_sheet_shape_slot_forwards_to_the_ref():
-    from nustd.ui import Sheet, SheetRef
+@pytest.mark.parametrize("side", ["top", "bottom"])
+def test_drawer_takes_only_left_or_right(side):
+    from nustd.ui import DrawerRef
+
+    # The bottom edge is the phone's bottom sheet, which every dialog becomes.
+    with pytest.raises(ValueError, match="side"):
+        DrawerRef.slot(side=side)
+
+
+def test_drawer_shape_slot_forwards_to_the_ref():
+    from nustd.ui import Drawer, DrawerRef
 
     props = {"title": "Edit", "side": "left", "width": 560, "dismissible": False}
-    assert Sheet.slot(**props).props == SheetRef.slot(**props).props
-    assert Sheet.slot(**props).props["side"] == "left"
-    assert "_wire_type" not in vars(Sheet)
-    assert "slot" not in vars(Sheet)
+    assert Drawer.slot(**props).props == DrawerRef.slot(**props).props
+    assert Drawer.slot(**props).props["side"] == "left"
+    assert "_wire_type" not in vars(Drawer)
+    assert "slot" not in vars(Drawer)
 
 
-def test_sheet_set_writes_only_what_it_is_given():
-    from nustd.ui import SheetRef
+def test_drawer_set_writes_only_what_it_is_given():
+    from nustd.ui import DrawerRef
 
-    ref = SheetRef("s")
+    ref = DrawerRef("s")
     frames = _frames(
         ref.set(open=True)
         >> ref.set(title="Edit host")
@@ -224,21 +233,21 @@ def test_sheet_set_writes_only_what_it_is_given():
     ]
 
 
-def test_sheet_on_change_is_a_changed():
-    from nustd.ui import SheetRef
+def test_drawer_on_change_is_a_changed():
+    from nustd.ui import DrawerRef
 
-    assert isinstance(SheetRef("s").on_change(), Changed)
+    assert isinstance(DrawerRef("s").on_change(), Changed)
 
 
-def test_sheet_alone_under_a_column():
-    from nustd.ui import ColumnRef, SheetRef, TextRef
+def test_drawer_alone_under_a_column():
+    from nustd.ui import ColumnRef, DrawerRef, TextRef
 
     col = ColumnRef("col")
-    sheet = SheetRef("inspector", parent_ref=col, props={"title": "Edit", "side": "left"})
-    [opened, wrote] = _frames(sheet.set(open=True) >> TextRef("t", parent_ref=sheet).set("hi"))
+    drawer = DrawerRef("inspector", parent_ref=col, props={"title": "Edit", "side": "left"})
+    [opened, wrote] = _frames(drawer.set(open=True) >> TextRef("t", parent_ref=drawer).set("hi"))
     assert opened.ref == ("col", "inspector")
     assert opened.payload == {"open": True}
-    assert _chain(wrote) == [("col", "Column"), ("inspector", "Sheet"), ("t", "TextRef")]
+    assert _chain(wrote) == [("col", "Column"), ("inspector", "Drawer"), ("t", "Text")]
     assert wrote.chain[1][2] == {
         "open": False,
         "title": "Edit",
@@ -247,14 +256,14 @@ def test_sheet_alone_under_a_column():
     }
 
 
-def test_sheet_boot_chain_on_a_page():
-    from nustd.ui import ButtonRef, Column, Form, InputRef, Sheet
+def test_drawer_boot_chain_on_a_page():
+    from nustd.ui import ButtonRef, Column, Drawer, Form, InputRef
 
     class EditForm(Form):
         name = InputRef.slot()
         save = ButtonRef.slot(label="Save")
 
-    class Inspector(Sheet):
+    class Inspector(Drawer):
         form = EditForm.slot()
 
     class Home(Column):
@@ -262,10 +271,10 @@ def test_sheet_boot_chain_on_a_page():
 
     chains = [c for c in boot_chains((), Home) if c[0][0] == "inspector"]
     assert [[lvl[:2] for lvl in c] for c in chains] == [
-        [("inspector", "Sheet")],
-        [("inspector", "Sheet"), ("form", "Form")],
-        [("inspector", "Sheet"), ("form", "Form"), ("name", "InputRef")],
-        [("inspector", "Sheet"), ("form", "Form"), ("save", "ButtonRef")],
+        [("inspector", "Drawer")],
+        [("inspector", "Drawer"), ("form", "Form")],
+        [("inspector", "Drawer"), ("form", "Form"), ("name", "Input")],
+        [("inspector", "Drawer"), ("form", "Form"), ("save", "Button")],
     ]
     assert chains[0][0][2]["open"] is True
     assert chains[0][0][2]["title"] == "Edit host"
@@ -325,7 +334,7 @@ def test_popover_body_lands_under_it():
     col = ColumnRef("col")
     pop = PopoverRef("settings", parent_ref=col, props={"icon": "settings-2"})
     [frame] = _frames(TextRef("t", parent_ref=pop).set("tucked away"))
-    assert _chain(frame) == [("col", "Column"), ("settings", "Popover"), ("t", "TextRef")]
+    assert _chain(frame) == [("col", "Column"), ("settings", "Popover"), ("t", "Text")]
 
 
 # --- a Field's actions ---------------------------------------------------------

@@ -30,7 +30,7 @@
 // ## The control
 //
 // An editable table shows the kit's row and column handles (TableHandles,
-// components/ui/table-handles.tsx), the same ones a `DataTable` shows, with
+// components/data/table-handles.tsx), the same ones a `DataTable` shows, with
 // menus from the same builders in the same words: one on the table's left
 // edge level with a row, opening the row's menu (insert above / below, move
 // up / down, delete row), one on its top edge over a column, opening the
@@ -106,7 +106,7 @@ import {
 	type TableHandlesHandle,
 	type TableMenuItem,
 	tableMenuText,
-} from "../../components/ui/table-handles";
+} from "../../components/data/table-handles";
 import { watchKeyboardUse } from "../modality";
 import type { Align } from "./markdown";
 import type { ProseSchema } from "./schema";

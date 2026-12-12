@@ -194,7 +194,7 @@ class ButtonRef(Emits, LeafRef):
     Ref with an `icon` takes. An unknown name draws the label alone.
     """
 
-    _wire_type = "ButtonRef"
+    _wire_type = "Button"
 
     @classmethod
     def slot(
@@ -293,7 +293,7 @@ class ButtonRef(Emits, LeafRef):
 class CheckboxRef(InputLeaf):
     """Boolean toggle whose checked state lives in the browser."""
 
-    _wire_type = "CheckboxRef"
+    _wire_type = "Checkbox"
 
     @classmethod
     def slot(
@@ -330,7 +330,7 @@ class DatePickerRef(_Nullable, Submits, _Placeholder, InputLeaf):
     down arrow open the calendar.
     """
 
-    _wire_type = "DatePickerRef"
+    _wire_type = "DatePicker"
 
     @classmethod
     def slot(
@@ -402,7 +402,7 @@ class InputRef(Moves, Submits, _Placeholder, InputLeaf):
     in an `InputGroup`.
     """
 
-    _wire_type = "InputRef"
+    _wire_type = "Input"
 
     @classmethod
     def slot(
@@ -494,7 +494,7 @@ class CodeRef(Moves, Submits, InputLeaf):
         submit_on: the send key, `"shift+enter"` or `"enter"`.
     """
 
-    _wire_type = "CodeRef"
+    _wire_type = "Code"
 
     @classmethod
     def slot(
@@ -555,7 +555,7 @@ class NumberInputRef(_Nullable, Moves, Submits, _Placeholder, InputLeaf):
     submits.
     """
 
-    _wire_type = "NumberInputRef"
+    _wire_type = "NumberInput"
 
     @classmethod
     def slot(
@@ -664,7 +664,7 @@ class MarkdownRef(Moves, Submits, _Placeholder, InputLeaf):
     same time will clobber each other, by design.
     """
 
-    _wire_type = "MarkdownRef"
+    _wire_type = "Markdown"
 
     @classmethod
     def slot(
@@ -722,7 +722,7 @@ class RadioGroupRef(_Nullable, InputLeaf):
     `label` names the group (or the Field around it does).
     """
 
-    _wire_type = "RadioGroupRef"
+    _wire_type = "RadioGroup"
 
     @classmethod
     def slot(
@@ -766,7 +766,7 @@ class SelectRef(_Nullable, _Placeholder, InputLeaf):
     option lists. Options, value, reads and notifies stay the same.
     """
 
-    _wire_type = "SelectRef"
+    _wire_type = "Select"
 
     @classmethod
     def slot(
@@ -916,15 +916,15 @@ def _subset(name: str, given: object, allowed: tuple[str, ...]) -> list[str]:
     if given is None:
         return list(allowed)
     if isinstance(given, str) or not isinstance(given, list | tuple):
-        raise TypeError(f"SketchRef {name} takes a list of names from {allowed}")
+        raise TypeError(f"SketchBoardRef {name} takes a list of names from {allowed}")
     unknown = [g for g in given if g not in allowed]
     if unknown:
-        raise ValueError(f"SketchRef {name}: unknown {unknown}; pick from {allowed}")
+        raise ValueError(f"SketchBoardRef {name}: unknown {unknown}; pick from {allowed}")
     # Toolbar order, whatever order they were named in.
     return [a for a in allowed if a in given]
 
 
-class SketchRef(Moves, InputLeaf):
+class SketchBoardRef(Moves, InputLeaf):
     """A board a person draws on with a pointer; the elements live in the browser.
 
     Pen ink (pressure-aware from a pen), rects, ellipses, lines and arrows,
@@ -970,7 +970,7 @@ class SketchRef(Moves, InputLeaf):
         value: elements to start with.
     """
 
-    _wire_type = "SketchRef"
+    _wire_type = "SketchBoard"
 
     @classmethod
     def slot(
@@ -987,20 +987,24 @@ class SketchRef(Moves, InputLeaf):
     ) -> Self:
         enabled = _subset("tools", tools, SKETCH_TOOLS)
         if not enabled:
-            raise ValueError("SketchRef tools: name at least one tool")
+            raise ValueError("SketchBoardRef tools: name at least one tool")
         shown = _subset("controls", controls, SKETCH_CONTROLS)
         start = dict(defaults or {})
         unknown = [k for k in start if k not in _DEFAULT_KEYS]
         if unknown:
-            raise ValueError(f"SketchRef defaults: unknown {unknown}; pick from {_DEFAULT_KEYS}")
+            raise ValueError(
+                f"SketchBoardRef defaults: unknown {unknown}; pick from {_DEFAULT_KEYS}"
+            )
         if "tool" in start and start["tool"] not in enabled:
             raise ValueError(
-                f"SketchRef defaults: tool {start['tool']!r} is not in tools {enabled}"
+                f"SketchBoardRef defaults: tool {start['tool']!r} is not in tools {enabled}"
             )
         if "size" in start:
             size = _num(start["size"])
             if size is None or size <= 0:
-                raise ValueError("SketchRef defaults: size is a positive fraction of the board")
+                raise ValueError(
+                    "SketchBoardRef defaults: size is a positive fraction of the board"
+                )
             start["size"] = size
         return super().slot(
             width=int(width),
@@ -1031,7 +1035,7 @@ class SliderRef(Moves, InputLeaf):
     arrow key) commits, heard by `on_change()`.
     """
 
-    _wire_type = "SliderRef"
+    _wire_type = "Slider"
 
     @classmethod
     def slot(
@@ -1116,7 +1120,7 @@ class SliderRef(Moves, InputLeaf):
 class SwitchRef(InputLeaf):
     """On/off switch whose state lives in the browser."""
 
-    _wire_type = "SwitchRef"
+    _wire_type = "Switch"
 
     @classmethod
     def slot(
@@ -1154,7 +1158,7 @@ class TagInputRef(Moves, Submits, _Placeholder, InputLeaf):
     a read gives them, and ``draft`` the text not yet a tag.
     """
 
-    _wire_type = "TagInputRef"
+    _wire_type = "TagInput"
 
     @classmethod
     def slot(
@@ -1206,7 +1210,7 @@ class TextAreaRef(Moves, Submits, _Placeholder, InputLeaf):
     for code-shaped fields.
     """
 
-    _wire_type = "TextAreaRef"
+    _wire_type = "TextArea"
 
     @classmethod
     def slot(
@@ -1259,7 +1263,7 @@ class ToggleRef(InputLeaf):
     label; with an empty label the icon name is the accessible name.
     """
 
-    _wire_type = "ToggleRef"
+    _wire_type = "Toggle"
 
     @classmethod
     def slot(
@@ -1310,7 +1314,7 @@ __all__ = [
     "NumberInputRef",
     "RadioGroupRef",
     "SelectRef",
-    "SketchRef",
+    "SketchBoardRef",
     "SliderRef",
     "SwitchRef",
     "TagInputRef",

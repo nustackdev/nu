@@ -51,7 +51,7 @@ def _write(term):
 
 def test_a_leaf_on_the_wire_under_its_own_name():
     assert issubclass(HtmlRef, LeafRef)
-    assert HtmlRef.__dict__["_wire_type"] == "HtmlRef"
+    assert HtmlRef.__dict__["_wire_type"] == "Html"
 
 
 def test_refuses_children():
@@ -62,7 +62,7 @@ def test_refuses_children():
 def test_slot_defaults_seed_the_boot_chain():
     assert HtmlRef.slot().props == DEFAULTS
     [frame] = _frames(_mount().set("<p>hi</p>"))
-    assert frame.chain[-1][1:] == ("HtmlRef", DEFAULTS)
+    assert frame.chain[-1][1:] == ("Html", DEFAULTS)
 
 
 def test_slot_takes_no_other_props():

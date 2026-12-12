@@ -1,5 +1,5 @@
 // Storybook config for @nustackdev/ui-kit.
-// Stories live next to primitives under src/components/ui/*.stories.tsx.
+// Stories live next to components under src/components/<group>/*.stories.tsx.
 // Foundation MDX docs live under src/stories/*.mdx and reference stories via
 // <Canvas of={Story} /> from sibling .stories.tsx files.
 
@@ -17,7 +17,7 @@ const config: StorybookConfig = {
 	stories: [
 		"../src/stories/*.mdx",
 		"../src/stories/**/*.stories.@(ts|tsx)",
-		"../src/components/ui/*.stories.@(ts|tsx)",
+		"../src/components/*/*.stories.@(ts|tsx)",
 	],
 	addons: ["@storybook/addon-docs", "@storybook/addon-a11y", "@storybook/addon-themes"],
 	framework: {

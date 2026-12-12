@@ -42,12 +42,12 @@ def _chain(frame):
 @pytest.mark.parametrize(
     ("name", "wire"),
     [
-        ("PageSectionRef", "PageSection"),
+        ("PageSectionRef", "Section"),
         ("NavListRef", "NavList"),
-        ("IconRef", "IconRef"),
-        ("SpacerRef", "SpacerRef"),
-        ("PageLinkRef", "PageLinkRef"),
-        ("NavItemRef", "NavItemRef"),
+        ("IconRef", "Icon"),
+        ("SpacerRef", "Spacer"),
+        ("PageLinkRef", "PageLink"),
+        ("NavLinkRef", "NavLink"),
     ],
 )
 def test_wire_types(name, wire):
@@ -60,7 +60,7 @@ def test_containers_and_leaves():
     from nustd.ui import (
         IconRef,
         LeafRef,
-        NavItemRef,
+        NavLinkRef,
         NavList,
         NavListRef,
         PageLinkRef,
@@ -72,11 +72,11 @@ def test_containers_and_leaves():
 
     for ref_cls in (PageSectionRef, NavListRef):
         assert issubclass(ref_cls, CollectionRef)
-    for ref_cls in (IconRef, SpacerRef, PageLinkRef, NavItemRef):
+    for ref_cls in (IconRef, SpacerRef, PageLinkRef, NavLinkRef):
         assert issubclass(ref_cls, LeafRef)
     assert PageSection._ref_cls is PageSectionRef
     assert NavList._ref_cls is NavListRef
-    assert _wire_type_of(PageSection) == "PageSection"
+    assert _wire_type_of(PageSection) == "Section"
     assert _wire_type_of(NavList) == "NavList"
 
 
@@ -104,9 +104,9 @@ def test_section_actions_is_a_row_in_the_header_key():
     assert frame.ref == ("page", "usage", "actions", "export")
     assert _chain(frame) == [
         ("page", "Column"),
-        ("usage", "PageSection"),
+        ("usage", "Section"),
         ("actions", "Row"),
-        ("export", "ButtonRef"),
+        ("export", "Button"),
     ]
     assert frame.chain[1][2]["title"] == "Usage"
     assert frame.chain[2][2]["gap"] == 2
@@ -124,13 +124,13 @@ def test_a_shape_actions_slot_wins_over_the_default_row():
 
     chains = [c for c in boot_chains((), Home) if c[0][0] == "usage"]
     assert [[lvl[:2] for lvl in c] for c in chains] == [
-        [("usage", "PageSection")],
-        [("usage", "PageSection"), ("actions", "ButtonRef")],
-        [("usage", "PageSection"), ("note", "TextRef")],
+        [("usage", "Section")],
+        [("usage", "Section"), ("actions", "Button")],
+        [("usage", "Section"), ("note", "Text")],
     ]
     [frame] = _frames(Home.usage.actions.set_label("Download"))
     assert frame.ref == ("usage", "actions")
-    assert _chain(frame)[-1] == ("actions", "ButtonRef")
+    assert _chain(frame)[-1] == ("actions", "Button")
 
 
 def test_section_setters_write_their_key():
@@ -142,17 +142,17 @@ def test_section_setters_write_their_key():
     assert [f.payload for f in frames] == [{"title": "T"}, {"description": "D"}]
 
 
-# --- NavList and NavItem -----------------------------------------------------
+# --- NavList and NavLink -----------------------------------------------------
 
 
 def test_nav_list_and_items():
-    from nustd.ui import Column, NavItemRef, NavList, NavListRef
+    from nustd.ui import Column, NavLinkRef, NavList, NavListRef
 
     assert NavListRef.slot().props == {"variant": "vertical", "label": ""}
 
     class Sidebar(NavList):
-        home = NavItemRef.slot(label="Home", href="/", icon="house")
-        docs = NavItemRef.slot(label="Docs", href="/docs", icon="book-open", meta="12")
+        home = NavLinkRef.slot(label="Home", href="/", icon="house")
+        docs = NavLinkRef.slot(label="Docs", href="/docs", icon="book-open", meta="12")
 
     class Home(Column):
         sidebar = Sidebar.slot(label="Workspace")
@@ -161,7 +161,7 @@ def test_nav_list_and_items():
     assert chains[0][0][1:] == ("NavList", {"variant": "vertical", "label": "Workspace"})
     assert chains[2][1] == (
         "docs",
-        "NavItemRef",
+        "NavLink",
         {
             "label": "Docs",
             "href": "/docs",
@@ -175,11 +175,11 @@ def test_nav_list_and_items():
 
 
 def test_nav_item_active_is_auto_by_default_and_pinnable():
-    from nustd.ui.refs import NavItemRef, NavListRef
+    from nustd.ui.refs import NavLinkRef, NavListRef
 
-    assert NavItemRef.slot().props["active"] is None
-    assert NavItemRef.slot(active=1).props["active"] is True
-    item = NavItemRef("i", parent_ref=NavListRef("bar", props={"variant": "horizontal"}))
+    assert NavLinkRef.slot().props["active"] is None
+    assert NavLinkRef.slot(active=1).props["active"] is True
+    item = NavLinkRef("i", parent_ref=NavListRef("bar", props={"variant": "horizontal"}))
     pinned, auto = _frames(item.set_active(True) >> item.set_active(None))
     assert pinned.payload == {"active": True}
     assert auto.payload == {"active": None}
@@ -232,7 +232,7 @@ def test_page_link_slot_and_partial_set():
     [frame] = _frames(link.set(title="Roadmap", meta="2d ago"))
     assert frame.ref == ("pages", "p1")
     assert frame.payload == {"title": "Roadmap", "meta": "2d ago"}
-    assert _chain(frame) == [("pages", "Grid"), ("p1", "PageLinkRef")]
+    assert _chain(frame) == [("pages", "Grid"), ("p1", "PageLink")]
 
 
 # --- Column: page width ------------------------------------------------------
@@ -304,7 +304,7 @@ def test_init_inits_the_node_and_every_slot_its_shape_declares():
     ]
     assert all(f.payload is None for f in frames)
     assert frames[0].chain[0][2]["gap"] == 6
-    assert frames[1].chain[-1] == ("title", "HeadingRef", {"label": "Hi", **frames[1].chain[-1][2]})
+    assert frames[1].chain[-1] == ("title", "Heading", {"label": "Hi", **frames[1].chain[-1][2]})
 
 
 def test_init_on_a_plain_ref_is_one_init_with_its_props():
@@ -455,7 +455,7 @@ def test_page_link_inline_variant_on_the_wire():
         props={"href": "/notes", "title": "Notes", "icon": "file-text", "variant": "inline"},
     )
     shown, switched = _frames(link.init() >> link.set_variant("tile"))
-    assert _chain(shown) == [("prose", "Line"), ("p", "PageLinkRef")]
+    assert _chain(shown) == [("prose", "Line"), ("p", "PageLink")]
     # Inline draws no description or meta, but the props still carry them.
     assert shown.chain[-1][2] == {
         "href": "/notes",
@@ -477,7 +477,7 @@ def test_page_link_inline_variant_on_the_wire():
     [
         ("RowRef", {"wrap": True, "gap": 2}, {"wrap": True, "gap": 2}),
         ("ColumnRef", {"gap": 3, "padding": 1}, {"gap": 3, "padding": 1}),
-        ("ModalRef", {"open": 1, "dismissible": 0}, {"open": True, "dismissible": False}),
+        ("DialogRef", {"open": 1, "dismissible": 0}, {"open": True, "dismissible": False}),
         ("FieldsetRef", {"disabled": 1}, {"disabled": True}),
         ("FieldRef", {"required": 1}, {"required": True}),
         ("ListRef", {"start": "3"}, {"start": 3}),

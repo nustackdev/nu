@@ -144,7 +144,7 @@ def test_wire_chain_carries_the_new_kind_and_props():
     term = grid["a"].to(ui.DataTableRef.slot(columns=["x"], density="compact")).set([{"x": 1}])
     (frame,) = _frames(term)
     assert frame.ref == ("g", "a")
-    assert [(seg, typ) for seg, typ, _ in frame.chain] == [("g", "Grid"), ("a", "DataTableRef")]
+    assert [(seg, typ) for seg, typ, _ in frame.chain] == [("g", "Grid"), ("a", "DataTable")]
     assert frame.chain[1][2]["columns"] == [{"key": "x"}]
     assert frame.chain[1][2]["density"] == "compact"
 
@@ -165,7 +165,7 @@ def test_wire_chain_after_a_nested_to_chain():
         ("page", "Grid"),
         ("a", "Column"),
         ("r", "Row"),
-        ("text", "TextRef"),
+        ("text", "Text"),
     ]
     assert frame.chain[0][2]["max_columns"] == 2
     assert frame.chain[1][2]["gap"] == 3

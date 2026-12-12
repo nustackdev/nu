@@ -2,15 +2,15 @@
 //
 // nudle decides nothing. The program draws the whole tree (pages, navs, the
 // title and the History included) and the shell renders the root's children
-// in the order they reached the tree. Structural nodes (TitleRef, HistoryRef)
+// in the order they reached the tree. Structural nodes (Title, History)
 // render null but mount like the rest, because their effects are the whole
 // point of them. What shows for a URL is the program's call too: it listens
-// to its HistoryRef and draws the branch (`nustd.ui.route` in Python), so a
+// to its History and draws the branch (`nustd.ui.route` in Python), so a
 // page switch is a round trip.
 //
 // The whole shell sits in the kit's AnchorCatcher with its default rule, so a
-// plain click on any same-origin link (a LinkRef, a ButtonRef with an href, a
-// NavItem, a markdown link) is a History push, not a page load that drops
+// plain click on any same-origin link (a Link, a Button with an href, a
+// NavLink, a markdown link) is a History push, not a page load that drops
 // the socket. Cmd-click and the rest stay the browser's.
 //
 // Besides the tree, the shell keeps only what is about the socket: a compact
@@ -19,7 +19,7 @@
 // tree..." until the first node lands. Below it the main area is the page
 // background and the root's children drawn bare: no flow, no gap, no width
 // cap, no padding. A program frames its content itself, in a Container, and
-// a headless node at the root (TitleRef, HistoryRef) takes no space.
+// a headless node at the root (Title, History) takes no space.
 
 import {
 	AnchorCatcher,

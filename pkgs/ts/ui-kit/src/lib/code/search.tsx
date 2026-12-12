@@ -44,9 +44,9 @@ import {
 import type * as React from "react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import { IconButton } from "../../components/ui/icon-button";
-import { Input } from "../../components/ui/input";
-import { Toggle } from "../../components/ui/toggle";
+import { IconButton } from "../../components/actions/icon-button";
+import { Toggle } from "../../components/actions/toggle";
+import { Input } from "../../components/inputs/input";
 
 /** Past this many matches the count reads "1000+" rather than walking on. */
 const COUNT_CAP = 1000;

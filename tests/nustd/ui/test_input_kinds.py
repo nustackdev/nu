@@ -102,7 +102,7 @@ def test_inline_edit_set_writes_the_bare_value():
     [frame] = _frames(handle.set("Renamed"))
     assert frame.op == "write"
     assert frame.payload == "Renamed"
-    assert frame.chain[-1][1] == "InlineEditRef"
+    assert frame.chain[-1][1] == "InlineEdit"
 
 
 def test_inline_edit_setters_merge_one_key():
@@ -153,7 +153,7 @@ def test_input_group_children_reach_the_wire_under_it():
     assert [(seg, typ) for seg, typ, _ in frame.chain] == [
         ("page", "Column"),
         ("say", "InputGroup"),
-        ("text", "InputRef"),
+        ("text", "Input"),
     ]
 
 

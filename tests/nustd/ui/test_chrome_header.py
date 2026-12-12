@@ -1,6 +1,6 @@
 """The header part on chrome containers, and the Popover's trigger part.
 
-A Card, PageSection, Modal, Sheet or Popover takes a ``header`` child in place
+A Card, PageSection, Dialog, Drawer or Popover takes a ``header`` child in place
 of its string title: ``ref.header`` answers with the Shape's ``header`` slot,
 or a Row at key ``header``. A Popover also takes a ``trigger`` child, drawn
 inside its trigger button. Wire only, through a recording session.
@@ -41,9 +41,9 @@ def _chain(frame):
 
 _HOSTS = [
     ("CardRef", "Card"),
-    ("PageSectionRef", "PageSection"),
-    ("ModalRef", "Modal"),
-    ("SheetRef", "Sheet"),
+    ("PageSectionRef", "Section"),
+    ("DialogRef", "Dialog"),
+    ("DrawerRef", "Drawer"),
     ("PopoverRef", "Popover"),
 ]
 
@@ -58,7 +58,7 @@ def test_header_is_a_row_at_the_header_key(name, wire):
         ("page", "Column"),
         ("box", wire),
         (HEADER, "Row"),
-        ("name", "TextRef"),
+        ("name", "Text"),
     ]
     # The string title rides along as the shorthand; the header replaces it on screen.
     assert frame.chain[1][2]["title"] == "Plain"
@@ -83,8 +83,8 @@ def test_a_card_shape_header_slot_wins_over_the_default_row():
     chains = [c for c in boot_chains((), Home) if c[0][0] == "plan"]
     assert [[lvl[:2] for lvl in c] for c in chains] == [
         [("plan", "Card")],
-        [("plan", "Card"), (HEADER, "TextRef")],
-        [("plan", "Card"), ("note", "TextRef")],
+        [("plan", "Card"), (HEADER, "Text")],
+        [("plan", "Card"), ("note", "Text")],
     ]
     assert type(Home.plan.header).__name__ == "TextRef"
     [frame] = _frames(Home.plan.header.set("Team plan"))
@@ -92,7 +92,7 @@ def test_a_card_shape_header_slot_wins_over_the_default_row():
 
 
 @pytest.mark.parametrize(
-    "shape", [ui.PageSection, ui.Modal, ui.Sheet, ui.Popover], ids=lambda s: s.__name__
+    "shape", [ui.PageSection, ui.Dialog, ui.Drawer, ui.Popover], ids=lambda s: s.__name__
 )
 def test_every_shape_takes_a_header_slot(shape):
     class Boxed(shape):
@@ -122,7 +122,7 @@ def test_popover_trigger_is_a_row_at_the_trigger_key():
     assert type(pop.trigger) is ui.RowRef
     [frame] = _frames(ui.TextRef("name", parent_ref=pop.trigger).set("Gor"))
     assert frame.ref == ("who", TRIGGER, "name")
-    assert _chain(frame) == [("who", "Popover"), (TRIGGER, "Row"), ("name", "TextRef")]
+    assert _chain(frame) == [("who", "Popover"), (TRIGGER, "Row"), ("name", "Text")]
     assert frame.chain[0][2]["tooltip"] == "Account"
     assert frame.chain[1][2]["gap"] == 2
     with pytest.raises(ValueError, match=r"reach it as \.trigger"):
@@ -139,8 +139,8 @@ def test_a_popover_shape_trigger_slot_wins_over_the_default_row():
         account = Account.slot(tooltip="Account")
 
     chains = [c for c in boot_chains((), Home) if c[0][0] == "account"]
-    assert [lvl[:2] for lvl in chains[1][1:]] == [(TRIGGER, "BadgeRef")]
-    assert [lvl[:2] for lvl in chains[2][1:]] == [(HEADER, "TextRef")]
+    assert [lvl[:2] for lvl in chains[1][1:]] == [(TRIGGER, "Badge")]
+    assert [lvl[:2] for lvl in chains[2][1:]] == [(HEADER, "Text")]
     assert type(Home.account.trigger).__name__ == "BadgeRef"
     assert type(Home.account.header).__name__ == "TextRef"
 

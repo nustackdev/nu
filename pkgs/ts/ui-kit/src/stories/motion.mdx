@@ -23,7 +23,7 @@ Four buckets. Anything that does not fit gets rounded to the nearest bucket, not
 - **instant (0ms)**: state flips with no visible transition (checkbox check, radio select).
 - **fast (120ms)**: micro interactions. Button hover, focus ring, toggle thumb.
 - **base (180ms)**: default surface transitions. Dropdown, tooltip, popover, accordion.
-- **slow (280ms)**: larger surfaces. Dialog, sheet, full-screen overlay.
+- **slow (280ms)**: larger surfaces. Dialog, drawer, screen.
 
 Why these numbers:
 
@@ -58,7 +58,7 @@ Enter/exit patterns we settle on, so every overlay primitive uses the same shape
 - **Fade + slight y-shift** (Popover, DropdownMenu, Combobox listbox, Toast): opacity 0 to 1, translateY(4px) to 0. Direction flips based on placement.
 - **Fade + micro scale** (Tooltip, ContextMenu, CommandPalette): opacity 0 to 1, scale 0.96 to 1, transform-origin at anchor.
 - **Fade + subtle scale** (Dialog): opacity 0 to 1, scale 0.98 to 1. Less scale delta than Tooltip because content is bigger.
-- **Slide** (Sheet): translateX or translateY(100%) to 0. No fade. Backdrop fades separately.
+- **Slide** (Drawer, Screen): translateX or translateY(100%) to 0. No fade. Backdrop fades separately.
 - **Height + fade** (Accordion, Collapsible, Alert dismiss): height 0 to auto via Radix's `--radix-*-content-height` CSS var, opacity 0 to 1.
 
 ## Reduced motion

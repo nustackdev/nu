@@ -9,8 +9,8 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useMemo, useState } from "react";
-import { Heading } from "../components/ui/heading";
-import { Text } from "../components/ui/text";
+import { Heading } from "../components/content/heading";
+import { Text } from "../components/content/text";
 import css from "../index.css?raw";
 
 type Group = { title: string; vars: string[] };
@@ -52,10 +52,16 @@ const ROLES = (() => {
 	const perTheme = parseGroups(section("L2: light", "L2: dark"), "per theme");
 	const seen = new Set(shared.flatMap((g) => g.vars));
 	const extra = perTheme.flatMap((g) => g.vars).filter((v) => !seen.has(v));
-	return [...shared, { title: "per theme (scrim, hover washes, labels on fills, tree rows)", vars: extra }];
+	return [
+		...shared,
+		{ title: "per theme (scrim, hover washes, labels on fills, tree rows)", vars: extra },
+	];
 })();
 
-type Resolved = Record<string, { light: string; dark: string; lightGround: string; darkGround: string }>;
+type Resolved = Record<
+	string,
+	{ light: string; dark: string; lightGround: string; darkGround: string }
+>;
 
 /** Resolve every token to rgb(a) in a light and a dark frame. */
 function useResolved(key: string) {
@@ -144,7 +150,10 @@ function toHex(value: string) {
 function Chip({ value, ground }: { value: string; ground: string }) {
 	return (
 		<div className="flex items-center gap-2.5">
-			<div className="size-8 shrink-0 rounded-md ring-1 ring-border-subtle ring-inset" style={{ background: ground }}>
+			<div
+				className="size-8 shrink-0 rounded-md ring-1 ring-border-subtle ring-inset"
+				style={{ background: ground }}
+			>
 				<div className="size-full rounded-md" style={{ background: value }} />
 			</div>
 			<span className="font-mono text-[11px] text-text-secondary">{toHex(value)}</span>

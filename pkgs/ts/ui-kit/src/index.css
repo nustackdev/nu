@@ -428,7 +428,7 @@
 	--status-danger-fg:       var(--ground-overlay);
 	--status-info-fg:         var(--ground-overlay);
 
-	/* tree rows (components/ui/tree.tsx): ground steps like every other
+	/* tree rows (components/data/tree.tsx): ground steps like every other
 	 * hover. Hover, a highlighted row (eg open elsewhere), the selected row. */
 	--tree-hover:             var(--bg-hover);
 	--tree-highlight:         color-mix(in oklab, var(--bg-hover) 50%, transparent);
@@ -557,12 +557,18 @@ body {
 
 /* ============================== app chrome ================================
  * The phone's two bars, AppBar on top and BottomBar under the thumb, share
- * one height, written here once. AppFrame (components/ui/app-frame.tsx)
- * says where its edges are, for what lays itself against them (the screen
- * sheet, the toasts): `--frame-top` is the top safe area, `--frame-bottom`
- * the bottom one plus the bottom bar while a visible one sits in the frame.
- * Read with a fallback (`var(--frame-top, env(safe-area-inset-top))`), so
- * the same surface outside a frame keeps clear of the safe areas alone.
+ * one height, written here once. AppFrame (components/touch/app-frame.tsx)
+ * says where its edges are, for what lays itself against them (a Screen,
+ * the toasts, the tray bar): `--frame-top` is the top safe area,
+ * `--frame-bottom` the bottom one plus the bottom bar while a visible one
+ * sits in the frame. Read with a fallback (`var(--frame-top,
+ * env(safe-area-inset-top))`), so the same surface outside a frame keeps
+ * clear of the safe areas alone.
+ *
+ * The phone's tray bar (components/windows/tray.tsx) docks on
+ * `--frame-bottom`, `--tray-bar-height` tall. While one shows in the frame,
+ * `--frame-tray` is its height (else 0) and the frame pads its screen by it,
+ * so an app adds no padding of its own.
  *
  * `--frame-gutter` is the keyline (iOS layout margins, Material's margin):
  * one horizontal margin every edge item of a screen lines up to. The
@@ -574,14 +580,19 @@ body {
  * ==========================================================================*/
 :root {
 	--bar-height: 3.5rem;
+	--tray-bar-height: 3.25rem;
 	--frame-gutter: 1rem;
 }
 [data-slot="app-frame"] {
 	--frame-top: env(safe-area-inset-top);
 	--frame-bottom: env(safe-area-inset-bottom);
+	--frame-tray: 0px;
 }
 [data-slot="app-frame"]:has(> [data-slot="bottom-bar"]:not([hidden])) {
 	--frame-bottom: calc(var(--bar-height) + env(safe-area-inset-bottom));
+}
+[data-slot="app-frame"]:has([data-slot="tray-bar"][data-touch]:not([hidden])) {
+	--frame-tray: var(--tray-bar-height);
 }
 
 /* Bottom sheets: vaul's own motion (500ms, its own curve) onto ours. Slow
@@ -603,7 +614,7 @@ body {
 	transition-duration: 280ms;
 }
 
-/* Tray tabs (components/ui/tray.tsx): a tab grows in from nothing and
+/* Tray bar tabs (components/windows/tray.tsx): a tab grows in from nothing and
  * collapses out to nothing, on the base step; tray.tsx sets the timing. */
 @keyframes nu-tray-tab-in {
 	from {
@@ -689,7 +700,7 @@ body {
 
 /* ============================== prose editor ==============================
  * The rules a contenteditable needs that a class recipe cannot express.
- * Everything else about a MarkdownRef's look comes from the `Prose` container it
+ * Everything else about a MarkdownRef's look comes from the `Markdown` reading surface it
  * mounts inside, so the same styles apply whether you are reading the document
  * or typing in it. No colors of its own: every value below is an L2 role, so
  * it flips with the theme.

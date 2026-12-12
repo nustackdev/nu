@@ -57,7 +57,7 @@ class Home(ui.Container):
     overview = ui.PageSectionRef.slot(title="Overview", description="Traffic, health, budget")
     services = ui.PageSectionRef.slot(title="Services", description="What runs and what shipped")
     activity = ui.PageSectionRef.slot(title="Activity", description="Queue and event stream")
-    runbook = ui.ModalRef.slot(title="Runbook: billing degraded", width=672)
+    runbook = ui.DialogRef.slot(title="Runbook: billing degraded", width=672)
 
 
 class App(nu.Shape):

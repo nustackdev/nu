@@ -2,10 +2,10 @@
 // gap ladder and both alignments, light and dark side by side.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
-import { Grid, type GridAlign } from "../../components/ui/grid";
-import { Stat, StatDelta, StatLabel, StatValue } from "../../components/ui/stat";
-import { Text } from "../../components/ui/text";
+import { Text } from "../../components/content/text";
+import { Card, CardContent, CardHeader, CardTitle } from "../../components/layout/card";
+import { Grid, type GridAlign } from "../../components/layout/grid";
+import { Stat, StatDelta, StatLabel, StatValue } from "../../components/status/stat";
 import { Block, Row, SinkPage, sinkParameters, ThemePair } from "./frame";
 
 const COUNTS = [1, 2, 3, 4] as const;

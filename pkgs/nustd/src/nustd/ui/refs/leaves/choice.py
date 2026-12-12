@@ -52,7 +52,7 @@ class SegmentedControlRef(InputLeaf):
     around it does).
     """
 
-    _wire_type = "SegmentedControlRef"
+    _wire_type = "SegmentedControl"
 
     @classmethod
     def slot(
@@ -98,7 +98,7 @@ class CheckboxGroupRef(InputLeaf):
     `label` names the group (or the Field around it does).
     """
 
-    _wire_type = "CheckboxGroupRef"
+    _wire_type = "CheckboxGroup"
 
     @classmethod
     def slot(
@@ -145,7 +145,7 @@ class MultiSelectRef(_Placeholder, InputLeaf):
     one). The searchable sibling of ``CheckboxGroupRef``, for long lists.
     """
 
-    _wire_type = "MultiSelectRef"
+    _wire_type = "MultiSelect"
 
     @classmethod
     def slot(
@@ -193,7 +193,7 @@ class AutocompleteRef(Moves, Submits, _Placeholder, InputLeaf):
     ``set_options`` swaps the suggestions, say as the person types.
     """
 
-    _wire_type = "AutocompleteRef"
+    _wire_type = "Autocomplete"
 
     @classmethod
     def slot(

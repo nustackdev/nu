@@ -1,10 +1,10 @@
 """Chrome containers -- Refs for the boxes that frame their children.
 
-Card, Tabs, Modal, Accordion, Form, Fieldset and Field. Each is a
+Card, Tabs, Dialog, Accordion, Form, Fieldset and Field. Each is a
 ``CollectionRef``: children are open-ended, and the chrome the box carries
 of its own (a Card's title, a Tabs' active tab, a Field's label) is props
 seeded by ``slot()`` and driven by ``set_*``. Their layout is the four layers
-of ``layout``: Card, Modal, Form and Fieldset stack a body the way a Column
+of ``layout``: Card, Dialog, Form and Fieldset stack a body the way a Column
 does and keep the same per child maps; Field, Tabs and Accordion hold fixed
 parts and take the size layer (Field its ``gap`` too), the parts carry their
 own. The Shapes over them live in ``nustd.ui.shapes.chrome``.
@@ -67,10 +67,10 @@ if TYPE_CHECKING:
 __all__ = [
     "AccordionRef",
     "CardRef",
+    "DialogRef",
     "FieldRef",
     "FieldsetRef",
     "FormRef",
-    "ModalRef",
     "TabsRef",
 ]
 
@@ -633,13 +633,13 @@ class _SetErrors(Send):
         return values[0]
 
 
-class ModalRef(Changes, ChildLayout, DictCollectionRef):
+class DialogRef(Changes, ChildLayout, DictCollectionRef):
     """Dialog overlay. Open vs closed is the thing it carries, so it has a `set()`.
 
     ``title`` heads the dialog. For more than a string (an icon, a name and
-    a badge), build a ``header`` child: ``modal.header`` is the Shape's
+    a badge), build a ``header`` child: ``dialog.header`` is the Shape's
     ``header`` slot or a Row there, drawn in the title's place with the close
-    button kept beside it, and the dialog is named by its text. The modal
+    button kept beside it, and the dialog is named by its text. The dialog
     only places it, full width and free to shrink. Every other child is the
     body.
 
@@ -654,7 +654,7 @@ class ModalRef(Changes, ChildLayout, DictCollectionRef):
     ``divided``, and the per child maps.
     """
 
-    _wire_type = "Modal"
+    _wire_type = "Dialog"
     _parts: ClassVar[frozenset[str]] = frozenset({HEADER})
     _layout: ClassVar[frozenset[str]] = STACK
     _children: ClassVar[tuple[str, ...]] = FLOW_CHILDREN

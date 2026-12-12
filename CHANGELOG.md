@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Reorganize the UI kit by family, with a clear overlay and touch hierarchy
 - Add OnAnyEach: one subscription over a source per element of a list
 - Add length and order watches to lists, sets, kh57 and ordered dicts
 - A cluster carrier read as ended has its actor gone; kills hit only their target

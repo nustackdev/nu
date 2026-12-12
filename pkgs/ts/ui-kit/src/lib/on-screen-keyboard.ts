@@ -9,7 +9,7 @@
 // zoomed page reads as no keyboard. A difference under `KEYBOARD_MIN_PX` is a
 // browser bar settling, not a keyboard.
 //
-// The bottom sheet (../components/ui/bottom-sheet.tsx) rides on this: lifted
+// The bottom sheet (../components/touch/bottom-sheet.tsx) rides on this: lifted
 // by the inset while the keyboard is up, never stretched.
 
 import { useEffect, useState } from "react";

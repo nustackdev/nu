@@ -71,7 +71,7 @@ class TreeRef(Readable, Emits, LeafRef):
             :meth:`on_move`.
     """
 
-    _wire_type: ClassVar[str] = "TreeRef"
+    _wire_type: ClassVar[str] = "Tree"
     _reader_events: ClassVar[dict[str, str]] = {"expanded": TOGGLE}
 
     @classmethod

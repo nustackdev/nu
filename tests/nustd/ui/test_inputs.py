@@ -10,7 +10,7 @@ import nu
 from nu import Context, Shape
 from nustd.ui import Column, Session
 from nustd.ui.core import Changed
-from nustd.ui.refs import ButtonRef, Row, SelectRef, SketchRef, TextRef, ToggleRef
+from nustd.ui.refs import ButtonRef, Row, SelectRef, SketchBoardRef, TextRef, ToggleRef
 
 
 class _RecordingSession:
@@ -78,7 +78,7 @@ def test_button_seeds_its_icon_and_tooltip_on_the_wire():
     handle = _mount(ButtonRef.slot(icon="plus", tooltip="Add"))
     [frame] = _frames(handle.set_label("Add"))
     assert _seeded(frame) == (
-        "ButtonRef",
+        "Button",
         {
             "label": "",
             "variant": "primary",
@@ -125,7 +125,7 @@ def test_button_existing_payloads_unchanged():
 
 
 def test_toggle_wire_type_and_slot_defaults():
-    assert ToggleRef._wire_type == "ToggleRef"
+    assert ToggleRef._wire_type == "Toggle"
     assert ToggleRef.slot().props == {
         "icon": "",
         "value": False,
@@ -191,7 +191,7 @@ def test_select_value_contract_unchanged_when_searchable():
     assert result[0] == "a"
 
 
-# --- SketchRef -----------------------------------------------------------------
+# --- SketchBoardRef ----------------------------------------------------------
 
 _ELEMENTS = [
     {"type": "path", "points": [[0.1, 0.2], [0.3, 0.4, 0.6]], "stroke": "ink", "width": 0.012},
@@ -210,8 +210,8 @@ _ELEMENTS = [
 
 
 def test_sketch_wire_type_and_slot_defaults():
-    assert SketchRef._wire_type == "SketchRef"
-    assert SketchRef.slot().props == {
+    assert SketchBoardRef._wire_type == "SketchBoard"
+    assert SketchBoardRef.slot().props == {
         "width": 280,
         "height": None,
         "tools": ["pen", "rect", "ellipse", "line", "arrow"],
@@ -224,14 +224,14 @@ def test_sketch_wire_type_and_slot_defaults():
 
 
 def test_sketch_mnist_config():
-    props = SketchRef.slot(tools=["pen"], controls=["clear"], defaults={"size": 0.07}).props
+    props = SketchBoardRef.slot(tools=["pen"], controls=["clear"], defaults={"size": 0.07}).props
     assert props["tools"] == ["pen"]
     assert props["controls"] == ["clear"]
     assert props["defaults"] == {"size": 0.07}
 
 
 def test_sketch_config_keeps_toolbar_order_and_empty_controls():
-    props = SketchRef.slot(tools=["arrow", "pen"], controls=[], width=480.0, height=270).props
+    props = SketchBoardRef.slot(tools=["arrow", "pen"], controls=[], width=480.0, height=270).props
     assert props["tools"] == ["pen", "arrow"]
     assert props["controls"] == []
     assert (props["width"], props["height"]) == (480, 270)
@@ -247,7 +247,7 @@ def test_sketch_config_refuses_unknown_names():
         {"defaults": {"size": 0}},
     ):
         try:
-            SketchRef.slot(**bad)
+            SketchBoardRef.slot(**bad)
         except ValueError:
             continue
         raise AssertionError(f"accepted {bad}")
@@ -262,7 +262,7 @@ def test_sketch_slot_normalizes_seed_elements():
         "junk",
         {"type": "ellipse", "x": 0.1, "y": 0.1, "w": 0.2, "h": 0.2, "fill": "none"},
     ]
-    assert SketchRef.slot(value=seed).props["value"] == [
+    assert SketchBoardRef.slot(value=seed).props["value"] == [
         {"type": "path", "points": [[0.1, 0.2], [1.0, 0.0]]},
         {"type": "rect", "x": 0.3, "y": 0.5, "w": 0.2, "h": 0.5, "stroke": "blue"},
         {"type": "ellipse", "x": 0.1, "y": 0.1, "w": 0.2, "h": 0.2, "fill": "none"},
@@ -270,37 +270,37 @@ def test_sketch_slot_normalizes_seed_elements():
 
 
 def test_sketch_standalone_carries_slot_props():
-    pad = SketchRef("pad", props={"width": 140, "controls": []})
+    pad = SketchBoardRef("pad", props={"width": 140, "controls": []})
     assert pad._props["width"] == 140
     assert pad._props["controls"] == []
     assert pad._props["value"] == []
 
 
 def test_sketch_set_writes_the_elements():
-    handle = _mount(SketchRef.slot(label="Board"))
+    handle = _mount(SketchBoardRef.slot(label="Board"))
     [frame] = _frames(handle.set(_ELEMENTS))
     assert frame.ref == ("page", "sec", "w")
     assert frame.op == "write"
     assert frame.payload == _ELEMENTS
-    assert _seeded(frame)[0] == "SketchRef"
+    assert _seeded(frame)[0] == "SketchBoard"
     assert _seeded(frame)[1]["label"] == "Board"
 
 
 def test_sketch_set_normalizes_computed_elements_too():
-    handle = _mount(SketchRef.slot())
+    handle = _mount(SketchBoardRef.slot())
     elements = nu.List.of(nu.Dict.of(type="line", points=[(0, 0), (2, 1)]))
     [frame] = _frames(handle.set(elements))
     assert frame.payload == [{"type": "line", "points": [[0.0, 0.0], [1.0, 1.0]]}]
 
 
 def test_sketch_set_empty_and_clear_both_wipe():
-    handle = _mount(SketchRef.slot())
+    handle = _mount(SketchBoardRef.slot())
     assert _frames(handle.set([]))[0].payload == []
     assert _frames(handle.clear())[0].payload == []
 
 
 def test_sketch_set_keeps_pressure_on_paths_only():
-    handle = _mount(SketchRef.slot())
+    handle = _mount(SketchBoardRef.slot())
     [frame] = _frames(
         handle.set([{"type": "line", "points": [(0, 0, 0.5), (1.5, 1, 0.5)]}, [(0.5, 0.5, 2)]])
     )
@@ -311,13 +311,13 @@ def test_sketch_set_keeps_pressure_on_paths_only():
 
 
 def test_sketch_chrome_setters_merge_one_key():
-    handle = _mount(SketchRef.slot())
+    handle = _mount(SketchBoardRef.slot())
     assert _frames(handle.set_label("Draw a digit"))[0].payload == {"label": "Draw a digit"}
     assert _frames(handle.set_readonly(True))[0].payload == {"readonly": True}
 
 
 def test_sketch_reads_the_live_elements():
-    handle = _mount(SketchRef.slot())
+    handle = _mount(SketchBoardRef.slot())
     sess = _RecordingSession(value=_ELEMENTS)
     result = asyncio.run(nu.arun(handle, Context().bind(Session, sess)))
     assert sess.reads == [("page", "sec", "w")]
@@ -325,7 +325,7 @@ def test_sketch_reads_the_live_elements():
 
 
 def test_sketch_read_of_nothing_is_a_blank_board():
-    handle = _mount(SketchRef.slot())
+    handle = _mount(SketchBoardRef.slot())
     result = asyncio.run(nu.arun(handle, Context().bind(Session, _RecordingSession(value=None))))
     assert result[0] == []
 
@@ -362,7 +362,7 @@ class _Tab(_RecordingSession):
 
 def test_sketch_on_change_reacts_to_an_element():
     """An element landing in the browser is one notify; the reaction reads the board back."""
-    sec = type("PadSec", (Row,), {"pad": SketchRef.slot(), "count": TextRef.slot()})
+    sec = type("PadSec", (Row,), {"pad": SketchBoardRef.slot(), "count": TextRef.slot()})
     page = type("PadPage", (Column,), {"sec": sec.slot()})
     app = type("PadApp", (Shape,), {"page": page.slot()})
     pad, count = app.page.sec.pad, app.page.sec.count

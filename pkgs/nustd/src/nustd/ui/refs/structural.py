@@ -259,7 +259,7 @@ class HistoryRef(Changes, LeafRef):
     ``encode_query`` writes (``nustd.ui``), the same on both sides.
     """
 
-    _wire_type = "HistoryRef"
+    _wire_type = "History"
 
     def _lift(self, raw: object) -> object:
         # Reading the ref is the uri, as it always was; the rest of the entry
@@ -348,7 +348,7 @@ class TitleRef(LeafRef):
     seed the browser on init.
     """
 
-    _wire_type = "TitleRef"
+    _wire_type = "Title"
 
     @classmethod
     def slot(cls, *, default: str = "", suffix: str = "") -> Self:

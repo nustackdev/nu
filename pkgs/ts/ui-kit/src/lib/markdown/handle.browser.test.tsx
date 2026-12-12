@@ -1036,8 +1036,8 @@ describe("N. hints drawn through the editor", () => {
 	});
 });
 
-// Rows 188 and 189 (the echo guard) live in ../../nodes/input/markdown.test.tsx:
-// the guard is MarkdownRef's, where the saves go out and the frames come in.
+// Rows 188 and 189 (the echo guard) live in ../../nodes/content/markdown.test.tsx:
+// the guard is Markdown's, where the saves go out and the frames come in.
 describe("M. live writes", () => {
 	it("row 186: inbound_lands_when_clean", async () => {
 		const h = open("");

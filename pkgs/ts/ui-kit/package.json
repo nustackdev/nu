@@ -23,6 +23,10 @@
 			"types": "./src/nodes/index.ts",
 			"import": "./src/nodes/index.ts"
 		},
+		"./touch": {
+			"types": "./src/touch.ts",
+			"import": "./src/touch.ts"
+		},
 		"./styles": "./dist/styles.css"
 	},
 	"files": [

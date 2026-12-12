@@ -12,9 +12,11 @@ describe("node registry", () => {
 		expect(Object.keys(nodeEntries)).toHaveLength(91);
 	});
 
-	it("names the page section by its wire type", () => {
-		expect(nodeEntries.PageSection).toBeDefined();
-		expect(nodeEntries.Section).toBeUndefined();
+	it("names each type after its kit component, with no Ref suffix", () => {
+		expect(nodeEntries.Section).toBeDefined();
+		expect(nodeEntries.Dialog).toBeDefined();
+		expect(nodeEntries.Text).toBeDefined();
+		expect(Object.keys(nodeEntries).filter((type) => type.endsWith("Ref"))).toEqual([]);
 	});
 
 	it("gives every type a component", () => {

@@ -76,7 +76,7 @@ class ColorPickerRef(Moves, Submits, InputLeaf):
     the trigger as the swatch alone.
     """
 
-    _wire_type = "ColorPickerRef"
+    _wire_type = "ColorPicker"
 
     @classmethod
     def slot(

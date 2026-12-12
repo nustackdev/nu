@@ -1,14 +1,18 @@
-// Media node types: images, video, audio and files, server-owned and display only.
+// Media: images, video, audio, files, avatars and icons, display only.
 
 import type { NodeEntry } from "../../tree";
-import { AudioRef } from "./audio";
-import { FileRef } from "./file";
-import { ImageRef } from "./image";
-import { VideoRef } from "./video";
+import { AudioNode } from "./audio";
+import { AvatarNode } from "./avatar";
+import { FileNode } from "./file";
+import { IconNode } from "./icon";
+import { ImageNode } from "./image";
+import { VideoNode } from "./video";
 
 export const mediaEntries: Record<string, NodeEntry> = {
-	ImageRef,
-	VideoRef,
-	AudioRef,
-	FileRef,
+	Image: ImageNode,
+	Video: VideoNode,
+	Audio: AudioNode,
+	File: FileNode,
+	Avatar: AvatarNode,
+	Icon: IconNode,
 };

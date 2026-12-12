@@ -148,4 +148,4 @@ def test_reset_ships_a_reset_frame():
     handle = _mount(SegmentedControlRef.slot(options=OPTS, value="a"))
     [frame] = _frames(handle.reset())
     assert frame.op == "reset"
-    assert frame.chain[-1][1] == "SegmentedControlRef"
+    assert frame.chain[-1][1] == "SegmentedControl"

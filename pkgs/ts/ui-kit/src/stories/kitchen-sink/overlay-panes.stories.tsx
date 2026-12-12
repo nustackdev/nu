@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import type * as React from "react";
 import { useEffect, useRef } from "react";
-import { Button } from "../../components/ui/button";
+import { Button } from "../../components/actions/button";
 import {
 	Combobox,
 	ComboboxContent,
@@ -30,47 +30,7 @@ import {
 	ComboboxItem,
 	ComboboxList,
 	ComboboxTrigger,
-} from "../../components/ui/combobox";
-import {
-	CommandEmpty,
-	CommandGroup,
-	CommandInput,
-	CommandItem,
-	CommandList,
-	CommandPalette,
-	CommandSeparator,
-	CommandShortcut,
-} from "../../components/ui/command-palette";
-import {
-	ContextMenu,
-	ContextMenuContent,
-	ContextMenuItem,
-	ContextMenuLabel,
-	ContextMenuSeparator,
-	ContextMenuShortcut,
-	ContextMenuTrigger,
-} from "../../components/ui/context-menu";
-import { DatePicker } from "../../components/ui/date-picker";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from "../../components/ui/dialog";
-import {
-	DropdownMenu,
-	DropdownMenuCheckboxItem,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuLabel,
-	DropdownMenuSeparator,
-	DropdownMenuShortcut,
-	DropdownMenuTrigger,
-} from "../../components/ui/dropdown-menu";
-import { Input } from "../../components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/popover";
+} from "../../components/choice/combobox";
 import {
 	Select,
 	SelectContent,
@@ -80,23 +40,63 @@ import {
 	SelectSeparator,
 	SelectTrigger,
 	SelectValue,
-} from "../../components/ui/select";
+} from "../../components/choice/select";
+import { Shortcut } from "../../components/content/shortcut";
+import { Text } from "../../components/content/text";
+import { Input } from "../../components/inputs/input";
 import {
-	Sheet,
-	SheetContent,
-	SheetDescription,
-	SheetFooter,
-	SheetHeader,
-	SheetTitle,
-} from "../../components/ui/sheet";
-import { Shortcut } from "../../components/ui/shortcut";
-import { Text } from "../../components/ui/text";
+	CommandEmpty,
+	CommandGroup,
+	CommandInput,
+	CommandItem,
+	CommandList,
+	CommandPalette,
+	CommandSeparator,
+	CommandShortcut,
+} from "../../components/overlays/command-palette";
+import {
+	ContextMenu,
+	ContextMenuContent,
+	ContextMenuItem,
+	ContextMenuLabel,
+	ContextMenuSeparator,
+	ContextMenuShortcut,
+	ContextMenuTrigger,
+} from "../../components/overlays/context-menu";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "../../components/overlays/dialog";
+import {
+	Drawer,
+	DrawerContent,
+	DrawerDescription,
+	DrawerFooter,
+	DrawerHeader,
+	DrawerTitle,
+} from "../../components/overlays/drawer";
+import {
+	DropdownMenu,
+	DropdownMenuCheckboxItem,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuSeparator,
+	DropdownMenuShortcut,
+	DropdownMenuTrigger,
+} from "../../components/overlays/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "../../components/overlays/popover";
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
-} from "../../components/ui/tooltip";
+} from "../../components/overlays/tooltip";
+import { DatePicker } from "../../components/pickers/date-picker";
 
 const noop = () => {};
 
@@ -405,23 +405,23 @@ export const DialogOpen: StoryObj = {
 	),
 };
 
-export const SheetOpen: StoryObj = {
-	name: "Sheet",
+export const DrawerOpen: StoryObj = {
+	name: "Drawer",
 	render: () => (
 		<Pane>
-			<Sheet open>
-				<SheetContent side="right" width={320}>
-					<SheetHeader>
-						<SheetTitle>Run details</SheetTitle>
-						<SheetDescription>Inspect and edit the selected run.</SheetDescription>
-					</SheetHeader>
+			<Drawer open>
+				<DrawerContent side="right" width={320}>
+					<DrawerHeader>
+						<DrawerTitle>Run details</DrawerTitle>
+						<DrawerDescription>Inspect and edit the selected run.</DrawerDescription>
+					</DrawerHeader>
 					<Input placeholder="Run name" />
-					<SheetFooter>
+					<DrawerFooter>
 						<Button variant="ghost">Close</Button>
 						<Button>Save</Button>
-					</SheetFooter>
-				</SheetContent>
-			</Sheet>
+					</DrawerFooter>
+				</DrawerContent>
+			</Drawer>
 		</Pane>
 	),
 };

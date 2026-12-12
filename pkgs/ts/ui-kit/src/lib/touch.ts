@@ -57,12 +57,24 @@ export function useTouch(): boolean {
 /**
  * Force touch mode on or off for `children`, and mark the document to match
  * while mounted. For stories and tests: an app never sets the mode itself.
+ * `markDocument={false}` leaves the document alone, for a story that shows
+ * both modes side by side (the touch CSS, the unseen hit areas, then stays
+ * the device's).
  */
-export function TouchProvider({ value, children }: { value: boolean; children?: ReactNode }) {
+export function TouchProvider({
+	value,
+	markDocument = true,
+	children,
+}: {
+	value: boolean;
+	markDocument?: boolean;
+	children?: ReactNode;
+}) {
 	useLayoutEffect(() => {
+		if (!markDocument) return;
 		const before = document.documentElement.hasAttribute(TOUCH_ATTR);
 		mark(value);
 		return () => mark(before);
-	}, [value]);
+	}, [value, markDocument]);
 	return createElement(TouchContext.Provider, { value }, children);
 }

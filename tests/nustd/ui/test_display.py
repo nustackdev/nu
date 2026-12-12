@@ -59,9 +59,9 @@ DISPLAY = [AvatarRef, BreadcrumbRef, SkeletonRef, SpinnerRef, StatusPillRef]
 
 
 @pytest.mark.parametrize("cls", DISPLAY, ids=lambda c: c.__name__)
-def test_each_is_a_leaf_on_the_wire_under_its_own_name(cls):
+def test_each_is_a_leaf_on_the_wire_under_its_component_name(cls):
     assert issubclass(cls, LeafRef)
-    assert cls.__dict__["_wire_type"] == cls.__name__
+    assert cls.__dict__["_wire_type"] == cls.__name__.removesuffix("Ref")
 
 
 @pytest.mark.parametrize("cls", DISPLAY, ids=lambda c: c.__name__)
@@ -84,7 +84,7 @@ def test_each_refuses_children(cls):
 def test_slot_defaults_seed_the_boot_chain(cls, defaults):
     assert cls.slot().props == defaults
     [frame] = _frames(_mount(cls).set_lines(2) if cls is SkeletonRef else _mount(cls).set("x"))
-    assert frame.chain[-1][1:] == (cls.__name__, defaults)
+    assert frame.chain[-1][1:] == (cls.__name__.removesuffix("Ref"), defaults)
 
 
 def test_props_keyword_normalizes_through_slot():

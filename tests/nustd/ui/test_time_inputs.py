@@ -87,7 +87,7 @@ def test_time_set_writes_the_bare_value_and_seeds_the_chain():
     assert frame.op == "write"
     assert frame.payload == "12:15"
     wire_type, props = frame.chain[-1][1:]
-    assert wire_type == "TimePickerRef"
+    assert wire_type == "TimePicker"
     assert props["value"] == "07:00"
     assert props["label"] == "Alarm"
 

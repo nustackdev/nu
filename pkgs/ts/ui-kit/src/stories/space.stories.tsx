@@ -1,8 +1,8 @@
 // Spacing + radius visual reference.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Heading } from "../components/ui/heading";
-import { Text } from "../components/ui/text";
+import { Heading } from "../components/content/heading";
+import { Text } from "../components/content/text";
 
 // Tailwind v4 default spacing scale (in 4px steps).
 const SPACING: Array<{ name: string; px: string; twClass: string }> = [
@@ -44,87 +44,81 @@ const CONTAINERS: Array<{ name: string; value: string; twClass: string }> = [
 export const Spacing: StoryObj = {
 	render: () => (
 		<div className="mx-auto max-w-5xl px-8 py-12">
-				<Heading as="h1" size="3xl" className="mb-2">
-					Spacing scale
-				</Heading>
-				<Text size="sm" tone="secondary" className="mb-10">
-					4px base. Tailwind classes p-*, m-*, gap-*, w-*, h-* all key off this
-					ladder. IDE density hits harder on the small end than shadcn defaults.
-				</Text>
+			<Heading as="h1" size="3xl" className="mb-2">
+				Spacing scale
+			</Heading>
+			<Text size="sm" tone="secondary" className="mb-10">
+				4px base. Tailwind classes p-*, m-*, gap-*, w-*, h-* all key off this ladder. IDE density
+				hits harder on the small end than shadcn defaults.
+			</Text>
 
-				<div className="space-y-2">
-					{SPACING.map((s) => (
-						<div
-							key={s.name}
-							className="grid grid-cols-[6rem_5rem_1fr] items-center gap-3"
-						>
-							<div className="font-mono text-xs text-text-primary">{s.name}</div>
-							<div className="font-mono text-xs text-text-muted">{s.px}</div>
-							<div className="flex items-center gap-2">
-								<div className={`h-4 bg-accent rounded-sm ${s.twClass}`} />
-							</div>
+			<div className="space-y-2">
+				{SPACING.map((s) => (
+					<div key={s.name} className="grid grid-cols-[6rem_5rem_1fr] items-center gap-3">
+						<div className="font-mono text-xs text-text-primary">{s.name}</div>
+						<div className="font-mono text-xs text-text-muted">{s.px}</div>
+						<div className="flex items-center gap-2">
+							<div className={`h-4 bg-accent rounded-sm ${s.twClass}`} />
 						</div>
-					))}
-				</div>
+					</div>
+				))}
 			</div>
+		</div>
 	),
 };
 
 export const Radius: StoryObj = {
 	render: () => (
 		<div className="mx-auto max-w-5xl px-8 py-12">
-				<Heading as="h1" size="3xl" className="mb-2">
-					Radius scale
-				</Heading>
-				<Text size="sm" tone="secondary" className="mb-10">
-					Card/Panel default to lg; Dialog/Sheet lg-xl; Input/Button md; Badge/Kbd
-					sm; pill shapes full.
-				</Text>
+			<Heading as="h1" size="3xl" className="mb-2">
+				Radius scale
+			</Heading>
+			<Text size="sm" tone="secondary" className="mb-10">
+				Card defaults to lg; Dialog/Drawer lg-xl; Input/Button md; Badge/Kbd sm; pill shapes full.
+			</Text>
 
-				<div className="grid grid-cols-2 gap-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
-					{RADII.map((r) => (
-						<div key={r.name} className="flex flex-col items-center gap-2">
-							<div
-								className={`size-20 bg-bg-hover border border-accent-line ${r.twClass}`}
-							/>
-							<div className="text-center">
-								<div className="font-mono text-xs text-text-primary">{r.name}</div>
-								<div className="font-mono text-[10.5px] text-text-muted">{r.value}</div>
-							</div>
+			<div className="grid grid-cols-2 gap-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
+				{RADII.map((r) => (
+					<div key={r.name} className="flex flex-col items-center gap-2">
+						<div className={`size-20 bg-bg-hover border border-accent-line ${r.twClass}`} />
+						<div className="text-center">
+							<div className="font-mono text-xs text-text-primary">{r.name}</div>
+							<div className="font-mono text-[10.5px] text-text-muted">{r.value}</div>
 						</div>
-					))}
-				</div>
+					</div>
+				))}
 			</div>
+		</div>
 	),
 };
 
 export const Containers: StoryObj = {
 	render: () => (
 		<div className="mx-auto max-w-6xl px-8 py-12">
-				<Heading as="h1" size="3xl" className="mb-2">
-					Container widths
-				</Heading>
-				<Text size="sm" tone="secondary" className="mb-10">
-					Max-width tokens for prose, form rails, panels, and dashboard shells.
-				</Text>
+			<Heading as="h1" size="3xl" className="mb-2">
+				Container widths
+			</Heading>
+			<Text size="sm" tone="secondary" className="mb-10">
+				Max-width tokens for prose, form rails, panels, and dashboard shells.
+			</Text>
 
-				<div className="space-y-4">
-					{CONTAINERS.map((c) => (
-						<div key={c.name}>
-							<div className="mb-1.5 flex items-baseline justify-between font-mono text-xs">
-								<span className="text-text-primary">{c.name}</span>
-								<span className="text-text-muted">{c.value}</span>
-							</div>
-							<div
-								className="h-4 rounded-sm border border-border-subtle bg-bg-hover"
-								style={{
-									maxWidth: c.value,
-								}}
-							/>
+			<div className="space-y-4">
+				{CONTAINERS.map((c) => (
+					<div key={c.name}>
+						<div className="mb-1.5 flex items-baseline justify-between font-mono text-xs">
+							<span className="text-text-primary">{c.name}</span>
+							<span className="text-text-muted">{c.value}</span>
 						</div>
-					))}
-				</div>
+						<div
+							className="h-4 rounded-sm border border-border-subtle bg-bg-hover"
+							style={{
+								maxWidth: c.value,
+							}}
+						/>
+					</div>
+				))}
 			</div>
+		</div>
 	),
 };
 

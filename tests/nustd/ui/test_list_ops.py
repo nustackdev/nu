@@ -62,7 +62,7 @@ def test_insert_a_child_from_the_item_default():
     lst = ListRef("l", item=TextRef)
     frames = _frames(lst.insert(lst[0]))
     assert [f.op for f in frames] == ["insert_item", "init"]
-    assert frames[1].chain[-1][:2] == ("0", "TextRef")
+    assert frames[1].chain[-1][:2] == ("0", "Text")
 
 
 def test_insert_a_bare_child_only_places():

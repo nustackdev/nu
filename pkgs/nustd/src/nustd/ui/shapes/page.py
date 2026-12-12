@@ -9,8 +9,8 @@ the Ref carries the chrome methods, the slot defaults and the wire type, and
         stats = Stats.slot(max_columns=3)
 
     class Sidebar(NavList):
-        home = NavItemRef.slot(label="Home", href="/", icon="house")
-        docs = NavItemRef.slot(label="Docs", href="/docs", icon="book-open")
+        home = NavLinkRef.slot(label="Home", href="/", icon="house")
+        docs = NavLinkRef.slot(label="Docs", href="/docs", icon="book-open")
 
     usage = Usage.slot(title="Usage", description="Last 30 days")
     sidebar = Sidebar.slot(label="Workspace")

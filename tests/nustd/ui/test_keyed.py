@@ -83,13 +83,13 @@ KIND = {
     "InputGroup": DictCollectionRef,
     "Line": ListCollectionRef,
     "List": DictCollectionRef,
-    "Modal": DictCollectionRef,
+    "Dialog": DictCollectionRef,
     "NavList": DictCollectionRef,
     "PageSection": DictCollectionRef,
     "Popover": DictCollectionRef,
     "Quote": DictCollectionRef,
     "Row": DictCollectionRef,
-    "Sheet": DictCollectionRef,
+    "Drawer": DictCollectionRef,
     "Tabs": DictCollectionRef,
 }
 
@@ -100,9 +100,15 @@ def test_every_container_shape_has_one_kind():
         assert issubclass(getattr(shapes, name)._ref_cls, kind), name
 
 
+#: Shapes whose wire type is not their own name.
+_DRAWN_AS = {"PageSection": "Section"}
+
+
 def test_every_container_ref_has_exactly_one_shape_named_after_it():
     """Shape, Ref and wire type line up 1:1: ``XRef`` has one Shape, ``X``,
-    drawn as ``X``, and both are exported from shapes, refs and the root."""
+    drawn as ``X``, and both are exported from shapes, refs and the root.
+    PageSection is the one exception on the wire: it draws as the kit's
+    ``Section``, a name the Python side already gives the Shape base."""
     from nustd.ui import refs
     from nustd.ui.core.base import _wire_type_of
     from nustd.ui.refs import collections
@@ -120,7 +126,7 @@ def test_every_container_ref_has_exactly_one_shape_named_after_it():
         assert len(owners) == 1, (ref_name, owners)
         name = ref_name.removesuffix("Ref")
         assert owners[0].__name__ == name, ref_name
-        assert _wire_type_of(owners[0]) == name
+        assert _wire_type_of(owners[0]) == _DRAWN_AS.get(name, name)
         for module in (shapes, refs, ui):
             assert name in module.__all__ and getattr(module, name) is owners[0], (module, name)
         for module in (refs, ui):
@@ -132,14 +138,14 @@ def test_every_dict_container_takes_children_by_key(name):
     page = type("Page", (ui.Column,), {"c": getattr(shapes, name).slot(ui.TextRef)})
     frames = _frames(page.c["k"].set("hi"))
     assert frames[0].ref == ("c", "k")
-    assert frames[0].chain[1][1] == "TextRef"
+    assert frames[0].chain[1][1] == "Text"
 
 
 @pytest.mark.parametrize("name", sorted(n for n, k in KIND.items() if k is ListCollectionRef))
 def test_every_list_container_takes_children_by_index(name):
     page = type("Page", (ui.Column,), {"c": getattr(shapes, name).slot(ui.TextRef)})
     frames = _frames(page.c[2].set("hi"))
-    assert frames[0].chain[1][:2] == ("2", "TextRef")
+    assert frames[0].chain[1][:2] == ("2", "Text")
 
 
 # --- navigation ---------------------------------------------------------------
@@ -147,12 +153,12 @@ def test_every_list_container_takes_children_by_index(name):
 
 def test_a_keyed_child_is_its_template_under_the_key():
     frames = _frames(Home.atlas["lion"].count.set("1"))
-    assert _chain(frames[0]) == [("atlas", "Grid"), ("lion", "Card"), ("count", "StatRef")]
+    assert _chain(frames[0]) == [("atlas", "Grid"), ("lion", "Card"), ("count", "Stat")]
 
 
 def test_an_indexed_child_is_its_template_at_the_index():
     frames = _frames(Home.entries[0].tag.set("VU"))
-    assert _chain(frames[0]) == [("entries", "List"), ("0", "Line"), ("tag", "BadgeRef")]
+    assert _chain(frames[0]) == [("entries", "List"), ("0", "Line"), ("tag", "Badge")]
 
 
 def test_each_key_is_its_own_child():
@@ -194,7 +200,7 @@ def test_declared_slots_and_keyed_children_mix():
 
     named = _frames(Page.atlas.header.set("Atlas"))
     keyed = _frames(Page.atlas["lion"].count.set("1"))
-    assert _chain(named[0]) == [("atlas", "Grid"), ("header", "TextRef")]
+    assert _chain(named[0]) == [("atlas", "Grid"), ("header", "Text")]
     assert _chain(keyed[0])[1] == ("lion", "Card")
 
 
@@ -226,7 +232,7 @@ def test_nested_templates_go_through_a_shape():
 def test_a_ref_built_alone_takes_an_item():
     grid = ui.GridRef("g", item=SpeciesCard)
     frames = _frames(grid["lion"].count.set("1"))
-    assert _chain(frames[0]) == [("g", "Grid"), ("lion", "Card"), ("count", "StatRef")]
+    assert _chain(frames[0]) == [("g", "Grid"), ("lion", "Card"), ("count", "Stat")]
 
 
 def test_a_ref_slot_takes_an_item():
@@ -235,7 +241,7 @@ def test_a_ref_slot_takes_an_item():
 
     frames = _frames(Page.g["k"].set("hi"))
     assert frames[0].chain[0][2]["max_columns"] == 3
-    assert frames[0].chain[1][1] == "TextRef"
+    assert frames[0].chain[1][1] == "Text"
 
 
 # --- refusals -----------------------------------------------------------------

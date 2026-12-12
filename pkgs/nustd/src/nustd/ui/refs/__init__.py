@@ -15,21 +15,21 @@ Layout under ``refs/``:
 
 - collections/: open-ended children, optional chrome. ``CollectionRef``
   (base, the counterpart of ``LeafRef``); container (``ContainerRef``, the page frame); flow (``ColumnRef``, ``RowRef``); grid (``GridRef``); line
-  (``LineRef``); chrome (``CardRef``, ``TabsRef``, ``ModalRef``, ``AccordionRef``, ``FormRef``,
+  (``LineRef``); chrome (``CardRef``, ``TabsRef``, ``DialogRef``, ``AccordionRef``, ``FormRef``,
   ``FieldsetRef``, ``FieldRef``); disclosure (``CollapsibleRef``,
-  ``PopoverRef``, ``SheetRef``); page (``PageSectionRef``, ``NavListRef``);
+  ``PopoverRef``, ``DrawerRef``); page (``PageSectionRef``, ``NavListRef``);
   quote (``QuoteRef``); table (``TableRef``, a content table of places, ``t[r, c]``, and its
   ``TableRowRef``); and ``ListRef``, whose items are its plain strings and
   then any child node.
 - leaves/: one thing drawn from props, never children. ``LeafRef`` (base);
   output (``HeadingRef``, ``TextRef``, ``LinkRef``,
   ``BadgeRef``, ``StatusDotRef``, ``KbdRef``, ``ShortcutRef``, ``AlertRef``,
-  ``DividerRef``, ``EmptyStateRef``, ``StatRef``, ``ProgressRef``,
-  ``GaugeRef``, ``JsonViewerRef``); media (``ImageRef``, ``VideoRef``,
+  ``SeparatorRef``, ``EmptyStateRef``, ``StatRef``, ``ProgressRef``,
+  ``GaugeRef``, ``JsonViewRef``); media (``ImageRef``, ``VideoRef``,
   ``AudioRef``, ``FileRef``);
   display (``AvatarRef``, ``BreadcrumbRef``, ``SkeletonRef``, ``SpinnerRef``,
   ``StatusPillRef``);
-  page (``IconRef``, ``SpacerRef``, ``PageLinkRef``, ``NavItemRef``);
+  page (``IconRef``, ``SpacerRef``, ``PageLinkRef``, ``NavLinkRef``);
   data_table (``DataTableRef`` and its row ops); tree (``TreeRef``); input (tab-owned:
   ``ButtonRef``, ``InputRef``, ``ToggleRef``, ..., plus ``MarkdownRef`` and
   ``CodeRef``, read-only by default and editable on request); and chart
@@ -66,7 +66,7 @@ for it -- `TextRef.set(text)`, `SliderRef.set(n)`, `StatRef.set(value)` --
 with the rest of what it can drive on `set_*` kwargs or `set_*` methods.
 Having a primary value is the whole test, and most containers fail it:
 Row, Column, Card, Fieldset and Tabs wrap their children and carry nothing
-of their own, so they get no `set()`. Modal has one anyway, and is not an
+of their own, so they get no `set()`. Dialog has one anyway, and is not an
 exception to the rule so much as the rule biting: open vs closed is the
 thing a modal carries. ``ListRef.set(items)`` replaces its plain string
 items, the value a string list carries.
@@ -83,7 +83,9 @@ from .collections import (
     CollectionRef,
     ColumnRef,
     ContainerRef,
+    DialogRef,
     DictCollectionRef,
+    DrawerRef,
     FieldRef,
     FieldsetRef,
     FormRef,
@@ -92,14 +94,12 @@ from .collections import (
     LineRef,
     ListCollectionRef,
     ListRef,
-    ModalRef,
     NavListRef,
     PageSectionRef,
     PopoverRef,
     QuoteRef,
     RowRef,
     ShapeCollectionRef,
-    SheetRef,
     TableRef,
     TableRowRef,
     TabsRef,
@@ -136,7 +136,6 @@ from .leaves import (
     DatePickerRef,
     DateRangePickerRef,
     DateTimePickerRef,
-    DividerRef,
     EmptyStateRef,
     FileGone,
     FileRef,
@@ -154,7 +153,7 @@ from .leaves import (
     InputLeaf,
     InputRef,
     InsertRow,
-    JsonViewerRef,
+    JsonViewRef,
     KbdRef,
     LeafRef,
     LineChart,
@@ -162,7 +161,7 @@ from .leaves import (
     MarkdownRef,
     MicCaptureRef,
     MultiSelectRef,
-    NavItemRef,
+    NavLinkRef,
     NoFile,
     NumberInputRef,
     PageLinkRef,
@@ -177,11 +176,12 @@ from .leaves import (
     ScatterChart,
     SegmentedControlRef,
     SelectRef,
+    SeparatorRef,
     SetOrder,
     SetRow,
     ShortcutRef,
     SkeletonRef,
-    SketchRef,
+    SketchBoardRef,
     SliderRef,
     SpacerRef,
     Sparkline,
@@ -231,6 +231,8 @@ from nustd.ui.shapes import (
     Collapsible,
     Column,
     Container,
+    Dialog,
+    Drawer,
     Field,
     Fieldset,
     Form,
@@ -238,13 +240,11 @@ from nustd.ui.shapes import (
     InputGroup,
     Line,
     List,
-    Modal,
     NavList,
     PageSection,
     Popover,
     Quote,
     Row,
-    Sheet,
     Tabs,
 )
 
@@ -283,8 +283,11 @@ __all__ = [
     "DatePickerRef",
     "DateRangePickerRef",
     "DateTimePickerRef",
+    "Dialog",
+    "DialogRef",
     "DictCollectionRef",
-    "DividerRef",
+    "Drawer",
+    "DrawerRef",
     "EmptyStateRef",
     "Field",
     "FieldRef",
@@ -314,7 +317,7 @@ __all__ = [
     "InputRef",
     "InsertItem",
     "InsertRow",
-    "JsonViewerRef",
+    "JsonViewRef",
     "KbdRef",
     "KeepItems",
     "LeafRef",
@@ -327,11 +330,9 @@ __all__ = [
     "ListRef",
     "MarkdownRef",
     "MicCaptureRef",
-    "Modal",
-    "ModalRef",
     "MoveItem",
     "MultiSelectRef",
-    "NavItemRef",
+    "NavLinkRef",
     "NavList",
     "NavListRef",
     "NoFile",
@@ -364,15 +365,14 @@ __all__ = [
     "SectionRef",
     "SegmentedControlRef",
     "SelectRef",
+    "SeparatorRef",
     "SetChild",
     "SetOrder",
     "SetRow",
     "ShapeCollectionRef",
-    "Sheet",
-    "SheetRef",
     "ShortcutRef",
     "SkeletonRef",
-    "SketchRef",
+    "SketchBoardRef",
     "SliderRef",
     "SpacerRef",
     "Sparkline",

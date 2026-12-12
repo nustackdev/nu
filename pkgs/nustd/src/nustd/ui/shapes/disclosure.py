@@ -1,4 +1,4 @@
-"""Disclosure Shapes -- Collapsible, Popover and Sheet.
+"""Disclosure Shapes -- Collapsible, Popover and Drawer.
 
 Each is a Section over its container Ref (``nustd.ui.refs.collections.disclosure``):
 the Ref carries ``set()``, ``on_change()``, the slot defaults and the wire
@@ -9,10 +9,10 @@ subclass and drive open state off the bound Ref (``page.details.set(open=True)``
 from __future__ import annotations
 
 from nustd.ui.core import Section
-from nustd.ui.refs.collections.disclosure import CollapsibleRef, PopoverRef, SheetRef
+from nustd.ui.refs.collections.disclosure import CollapsibleRef, DrawerRef, PopoverRef
 
 
-__all__ = ["Collapsible", "Popover", "Sheet"]
+__all__ = ["Collapsible", "Drawer", "Popover"]
 
 
 class Collapsible(Section):
@@ -59,12 +59,12 @@ class Popover(Section):
     _ref_cls = PopoverRef
 
 
-class Sheet(Section):
-    """Edge drawer with its slots as the body. Props as ``SheetRef.slot``.
+class Drawer(Section):
+    """Edge panel with its slots as the body. Props as ``DrawerRef.slot``.
 
     As a Shape::
 
-        class Inspector(nustd.ui.Sheet):
+        class Inspector(nustd.ui.Drawer):
             form = EditForm.slot()
 
         class Home(nustd.ui.Column):
@@ -74,11 +74,11 @@ class Sheet(Section):
 
     Refs alone, no Shape::
 
-        sheet = SheetRef("inspector", parent_ref=col, props={"title": "Edit host"})
-        TextRef("note", parent_ref=sheet).set("hello") >> sheet.set(open=True)
+        drawer = DrawerRef("inspector", parent_ref=col, props={"title": "Edit host"})
+        TextRef("note", parent_ref=drawer).set("hello") >> drawer.set(open=True)
 
     A slot named ``header`` draws in the title's place instead of the body;
-    ``sheet.header`` reaches it.
+    ``drawer.header`` reaches it.
     """
 
-    _ref_cls = SheetRef
+    _ref_cls = DrawerRef

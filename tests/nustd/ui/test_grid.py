@@ -129,7 +129,7 @@ def test_refs_alone_computed_cells_resolve_distinct_paths():
         ("page", "Column"),
         ("g", "Grid"),
         ("c1", "Card"),
-        ("s", "StatRef"),
+        ("s", "Stat"),
     ]
     assert frames[0].chain[1][2] == {"min_cell_width": 200}
 
@@ -229,7 +229,7 @@ def test_placed_cell_sits_at_r_comma_c():
     g = GridRef("g", props={"cols": "2fr 1fr"})
     [frame] = _frames(g[1, 0].to(TextRef).set("x"))
     assert frame.ref == ("g", "1,0")
-    assert _chain(frame) == [("g", "Grid"), ("1,0", "TextRef")]
+    assert _chain(frame) == [("g", "Grid"), ("1,0", "Text")]
     assert frame.chain[0][2]["cols"] == "2fr 1fr"
 
 

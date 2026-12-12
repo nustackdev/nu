@@ -3,9 +3,9 @@
 // other.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Text } from "../components/ui/text";
+import { Text } from "../components/content/text";
 import { cn } from "../lib/utils";
-import { ThemePair, sinkParameters } from "./kitchen-sink/frame";
+import { sinkParameters, ThemePair } from "./kitchen-sink/frame";
 
 type Level = {
 	n: number;
@@ -42,7 +42,7 @@ const LEVELS: Level[] = [
 		name: "modal",
 		recipe: "bg-bg-elevated border-border-default shadow-modal, over bg-bg-overlay",
 		classes: "bg-bg-elevated border border-border-default shadow-modal",
-		uses: "dialog, sheet, command palette",
+		uses: "dialog, drawer, command palette",
 	},
 ];
 
@@ -81,7 +81,10 @@ export const Stack: StoryObj = {
 	parameters: sinkParameters,
 	render: () => (
 		<ThemePair>
-			<div className="relative rounded-lg border border-border-subtle bg-bg-canvas" style={{ height: 400 }}>
+			<div
+				className="relative rounded-lg border border-border-subtle bg-bg-canvas"
+				style={{ height: 400 }}
+			>
 				<div className="p-4">
 					<Text size="xs" tone="muted" mono>
 						page

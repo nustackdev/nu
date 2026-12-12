@@ -40,8 +40,8 @@ BODY = [
     ui.RowRef,
     ui.ColumnRef,
     ui.ContainerRef,
-    ui.ModalRef,
-    ui.SheetRef,
+    ui.DialogRef,
+    ui.DrawerRef,
     ui.CollapsibleRef,
     ui.PopoverRef,
     ui.QuoteRef,
@@ -111,7 +111,7 @@ def test_to_chains_through_bare_children():
         ("r", "Row"),
         ("0", "Column"),
         ("a", "Card"),
-        ("body", "TextRef"),
+        ("body", "Text"),
     ]
 
 
@@ -159,7 +159,7 @@ def test_item_takes_a_spec_with_props():
 def test_item_default_is_overridden_by_to():
     row = ui.RowRef("r", item=ui.CardRef)
     frames = _frames(row[1].to(ui.TextRef).set("x"))
-    assert _chain(frames[0])[1] == ("1", "TextRef")
+    assert _chain(frames[0])[1] == ("1", "Text")
 
 
 def test_item_refuses_a_non_ui_slot():
@@ -176,13 +176,13 @@ def test_card_parts_have_default_kinds():
     assert type(card.footer) is ui.RowRef
     assert type(card.media) is ui.ColumnRef
     frames = _frames(card.actions["go"].to(ui.ButtonRef).init())
-    assert _chain(frames[0]) == [("c", "Card"), ("actions", "Row"), ("go", "ButtonRef")]
+    assert _chain(frames[0]) == [("c", "Card"), ("actions", "Row"), ("go", "Button")]
     assert frames[0].chain[1][2]["gap"] == 2
 
 
 def test_a_part_re_kinds_with_to():
     frames = _frames(ui.CardRef("c").media.to(ui.ImageRef).init())
-    assert _chain(frames[0])[1] == ("media", "ImageRef")
+    assert _chain(frames[0])[1] == ("media", "Image")
 
 
 @pytest.mark.parametrize("part", ["media", "actions", "footer"])
@@ -230,7 +230,7 @@ def test_accordion_header_is_a_row_at_its_section():
     head = acc.header("s1")
     assert type(head) is ui.RowRef
     frames = _frames(head["n"].to(ui.TextRef).set("x"))
-    assert _chain(frames[0]) == [("a", "Accordion"), ("header:s1", "Row"), ("n", "TextRef")]
+    assert _chain(frames[0]) == [("a", "Accordion"), ("header:s1", "Row"), ("n", "Text")]
     assert frames[0].chain[1][2]["gap"] == 2
     assert acc.header("s1", gap=1)._props["gap"] == 1
     assert type(ui.TextRef("header:s1", parent_ref=acc)) is ui.TextRef
@@ -274,7 +274,7 @@ def test_field_control_is_bare_until_named():
     field = ui.FieldRef("f")
     assert type(field.control) is ItemRef
     frames = _frames(field.control.to(ui.InputRef).init())
-    assert _chain(frames[0]) == [("f", "Field"), ("control", "InputRef")]
+    assert _chain(frames[0]) == [("f", "Field"), ("control", "Input")]
 
 
 def test_field_control_is_the_shape_slot():

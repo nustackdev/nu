@@ -4,15 +4,14 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { Badge } from "../../components/ui/badge";
+import { Markdown } from "../../components/content/markdown";
 import {
 	DataTable,
 	type DataTableColumn,
 	type DataTableEdit,
 	type DataTableRow,
 	type DataTableSort,
-} from "../../components/ui/data-table";
-import { Markdown } from "../../components/ui/markdown";
+} from "../../components/data/data-table";
 import {
 	Table,
 	TableBody,
@@ -22,7 +21,8 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
-} from "../../components/ui/table";
+} from "../../components/data/table";
+import { Badge } from "../../components/status/badge";
 import { Block, Row, SinkPage, sinkParameters, ThemePair } from "./frame";
 
 const VARIANTS = ["default", "borderless", "striped"] as const;

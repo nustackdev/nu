@@ -95,17 +95,17 @@ class SetOrder(Send):
 #: The kinds a column cell can draw as, by wire kind, and the prop a scalar
 #: cell value lands on. Display kinds only: a cell draws, it never asks.
 CELL_KINDS: dict[str, str] = {
-    "BadgeRef": "label",
-    "IconRef": "name",
-    "KbdRef": "label",
-    "LinkRef": "label",
-    "PageLinkRef": "title",
-    "ProgressRef": "value",
-    "RelativeTimeRef": "ts",
-    "StatusDotRef": "tone",
-    "StatusPillRef": "label",
-    "StatusSquaresRef": "counts",
-    "TextRef": "value",
+    "Badge": "label",
+    "Icon": "name",
+    "Kbd": "label",
+    "Link": "label",
+    "PageLink": "title",
+    "Progress": "value",
+    "RelativeTime": "ts",
+    "StatusDot": "tone",
+    "StatusPill": "label",
+    "StatusSquares": "counts",
+    "Text": "value",
 }
 
 
@@ -306,7 +306,7 @@ class DataTableRef(Readable, Emits, LeafRef):
             arrives on its ``on_column_*``.
     """
 
-    _wire_type = "DataTableRef"
+    _wire_type = "DataTable"
 
     @classmethod
     def slot(

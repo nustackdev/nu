@@ -45,7 +45,7 @@ def _wire_type_of(ref_or_section_cls: type) -> str:
 
     A plain attribute read, no search. Every Ref the kit ships declares its
     own ``_wire_type``, and a user subclass (``class Label(TextRef)``)
-    inherits it the ordinary Python way, so it reports ``TextRef`` and the
+    inherits it the ordinary Python way, so it reports ``Text`` and the
     browser registry resolves it. Out-of-tree Refs that register their own
     component declare the ClassVar too; that is the whole mechanism, there is
     no separate escape hatch.

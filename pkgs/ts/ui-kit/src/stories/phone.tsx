@@ -1,6 +1,6 @@
 // A phone-sized frame for the app chrome stories: 375 wide, a phone's height,
 // on a desktop page. It is a containing block for `fixed` (the transform), so
-// a screen sheet or a toast inside stays inside it, the way it would on a
+// a Screen or a toast inside stays inside it, the way it would on a
 // phone. On a phone-sized viewport (the touch shots) it is the whole screen.
 //
 // `Deeper` pushes an entry of this page, so the History back trail has

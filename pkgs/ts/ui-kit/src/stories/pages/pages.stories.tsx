@@ -7,7 +7,7 @@
 // to each other with in-page anchors here.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { PageStage } from "../refs/harness";
+import { PageStage } from "../nodes/harness";
 import { type RecipeName, recipeFrames } from "./recipes";
 
 const meta: Meta = {

@@ -95,7 +95,7 @@ describe("a drawn node", () => {
 
 	function mountButton() {
 		act(() => {
-			tree.getState().write([["b", "ButtonRef", { label: "Go" }]]);
+			tree.getState().write([["b", "Button", { label: "Go" }]]);
 			root.render(<NodeView path={["b"]} />);
 		});
 	}

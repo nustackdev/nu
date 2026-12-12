@@ -1,223 +1,26 @@
 // Public entry for @nustackdev/ui-kit.
 //
 // The kit ships these surfaces:
-//   - tree        : the tree store bindings, registry and NodeView
-//   - nodes       : every node type the kit registers (import for the side effect)
-//   - components  : primitives (Badge, Card, Switch, ...) and shared shell bits
-//   - lib/utils   : the `cn()` helper and the shared focus-ring variant map
+//   - `.`        : components that work on desktop and phone, grouped below by
+//                  family (the same groups as src/components/<group>), plus
+//                  the tree store bindings and the shared lib hooks
+//   - `./touch`  : touch-only parts (the bottom sheet, Screen, Pager, phone chrome)
+//   - `./tree`   : the tree store bindings, registry and NodeView
+//   - `./nodes`  : every node type the kit registers (import for the side effect)
 //
 // Tokens live in ./index.css, the Tailwind theme, `scrollbar-none` and
 // `scrollbar-thin` in ./theme.css. Both compile into dist/styles.css, which
 // consumers import separately as `@nustackdev/ui-kit/styles`.
 
-export { ErrorBoundary } from "./components/ErrorBoundary";
-export {
-	Accordion,
-	AccordionContent,
-	AccordionItem,
-	AccordionTrigger,
-} from "./components/ui/accordion";
-export {
-	Alert,
-	AlertDescription,
-	AlertIcon,
-	AlertTitle,
-	alertVariants,
-} from "./components/ui/alert";
-export {
-	AppBar,
-	AppBarAction,
-	type AppBarActionProps,
-	AppBarBack,
-	type AppBarBackProps,
-	type AppBarProps,
-} from "./components/ui/app-bar";
-export { AppFrame, AppFrameBody, type AppFrameProps } from "./components/ui/app-frame";
-export { Audio, type AudioProps } from "./components/ui/audio";
-export { Autocomplete, type AutocompleteProps } from "./components/ui/autocomplete";
-export { Avatar, AvatarFallback, AvatarImage } from "./components/ui/avatar";
-export { Badge, badgeVariants } from "./components/ui/badge";
-export {
-	BottomBar,
-	BottomBarItem,
-	type BottomBarItemProps,
-	type BottomBarProps,
-} from "./components/ui/bottom-bar";
-export {
-	BottomSheet,
-	BottomSheetClose,
-	BottomSheetContent,
-	type BottomSheetContentProps,
-	BottomSheetDescription,
-	BottomSheetFooter,
-	BottomSheetHeader,
-	BottomSheetItem,
-	type BottomSheetItemProps,
-	BottomSheetSeparator,
-	BottomSheetTitle,
-	BottomSheetTrigger,
-	bottomSheetItemVariants,
-} from "./components/ui/bottom-sheet";
-export type { BreadcrumbItemProps } from "./components/ui/breadcrumb";
-export {
-	Breadcrumb,
-	BreadcrumbEllipsis,
-	BreadcrumbItem,
-	BreadcrumbLink,
-	BreadcrumbList,
-	BreadcrumbPage,
-	BreadcrumbSeparator,
-} from "./components/ui/breadcrumb";
-export { Button, buttonVariants } from "./components/ui/button";
-export type {
-	CalendarHeatmapProps,
-	CalendarHeatmapTone,
-} from "./components/ui/calendar-heatmap";
-export { CalendarHeatmap } from "./components/ui/calendar-heatmap";
-export type {
-	CalendarHeatmapValue,
-	CalendarHeatmapValues,
-	CalendarHeatmapWeekStart,
-} from "./components/ui/calendar-heatmap-model";
-export {
-	Card,
-	CardAction,
-	CardContent,
-	CardDescription,
-	CardFooter,
-	CardHeader,
-	CardTitle,
-	cardVariants,
-} from "./components/ui/card";
-export {
-	Chart,
-	type ChartClick,
-	type ChartHandle,
-	type ChartOption,
-	type ChartProps,
-} from "./components/ui/chart";
-export { Checkbox, checkboxVariants } from "./components/ui/checkbox";
-export {
-	CheckboxGroup,
-	type CheckboxGroupProps,
-	type ChoiceOption,
-	toggleOption,
-} from "./components/ui/checkbox-group";
-export type { CodeProps } from "./components/ui/code";
-export { Code } from "./components/ui/code";
-export {
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-} from "./components/ui/collapsible";
-export {
-	ColorPicker,
-	type ColorPickerProps,
-	hexToHsv,
-	hsvToHex,
-	normalizeHex,
-} from "./components/ui/color-picker";
-export {
-	Combobox,
-	ComboboxContent,
-	ComboboxEmpty,
-	ComboboxGroup,
-	ComboboxInput,
-	ComboboxItem,
-	ComboboxList,
-	ComboboxTrigger,
-	comboboxItemClass,
-} from "./components/ui/combobox";
-export {
-	CommandEmpty,
-	CommandGroup,
-	CommandInput,
-	CommandItem,
-	CommandList,
-	CommandPalette,
-	CommandSeparator,
-	CommandShortcut,
-	commandHeadingClasses,
-	commandItemClasses,
-	commandSurfaceClasses,
-	useCommandPaletteHotkey,
-} from "./components/ui/command-palette";
-export {
-	Container,
-	type ContainerProps,
-	PAGE_WIDTH_CLASSES,
-	type PageWidth,
-} from "./components/ui/container";
-export {
-	ContextMenu,
-	ContextMenuCheckboxItem,
-	ContextMenuContent,
-	ContextMenuGroup,
-	ContextMenuItem,
-	ContextMenuLabel,
-	ContextMenuRadioGroup,
-	ContextMenuRadioItem,
-	ContextMenuSeparator,
-	ContextMenuShortcut,
-	ContextMenuSub,
-	ContextMenuSubContent,
-	ContextMenuSubTrigger,
-	ContextMenuTrigger,
-} from "./components/ui/context-menu";
-export {
-	DataTable,
-	type DataTableColumn,
-	type DataTableEdit,
-	type DataTableHandle,
-	type DataTableKind,
-	type DataTableProps,
-	type DataTableRow,
-	type DataTableSort,
-} from "./components/ui/data-table";
-export {
-	DatePicker,
-	type DatePickerProps,
-	DateRangePicker,
-	type DateRangePickerProps,
-} from "./components/ui/date-picker";
-export {
-	Dialog,
-	DialogClose,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogOverlay,
-	DialogTitle,
-	DialogTitleBox,
-	DialogTrigger,
-	dialogContentVariants,
-} from "./components/ui/dialog";
-export {
-	DropdownMenu,
-	DropdownMenuCheckboxItem,
-	DropdownMenuContent,
-	DropdownMenuDetail,
-	DropdownMenuDetails,
-	DropdownMenuGroup,
-	DropdownMenuItem,
-	DropdownMenuLabel,
-	DropdownMenuRadioGroup,
-	DropdownMenuRadioItem,
-	DropdownMenuSeparator,
-	DropdownMenuShortcut,
-	DropdownMenuSub,
-	DropdownMenuSubContent,
-	DropdownMenuSubTrigger,
-	DropdownMenuTrigger,
-	menuContentClasses,
-	menuDetailsClasses,
-	menuItemClasses,
-	menuItemDangerClasses,
-	menuSeparatorClasses,
-	menuShortcutClasses,
-} from "./components/ui/dropdown-menu";
-export { EmptyState, emptyStateVariants } from "./components/ui/empty-state";
+// actions
+
+export { Button, buttonVariants } from "./components/actions/button";
+export { CopyButton } from "./components/actions/copy-button";
+export { IconButton, iconButtonVariants } from "./components/actions/icon-button";
+export { Toggle, toggleVariants } from "./components/actions/toggle";
+
+// inputs
+
 export {
 	Field,
 	FieldContext,
@@ -228,77 +31,9 @@ export {
 	Label,
 	type LabelProps,
 	useFieldControl,
-} from "./components/ui/field";
-export {
-	File,
-	type FileProps,
-	fileGlyph,
-	fileName,
-	fileType,
-} from "./components/ui/file";
-export {
-	accepts,
-	FileInput,
-	type FileInputFile,
-	type FileInputProps,
-	FileRow,
-	type FileRowProps,
-	type FileState,
-	fileFrameVariants,
-	fileHint,
-	fileInputVariants,
-} from "./components/ui/file-input";
-export { Gauge, gaugeVariants } from "./components/ui/gauge";
-export {
-	Grid,
-	type GridProps,
-	gridSpan,
-	trackCount,
-	useTrackCount,
-} from "./components/ui/grid";
-export { Heading, headingVariants } from "./components/ui/heading";
-export { Html, type HtmlProps } from "./components/ui/html";
-export {
-	frameVariants as iconFrameVariants,
-	hasIcon,
-	Icon,
-	type IconProps,
-	type IconSize,
-	type IconSource,
-	type IconTone,
-	iconVariants,
-} from "./components/ui/icon";
-export { IconButton, iconButtonVariants } from "./components/ui/icon-button";
-export { ICON_PACK, type IconPackEntry, type IconPackGroup } from "./components/ui/icon-pack";
-export {
-	ICON_PICKER_COLUMNS,
-	IconPicker,
-	IconPickerContent,
-	type IconPickerContentProps,
-	IconPickerField,
-	type IconPickerFieldProps,
-	type IconPickerProps,
-} from "./components/ui/icon-picker";
-export {
-	type Emoji,
-	type EmojiGroup,
-	type IconKind,
-	loadEmoji,
-	RECENT_ICONS_KEY,
-} from "./components/ui/icon-picker-model";
-export {
-	EMOJI_PREFIX,
-	formatIcon,
-	GRICON_PREFIX,
-	type IconValue,
-	LUCIDE_PREFIX,
-	normalizeIcon,
-	parseIcon,
-} from "./components/ui/icon-value";
-export { Image } from "./components/ui/image";
-export { ImageViewer, type ImageViewerProps } from "./components/ui/image-viewer";
-export { InlineEdit, type InlineEditProps } from "./components/ui/inline-edit";
-export { Input, inputVariants } from "./components/ui/input";
+} from "./components/inputs/field";
+export { InlineEdit, type InlineEditProps } from "./components/inputs/inline-edit";
+export { Input, inputVariants } from "./components/inputs/input";
 export {
 	InputAffix,
 	type InputAffixProps,
@@ -306,79 +41,264 @@ export {
 	type PasswordInputProps,
 	SearchInput,
 	type SearchInputProps,
-} from "./components/ui/input-affix";
-export { InputGroup } from "./components/ui/input-group";
-export { JsonView } from "./components/ui/json-view";
-export { Kbd, type KbdProps, kbdVariants } from "./components/ui/kbd";
-export { Line, type LineProps } from "./components/ui/line";
+} from "./components/inputs/input-affix";
+export { InputGroup } from "./components/inputs/input-group";
+export { NumberInput, numberInputVariants } from "./components/inputs/number-input";
+export { TagInput, tagInputVariants } from "./components/inputs/tag-input";
+export { TextArea, textAreaVariants } from "./components/inputs/text-area";
+
+// choice
+
+export { Autocomplete, type AutocompleteProps } from "./components/choice/autocomplete";
+export { Checkbox, checkboxVariants } from "./components/choice/checkbox";
+export { CheckboxGroup, type CheckboxGroupProps } from "./components/choice/checkbox-group";
+export {
+	Combobox,
+	ComboboxContent,
+	ComboboxEmpty,
+	ComboboxGroup,
+	ComboboxInput,
+	ComboboxItem,
+	ComboboxList,
+	ComboboxTrigger,
+} from "./components/choice/combobox";
+export { MultiSelect, type MultiSelectProps } from "./components/choice/multi-select";
+export { type ChoiceOption, toggleOption } from "./components/choice/option";
+export {
+	RadioGroup,
+	RadioGroupItem,
+	radioGroupItemVariants,
+} from "./components/choice/radio-group";
+export {
+	SegmentedControl,
+	SegmentedControlItem,
+	type SegmentedControlItemProps,
+	type SegmentedControlProps,
+	segmentedControlVariants,
+	segmentedItemVariants,
+} from "./components/choice/segmented-control";
+export {
+	Select,
+	SelectContent,
+	SelectGroup,
+	SelectItem,
+	SelectLabel,
+	SelectSeparator,
+	SelectTrigger,
+	SelectValue,
+} from "./components/choice/select";
+export { Switch, switchVariants } from "./components/choice/switch";
+
+// pickers
+
+export { ColorPicker, type ColorPickerProps } from "./components/pickers/color-picker";
+export { DatePicker, type DatePickerProps } from "./components/pickers/date-picker";
+export {
+	DateRangePicker,
+	type DateRangePickerProps,
+} from "./components/pickers/date-range-picker";
+export {
+	DateTimePicker,
+	type DateTimePickerProps,
+} from "./components/pickers/date-time-picker";
+export {
+	IconPicker,
+	IconPickerContent,
+	type IconPickerContentProps,
+	IconPickerField,
+	type IconPickerFieldProps,
+	type IconPickerProps,
+} from "./components/pickers/icon-picker";
+export type { IconKind } from "./components/pickers/icon-picker-model";
+export {
+	Slider,
+	type SliderMark,
+	type SliderProps,
+	type SliderRange,
+	sliderVariants,
+} from "./components/pickers/slider";
+export { TimePicker, type TimePickerProps } from "./components/pickers/time-picker";
+
+// capture
+
+export {
+	FileInput,
+	type FileInputFile,
+	type FileInputProps,
+	fileInputFrameVariants,
+	fileInputVariants,
+} from "./components/capture/file-input";
+export { FileRow, type FileRowProps, type FileState } from "./components/capture/file-row";
+export { SketchBoard, type SketchBoardProps } from "./components/capture/sketch-board";
+export type {
+	SketchControl,
+	SketchDefaults,
+	SketchElement,
+	SketchPoint,
+	SketchTool,
+} from "./components/capture/sketch-board-model";
+
+// content
+
+export { Code, type CodeProps } from "./components/content/code";
+export { Heading, headingVariants } from "./components/content/heading";
+export { Html, type HtmlProps } from "./components/content/html";
+export { JsonView } from "./components/content/json-view";
+export { Kbd, type KbdProps, kbdVariants } from "./components/content/kbd";
 export {
 	List,
 	ListItem,
 	type ListProps,
 	type ListVariant,
 	listVariants,
-} from "./components/ui/list";
-export type { MarkdownProps } from "./components/ui/markdown";
-export { Markdown } from "./components/ui/markdown";
-export {
-	MediaControls,
-	type MediaControlsProps,
-	MediaFullscreenButton,
-	MediaPlayButton,
-	MediaRate,
-	MediaTime,
-	MediaVolume,
-	Scrubber,
-	type ScrubberProps,
-	type ScrubTrackState,
-} from "./components/ui/media-controls";
-export { MultiSelect, type MultiSelectProps } from "./components/ui/multi-select";
-export { NavLink, navLinkVariants } from "./components/ui/nav-link";
-export { NumberInput, numberInputVariants } from "./components/ui/number-input";
-export type { OverflowTooltipProps } from "./components/ui/overflow-tooltip";
-export { OverflowTooltip } from "./components/ui/overflow-tooltip";
-export { PageLink, type PageLinkProps, pageLinkVariants } from "./components/ui/page-link";
-export { Pager, PagerPage, type PagerProps } from "./components/ui/pager";
-export {
-	Panel,
-	PanelContent,
-	PanelDescription,
-	PanelFooter,
-	PanelHeader,
-	PanelTitle,
-	panelVariants,
-} from "./components/ui/panel";
-export {
-	Popover,
-	PopoverAnchor,
-	PopoverArrow,
-	PopoverClose,
-	PopoverContent,
-	PopoverTrigger,
-} from "./components/ui/popover";
-export { Progress, progressVariants } from "./components/ui/progress";
-export { Prose } from "./components/ui/prose";
-export { Quote, QuoteContent, QuoteHeader } from "./components/ui/quote";
-export {
-	RadioGroup,
-	RadioGroupItem,
-	radioGroupItemVariants,
-} from "./components/ui/radio-group";
-export {
-	RangeSlider,
-	type RangeSliderProps,
-	type SliderMark,
-	type SliderRange,
-	stepDecimals,
-} from "./components/ui/range-slider";
+} from "./components/content/list";
+export { Markdown, type MarkdownProps } from "./components/content/markdown";
+export { Quote, QuoteContent, QuoteHeader } from "./components/content/quote";
 export {
 	formatAbsolute,
 	formatRelativeTime,
-	RELATIVE_TIME_MODES,
 	RelativeTime,
 	type RelativeTimeMode,
 	type RelativeTimeProps,
-} from "./components/ui/relative-time";
+} from "./components/content/relative-time";
+export { Shortcut, type ShortcutProps } from "./components/content/shortcut";
+export { Text, textVariants } from "./components/content/text";
+
+// status
+
+export {
+	Alert,
+	AlertDescription,
+	AlertIcon,
+	AlertTitle,
+	alertVariants,
+} from "./components/status/alert";
+export { Badge, badgeVariants } from "./components/status/badge";
+export { ErrorBoundary } from "./components/status/ErrorBoundary";
+export { EmptyState, emptyStateVariants } from "./components/status/empty-state";
+export { Gauge, gaugeVariants } from "./components/status/gauge";
+export { Progress, progressVariants } from "./components/status/progress";
+export { Skeleton, type SkeletonProps } from "./components/status/skeleton";
+export { Spinner, spinnerVariants } from "./components/status/spinner";
+export { Stat, StatDelta, StatLabel, StatValue } from "./components/status/stat";
+export { StatusDot, statusDotVariants } from "./components/status/status-dot";
+export { StatusPill, statusPillVariants } from "./components/status/status-pill";
+export {
+	type StatusSquareCounts,
+	StatusSquares,
+	type StatusSquaresProps,
+	type StatusSquaresTotal,
+	type StatusSquareTone,
+} from "./components/status/status-squares";
+export {
+	dismissToast,
+	Toast,
+	type ToastAction,
+	type ToastEntry,
+	Toaster,
+	type ToasterProps,
+	type ToastOptions,
+	type ToastProps,
+	type ToastTone,
+	toast,
+	useToasts,
+} from "./components/status/toast";
+export { STATUS_TONES, type StatusTone } from "./components/status/tone";
+
+// data
+
+export {
+	CalendarHeatmap,
+	type CalendarHeatmapProps,
+	type CalendarHeatmapTone,
+} from "./components/data/calendar-heatmap";
+export type {
+	CalendarHeatmapValue,
+	CalendarHeatmapValues,
+	CalendarHeatmapWeekStart,
+} from "./components/data/calendar-heatmap-model";
+export {
+	Chart,
+	type ChartClick,
+	type ChartHandle,
+	type ChartOption,
+	type ChartProps,
+} from "./components/data/chart";
+export {
+	DataTable,
+	type DataTableColumn,
+	type DataTableEdit,
+	type DataTableHandle,
+	type DataTableKind,
+	type DataTableProps,
+	type DataTableRow,
+	type DataTableSort,
+} from "./components/data/data-table";
+export {
+	Table,
+	TableBody,
+	TableCaption,
+	TableCell,
+	TableFooter,
+	TableHead,
+	TableHeader,
+	TableRow,
+	tableVariants,
+} from "./components/data/table";
+export {
+	Timeline,
+	type TimelineAxis,
+	type TimelineItem,
+	type TimelineLane,
+	type TimelineLayout,
+	TimelineLegend,
+	type TimelineLegendProps,
+	type TimelineMark,
+	type TimelineProps,
+	type TimelineTone,
+} from "./components/data/timeline";
+export {
+	Tree,
+	type TreeHandle,
+	TreeItem,
+	type TreeItemProps,
+	type TreeItemState,
+	type TreeProps,
+} from "./components/data/tree";
+export type { TreeMove, TreeRow, TreeSource } from "./components/data/tree-model";
+export { Waterfall, type WaterfallProps } from "./components/data/waterfall";
+export type { WaterfallSpan, WaterfallTone } from "./components/data/waterfall-model";
+
+// layout
+
+export {
+	Accordion,
+	AccordionContent,
+	AccordionItem,
+	AccordionTrigger,
+} from "./components/layout/accordion";
+export {
+	Card,
+	CardAction,
+	CardContent,
+	CardDescription,
+	CardFooter,
+	CardHeader,
+	type CardHeaderProps,
+	CardTitle,
+	cardVariants,
+} from "./components/layout/card";
+export {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "./components/layout/collapsible";
+export { Container, type ContainerProps, type PageWidth } from "./components/layout/container";
+export {
+	Grid,
+	type GridProps,
+} from "./components/layout/grid";
+export { Line, type LineProps } from "./components/layout/line";
 export {
 	ResizableHandle,
 	type ResizableHandleProps,
@@ -390,170 +310,196 @@ export {
 	type ResizablePanelGroupProps,
 	type ResizablePanelProps,
 	type ResizableSize,
-} from "./components/ui/resizable";
+} from "./components/layout/resizable";
 export {
 	ScrollArea,
 	type ScrollAreaOrientation,
 	type ScrollAreaProps,
-} from "./components/ui/scroll-area";
-export { Section, sectionVariants } from "./components/ui/section";
+} from "./components/layout/scroll-area";
+export { Section, sectionVariants } from "./components/layout/section";
+export { Separator } from "./components/layout/separator";
+
+// nav
+
+export type { BreadcrumbItemProps } from "./components/nav/breadcrumb";
 export {
-	SegmentedControl,
-	SegmentedControlItem,
-	type SegmentedControlItemProps,
-	type SegmentedControlProps,
-	segmentedControlVariants,
-	segmentedItemVariants,
-} from "./components/ui/segmented-control";
-export {
-	Select,
-	SelectContent,
-	SelectGroup,
-	SelectItem,
-	SelectLabel,
-	SelectSeparator,
-	SelectTrigger,
-	SelectValue,
-} from "./components/ui/select";
-export { Separator } from "./components/ui/separator";
-export {
-	Sheet,
-	SheetClose,
-	SheetContent,
-	SheetDescription,
-	SheetFooter,
-	SheetHeader,
-	type SheetProps,
-	SheetTitle,
-	SheetTitleBox,
-	SheetTrigger,
-	type SheetVariant,
-	sheetContentVariants,
-} from "./components/ui/sheet";
-export { Shortcut, type ShortcutProps } from "./components/ui/shortcut";
-export { Skeleton, type SkeletonProps } from "./components/ui/skeleton";
-export { SketchBoard, type SketchBoardProps } from "./components/ui/sketch-board";
-export {
-	normalizeElements as normalizeSketchElements,
-	SKETCH_CONTROLS,
-	SKETCH_FILLS,
-	SKETCH_SIZES,
-	SKETCH_STROKES,
-	SKETCH_TOOLS,
-	type SketchControl,
-	type SketchDefaults,
-	type SketchElement,
-	type SketchPoint,
-	type SketchTool,
-	sketchColor,
-} from "./components/ui/sketch-board-model";
-export { Slider, sliderVariants } from "./components/ui/slider";
-export { Spinner, spinnerVariants } from "./components/ui/spinner";
-export { Stat, StatDelta, StatLabel, StatValue } from "./components/ui/stat";
-export { StatusDot, statusDotVariants } from "./components/ui/status-dot";
-export { StatusPill, statusPillVariants } from "./components/ui/status-pill";
-export {
-	STATUS_SQUARE_TONES,
-	type StatusSquareCounts,
-	StatusSquares,
-	type StatusSquaresProps,
-	type StatusSquaresTotal,
-	type StatusSquareTone,
-} from "./components/ui/status-squares";
-export { Switch, switchVariants } from "./components/ui/switch";
-export {
-	Table,
-	TableBody,
-	TableCaption,
-	TableCell,
-	TableFooter,
-	TableHead,
-	TableHeader,
-	TableRow,
-	tableVariants,
-} from "./components/ui/table";
-export {
-	type ColumnAlign,
-	type ColumnKind,
-	type ColumnMenuActions,
-	columnMenu,
-	type RowMenuActions,
-	rowMenu,
-	type TableAction,
-	type TableAnchor,
-	type TableChoice,
-	type TableHandleKind,
-	TableHandles,
-	type TableHandlesHandle,
-	type TableHandlesProps,
-	TableMenuContextItems,
-	TableMenuDropdownItems,
-	type TableMenuItem,
-	type TableMenuItems,
-	tableMenuKey,
-	tableMenuKeys,
-	tableMenuText,
-} from "./components/ui/table-handles";
+	Breadcrumb,
+	BreadcrumbEllipsis,
+	BreadcrumbItem,
+	BreadcrumbLink,
+	BreadcrumbList,
+	BreadcrumbPage,
+	BreadcrumbSeparator,
+} from "./components/nav/breadcrumb";
+export { NavLink, navLinkVariants } from "./components/nav/nav-link";
+export { PageLink, type PageLinkProps, pageLinkVariants } from "./components/nav/page-link";
 export {
 	Tabs,
 	TabsContent,
 	TabsList,
 	TabsTrigger,
 	tabsListVariants,
-} from "./components/ui/tabs";
-export { TagInput, tagInputVariants } from "./components/ui/tag-input";
-export { Text, textVariants } from "./components/ui/text";
-export { TextArea, textAreaVariants } from "./components/ui/text-area";
+} from "./components/nav/tabs";
+
+// media
+
+export { Audio, type AudioProps } from "./components/media/audio";
+export { Avatar, AvatarFallback, AvatarImage } from "./components/media/avatar";
+export { File, type FileProps } from "./components/media/file";
 export {
-	DateTimePicker,
-	type DateTimePickerProps,
-	TimePicker,
-	type TimePickerProps,
-} from "./components/ui/time-picker";
+	Icon,
+	type IconProps,
+	type IconSize,
+	type IconSource,
+	type IconTone,
+	iconFrameVariants,
+	iconVariants,
+} from "./components/media/icon";
 export {
-	capItems,
-	formatDuration,
-	formatLength,
-	layoutItems,
-	TIMELINE_TONES,
-	Timeline,
-	type TimelineAxis,
-	type TimelineItem,
-	type TimelineLane,
-	type TimelineLayout,
-	TimelineLegend,
-	type TimelineLegendProps,
-	type TimelineMark,
-	type TimelineProps,
-	type TimelineTone,
-	timelineTicks,
-} from "./components/ui/timeline";
+	formatIcon,
+	GRICON_PREFIX,
+	type IconValue,
+	normalizeIcon,
+	parseIcon,
+} from "./components/media/icon-value";
+export { Image } from "./components/media/image";
+export { ImageViewer, type ImageViewerProps } from "./components/media/image-viewer";
 export {
-	dismissToast,
-	TOAST_DANGER_DURATION,
-	TOAST_DURATION,
-	TOAST_EXIT,
-	TOAST_LIMIT,
-	Toast,
-	type ToastAction,
-	type ToastEntry,
-	Toaster,
-	type ToasterProps,
-	type ToastOptions,
-	type ToastProps,
-	type ToastTone,
-	toast,
-	useToasts,
-} from "./components/ui/toast";
-export { Toggle, toggleVariants } from "./components/ui/toggle";
+	MediaControls,
+	type MediaControlsProps,
+	MediaFullscreenButton,
+	MediaPlayButton,
+	MediaRate,
+	MediaTime,
+	MediaVolume,
+	Scrubber,
+	type ScrubberProps,
+	type ScrubTrackState,
+} from "./components/media/media-controls";
+export { Video, type VideoProps } from "./components/media/video";
+
+// overlays
+//
+// Tier 1 of the overlay hierarchy: both devices, one API, each knows its
+// phone form (`./touch` holds what they turn into).
+//   anchored  Popover, DropdownMenu, ContextMenu, Tooltip (`overflow` mode)
+//   modal     Dialog, CommandPalette
+//   edge      Drawer
+// The parts behind them (surface, menu rows, behavior) stay internal, in
+// components/overlays/parts. The recipes out are for a hand-built list (a
+// slash menu over an editor) that cannot be a menu or a palette:
+// `commandSurfaceClasses` for its panel, `menuItemVariants` (size `command`)
+// for its rows and `menuLabelVariants` for its group labels.
+
+export {
+	CommandEmpty,
+	CommandGroup,
+	CommandInput,
+	CommandItem,
+	CommandList,
+	CommandPalette,
+	CommandSeparator,
+	CommandShortcut,
+	commandSurfaceClasses,
+	useCommandPaletteHotkey,
+} from "./components/overlays/command-palette";
+export {
+	ContextMenu,
+	ContextMenuCheckboxItem,
+	ContextMenuContent,
+	type ContextMenuContentProps,
+	ContextMenuDetail,
+	ContextMenuDetails,
+	ContextMenuGroup,
+	ContextMenuItem,
+	ContextMenuLabel,
+	type ContextMenuProps,
+	ContextMenuRadioGroup,
+	ContextMenuRadioItem,
+	ContextMenuSeparator,
+	ContextMenuShortcut,
+	ContextMenuSub,
+	ContextMenuSubContent,
+	ContextMenuSubTrigger,
+	ContextMenuTrigger,
+} from "./components/overlays/context-menu";
+export {
+	Dialog,
+	DialogClose,
+	DialogContent,
+	type DialogContentProps,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	type DialogProps,
+	DialogTitle,
+	DialogTitleBox,
+	DialogTrigger,
+} from "./components/overlays/dialog";
+export {
+	Drawer,
+	DrawerClose,
+	DrawerContent,
+	type DrawerContentProps,
+	DrawerDescription,
+	DrawerFooter,
+	DrawerHeader,
+	type DrawerProps,
+	type DrawerSide,
+	DrawerTitle,
+	DrawerTitleBox,
+	DrawerTrigger,
+} from "./components/overlays/drawer";
+export {
+	DropdownMenu,
+	DropdownMenuCheckboxItem,
+	DropdownMenuContent,
+	type DropdownMenuContentProps,
+	DropdownMenuDetail,
+	DropdownMenuDetails,
+	DropdownMenuGroup,
+	DropdownMenuItem,
+	DropdownMenuLabel,
+	type DropdownMenuProps,
+	DropdownMenuRadioGroup,
+	DropdownMenuRadioItem,
+	DropdownMenuSeparator,
+	DropdownMenuShortcut,
+	DropdownMenuSub,
+	DropdownMenuSubContent,
+	DropdownMenuSubTrigger,
+	DropdownMenuTrigger,
+} from "./components/overlays/dropdown-menu";
+export {
+	type MenuItemVariantProps,
+	menuItemVariants,
+	menuLabelVariants,
+} from "./components/overlays/parts/menu";
+export {
+	Popover,
+	PopoverAnchor,
+	PopoverArrow,
+	PopoverClose,
+	PopoverContent,
+	type PopoverContentProps,
+	type PopoverProps,
+	PopoverTrigger,
+} from "./components/overlays/popover";
 export {
 	Tooltip,
 	TooltipContent,
+	type TooltipProps,
 	TooltipProvider,
 	TooltipTrigger,
-} from "./components/ui/tooltip";
+} from "./components/overlays/tooltip";
+
+// windows
+//
+// Tray: persistent windows, not an overlay. On a desktop a bar and windows
+// laid out by mode; on a phone a bar above the BottomBar whose items open a
+// tray as a Screen. Only the front tray is live on a phone (`runningTrays`).
+
 export {
-	TRAY_MODES,
 	Tray,
 	TrayActions,
 	type TrayBounds,
@@ -566,7 +512,6 @@ export {
 	type TrayHeaderProps,
 	TrayMenu,
 	type TrayMenuProps,
-	TrayMinimize,
 	type TrayProps,
 	type TraySnap,
 	TrayStack,
@@ -574,98 +519,40 @@ export {
 	type TrayStackProps,
 	type UseTrayStackOptions,
 	useTrayStack,
-} from "./components/ui/tray";
+} from "./components/windows/tray";
+// The tray stack state and the actions an app runs on it.
 export {
-	clampTraySize,
 	closeAllTrays,
 	closeTray,
-	defaultTrayPlace,
-	defaultTraySize,
-	fitTrayAxis,
 	focusTray,
 	isTrayOpen,
-	moveTray,
-	moveTrayRect,
 	openTray,
 	raiseTray,
-	resizeTray,
-	resizeTrayRect,
-	setTrayBottomHeight,
+	runningTrays,
 	setTrayMode,
 	setTrayOpen,
-	setTraySideWidth,
 	setTraysMinimized,
 	shownFront,
 	shownTrays,
 	shownWindows,
-	TRAY_BAR,
-	TRAY_BOTTOM_SHARE,
-	TRAY_BOTTOM_WIDTH_SHARE,
-	TRAY_DEFAULT_SIZE,
-	TRAY_HEADER,
-	TRAY_LIMIT_RULES,
-	TRAY_MARGIN,
-	TRAY_MAX,
-	TRAY_MIN_SIZE,
-	TRAY_SIDE_GUTTER,
-	TRAY_SIDE_MIN,
-	TRAY_SIDE_SHARE,
-	TRAY_SIDE_WIDTH,
-	TRAY_TOUCH_BAR,
-	type TrayArea,
-	type TrayAxisRule,
 	type TrayCorner,
-	type TrayEdge,
-	type TrayLimitRule,
-	type TrayLimitRules,
-	type TrayLimits,
 	type TrayMode,
 	type TrayOpened,
 	type TrayPlace,
-	type TrayPoint,
 	type TrayRect,
 	type TraySize,
 	type TrayStackState,
 	toggleTray,
 	toggleTraysMinimized,
-	trayArea,
-	trayBottomInset,
-	trayFreeRect,
-	trayLimits,
-	trayPlaceOf,
-	traySideInset,
-	traySideRect,
-	traySizeIn,
 	trayStackState,
 	trimTrays,
-} from "./components/ui/tray-stack-model";
-export {
-	Tree,
-	type TreeHandle,
-	TreeItem,
-	type TreeItemProps,
-	type TreeItemState,
-	type TreeProps,
-} from "./components/ui/tree";
-export type { TreeMove, TreeRow, TreeSource } from "./components/ui/tree-model";
-export { Video, type VideoProps } from "./components/ui/video";
-export { Waterfall, type WaterfallProps } from "./components/ui/waterfall";
-export {
-	formatSpanTime,
-	WATERFALL_TONES,
-	type WaterfallSpan,
-	type WaterfallTone,
-	waterfallRows,
-	waterfallTicks,
-	waterfallWindow,
-} from "./components/ui/waterfall-model";
+} from "./components/windows/tray-stack-model";
+
+// lib: hooks, formatters and helpers shared by apps
+
 export {
 	type AnchorProps,
 	type AnchorTarget,
-	anchorProps,
-	crossHost,
-	normTarget,
-	resolveHref,
 	sameOrigin,
 } from "./lib/anchor";
 export { registerChartMap } from "./lib/chart/load";
@@ -675,37 +562,20 @@ export { copyText } from "./lib/clipboard";
 export { loadLanguage } from "./lib/code/languages";
 export { kitHighlight, kitTheme } from "./lib/code/theme";
 export { formatBytes, formatCount, formatFullCount } from "./lib/count";
-export { SKELETON_DELAY_MS, useAfter, useSkeletonDelay } from "./lib/delay";
-// Keeping floating content inside the window, for a host's own popper.
+export { useAfter, useSkeletonDelay } from "./lib/delay";
+export { acceptHint, accepts, mimeGlyph, mimeLabel, srcFileName } from "./lib/file";
 export {
-	FLOAT_EDGE,
-	floatColumn,
-	floatFit,
-	floatList,
-	floatPlacement,
-	floatScroll,
-	floatScrollRows,
-} from "./lib/floating";
-export {
-	dragAxis,
 	type LongPressOptions,
 	type LongPressProps,
-	pressMoved,
-	SWIPE_FLICK,
-	SWIPE_SHARE,
 	type SwipeDismissOptions,
 	type SwipeEdge,
-	swipeDismisses,
-	swipeOffset,
 	useLongPress,
 	useSwipeDismiss,
 } from "./lib/gestures";
-export { GRICON_CONFIG, griconSvg } from "./lib/gricon";
+export { griconSvg } from "./lib/gricon";
 export { ICON_NAMES, iconFor, isIconName } from "./lib/icons";
 export type { KeyBindings, KeyScope } from "./lib/keyboard";
 export { useKeyScope } from "./lib/keyboard";
-export type { ProseEditorProps } from "./lib/markdown/editor";
-export { ProseEditor } from "./lib/markdown/editor";
 export type {
 	Cut,
 	FocusAt,
@@ -719,20 +589,7 @@ export { createMarkdown, markdown } from "./lib/markdown/markdown";
 export { placeholder as prosePlaceholder, proseInputRules } from "./lib/markdown/rules";
 export type { ProseClasses, ProseSchema } from "./lib/markdown/schema";
 export { createProseSchema, proseRecipes, proseSchema, safeUrl } from "./lib/markdown/schema";
-export {
-	clampTime,
-	computePeaks,
-	formatRate,
-	formatTime,
-	fractionOf,
-	keyCommand,
-	type MediaCommand,
-	RATES,
-	resamplePeaks,
-	spokenTime,
-	timeAt,
-} from "./lib/media/model";
-export { loadPeaks, PEAK_BUCKETS } from "./lib/media/peaks";
+export { formatTime, type MediaCommand } from "./lib/media/model";
 export {
 	type MediaApi,
 	type MediaKeyOptions,
@@ -758,50 +615,26 @@ export {
 } from "./lib/roving";
 export { SAVE_DELAY, useLeaveGuard } from "./lib/save";
 export { formatShortcut, isMac, keyLabel, keySpoken, type Platform } from "./lib/shortcut";
-export { STACK_WIDTH, useStacked } from "./lib/stack";
-export {
-	LONG_PRESS_MS,
-	LONG_PRESS_SLOP,
-	TOUCH_ATTR,
-	TOUCH_QUERY,
-	TouchProvider,
-	touchDevice,
-	useTouch,
-} from "./lib/touch";
-export {
-	PIECE,
-	type PieceOptions,
-	postBlob,
-	postFile,
-	type Transfer,
-	type TransferCode,
-	type TransferResult,
+export { useStacked } from "./lib/stack";
+export { TouchProvider, touchDevice, useTouch } from "./lib/touch";
+export type {
+	PieceOptions,
+	Transfer,
+	TransferCode,
+	TransferResult,
 } from "./lib/transfer";
-export { cn, ringVariants } from "./lib/utils";
+export { cn, ringClasses } from "./lib/utils";
+
+// nodes and the tree store
+
 export { nodeEntries } from "./nodes";
-export {
-	type Commit,
-	type Control,
-	EVENTS,
-	FormContext,
-	type FormState,
-	gather,
-	isEnter,
-	requestFormSubmit,
-	resetInput,
-	resetUnder,
-	useCommit,
-	useControl,
-	useForm,
-	valueWrite,
-} from "./nodes/input/control";
 export type {
 	MarkdownEntry,
 	MarkdownListener,
 	MarkdownRegistration,
-} from "./nodes/input/markdown";
-export { markdownAt, registerMarkdown, subscribeMarkdown } from "./nodes/input/markdown";
-export type { LensColumnsProps } from "./nodes/output/lens/columns";
-export { LensColumns } from "./nodes/output/lens/columns";
-export type { Column as LensColumn, Entry as LensEntry } from "./nodes/output/lens/types";
+} from "./nodes/content/markdown";
+export { markdownAt, registerMarkdown, subscribeMarkdown } from "./nodes/content/markdown";
+export type { LensColumnsProps } from "./nodes/data/lens/columns";
+export { LensColumns } from "./nodes/data/lens/columns";
+export type { Column as LensColumn, Entry as LensEntry } from "./nodes/data/lens/types";
 export * from "./tree";

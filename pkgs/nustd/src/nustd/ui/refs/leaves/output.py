@@ -1,8 +1,14 @@
-"""Content leaves -- server-owned sinks that render into the body.
+"""Output leaves -- server-owned sinks that render into the body.
 
 Server pushes values via `write` / `append`; the browser only renders,
 never reads back. Every Ref here is a ``LeafRef``: it draws one thing from
-its own props and never has children.
+its own props and never has children. A write is a partial merge of props,
+so each setter sends just the keys it names.
+
+Content (Heading, Text, Html, Link, Kbd, Shortcut, RelativeTime, JsonView),
+status and measures (Alert, Badge, StatusDot, StatusPill, StatusSquares,
+EmptyState, Skeleton, Spinner, Progress, Gauge, Stat), data (CalendarHeatmap),
+layout (Separator), and identity and place (Avatar, Breadcrumb).
 """
 
 from __future__ import annotations
@@ -12,6 +18,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from typing_extensions import Self
 
+import nu
 from nu.lang.sentinels import UNSET
 from nustd.ui.core import ACTION, DISMISS, Changed, Emits, Write
 
@@ -38,7 +45,7 @@ class AlertRef(Emits, LeafRef):
     unmapped values.
     """
 
-    _wire_type = "AlertRef"
+    _wire_type = "Alert"
 
     @classmethod
     def slot(
@@ -112,7 +119,7 @@ class BadgeRef(LeafRef):
     label that is not a status ("New", "Beta", a plan name).
     """
 
-    _wire_type = "BadgeRef"
+    _wire_type = "Badge"
 
     @classmethod
     def slot(
@@ -154,13 +161,13 @@ class BadgeRef(LeafRef):
         return spelled("BadgeRef", "variant", variant, BadgeVariant) >> write
 
 
-class DividerRef(LeafRef):
+class SeparatorRef(LeafRef):
     """Display-only divider ref. One `write` op carries every mutation.
 
     `align` places the label along the rule.
     """
 
-    _wire_type = "DividerRef"
+    _wire_type = "Separator"
 
     @classmethod
     def slot(cls, *, label: str = "", align: TextAlign = "center") -> Self:
@@ -203,7 +210,7 @@ class EmptyStateRef(Emits, LeafRef):
     `action_target` opens it in this tab or a new one.
     """
 
-    _wire_type = "EmptyStateRef"
+    _wire_type = "EmptyState"
 
     @classmethod
     def slot(
@@ -287,7 +294,7 @@ class GaugeRef(LeafRef):
     `accent` tone (brand purple); the other three map 1:1 to status tokens.
     """
 
-    _wire_type = "GaugeRef"
+    _wire_type = "Gauge"
 
     @classmethod
     def slot(
@@ -356,7 +363,7 @@ class CalendarHeatmapRef(LeafRef):
     A write replaces `values` whole: send the full window each time.
     """
 
-    _wire_type = "CalendarHeatmapRef"
+    _wire_type = "CalendarHeatmap"
 
     @classmethod
     def slot(
@@ -432,7 +439,7 @@ class HeadingRef(LeafRef):
     line under; both take the heading's align.
     """
 
-    _wire_type = "HeadingRef"
+    _wire_type = "Heading"
 
     @classmethod
     def slot(
@@ -514,7 +521,7 @@ class HtmlRef(LeafRef):
     reach the page around it. With no ``height`` the frame follows its content.
     """
 
-    _wire_type = "HtmlRef"
+    _wire_type = "Html"
 
     @classmethod
     def slot(
@@ -569,10 +576,10 @@ class HtmlRef(LeafRef):
 Theme = Literal["light", "dark"]
 
 
-class JsonViewerRef(LeafRef):
+class JsonViewRef(LeafRef):
     """Display-only json viewer ref. One `write` op carries every mutation via partial-merge."""
 
-    _wire_type = "JsonViewerRef"
+    _wire_type = "JsonView"
 
     @classmethod
     def slot(
@@ -663,7 +670,7 @@ class LinkRef(LeafRef):
     is routed by the host without a page load; the rest are the browser's.
     """
 
-    _wire_type = "LinkRef"
+    _wire_type = "Link"
 
     @classmethod
     def slot(
@@ -747,7 +754,7 @@ class LinkRef(LeafRef):
 class ProgressRef(LeafRef):
     """Display-only progress ref. One `write` op carries every mutation."""
 
-    _wire_type = "ProgressRef"
+    _wire_type = "Progress"
 
     @classmethod
     def slot(
@@ -796,7 +803,7 @@ Trend = Literal["up", "down", "flat"]
 class StatRef(LeafRef):
     """Display-only stat ref. Server-owned, single `write` op carries partial updates."""
 
-    _wire_type = "StatRef"
+    _wire_type = "Stat"
 
     @classmethod
     def slot(
@@ -856,7 +863,7 @@ class StatusDotRef(LeafRef):
     animates it, for a state still in motion.
     """
 
-    _wire_type = "StatusDotRef"
+    _wire_type = "StatusDot"
 
     @classmethod
     def slot(cls, *, tone: StatusTone = "neutral", label: str = "", pulse: bool = False) -> Self:
@@ -908,7 +915,7 @@ class StatusSquaresRef(LeafRef):
     A write replaces `counts` whole: send every tone each time.
     """
 
-    _wire_type = "StatusSquaresRef"
+    _wire_type = "StatusSquares"
 
     @classmethod
     def slot(
@@ -977,7 +984,7 @@ class RelativeTimeRef(LeafRef):
     the absolute time. No stamp draws a muted dash.
     """
 
-    _wire_type = "RelativeTimeRef"
+    _wire_type = "RelativeTime"
 
     @classmethod
     def slot(cls, *, ts: float | datetime | None = None, mode: RelativeTimeMode = "ago") -> Self:
@@ -1010,7 +1017,7 @@ class KbdRef(LeafRef):
     drops it, for a hint inside something that already has a box.
     """
 
-    _wire_type = "KbdRef"
+    _wire_type = "Kbd"
 
     @classmethod
     def slot(
@@ -1054,7 +1061,7 @@ class ShortcutRef(LeafRef):
     typed. Modifiers first, in the order they are held.
     """
 
-    _wire_type = "ShortcutRef"
+    _wire_type = "Shortcut"
 
     @classmethod
     def slot(
@@ -1110,7 +1117,7 @@ class TextRef(LeafRef):
     ``{value}``. The browser reads a missing one as its default.
     """
 
-    _wire_type = "TextRef"
+    _wire_type = "Text"
 
     @classmethod
     def slot(
@@ -1171,22 +1178,221 @@ class TextRef(LeafRef):
         return Write(self, Dict.of(lines=n))
 
 
+MarkSize = Literal["sm", "md", "lg", "xl"]
+
+
+class AvatarRef(LeafRef):
+    """An image for a person or thing, initials from `name` when it has none.
+
+    `src` is the image url; while it loads, or when it fails, the avatar
+    shows up to two initials from `name`. `name` is also what a screen reader
+    announces. `size` runs 24, 32, 40 and 48 px.
+    """
+
+    _wire_type = "Avatar"
+
+    @classmethod
+    def slot(cls, *, src: str = "", name: str = "", size: MarkSize = "md") -> Self:
+        return super().slot(src=src, name=name, size=size)
+
+    def set_src(self, url: StrArg) -> Nu:
+        from nu.forms import Dict
+
+        return Write(self, Dict.of(src=url))
+
+    def set_name(self, text: StrArg) -> Nu:
+        from nu.forms import Dict
+
+        return Write(self, Dict.of(name=text))
+
+    def set_size(self, name: MarkSize | StrArg) -> Nu:
+        from nu.forms import Dict
+
+        return Write(self, Dict.of(size=name))
+
+    def set(
+        self,
+        src: StrArg,
+        *,
+        name: StrArg = UNSET,
+        size: MarkSize | StrArg = UNSET,
+    ) -> Nu:
+        from nu.forms import Dict
+
+        payload: dict[str, object] = {"src": src}
+        if name is not UNSET:
+            payload["name"] = name
+        if size is not UNSET:
+            payload["size"] = size
+        return Write(self, Dict.of(**payload))
+
+
+def _normalize_crumbs(items: object) -> list[dict[str, str]]:
+    """Accept ["Home", "Docs"] or [{"label": "Home", "href": "/"}] and return the dict form.
+
+    A crumb's ``target`` rides along only when it names one, so a trail with
+    none keeps its two-key crumbs.
+    """
+    if not isinstance(items, (list, tuple)):
+        return []
+    out: list[dict[str, str]] = []
+    for item in items:
+        if isinstance(item, str):
+            out.append({"label": item, "href": ""})
+        elif isinstance(item, dict):
+            label = "" if item.get("label") is None else str(item["label"])
+            href = "" if item.get("href") is None else str(item["href"])
+            crumb = {"label": label, "href": href}
+            if item.get("target") is not None:
+                crumb["target"] = str(item["target"])
+            out.append(crumb)
+    return out
+
+
+NormalizeCrumbs = nu.host(_normalize_crumbs, name="NormalizeCrumbs")
+
+
+class BreadcrumbRef(LeafRef):
+    """The trail to here, as crumbs of `{label, href}`, and `target` per crumb.
+
+    The last crumb is the current page and is not a link; a crumb with no
+    `href` reads as plain text. A plain string is a crumb with that label and
+    no link. An href on another host gets the external mark, like `LinkRef`.
+    A crumb opens in this tab unless its `target` is "_blank".
+    """
+
+    _wire_type = "Breadcrumb"
+
+    @classmethod
+    def slot(cls, *, items: list[str] | list[dict[str, str]] | None = None) -> Self:
+        return super().slot(items=_normalize_crumbs(items or []))
+
+    def set(self, items: ListArg[str] | ListArg[dict[str, str]]) -> Nu:
+        # Normalized when it runs, so a literal and a computed list ship alike.
+        from nu.forms import Dict
+
+        return Write(self, Dict.of(items=NormalizeCrumbs(items)))
+
+
+SkeletonShape = Literal["text", "rect", "circle"]
+
+
+class SkeletonRef(LeafRef):
+    """A pulsing placeholder where content is still loading.
+
+    `text` draws `lines` bars of text height, the last one shorter. `rect` is
+    one block `height` px tall (96 when 0). `circle` is a disc `height` px
+    across (40 when 0), for an avatar to come. Text and rect take the width
+    they are given; a circle keeps its size. No primary value, so no `set()`.
+    """
+
+    _wire_type = "Skeleton"
+
+    @classmethod
+    def slot(cls, *, lines: int = 1, shape: SkeletonShape = "text", height: int = 0) -> Self:
+        return super().slot(lines=int(lines), shape=shape, height=int(height))
+
+    def set_lines(self, n: IntArg) -> Nu:
+        from nu.forms import Dict
+
+        return Write(self, Dict.of(lines=n))
+
+    def set_shape(self, name: SkeletonShape | StrArg) -> Nu:
+        from nu.forms import Dict
+
+        return Write(self, Dict.of(shape=name))
+
+    def set_height(self, px: IntArg) -> Nu:
+        from nu.forms import Dict
+
+        return Write(self, Dict.of(height=px))
+
+
+class SpinnerRef(LeafRef):
+    """Busy with no known progress; `ProgressRef` covers known progress.
+
+    `label` says what it is busy with, next to the spinner and as its
+    accessible name ("Loading" when empty). `size` runs 14, 16, 20 and 24 px.
+    """
+
+    _wire_type = "Spinner"
+
+    @classmethod
+    def slot(cls, *, size: MarkSize = "md", label: str = "") -> Self:
+        return super().slot(size=size, label=label)
+
+    def set_size(self, name: MarkSize | StrArg) -> Nu:
+        from nu.forms import Dict
+
+        return Write(self, Dict.of(size=name))
+
+    def set(self, label: StrArg) -> Nu:
+        from nu.forms import Dict
+
+        return Write(self, Dict.of(label=label))
+
+
+class StatusPillRef(LeafRef):
+    """A state as icon + label, so it reads without color.
+
+    Each tone draws its own icon (a triangle for `danger`, a check for `ok`,
+    an info mark for `warn` and `info`, a ring for `neutral`), so the state
+    survives color blindness and grayscale. Unlike `BadgeRef`, which tags,
+    a pill says what state something is in.
+    """
+
+    _wire_type = "StatusPill"
+
+    @classmethod
+    def slot(cls, *, tone: StatusTone = "neutral", label: str = "") -> Self:
+        tone = one_of("StatusPillRef", "tone", tone, StatusTone)  # type: ignore[assignment]
+        return super().slot(tone=tone, label=label)
+
+    def set_label(self, text: StrArg) -> Nu:
+        from nu.forms import Dict
+
+        return Write(self, Dict.of(label=text))
+
+    def set_tone(self, name: StatusTone | StrArg) -> Nu:
+        from nu.forms import Dict
+
+        return spelled("StatusPillRef", "tone", name, StatusTone) >> Write(self, Dict.of(tone=name))
+
+    def set(self, label: StrArg, *, tone: StatusTone | StrArg = UNSET) -> Nu:
+        # Tone first in the payload when given, as `StatusDotRef` ships it.
+        from nu.forms import Dict
+
+        payload: dict[str, object] = {}
+        if tone is not UNSET:
+            payload["tone"] = tone
+        payload["label"] = label
+        write = Write(self, Dict.of(**payload))
+        if tone is UNSET:
+            return write
+        return spelled("StatusPillRef", "tone", tone, StatusTone) >> write
+
+
 __all__ = [
     "AlertRef",
+    "AvatarRef",
     "BadgeRef",
+    "BreadcrumbRef",
     "CalendarHeatmapRef",
-    "DividerRef",
     "EmptyStateRef",
     "GaugeRef",
     "HeadingRef",
-    "JsonViewerRef",
+    "JsonViewRef",
     "KbdRef",
     "LinkRef",
     "ProgressRef",
     "RelativeTimeRef",
+    "SeparatorRef",
     "ShortcutRef",
+    "SkeletonRef",
+    "SpinnerRef",
     "StatRef",
     "StatusDotRef",
+    "StatusPillRef",
     "StatusSquaresRef",
     "TextRef",
 ]

@@ -35,7 +35,7 @@ def _frames(term):
 def test_slot_seeds_every_prop():
     [frame] = _frames(_mount().set([]))
     wire_type, props = frame.chain[-1][1:]
-    assert wire_type == "TimelineRef"
+    assert wire_type == "Timeline"
     assert props == {
         "start": 0,
         "end": 0,

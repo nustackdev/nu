@@ -403,9 +403,9 @@ describe("useRoute and AnchorCatcher", () => {
 		expect(key({ key: "Enter" }).defaultPrevented).toBe(false);
 		expect(key({ key: "Enter", metaKey: true }).defaultPrevented).toBe(false);
 		expect(key({ key: "a", altKey: true }).defaultPrevented).toBe(false);
-		expect(key({ key: "Enter", altKey: true, metaKey: true, shiftKey: true }).defaultPrevented).toBe(
-			false,
-		);
+		expect(
+			key({ key: "Enter", altKey: true, metaKey: true, shiftKey: true }).defaultPrevented,
+		).toBe(false);
 		expect(seen).toEqual([]);
 		// Declined: the click the key fires next is not asked again.
 		take = false;

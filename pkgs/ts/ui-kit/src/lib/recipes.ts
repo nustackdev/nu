@@ -4,7 +4,7 @@
 // kit component on a page (`Table`, `List`, `Heading`, `Code`) and as an
 // element in a markdown document (the prose schema's `toDOM`, the fence node
 // view). Both read their classes from here, so a markdown table and a
-// DataTableRef are drawn by the same class list, not by two lists kept in step.
+// DataTable are drawn by the same class list, not by two lists kept in step.
 //
 // Every value is a full class string written out literally. Tailwind finds
 // classes by scanning source text, so a class assembled from fragments at
@@ -12,7 +12,7 @@
 // parts of one class name is not.
 //
 // What stays out: spacing between blocks in a document and the reading size
-// belong to `Prose`, the density of a page to the component. A recipe is the
+// belong to `Markdown`, the density of a page to the component. A recipe is the
 // element's own look and nothing about where it sits.
 
 /* ================================= table ================================= */
@@ -39,7 +39,7 @@ const table = {
 		"[&_tr:last-child:not(thead>*)>*]:border-b-0",
 		"[&:not(:has(tbody>tr))_thead>tr>*]:border-b-0",
 	].join(" "),
-	/** No outer frame, for a table inside a Card or Panel that draws one. */
+	/** No outer frame, for a table inside a Card that draws one. */
 	borderless: "border-0",
 	/** The header section. The cells carry the same tint, see `head`. */
 	header: "bg-bg-sunken",
@@ -154,7 +154,7 @@ const tableHandle = {
 
 /**
  * Markers, indent and item spacing. The text size is the host's: `List` sets
- * the kit's text-base, `Prose` its reading size a step up.
+ * the kit's text-base, `Markdown` its reading size a step up.
  */
 const list = {
 	base: [

@@ -59,7 +59,7 @@ import { type Command, Plugin, Selection, TextSelection } from "prosemirror-stat
 import type { EditorView, NodeView, NodeViewConstructor } from "prosemirror-view";
 import { useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { CopyButton } from "../../components/ui/code";
+import { CopyButton } from "../../components/actions/copy-button";
 import {
 	Combobox,
 	ComboboxContent,
@@ -68,7 +68,7 @@ import {
 	ComboboxItem,
 	ComboboxList,
 	ComboboxTrigger,
-} from "../../components/ui/combobox";
+} from "../../components/choice/combobox";
 import { codeBase, codeEditing, codeReading } from "../code/extensions";
 import {
 	findLanguage,
@@ -201,7 +201,7 @@ class FenceView implements NodeView {
 
 		this.dom = document.createElement("div");
 		this.dom.setAttribute("data-slot", "code-fence");
-		// `my-3` is the gap a fence keeps from its neighbours, what Prose gave a <pre>.
+		// `my-3` is the gap a fence keeps from its neighbours, what the reading surface gave a <pre>.
 		// The rest undoes what the document would hand down and a `Code` block on
 		// a page never gets: the prose tracking, and the wrapping rules the
 		// contenteditable needs for its own text.

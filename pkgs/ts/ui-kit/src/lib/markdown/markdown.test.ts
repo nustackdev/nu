@@ -2,7 +2,7 @@
 //
 // The contract the Ref's value rests on: markdown in, the same markdown out.
 // Anything the editor can produce has to survive a lap through the document
-// model unchanged, or a MarkdownRef churns on every touch.
+// model unchanged, or a Markdown churns on every touch.
 //
 // Two properties are tested separately because they are different claims:
 //

@@ -1,4 +1,4 @@
-"""Chrome Shapes -- Card, Tabs, Modal, Accordion, Form, Fieldset, Field.
+"""Chrome Shapes -- Card, Tabs, Dialog, Accordion, Form, Fieldset, Field.
 
 Each is a Section over its container Ref (``nustd.ui.refs.collections.chrome``):
 the Ref carries the chrome methods, the slot defaults and the wire type, and
@@ -16,10 +16,10 @@ from nustd.ui.core import Section
 from nustd.ui.refs.collections.chrome import (
     AccordionRef,
     CardRef,
+    DialogRef,
     FieldRef,
     FieldsetRef,
     FormRef,
-    ModalRef,
     TabsRef,
 )
 from nustd.ui.refs.collections.named import ACTIONS
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from nustd.ui.core import Ref
 
 
-__all__ = ["Accordion", "Card", "Field", "Fieldset", "Form", "Modal", "Tabs"]
+__all__ = ["Accordion", "Card", "Dialog", "Field", "Fieldset", "Form", "Tabs"]
 
 
 def _strip(shape: type[Section], given: object, prop: str) -> object:
@@ -116,14 +116,14 @@ class Form(Section):
     _ref_cls = FormRef
 
 
-class Modal(Section):
-    """Dialog overlay with its slots as the body. Props as ``ModalRef.slot``.
+class Dialog(Section):
+    """Dialog overlay with its slots as the body. Props as ``DialogRef.slot``.
 
     A slot named ``header`` draws in the title's place instead of the body;
-    ``modal.header`` reaches it.
+    ``dialog.header`` reaches it.
     """
 
-    _ref_cls = ModalRef
+    _ref_cls = DialogRef
 
 
 class Tabs(Section):

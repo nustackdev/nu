@@ -15,7 +15,7 @@ hold children. (``ContainerRef`` is one of them, the page frame.)
   Ref is declared on a Shape; both go through this class's own ``slot()``,
   so the defaults and normalization live here and nowhere else.
 - **No ``set()``** unless one value is the thing the container carries
-  (Modal: open, List: its string items). The rest of its chrome is
+  (Dialog: open, List: its string items). The rest of its chrome is
   ``set_*``, its own layout ``set_layout``, a child's ``set_child`` (see
   ``layout``).
 - **Descent** is the container's own. A ``DictCollectionRef`` takes

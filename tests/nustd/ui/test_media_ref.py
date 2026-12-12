@@ -37,7 +37,7 @@ def _frames(term):
 def test_video_slot_seeds_every_prop():
     [frame] = _frames(_mount(VideoRef).set_src("/a.mp4"))
     wire_type, props = frame.chain[-1][1:]
-    assert wire_type == "VideoRef"
+    assert wire_type == "Video"
     assert props == {
         "src": "",
         "poster": "",
@@ -105,7 +105,7 @@ def test_video_setters():
 def test_audio_slot_seeds_every_prop():
     [frame] = _frames(_mount(AudioRef, title="take-01.mp3").set_src("/a.mp3"))
     wire_type, props = frame.chain[-1][1:]
-    assert wire_type == "AudioRef"
+    assert wire_type == "Audio"
     assert props == {
         "src": "",
         "title": "take-01.mp3",
@@ -140,7 +140,7 @@ def test_audio_set_and_setters():
 def test_file_slot_seeds_every_prop():
     [frame] = _frames(_mount(FileRef, name="report.pdf").set_src("/blobs/a"))
     wire_type, props = frame.chain[-1][1:]
-    assert wire_type == "FileRef"
+    assert wire_type == "File"
     assert props == {"src": "", "name": "report.pdf", "size": None, "mime": "", "download": ""}
     assert frame.payload == {"src": "/blobs/a"}
 

@@ -73,7 +73,7 @@ class PageSectionRef(ChildLayout, DictCollectionRef):
     one section and the next, say ``divided=True`` on what stacks them.
     """
 
-    _wire_type = "PageSection"
+    _wire_type = "Section"
     _parts: ClassVar[frozenset[str]] = frozenset({HEADER, ACTIONS})
     _layout: ClassVar[frozenset[str]] = STACK
     _children: ClassVar[tuple[str, ...]] = FLOW_CHILDREN
@@ -124,8 +124,8 @@ class NavListRef(DictCollectionRef):
     "vertical" stacks the items as full width rows, under `label` as a small
     group heading. "horizontal" puts them on one line at their own widths,
     scrolling sideways when it runs out of room; `label` only names the
-    landmark there. Mostly ``NavItemRef`` children, but any child goes: a
-    Divider between groups, a Button at the end of a bar. Layers
+    landmark there. Mostly ``NavLinkRef`` children, but any child goes: a
+    Separator between groups, a Button at the end of a bar. Layers
     (``layout``): size, ``padding``, ``gap`` (2px vertical, 4px horizontal
     unless set); ``set_layout`` changes them and ``variant`` at run time.
     """

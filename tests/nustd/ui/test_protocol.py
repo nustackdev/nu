@@ -44,7 +44,7 @@ def test_chain_round_trips_as_segment_type_props_triples():
     same reason the path is."""
     chain = (
         ("ops.page.create", "Card", {"title": "Ops"}),
-        ("label", "TextRef", {}),
+        ("label", "Text", {}),
     )
     back = decode(encode(Frame("write", ref=("ops.page.create", "label"), chain=chain)))
     assert back.chain == chain

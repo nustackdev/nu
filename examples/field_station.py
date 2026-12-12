@@ -2,7 +2,7 @@
 
 Breadcrumb and header, a sentence built from runs, a toolbar, a grid of live
 stat cards, charts beside cards, a list whose items are sentences, a gallery
-of keyed cards, one per species, a folded table, a sheet the
+of keyed cards, one per species, a folded table, a drawer the
 toolbar opens, and a modal that confirms clearing the log.
 """
 
@@ -53,10 +53,10 @@ class Toolbar(ui.Row):
     back = ui.ButtonRef.slot(icon="arrow-left", tooltip="Back", variant="ghost")
     reload = ui.ButtonRef.slot(icon="refresh-cw", tooltip="Reload", variant="ghost")
     wipe = ui.ButtonRef.slot(icon="trash-2", tooltip="Clear trap log", variant="ghost")
-    sep = ui.DividerRef.slot()
+    sep = ui.SeparatorRef.slot()
     night = ui.ToggleRef.slot(icon="moon", label="Night traps")
     pins = ui.ToggleRef.slot(icon="pin", value=True)
-    sep2 = ui.DividerRef.slot()
+    sep2 = ui.SeparatorRef.slot()
     pick = ui.SelectRef.slot(
         options=[s[0] for s in SPECIES], placeholder="Jump to species", searchable=True
     )
@@ -127,7 +127,7 @@ class SpeciesCard(ui.Card):
     meta = Meta.slot()
 
 
-# --- folded table and sheet ---------------------------------------------------
+# --- folded table and drawer --------------------------------------------------
 
 
 class Log(ui.Collapsible):
@@ -155,14 +155,14 @@ class ConfirmActions(ui.Row):
     confirm = ui.ButtonRef.slot(label="Clear log", icon="trash-2", variant="danger")
 
 
-class ConfirmClear(ui.Modal):
+class ConfirmClear(ui.Dialog):
     body = ui.TextRef.slot(
         value="This removes every entry from the trap log. Counts and the atlas stay as they are."
     )
     actions = ConfirmActions.slot(gap=2, justify="end")
 
 
-class LogSheet(ui.Sheet):
+class LogDrawer(ui.Drawer):
     hint = ui.TextRef.slot(value="Saved sightings land in the log below.")
     form = SightingForm.slot(clear_on_submit=True)
 
@@ -187,7 +187,7 @@ class Home(ui.Container):
     h_gallery = ui.HeadingRef.slot(label="Atlas")
     atlas = ui.Grid.slot(SpeciesCard, min_cell_width=220, gap=3)
     log = Log.slot(title="Trap log")
-    sheet = LogSheet.slot(title="Log a sighting", side="right")
+    drawer = LogDrawer.slot(title="Log a sighting", side="right")
     confirm = ConfirmClear.slot(title="Clear the trap log?")
 
 
@@ -270,10 +270,10 @@ for t in range(24):
 
 program = seed >> nu.ParallelAsync(
     nu.ForeverDo(chain(*ticks)),
-    nu.ReactEvery(h.toolbar.edit.on_click(), h.sheet.set_open(True)),
+    nu.ReactEvery(h.toolbar.edit.on_click(), h.drawer.set_open(True)),
     # Enter in Species or a click on Save submits once; Cancel only closes.
-    nu.ReactEvery(h.sheet.form.on_submit(), h.sheet.set_open(False)),
-    nu.ReactEvery(h.sheet.form.actions.cancel.on_click(), h.sheet.set_open(False)),
+    nu.ReactEvery(h.drawer.form.on_submit(), h.drawer.set_open(False)),
+    nu.ReactEvery(h.drawer.form.actions.cancel.on_click(), h.drawer.set_open(False)),
     nu.ReactEvery(h.toolbar.wipe.on_click(), h.confirm.set_open(True)),
     nu.ReactEvery(h.confirm.actions.cancel.on_click(), h.confirm.set_open(False)),
     nu.ReactEvery(

@@ -50,8 +50,8 @@ EVERY = [
     ui.ListRef,
     ui.ContainerRef,
     ui.CardRef,
-    ui.ModalRef,
-    ui.SheetRef,
+    ui.DialogRef,
+    ui.DrawerRef,
     ui.PageSectionRef,
     ui.FormRef,
     ui.FieldsetRef,
@@ -121,8 +121,8 @@ def test_an_unknown_layout_name_fails_loud(ref):
         ui.ListRef,
         ui.ContainerRef,
         ui.CardRef,
-        ui.ModalRef,
-        ui.SheetRef,
+        ui.DialogRef,
+        ui.DrawerRef,
         ui.PageSectionRef,
         ui.FormRef,
         ui.FieldsetRef,
@@ -217,11 +217,11 @@ def test_card_surface_preset_and_explicit_layers():
         ui.CardRef.slot(variant="loud")
 
 
-def test_modal_and_sheet_take_width_not_a_size_preset():
-    assert ui.ModalRef.slot(width=672).props["width"] == 672
-    assert ui.SheetRef.slot(width="prose").props["width"] == "prose"
+def test_dialog_and_drawer_take_width_not_a_size_preset():
+    assert ui.DialogRef.slot(width=672).props["width"] == 672
+    assert ui.DrawerRef.slot(width="prose").props["width"] == "prose"
     with pytest.raises(TypeError):
-        ui.ModalRef.slot(size="lg")
+        ui.DialogRef.slot(size="lg")
 
 
 def test_page_section_size_and_divided_parent():

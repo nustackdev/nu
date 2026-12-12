@@ -3,10 +3,10 @@
 // Every overlay here portals to <body>, out of reach of a `.dark` column, so
 // each one renders alone in a frame per theme (overlay-panes.stories.tsx).
 // A frame is its own viewport: overlays never pile on each other, and modal
-// ones (Dialog, Sheet, CommandPalette) dim only their own cell.
+// ones (Dialog, Drawer, CommandPalette) dim only their own cell.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Text } from "../../components/ui/text";
+import { Text } from "../../components/content/text";
 import { FramePair, SinkPage, sinkParameters } from "./frame";
 
 const PANES = [
@@ -19,7 +19,7 @@ const PANES = [
 	{ id: "date-open", label: "DatePicker", height: 400 },
 	{ id: "tooltip-open", label: "Tooltip", height: 160 },
 	{ id: "dialog-open", label: "Dialog", height: 320 },
-	{ id: "sheet-open", label: "Sheet", height: 360 },
+	{ id: "drawer-open", label: "Drawer", height: 360 },
 ] as const;
 
 export const Default: StoryObj = {

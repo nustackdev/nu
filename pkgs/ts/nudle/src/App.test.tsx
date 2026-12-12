@@ -27,8 +27,8 @@ describe("Shell", () => {
 	it("renders the root's children in the order they landed", () => {
 		render(<Shell status="connected" />);
 		act(() => {
-			tree.getState().write([["second", "TextRef", {}]], { value: "Second" });
-			tree.getState().write([["first", "TextRef", {}]], { value: "First" });
+			tree.getState().write([["second", "Text", {}]], { value: "Second" });
+			tree.getState().write([["first", "Text", {}]], { value: "First" });
 		});
 		expect(screen.queryByRole("status")).toBeNull();
 		const second = screen.getByText("Second");
@@ -49,9 +49,9 @@ describe("Shell", () => {
 	it("draws the root bare, and headless nodes take no space", () => {
 		const { container } = render(<Shell status="connected" />);
 		act(() => {
-			tree.getState().write([["title", "TitleRef", {}]]);
-			tree.getState().write([["history", "HistoryRef", {}]]);
-			tree.getState().write([["page", "Container", {}], ["t", "TextRef", {}]], { value: "Hi" });
+			tree.getState().write([["title", "Title", {}]]);
+			tree.getState().write([["history", "History", {}]]);
+			tree.getState().write([["page", "Container", {}], ["t", "Text", {}]], { value: "Hi" });
 		});
 		const main = container.querySelector("[data-slot=nudle-main]");
 		expect(main?.className ?? "").toBe("py-6");
@@ -65,7 +65,7 @@ describe("Shell", () => {
 	it("routes a plain click on an in-app link through History", () => {
 		render(<Shell status="connected" />);
 		act(() => {
-			tree.getState().write([["docs", "LinkRef", { href: "/docs", label: "Docs" }]]);
+			tree.getState().write([["docs", "Link", { href: "/docs", label: "Docs" }]]);
 		});
 		fireEvent.click(screen.getByText("Docs"));
 		expect(History.current().path).toBe("/docs");

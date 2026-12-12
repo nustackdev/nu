@@ -116,7 +116,7 @@ class TimelineRef(LeafRef):
     itself. `note` is a quiet line under the lanes.
     """
 
-    _wire_type = "TimelineRef"
+    _wire_type = "Timeline"
 
     @classmethod
     def slot(

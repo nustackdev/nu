@@ -1,0 +1,64 @@
+// Nodes/Content/List: the List node as a program draws it. Plain string items
+// first, then any child node as one more item, bulleted and numbered.
+
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { NodeStage, sinkParameters, step } from "./harness";
+
+const meta: Meta = {
+	title: "Nodes/Content/List",
+	parameters: sinkParameters,
+};
+
+export default meta;
+
+type Story = StoryObj;
+
+export const Strings: Story = {
+	render: () => (
+		<NodeStage
+			root="list-strings"
+			label="items only, then one appended"
+			chains={[[step("list-strings", "List", { items: ["alpha", "beta"], variant: "bullet" })]]}
+			frames={[{ op: "append", ref: ["list-strings"], payload: "gamma" }]}
+		/>
+	),
+};
+
+export const Children: Story = {
+	render: () => {
+		const list = step("list-children", "List", { items: ["a plain string first"] });
+		return (
+			<NodeStage
+				root="list-children"
+				label="strings, then a Badge, a Link and a Row as items"
+				chains={[
+					[list, step("badge", "Badge", { label: "live", variant: "ok" })],
+					[list, step("link", "Link", { label: "Read the docs", href: "https://nustack.dev" })],
+					[list, step("row", "Row", { gap: 2, align: "center" })],
+					[list, step("row", "Row"), step("k", "Kbd", { label: "K" })],
+					[list, step("row", "Row"), step("t", "Text", { value: "a Row as one item" })],
+				]}
+			/>
+		);
+	},
+};
+
+export const Numbered: Story = {
+	render: () => {
+		const list = step("list-numbered", "List", {
+			items: ["one", "two"],
+			variant: "number",
+			start: 1,
+		});
+		return (
+			<NodeStage
+				root="list-numbered"
+				label="numbering runs on from the strings into the children"
+				chains={[
+					[list, step("third", "Text", { value: "three, a child node" })],
+					[list, step("fourth", "Badge", { label: "four", variant: "info" })],
+				]}
+			/>
+		);
+	},
+};

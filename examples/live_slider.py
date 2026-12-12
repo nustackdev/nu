@@ -7,7 +7,7 @@
   100 ms batches); `nu.Throttle` keeps the live line to five repaints a
   second. Take the throttle out and it follows every tick.
 - **Chrome state is readable.** "Where am I" reads the Tabs (the active tab's
-  id) and the Modal (open or not) on the spot. Press it on the page, then
+  id) and the Dialog (open or not) on the spot. Press it on the page, then
   again inside the modal: same code, the modal answers differently.
 - **Nobody listens, nothing is sent.** The "About" tab has a slider nobody
   subscribed to: drag it and no frame leaves the browser.
@@ -35,7 +35,7 @@ class Views(ui.Tabs):
     about = About.slot(gap=3)
 
 
-class Peek(ui.Modal):
+class Peek(ui.Dialog):
     body = ui.TextRef.slot(value="The modal is open. Ask again from here.")
     ask = ui.ButtonRef.slot(label="Where am I", variant="secondary")
     done = ui.ButtonRef.slot(label="Close")

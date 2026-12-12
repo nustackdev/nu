@@ -88,10 +88,10 @@ def test_boot_chains_of_a_page_with_a_line():
     status = [c for c in chains if c[0][0] == "status"]
     assert [[lvl[:2] for lvl in c] for c in status] == [
         [("status", "Line")],
-        [("status", "Line"), ("lead", "TextRef")],
-        [("status", "Line"), ("link", "LinkRef")],
-        [("status", "Line"), ("tag", "BadgeRef")],
-        [("status", "Line"), ("combo", "ShortcutRef")],
+        [("status", "Line"), ("lead", "Text")],
+        [("status", "Line"), ("link", "Link")],
+        [("status", "Line"), ("tag", "Badge")],
+        [("status", "Line"), ("combo", "Shortcut")],
     ]
     assert status[0][0][2] == {"justify": "center"}
     assert status[4][1][2]["keys"] == ["mod", "K"]
@@ -103,7 +103,7 @@ def test_refs_alone_text_under_line_under_card():
     card = CardRef("card", props={"title": "Build"})
     line = LineRef("status", parent_ref=card, props={"wrap": False})
     [frame] = _frames(TextRef("lead", parent_ref=line).set("Built with"))
-    assert _chain(frame) == [("card", "Card"), ("status", "Line"), ("lead", "TextRef")]
+    assert _chain(frame) == [("card", "Card"), ("status", "Line"), ("lead", "Text")]
     assert frame.chain[1][2] == {"wrap": False}
     assert frame.ref == ("card", "status", "lead")
 

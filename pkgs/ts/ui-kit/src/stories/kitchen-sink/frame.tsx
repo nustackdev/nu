@@ -8,8 +8,8 @@
 // one iframe per theme, each a whole document with its own <html> class.
 
 import type * as React from "react";
-import { Heading } from "../../components/ui/heading";
-import { Text } from "../../components/ui/text";
+import { Heading } from "../../components/content/heading";
+import { Text } from "../../components/content/text";
 import { cn } from "../../lib/utils";
 
 /** Story parameters every page shares: html pinned light, no padding. */
@@ -22,10 +22,7 @@ function Column({ theme, children }: { theme: "light" | "dark"; children: React.
 	return (
 		<div
 			data-sink-theme={theme}
-			className={cn(
-				"min-w-0 bg-bg-canvas px-8 py-8 text-text-primary",
-				theme === "dark" && "dark",
-			)}
+			className={cn("min-w-0 bg-bg-canvas px-8 py-8 text-text-primary", theme === "dark" && "dark")}
 		>
 			<Text size="xs" tone="muted" mono className="mb-6 uppercase tracking-widest">
 				{theme}

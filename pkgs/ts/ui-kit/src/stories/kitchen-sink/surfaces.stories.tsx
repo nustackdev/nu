@@ -2,10 +2,28 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MoreHorizontal } from "lucide-react";
-import { Audio } from "../../components/ui/audio";
-import { Avatar, AvatarFallback } from "../../components/ui/avatar";
-import { Badge } from "../../components/ui/badge";
-import { Button } from "../../components/ui/button";
+import { Button } from "../../components/actions/button";
+import { IconButton } from "../../components/actions/icon-button";
+import { Code } from "../../components/content/code";
+import { Heading } from "../../components/content/heading";
+import { JsonView } from "../../components/content/json-view";
+import { List, ListItem } from "../../components/content/list";
+import { Markdown } from "../../components/content/markdown";
+import { Quote, QuoteContent, QuoteHeader } from "../../components/content/quote";
+import { Text } from "../../components/content/text";
+import {
+	DataTable,
+	type DataTableColumn,
+	type DataTableRow,
+} from "../../components/data/data-table";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "../../components/data/table";
 import {
 	Card,
 	CardAction,
@@ -14,43 +32,21 @@ import {
 	CardFooter,
 	CardHeader,
 	CardTitle,
-} from "../../components/ui/card";
-import { Code } from "../../components/ui/code";
-import { DataTable, type DataTableColumn, type DataTableRow } from "../../components/ui/data-table";
-import { Heading } from "../../components/ui/heading";
-import { IconButton } from "../../components/ui/icon-button";
-import { Image } from "../../components/ui/image";
-import { ImageViewer } from "../../components/ui/image-viewer";
-import { JsonView } from "../../components/ui/json-view";
-import { List, ListItem } from "../../components/ui/list";
-import { Markdown } from "../../components/ui/markdown";
-import {
-	Panel,
-	PanelContent,
-	PanelDescription,
-	PanelFooter,
-	PanelHeader,
-	PanelTitle,
-} from "../../components/ui/panel";
-import { Quote, QuoteContent, QuoteHeader } from "../../components/ui/quote";
-import { Section } from "../../components/ui/section";
-import { Separator } from "../../components/ui/separator";
-import { Stat, StatDelta, StatLabel, StatValue } from "../../components/ui/stat";
-import { StatusDot } from "../../components/ui/status-dot";
-import {
-	Table,
-	TableBody,
-	TableCell,
-	TableHead,
-	TableHeader,
-	TableRow,
-} from "../../components/ui/table";
-import { Text } from "../../components/ui/text";
-import { Video } from "../../components/ui/video";
+} from "../../components/layout/card";
+import { Section } from "../../components/layout/section";
+import { Separator } from "../../components/layout/separator";
+import { Audio } from "../../components/media/audio";
+import { Avatar, AvatarFallback } from "../../components/media/avatar";
+import { Image } from "../../components/media/image";
+import { ImageViewer } from "../../components/media/image-viewer";
+import { Video } from "../../components/media/video";
+import { Badge } from "../../components/status/badge";
+import { Stat, StatDelta, StatLabel, StatValue } from "../../components/status/stat";
+import { StatusDot } from "../../components/status/status-dot";
 import { Block, Row, SinkPage, sinkParameters, ThemePair } from "./frame";
 
 const CARD_VARIANTS = ["default", "elevated", "sunken", "outline"] as const;
-const PANEL_VARIANTS = ["default", "elevated", "sunken"] as const;
+const COMPACT_VARIANTS = ["default", "elevated", "sunken"] as const;
 const HEADING_SIZES = ["display", "3xl", "2xl", "xl", "lg"] as const;
 const TONES = ["primary", "secondary", "muted", "accent", "info", "ok", "warn", "danger"] as const;
 const TEXT_SIZES = ["xs", "sm", "base", "lg", "xl"] as const;
@@ -173,21 +169,21 @@ function Containers() {
 					</QuoteContent>
 				</Quote>
 			</Row>
-			<Row label="Panel" className="items-stretch">
-				{PANEL_VARIANTS.map((variant) => (
-					<Panel key={variant} variant={variant} className="w-52">
-						<PanelHeader>
-							<PanelTitle>{variant}</PanelTitle>
-						</PanelHeader>
-						<PanelContent>
-							<PanelDescription>Dense inspector content.</PanelDescription>
-						</PanelContent>
-						<PanelFooter>
+			<Row label="Card compact" className="items-stretch">
+				{COMPACT_VARIANTS.map((variant) => (
+					<Card key={variant} variant={variant} density="compact" className="w-52">
+						<CardHeader>
+							<CardTitle>{variant}</CardTitle>
+						</CardHeader>
+						<CardContent>
+							<CardDescription>Dense inspector content.</CardDescription>
+						</CardContent>
+						<CardFooter>
 							<Button size="sm" variant="ghost">
 								Reset
 							</Button>
-						</PanelFooter>
-					</Panel>
+						</CardFooter>
+					</Card>
 				))}
 			</Row>
 			<Row label="Section">

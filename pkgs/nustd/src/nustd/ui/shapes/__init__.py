@@ -16,8 +16,8 @@ Anything a Shape declares can also be built from Refs alone; see
 - grid:   Grid, equal cells.
 - input_group: InputGroup, a field and its buttons on one line.
 - line:   Line, slots that run inline.
-- chrome: Card, Tabs, Modal, Accordion, Form, Fieldset, Field.
-- disclosure: Collapsible, Popover, Sheet.
+- chrome: Card, Tabs, Dialog, Accordion, Form, Fieldset, Field.
+- disclosure: Collapsible, Popover, Drawer.
 - list:   List, one item per slot.
 - page:   PageSection, NavList.
 - quote:  Quote, a header line over quoted slots.
@@ -25,9 +25,9 @@ Anything a Shape declares can also be built from Refs alone; see
 
 from __future__ import annotations
 
-from .chrome import Accordion, Card, Field, Fieldset, Form, Modal, Tabs
+from .chrome import Accordion, Card, Dialog, Field, Fieldset, Form, Tabs
 from .container import Container
-from .disclosure import Collapsible, Popover, Sheet
+from .disclosure import Collapsible, Drawer, Popover
 from .flow import Column, Row
 from .grid import Grid
 from .input_group import InputGroup
@@ -43,6 +43,8 @@ __all__ = [
     "Collapsible",
     "Column",
     "Container",
+    "Dialog",
+    "Drawer",
     "Field",
     "Fieldset",
     "Form",
@@ -50,12 +52,10 @@ __all__ = [
     "InputGroup",
     "Line",
     "List",
-    "Modal",
     "NavList",
     "PageSection",
     "Popover",
     "Quote",
     "Row",
-    "Sheet",
     "Tabs",
 ]

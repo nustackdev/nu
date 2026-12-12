@@ -2,7 +2,9 @@
 
 Its own Ref rather than ``SliderRef(range=True)``: the value is a pair, not a
 number, so the seed, ``set``, a read and a Form's values all have one shape
-per class, and ``SliderRef`` stays a float end to end.
+per class, and ``SliderRef`` stays a float end to end. The wire type stays
+``RangeSlider`` for the same reason, though the kit draws it as its Slider
+in range mode.
 """
 
 from __future__ import annotations
@@ -75,7 +77,7 @@ class RangeSliderRef(Moves, InputLeaf):
     two thumbs for screen readers; the label names the pair as a group.
     """
 
-    _wire_type = "RangeSliderRef"
+    _wire_type = "RangeSlider"
 
     @classmethod
     def slot(

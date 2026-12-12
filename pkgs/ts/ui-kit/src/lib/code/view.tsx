@@ -47,7 +47,7 @@
 // sequence of these, and this view owns exactly one value. `onView` hands the
 // live view up so such a host can bind its own keys on top.
 //
-// Engine only: no box, no chrome. `Code` (components/ui/code.tsx) draws the
+// Engine only: no box, no chrome. `Code` (components/content/code.tsx) draws the
 // surface around it. The extension sets themselves live in ./extensions.ts,
 // shared with the markdown editor's code fences.
 

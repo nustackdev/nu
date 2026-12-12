@@ -8,7 +8,7 @@ each setter sends just the keys it names. Every Ref here is a ``LeafRef``.
 - ``SpacerRef``: empty room that takes what a Row has left, so what follows
   sits at the end.
 - ``PageLinkRef``: a link to a page drawn as the page: a row, a tile, or inline.
-- ``NavItemRef``: one link in a sidebar or a top bar, active on its page.
+- ``NavLinkRef``: one link in a sidebar or a top bar, active on its page.
 
 Icon names are lucide's, in kebab case, any of them (see ``ButtonRef``). An
 unknown name draws nothing and warns in the browser console.
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
     from nu.lang.args import BoolArg, StrArg
 
 
-__all__ = ["IconRef", "NavItemRef", "PageLinkRef", "SpacerRef"]
+__all__ = ["IconRef", "NavLinkRef", "PageLinkRef", "SpacerRef"]
 
 
 IconSize = Literal["xs", "sm", "md", "lg", "xl"]
@@ -50,7 +50,7 @@ class IconRef(LeafRef):
     `label` is what a screen reader calls it; unset, it is decoration.
     """
 
-    _wire_type = "IconRef"
+    _wire_type = "Icon"
 
     @classmethod
     def slot(
@@ -83,7 +83,7 @@ class SpacerRef(LeafRef):
     bottom. Two spacers split the room between them.
     """
 
-    _wire_type = "SpacerRef"
+    _wire_type = "Spacer"
 
     @classmethod
     def slot(cls) -> Self:
@@ -104,7 +104,7 @@ class PageLinkRef(LeafRef):
     wherever it keeps its pages.
     """
 
-    _wire_type = "PageLinkRef"
+    _wire_type = "PageLink"
 
     @classmethod
     def slot(
@@ -165,7 +165,7 @@ class PageLinkRef(LeafRef):
         return _set_href(self, url, target)
 
 
-class NavItemRef(LeafRef):
+class NavLinkRef(LeafRef):
     """One link in a sidebar or a top bar, active on its own page.
 
     `active` None (the default) follows the tab: active while its path is
@@ -176,7 +176,7 @@ class NavItemRef(LeafRef):
     `target` "_blank" opens it in a new tab, like every kit link.
     """
 
-    _wire_type = "NavItemRef"
+    _wire_type = "NavLink"
 
     @classmethod
     def slot(

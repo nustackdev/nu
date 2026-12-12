@@ -61,7 +61,7 @@ class Side(nustd.ui.Column):
 
 
 class Board(nustd.ui.Row):
-    board = nustd.ui.SketchRef.slot(label="Draw anything", width=560, height=380)
+    board = nustd.ui.SketchBoardRef.slot(label="Draw anything", width=560, height=380)
     side = Side.slot(align="start")
 
 

@@ -7,9 +7,9 @@
 - grid:   GridRef, equal cells row after row.
 - input_group: InputGroupRef, a field and the buttons that act on it.
 - line:   LineRef, children that run inline like a paragraph.
-- chrome: CardRef, TabsRef, ModalRef, AccordionRef, FormRef, FieldsetRef,
+- chrome: CardRef, TabsRef, DialogRef, AccordionRef, FormRef, FieldsetRef,
           FieldRef.
-- disclosure: CollapsibleRef, PopoverRef, SheetRef.
+- disclosure: CollapsibleRef, PopoverRef, DrawerRef.
 - list:   ListRef, string items first, then any child as an item.
 - quote:  QuoteRef, a header line over a body, drawn as quoted.
 - page:   PageSectionRef (a titled part of a page), NavListRef (a sidebar
@@ -21,9 +21,9 @@
 """
 
 from .base import CollectionRef, DictCollectionRef, ListCollectionRef, ShapeCollectionRef
-from .chrome import AccordionRef, CardRef, FieldRef, FieldsetRef, FormRef, ModalRef, TabsRef
+from .chrome import AccordionRef, CardRef, DialogRef, FieldRef, FieldsetRef, FormRef, TabsRef
 from .container import ContainerRef
-from .disclosure import CollapsibleRef, PopoverRef, SheetRef
+from .disclosure import CollapsibleRef, DrawerRef, PopoverRef
 from .flow import ColumnRef, RowRef
 from .grid import GridRef
 from .input_group import InputGroupRef
@@ -41,7 +41,9 @@ __all__ = [
     "CollectionRef",
     "ColumnRef",
     "ContainerRef",
+    "DialogRef",
     "DictCollectionRef",
+    "DrawerRef",
     "FieldRef",
     "FieldsetRef",
     "FormRef",
@@ -50,14 +52,12 @@ __all__ = [
     "LineRef",
     "ListCollectionRef",
     "ListRef",
-    "ModalRef",
     "NavListRef",
     "PageSectionRef",
     "PopoverRef",
     "QuoteRef",
     "RowRef",
     "ShapeCollectionRef",
-    "SheetRef",
     "TableRef",
     "TableRowRef",
     "TabsRef",

@@ -18,11 +18,11 @@ from nustd.ui.refs import (
     BadgeRef,
     ButtonRef,
     CardRef,
-    DividerRef,
     EmptyStateRef,
     HeadingRef,
     ImageRef,
     LinkRef,
+    SeparatorRef,
     TabsRef,
     TextRef,
 )
@@ -82,7 +82,7 @@ def test_text_set_is_an_object_and_style_setters_merge_one_key():
     handle = _mount(TextRef.slot(tone="accent"))
     [frame] = _frames(handle.set("hello"))
     assert frame.payload == {"value": "hello"}
-    assert frame.chain[-1][1:] == ("TextRef", {"value": "", "tone": "accent"})
+    assert frame.chain[-1][1:] == ("Text", {"value": "", "tone": "accent"})
     assert _payload(handle.set_tone("danger")) == {"tone": "danger"}
     assert _payload(handle.set_size("lg")) == {"size": "lg"}
     assert _payload(handle.set_weight("bold")) == {"weight": "bold"}
@@ -118,7 +118,7 @@ def test_heading_takes_a_display_size_eyebrow_and_subtitle():
 
 def test_heading_and_divider_take_logical_align():
     assert HeadingRef.slot(align="end").props["align"] == "end"
-    assert DividerRef.slot(align="start").props["align"] == "start"
+    assert SeparatorRef.slot(align="start").props["align"] == "start"
 
 
 def test_heading_setters_merge_one_key():
@@ -215,10 +215,10 @@ def test_card_named_slots_boot_as_children_at_their_keys():
     chains = [c for c in boot_chains((), Plans) if c[0][0] == "pro"]
     assert [[lvl[:2] for lvl in c] for c in chains] == [
         [("pro", "Card")],
-        [("pro", "Card"), ("media", "ImageRef")],
-        [("pro", "Card"), ("actions", "BadgeRef")],
-        [("pro", "Card"), ("price", "TextRef")],
-        [("pro", "Card"), ("footer", "ButtonRef")],
+        [("pro", "Card"), ("media", "Image")],
+        [("pro", "Card"), ("actions", "Badge")],
+        [("pro", "Card"), ("price", "Text")],
+        [("pro", "Card"), ("footer", "Button")],
     ]
 
 

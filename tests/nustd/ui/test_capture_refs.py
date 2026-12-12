@@ -254,8 +254,8 @@ def test_setters_write_one_prop(tab):
 def test_reset_ships_on_the_node_with_its_type(tab):
     _run(tab, M.reset() >> C.reset())
     assert [(f.op, tuple(f.ref), f.chain[-1][1]) for f in tab.frames] == [
-        ("reset", MIC, "MicCaptureRef"),
-        ("reset", CAM, "CameraCaptureRef"),
+        ("reset", MIC, "MicCapture"),
+        ("reset", CAM, "CameraCapture"),
     ]
 
 
@@ -299,7 +299,7 @@ def test_a_take_reads_like_an_upload(tab):
     assert _run(tab, C.slice(0, 2)) == b"\xff\xd8"
     first = tab.frames[0]
     assert (first.op, tuple(first.ref), first.payload["key"]) == ("slice", MIC, None)
-    assert first.chain[-1][1] == "MicCaptureRef"
+    assert first.chain[-1][1] == "MicCapture"
 
 
 def test_an_empty_capture_raises_no_file(tab):

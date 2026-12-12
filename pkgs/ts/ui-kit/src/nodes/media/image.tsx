@@ -1,4 +1,4 @@
-// ImageRef -- display-only image by url with alt and fit mode.
+// Image -- display-only image by url with alt and fit mode.
 //
 // Server-owned. A write is a partial merge of {src, alt, fit, width, height,
 // radius, aspect, zoom, download} into the node's props, which is the default store
@@ -26,10 +26,10 @@
 // image's one action.
 
 import type { CSSProperties } from "react";
-import { Image } from "../../components/ui/image";
-import { ImageViewer } from "../../components/ui/image-viewer";
-import { MediaDownloadButton } from "../../components/ui/media-controls";
-import { TooltipProvider } from "../../components/ui/tooltip";
+import { Image } from "../../components/media/image";
+import { ImageViewer } from "../../components/media/image-viewer";
+import { MediaDownloadButton } from "../../components/media/media-controls";
+import { TooltipProvider } from "../../components/overlays/tooltip";
 import { useTouch } from "../../lib/touch";
 import { cn } from "../../lib/utils";
 import {
@@ -125,4 +125,4 @@ function ImageView({ path }: NodeProps) {
 	);
 }
 
-export const ImageRef: NodeEntry = { component: ImageView, fill: true };
+export const ImageNode: NodeEntry = { component: ImageView, fill: true };

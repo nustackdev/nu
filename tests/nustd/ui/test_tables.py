@@ -41,7 +41,7 @@ def test_cell_is_a_place_under_its_row():
     t = ui.TableRef("t", props={"columns": ["Part", "Status"]})
     (frame,) = _frames(t[0, 1].to(ui.BadgeRef).set("ok"))
     assert frame.ref == ("t", "0", "1")
-    assert _kinds(frame) == [("t", "Table"), ("0", "TableRow"), ("1", "BadgeRef")]
+    assert _kinds(frame) == [("t", "Table"), ("0", "TableRow"), ("1", "Badge")]
     assert frame.chain[0][2]["columns"] == [{"key": "Part"}, {"key": "Status"}]
 
 
@@ -72,7 +72,7 @@ def test_item_on_slot():
         specs = ui.TableRef.slot(ui.TextRef, columns=["a"], density="compact")
 
     (frame,) = _frames(Page.specs[0, 0].set("hi"))
-    assert _kinds(frame) == [("specs", "Table"), ("0", "TableRow"), ("0", "TextRef")]
+    assert _kinds(frame) == [("specs", "Table"), ("0", "TableRow"), ("0", "Text")]
     assert frame.chain[0][2]["density"] == "compact"
 
 
@@ -91,7 +91,7 @@ def test_nesting_continues_through_a_cell():
     inner = t[0, 0].to(ui.RowRef.slot(gap=2))[1].to(ui.ButtonRef)
     (frame,) = _frames(inner.set_label("Open"))
     assert frame.ref == ("t", "0", "0", "1")
-    assert [typ for _, typ, _ in frame.chain] == ["Table", "TableRow", "Row", "ButtonRef"]
+    assert [typ for _, typ, _ in frame.chain] == ["Table", "TableRow", "Row", "Button"]
 
 
 @pytest.mark.parametrize(
@@ -281,17 +281,17 @@ def test_column_cell_spec_lowers_to_the_wire():
     )
     name, status, seen = s.props["columns"]
     assert name == {"key": "name"}
-    assert status["cell"]["kind"] == "BadgeRef"
+    assert status["cell"]["kind"] == "Badge"
     assert status["cell"]["props"]["variant"] == "info"
     assert status["cell"]["prop"] == "label"
-    assert seen["cell"] == {"kind": "RelativeTimeRef", "props": {}, "prop": "ts"}
+    assert seen["cell"] == {"kind": "RelativeTime", "props": {}, "prop": "ts"}
 
 
 def test_column_cell_spec_on_set_columns_and_set():
     t = ui.DataTableRef("t")
     cols = [{"key": "s", "cell": ui.StatusDotRef}]
     frames = _frames(t.set_columns(cols) >> t.set({"columns": cols, "rows": []}))
-    assert frames[0].payload["columns"][0]["cell"]["kind"] == "StatusDotRef"
+    assert frames[0].payload["columns"][0]["cell"]["kind"] == "StatusDot"
     assert frames[1].payload["columns"][0]["cell"]["prop"] == "tone"
 
 
@@ -302,21 +302,21 @@ def test_computed_columns_are_normalized_and_checked_when_they_run():
     assert frame.payload["columns"][0] == {"key": "name"}
     assert frame.payload["columns"][1]["cell"]["prop"] == "tone"
     write = t.set_columns([{"key": "a", "cell": ui.ButtonRef}])
-    with pytest.raises(TypeError, match="cannot draw as ButtonRef"):
+    with pytest.raises(TypeError, match="cannot draw as Button;"):
         _frames(write)
 
 
 def test_lowered_cell_spec_passes_through():
-    lowered = {"kind": "TextRef", "props": {"tone": "muted"}, "prop": "value"}
+    lowered = {"kind": "Text", "props": {"tone": "muted"}, "prop": "value"}
     s = ui.DataTableRef.slot(columns=[{"key": "a", "cell": lowered}])
     assert s.props["columns"][0]["cell"] == lowered
 
 
 def test_column_cell_spec_refuses_other_kinds():
-    with pytest.raises(TypeError, match="cannot draw as ButtonRef"):
+    with pytest.raises(TypeError, match="cannot draw as Button;"):
         ui.DataTableRef.slot(columns=[{"key": "a", "cell": ui.ButtonRef}])
     with pytest.raises(TypeError, match=r"ref class or a Kind\.slot"):
-        ui.DataTableRef.slot(columns=[{"key": "a", "cell": "BadgeRef"}])
+        ui.DataTableRef.slot(columns=[{"key": "a", "cell": "Badge"}])
 
 
 def test_data_table_stays_a_leaf():

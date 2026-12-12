@@ -10,7 +10,7 @@
 
 import { indexedOrder, keyedOrder, type Path } from "@nustackdev/ui-core";
 import type { ComponentType, ReactNode } from "react";
-import { ErrorBoundary } from "../components/ErrorBoundary";
+import { ErrorBoundary } from "../components/status/ErrorBoundary";
 import { type Flow, FlowProvider, useFlow } from "./flow";
 import { pathKey, useChildren, useHidden, useNode } from "./hooks";
 import { componentFor, isFill, registry } from "./registry";

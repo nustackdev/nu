@@ -3,12 +3,21 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ChevronDown, FileText, Folder, FolderOpen, Home, Settings } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Button } from "../../components/actions/button";
+import { Text } from "../../components/content/text";
+import { Tree, TreeItem } from "../../components/data/tree";
+import type { TreeSource } from "../../components/data/tree-model";
 import {
 	Accordion,
 	AccordionContent,
 	AccordionItem,
 	AccordionTrigger,
-} from "../../components/ui/accordion";
+} from "../../components/layout/accordion";
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "../../components/layout/collapsible";
 import {
 	Breadcrumb,
 	BreadcrumbEllipsis,
@@ -17,19 +26,10 @@ import {
 	BreadcrumbList,
 	BreadcrumbPage,
 	BreadcrumbSeparator,
-} from "../../components/ui/breadcrumb";
-import { Button } from "../../components/ui/button";
-import {
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-} from "../../components/ui/collapsible";
-import { NavLink } from "../../components/ui/nav-link";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui/tabs";
-import { Text } from "../../components/ui/text";
-import { Tree, TreeItem } from "../../components/ui/tree";
-import type { TreeSource } from "../../components/ui/tree-model";
-import { Block, Row, SinkPage, ThemePair, sinkParameters } from "./frame";
+} from "../../components/nav/breadcrumb";
+import { NavLink } from "../../components/nav/nav-link";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/nav/tabs";
+import { Block, Row, SinkPage, sinkParameters, ThemePair } from "./frame";
 
 const TAB_VARIANTS = ["line", "pill", "segmented"] as const;
 
@@ -174,7 +174,13 @@ function Disclosure() {
 				</Accordion>
 			</Row>
 			<Row label="Accordion boxed">
-				<Accordion type="single" defaultValue="two" collapsible variant="boxed" className="w-full max-w-md">
+				<Accordion
+					type="single"
+					defaultValue="two"
+					collapsible
+					variant="boxed"
+					className="w-full max-w-md"
+				>
 					<AccordionItem value="one">
 						<AccordionTrigger>Closed item</AccordionTrigger>
 						<AccordionContent>Hidden.</AccordionContent>

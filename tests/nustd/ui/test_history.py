@@ -19,7 +19,7 @@ from nustd.ui import (
     BreadcrumbRef,
     Column,
     HistoryRef,
-    NavItemRef,
+    NavLinkRef,
     PageLinkRef,
     Session,
     decode_query,
@@ -77,9 +77,9 @@ ENTRY = {
 
 
 def test_history_ref_ships_as_its_own_wire_type():
-    assert HistoryRef._wire_type == "HistoryRef"
+    assert HistoryRef._wire_type == "History"
     [frame] = _run(App.nav.push("/a"))[1].frames
-    assert frame.chain[-1][1] == "HistoryRef"
+    assert frame.chain[-1][1] == "History"
 
 
 # --- moves -------------------------------------------------------------------
@@ -194,9 +194,9 @@ def _mount(slot):
 
 
 def test_nav_item_takes_a_target_and_set_href():
-    assert NavItemRef.slot(href="/d", target="_blank").props["target"] == "_blank"
-    assert NavItemRef.slot().props["target"] == "_self"
-    item = _mount(NavItemRef.slot())
+    assert NavLinkRef.slot(href="/d", target="_blank").props["target"] == "_blank"
+    assert NavLinkRef.slot().props["target"] == "_self"
+    item = _mount(NavLinkRef.slot())
     assert _payloads(item.set_href("/docs")) == [{"href": "/docs"}]
     assert _payloads(item.set_href("https://x.dev", target="_blank")) == [
         {"href": "https://x.dev", "target": "_blank"}

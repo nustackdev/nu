@@ -3,31 +3,31 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Bold, Italic, Plus, Search, Star, Trash2, Underline } from "lucide-react";
 import { useState } from "react";
-import { Button } from "../../components/ui/button";
-import { Checkbox } from "../../components/ui/checkbox";
-import { Combobox, ComboboxTrigger } from "../../components/ui/combobox";
-import { DatePicker } from "../../components/ui/date-picker";
-import { IconButton } from "../../components/ui/icon-button";
-import { InlineEdit } from "../../components/ui/inline-edit";
-import { Input } from "../../components/ui/input";
-import { Kbd } from "../../components/ui/kbd";
-import { NumberInput } from "../../components/ui/number-input";
-import { RadioGroup, RadioGroupItem } from "../../components/ui/radio-group";
+import { Button } from "../../components/actions/button";
+import { IconButton } from "../../components/actions/icon-button";
+import { Toggle } from "../../components/actions/toggle";
+import { Checkbox } from "../../components/choice/checkbox";
+import { Combobox, ComboboxTrigger } from "../../components/choice/combobox";
+import { RadioGroup, RadioGroupItem } from "../../components/choice/radio-group";
 import {
 	Select,
 	SelectContent,
 	SelectItem,
 	SelectTrigger,
 	SelectValue,
-} from "../../components/ui/select";
-import { Shortcut } from "../../components/ui/shortcut";
-import { Slider } from "../../components/ui/slider";
-import { Switch } from "../../components/ui/switch";
-import { TagInput } from "../../components/ui/tag-input";
-import { Text } from "../../components/ui/text";
-import { TextArea } from "../../components/ui/text-area";
-import { Toggle } from "../../components/ui/toggle";
-import { Block, Row, SinkPage, ThemePair, sinkParameters } from "./frame";
+} from "../../components/choice/select";
+import { Switch } from "../../components/choice/switch";
+import { Kbd } from "../../components/content/kbd";
+import { Shortcut } from "../../components/content/shortcut";
+import { Text } from "../../components/content/text";
+import { InlineEdit } from "../../components/inputs/inline-edit";
+import { Input } from "../../components/inputs/input";
+import { NumberInput } from "../../components/inputs/number-input";
+import { TagInput } from "../../components/inputs/tag-input";
+import { TextArea } from "../../components/inputs/text-area";
+import { DatePicker } from "../../components/pickers/date-picker";
+import { Slider } from "../../components/pickers/slider";
+import { Block, Row, SinkPage, sinkParameters, ThemePair } from "./frame";
 
 const BUTTON_VARIANTS = [
 	"default",
@@ -182,7 +182,12 @@ function Fields() {
 			</Row>
 			<Row label="InlineEdit">
 				<div className="flex w-56 items-center rounded-md bg-bg-hover px-1 py-1">
-					<InlineEdit initial="notes.md" label="Rename notes.md" onCommit={() => {}} onCancel={() => {}} />
+					<InlineEdit
+						initial="notes.md"
+						label="Rename notes.md"
+						onCommit={() => {}}
+						onCancel={() => {}}
+					/>
 				</div>
 			</Row>
 		</Block>

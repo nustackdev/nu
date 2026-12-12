@@ -3,10 +3,10 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { Heading } from "../components/ui/heading";
-import { Text } from "../components/ui/text";
-import { Button } from "../components/ui/button";
-import { Alert, AlertDescription, AlertIcon, AlertTitle } from "../components/ui/alert";
+import { Button } from "../components/actions/button";
+import { Heading } from "../components/content/heading";
+import { Text } from "../components/content/text";
+import { Alert, AlertDescription, AlertIcon, AlertTitle } from "../components/status/alert";
 
 const DURATIONS: Array<{ name: string; ms: string; use: string }> = [
 	{
@@ -27,7 +27,7 @@ const DURATIONS: Array<{ name: string; ms: string; use: string }> = [
 	{
 		name: "slow",
 		ms: "280ms",
-		use: "Dialog/Sheet overlay + content.",
+		use: "Dialog/Drawer overlay + content.",
 	},
 ];
 
@@ -69,101 +69,92 @@ function MotionDemo({
 export const Durations: StoryObj = {
 	render: () => (
 		<div className="mx-auto max-w-4xl px-8 py-12">
-				<Heading as="h1" size="3xl" className="mb-2">
-					Motion durations
-				</Heading>
-				<Text size="sm" tone="secondary" className="mb-10">
-					Four buckets. Toggle each demo to see the timing. Kit reads {`prefers-reduced-motion`}
-					{" "}and drops transition duration to 0.01ms.
-				</Text>
+			<Heading as="h1" size="3xl" className="mb-2">
+				Motion durations
+			</Heading>
+			<Text size="sm" tone="secondary" className="mb-10">
+				Four buckets. Toggle each demo to see the timing. Kit reads {`prefers-reduced-motion`} and
+				drops transition duration to 0.01ms.
+			</Text>
 
-				<div className="space-y-3">
-					{DURATIONS.map((d) => (
-						<div
-							key={d.name}
-							className="rounded-md border border-border-subtle bg-bg-surface p-4"
-						>
-							<div className="mb-3 flex items-baseline gap-3">
-								<div className="font-mono text-sm text-text-primary">{d.name}</div>
-								<div className="font-mono text-xs text-text-muted">{d.ms}</div>
-							</div>
-							<Text size="sm" tone="secondary" className="mb-3">
-								{d.use}
-							</Text>
-							<MotionDemo
-								label={`duration-${d.name}`}
-								durationClass={`duration-${d.name}`}
-								easingClass="ease-out"
-							/>
+			<div className="space-y-3">
+				{DURATIONS.map((d) => (
+					<div key={d.name} className="rounded-md border border-border-subtle bg-bg-surface p-4">
+						<div className="mb-3 flex items-baseline gap-3">
+							<div className="font-mono text-sm text-text-primary">{d.name}</div>
+							<div className="font-mono text-xs text-text-muted">{d.ms}</div>
 						</div>
-					))}
-				</div>
+						<Text size="sm" tone="secondary" className="mb-3">
+							{d.use}
+						</Text>
+						<MotionDemo
+							label={`duration-${d.name}`}
+							durationClass={`duration-${d.name}`}
+							easingClass="ease-out"
+						/>
+					</div>
+				))}
 			</div>
+		</div>
 	),
 };
 
 export const Easings: StoryObj = {
 	render: () => (
 		<div className="mx-auto max-w-4xl px-8 py-12">
-				<Heading as="h1" size="3xl" className="mb-2">
-					Easing curves
-				</Heading>
-				<Text size="sm" tone="secondary" className="mb-10">
-					One curve family, JetBrains-inspired. Enter uses ease-out, exit uses
-					ease-in, cross-fades use ease-in-out, progress and spinners use linear.
-				</Text>
+			<Heading as="h1" size="3xl" className="mb-2">
+				Easing curves
+			</Heading>
+			<Text size="sm" tone="secondary" className="mb-10">
+				One curve family, JetBrains-inspired. Enter uses ease-out, exit uses ease-in, cross-fades
+				use ease-in-out, progress and spinners use linear.
+			</Text>
 
-				<div className="space-y-3">
-					{EASINGS.map((e) => (
-						<div
-							key={e.name}
-							className="rounded-md border border-border-subtle bg-bg-surface p-4"
-						>
-							<div className="mb-3 flex items-baseline gap-3">
-								<div className="font-mono text-sm text-text-primary">{e.name}</div>
-								<div className="font-mono text-xs text-text-muted">
-									cubic-bezier{e.cb}
-								</div>
-							</div>
-							<Text size="sm" tone="secondary" className="mb-3">
-								{e.use}
-							</Text>
-							<MotionDemo
-								label={`ease-${e.name.replace("ease-", "")} + duration-slow`}
-								durationClass="duration-slow"
-								easingClass={e.name === "linear" ? "ease-linear" : e.name}
-							/>
+			<div className="space-y-3">
+				{EASINGS.map((e) => (
+					<div key={e.name} className="rounded-md border border-border-subtle bg-bg-surface p-4">
+						<div className="mb-3 flex items-baseline gap-3">
+							<div className="font-mono text-sm text-text-primary">{e.name}</div>
+							<div className="font-mono text-xs text-text-muted">cubic-bezier{e.cb}</div>
 						</div>
-					))}
-				</div>
+						<Text size="sm" tone="secondary" className="mb-3">
+							{e.use}
+						</Text>
+						<MotionDemo
+							label={`ease-${e.name.replace("ease-", "")} + duration-slow`}
+							durationClass="duration-slow"
+							easingClass={e.name === "linear" ? "ease-linear" : e.name}
+						/>
+					</div>
+				))}
 			</div>
+		</div>
 	),
 };
 
 export const ReducedMotion: StoryObj = {
 	render: () => (
 		<div className="mx-auto max-w-3xl px-8 py-12">
-				<Heading as="h1" size="3xl" className="mb-2">
-					Reduced motion
-				</Heading>
-				<Text size="sm" tone="secondary" className="mb-8">
-					The kit clamps every transition + animation to 0.01ms when the OS
-					preference is set. 0 would break Radix Presence (needs a transitionend
-					event); 0.01ms fires the event but stays imperceptible.
-				</Text>
+			<Heading as="h1" size="3xl" className="mb-2">
+				Reduced motion
+			</Heading>
+			<Text size="sm" tone="secondary" className="mb-8">
+				The kit clamps every transition + animation to 0.01ms when the OS preference is set. 0 would
+				break Radix Presence (needs a transitionend event); 0.01ms fires the event but stays
+				imperceptible.
+			</Text>
 
-				<Alert tone="info">
-					<AlertIcon />
-					<div>
-						<AlertTitle>Toggle at the OS level to test</AlertTitle>
-						<AlertDescription>
-							macOS: System Settings, Accessibility, Display, Reduce motion. Linux:
-							GNOME/KDE animations off. Windows: Settings, Ease of Access, Display,
-							Show animations off.
-						</AlertDescription>
-					</div>
-				</Alert>
-			</div>
+			<Alert tone="info">
+				<AlertIcon />
+				<div>
+					<AlertTitle>Toggle at the OS level to test</AlertTitle>
+					<AlertDescription>
+						macOS: System Settings, Accessibility, Display, Reduce motion. Linux: GNOME/KDE
+						animations off. Windows: Settings, Ease of Access, Display, Show animations off.
+					</AlertDescription>
+				</div>
+			</Alert>
+		</div>
 	),
 };
 

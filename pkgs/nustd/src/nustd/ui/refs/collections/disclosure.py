@@ -4,7 +4,7 @@
   The tab owns open state while the user clicks (like Accordion) and sends a
   ``change`` on each toggle; the server can still open or close it. Its title
   is a string, or a ``header`` child (a Row of anything) in its place.
-- ``SheetRef``: an edge drawer, Modal's sibling for inspectors and side
+- ``DrawerRef``: an edge panel, Dialog's sibling for inspectors and side
   panels. The server owns open state; the tab sends a ``change`` with
   ``value: false`` when the user dismisses it.
 - ``PopoverRef``: a button that opens a small floating panel anchored to
@@ -12,8 +12,8 @@
   open state while the user clicks, like Collapsible.
 
 Open vs closed is the thing each one carries, so each has a ``set()`` for
-it, the way Modal does, and reading the Ref reads it back: ``nu.let(...,
-open=sheet)`` is true while the region is open. ``on_change()`` hears each move as
+it, the way Dialog does, and reading the Ref reads it back: ``nu.let(...,
+open=drawer)`` is true while the region is open. ``on_change()`` hears each move as
 ``{event: "change", value: <open>}``. Every other child is open-ended composition: build
 it as a slot on the Shape or as a Ref with ``parent_ref=`` this one.
 """
@@ -44,7 +44,7 @@ if TYPE_CHECKING:
     from ..vocab import ControlSize
 
 
-__all__ = ["TRIGGER", "CollapsibleRef", "PopoverRef", "SheetRef"]
+__all__ = ["TRIGGER", "CollapsibleRef", "DrawerRef", "PopoverRef"]
 
 
 #: The child key a Popover draws inside its trigger button, in place of label and icon.
@@ -121,31 +121,32 @@ class CollapsibleRef(Changes, ChildLayout, DictCollectionRef):
         return bool(raw)
 
 
-Side = Literal["left", "right", "top", "bottom"]
-_SIDES = ("left", "right", "top", "bottom")
+DrawerSide = Literal["left", "right"]
+_DRAWER_SIDES = ("left", "right")
 
 
-class SheetRef(Changes, ChildLayout, DictCollectionRef):
-    """Drawer that slides in from an edge over the page, children as its body.
+class DrawerRef(Changes, ChildLayout, DictCollectionRef):
+    """Panel that slides in from the left or right edge over the page, children as its body.
 
     Server-owned ``open`` and ``title``. For a heading that is more than a
-    string, build a ``header`` child: ``sheet.header`` is the Shape's
+    string, build a ``header`` child: ``drawer.header`` is the Shape's
     ``header`` slot or a Row there, drawn in the title's place with the close
-    button kept beside it, and the sheet is named by its text. The sheet only
-    places it, full width and free to shrink. When ``dismissible`` is true the user
-    can close it (backdrop, Esc, the close button) and the tab sends
-    ``{event: "change", value: false}``, which ``on_change()`` takes; reading
-    the Ref gives whether it is open now. Like Modal, the sheet
-    stays open until the program writes ``open=False`` back, so a program
-    can hold it open (unsaved edits).
+    button kept beside it, and the drawer is named by its text. The drawer
+    only places it, full width and free to shrink. When ``dismissible`` is
+    true the user can close it (backdrop, Esc, a swipe, the close button) and
+    the tab sends ``{event: "change", value: false}``, which ``on_change()``
+    takes; reading the Ref gives whether it is open now. Like Dialog, the
+    drawer stays open until the program writes ``open=False`` back, so a
+    program can hold it open (unsaved edits).
 
-    A left or right sheet is ``width`` wide (440px unless set), a top or
-    bottom one ``height`` tall (320px unless set). The body speaks the
-    layers of a Column (``layout``): ``gap`` (4), ``padding``, ``justify``,
-    ``align``, ``divided``, and the per child maps.
+    The drawer is ``width`` wide (440px unless set), on both devices: on a
+    phone it stays a drawer with a strip of page beside it. There is no top
+    or bottom drawer: on a phone every dialog already is a bottom sheet. The
+    body speaks the layers of a Column (``layout``): ``gap`` (4),
+    ``padding``, ``justify``, ``align``, ``divided``, and the per child maps.
     """
 
-    _wire_type = "Sheet"
+    _wire_type = "Drawer"
     _parts: ClassVar[frozenset[str]] = frozenset({HEADER})
     _layout: ClassVar[frozenset[str]] = STACK
     _children: ClassVar[tuple[str, ...]] = FLOW_CHILDREN
@@ -158,7 +159,7 @@ class SheetRef(Changes, ChildLayout, DictCollectionRef):
         *,
         open: bool = False,
         title: str = "",
-        side: Side = "right",
+        side: DrawerSide = "right",
         dismissible: bool = True,
         **layout: Unpack[StackLayout],
     ) -> Self:
@@ -166,7 +167,7 @@ class SheetRef(Changes, ChildLayout, DictCollectionRef):
             item,
             open=bool(open),
             title=title,
-            side=one_of("SheetRef", "side", side, _SIDES),
+            side=one_of("DrawerRef", "side", side, _DRAWER_SIDES),
             dismissible=bool(dismissible),
             **cls._laid_out(layout),
         )
