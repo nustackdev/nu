@@ -193,6 +193,31 @@ export const ScreenOpen: StoryObj = {
 	globals: { touch: "on" },
 };
 
+// The drawer variant: a side panel over the page that keeps its width on a
+// phone. Its scrim taps it closed, and so does a swipe toward its edge.
+export const Drawer: StoryObj = {
+	render: () => (
+		<Phone>
+			<div className="flex h-full items-center justify-between px-2">
+				{(["left", "right"] as const).map((side) => (
+					<Sheet key={side} variant="drawer">
+						<SheetTrigger asChild>
+							<Button variant="secondary">{side === "left" ? "‹ Left" : "Right ›"}</Button>
+						</SheetTrigger>
+						<SheetContent side={side} width={280} showClose={false}>
+							<SheetHeader className="p-4">
+								<SheetTitle>{side === "left" ? "Left rail" : "Right rail"}</SheetTitle>
+								<SheetDescription>Swipe it away, or tap outside.</SheetDescription>
+							</SheetHeader>
+						</SheetContent>
+					</Sheet>
+				))}
+			</div>
+		</Phone>
+	),
+	globals: { touch: "on" },
+};
+
 const meta: Meta = {
 	title: "UI/Sheet",
 };

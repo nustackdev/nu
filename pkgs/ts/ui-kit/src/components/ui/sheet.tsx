@@ -37,6 +37,14 @@
 // drag to the swipe (`pan-y`): a scroller starts its own touch-action, so
 // without it the body would keep the drag.
 //
+// `variant="drawer"` is a side panel over the page, the phone's drawer for a
+// part of a screen (a plane's side rail): modal, its scrim taps it closed, as
+// any sheet. Unlike the default it keeps its width in touch mode (20rem unless
+// `width` says), never wider than leaves a strip of the page to tap, and it
+// swipes closed toward its own edge (`useSwipeDismiss`), following the finger.
+// Its square side is the screen's edge; no pad of its own, so what it holds
+// runs to its edges.
+//
 // `mark` binds the open state to a history mark (`History.pushMark`, see
 // ../../tree/history.ts) instead of a flag: open is "the entry carries the
 // mark", so opening pushes the entry again with it, and closing (a swipe,
@@ -50,7 +58,15 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { X } from "lucide-react";
 import { Dialog as SheetPrimitive } from "radix-ui";
 import type * as React from "react";
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import {
+	createContext,
+	useCallback,
+	useContext,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 
 import { type SwipeEdge, useSwipeDismiss } from "../../lib/gestures";
 import { useTouch } from "../../lib/touch";
@@ -101,7 +117,7 @@ const sheetContentVariants = cva(
 	},
 );
 
-export type SheetVariant = "default" | "screen";
+export type SheetVariant = "default" | "screen" | "drawer";
 
 type SheetState = { variant: SheetVariant; open: boolean; setOpen: (open: boolean) => void };
 
@@ -112,7 +128,8 @@ const SheetContext = createContext<SheetState>({
 });
 
 export interface SheetProps extends React.ComponentProps<typeof SheetPrimitive.Root> {
-	/** `screen`: a full-width, non-modal screen sliding in between the AppFrame edges. */
+	/** `screen`: a full-width, non-modal screen sliding in between the AppFrame edges.
+	 *  `drawer`: a side panel that keeps its width on a phone and swipes closed. */
 	variant?: SheetVariant;
 	/** Open while the history entry carries this mark: back closes it. */
 	mark?: string;
@@ -206,36 +223,63 @@ function SheetContent({
 	style,
 	children,
 	showClose = true,
+	ref: callerRef,
 	...props
 }: SheetContentProps) {
-	const { variant } = useContext(SheetContext);
+	const { variant, open, setOpen } = useContext(SheetContext);
 	const touch = useTouch();
+	const drawer = variant === "drawer";
+	const edge = side ?? "right";
+	const across = edge === "left" || edge === "right";
+	// A drawer swipes closed toward its edge. The content mounts late (in a
+	// portal, only while open), so the swipe binds to the node once it is there.
+	const [node, setNode] = useState<HTMLDivElement | null>(null);
+	const swiped = useMemo(() => ({ current: node }), [node]);
+	const setRef = useCallback(
+		(el: HTMLDivElement | null) => {
+			setNode(el);
+			if (typeof callerRef === "function") callerRef(el);
+			else if (callerRef) callerRef.current = el;
+		},
+		[callerRef],
+	);
+	useSwipeDismiss(swiped, { edge, enabled: drawer && open, onDismiss: () => setOpen(false) });
 	if (variant === "screen") {
 		return (
-			<ScreenSheetContent side={side ?? "right"} className={className} style={style} {...props}>
+			<ScreenSheetContent
+				side={edge}
+				className={className}
+				style={style}
+				ref={callerRef}
+				{...props}
+			>
 				{children}
 			</ScreenSheetContent>
 		);
 	}
-	const edge = side ?? "right";
-	const across = edge === "left" || edge === "right";
 	const size: React.CSSProperties = {};
-	if (width !== undefined && !(touch && across)) size.width = lengthCss(width);
+	if (width !== undefined && (drawer || !(touch && across))) size.width = lengthCss(width);
 	if (height !== undefined) size.height = lengthCss(height);
 	return (
 		<SheetPortal>
 			<SheetOverlay />
 			<SheetPrimitive.Content
+				ref={setRef}
 				data-slot="sheet-content"
+				data-variant={drawer ? "drawer" : undefined}
 				className={cn(
 					sheetContentVariants({ side }),
-					touch && across && "w-full rounded-none border-0",
+					drawer
+						? cn("max-w-[calc(100vw-3rem)] gap-0 p-0", across && width === undefined && "w-80")
+						: touch && across && "w-full rounded-none border-0",
 					// The safe areas, on the edges the sheet touches. Each is 0 off a
 					// phone, where the pad stays the 20 it is.
-					touch && edge !== "bottom" && "pt-[max(1.25rem,env(safe-area-inset-top))]",
-					touch && edge !== "top" && "pb-[max(1.25rem,env(safe-area-inset-bottom))]",
-					touch && edge !== "right" && "pl-[max(1.25rem,env(safe-area-inset-left))]",
-					touch && edge !== "left" && "pr-[max(1.25rem,env(safe-area-inset-right))]",
+					touch && !drawer && edge !== "bottom" && "pt-[max(1.25rem,env(safe-area-inset-top))]",
+					touch && !drawer && edge !== "top" && "pb-[max(1.25rem,env(safe-area-inset-bottom))]",
+					touch && !drawer && edge !== "right" && "pl-[max(1.25rem,env(safe-area-inset-left))]",
+					touch && !drawer && edge !== "left" && "pr-[max(1.25rem,env(safe-area-inset-right))]",
+					// A drawer keeps clear of the notch and the home indicator only.
+					drawer && "pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
 					className,
 				)}
 				style={{ ...size, ...style }}
