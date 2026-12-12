@@ -3,7 +3,7 @@
 Owns the reactive contract (``ObserverProtocol`` + ``Subscription``), the
 sources that open subscriptions (``OnChange`` / ``OnChildChange`` /
 ``OnChildrenChange`` / ``OnDescendantsChange`` / ``OnPrimitiveChange``, and
-``OnAny`` over several), and the flows that run bodies against them, in two
+``OnAny`` over several, ``OnAnyEach`` over one per element), and the flows that run bodies against them, in two
 triggers:
 
 - **event** (``ReactOnce``, ``ReactWhile``, ``ReactEvery``, ``ReactLatest``,
@@ -66,6 +66,7 @@ from nu.core.reactive.level import (
 from nu.core.reactive.protocol import ObserverProtocol, Subscription
 from nu.core.reactive.sources import (
     OnAny,
+    OnAnyEach,
     OnChange,
     OnChildChange,
     OnChildrenChange,
@@ -81,6 +82,7 @@ __all__ = [
     "RECHECK_EVERY",
     "ObserverProtocol",
     "OnAny",
+    "OnAnyEach",
     "OnChange",
     "OnChildChange",
     "OnChildrenChange",

@@ -1,4 +1,4 @@
-"""OnAny: one subscription over several."""
+"""OnAny: one subscription over several. OnAnyEach: over one per element of a list read when it opens."""
 
 from __future__ import annotations
 
@@ -6,6 +6,8 @@ import contextlib
 from typing import TYPE_CHECKING
 
 from nu.lang import ScalarQuery
+from nu.lang._stream import aiter_any
+from nu.lang.binding import Binding
 
 
 if TYPE_CHECKING:
@@ -14,7 +16,7 @@ if TYPE_CHECKING:
     from nu.core.reactive.protocol import Subscription
     from nu.lang.runtime import Runtime
 
-__all__ = ["OnAny"]
+__all__ = ["OnAny", "OnAnyEach"]
 
 
 class AnySubscription:
@@ -131,6 +133,80 @@ class OnAny(ScalarQuery):
             except BaseException:
                 # The open failure (or cancellation) is what the caller sees:
                 # a member failing to close must not replace it.
+                with contextlib.suppress(Exception):
+                    _close_all(opened)
+                raise
+            return AnySubscription(tuple(opened))
+
+        return athunk
+
+
+class OnAnyEach(ScalarQuery):
+    """``OnAnyEach(items, lambda x: sub)`` - one ``Subscription`` over a member subscription per element of ``items``.
+
+    ``OnAny`` over a list known only when it runs: the way a flow listens to
+    one source per element of something it reads (each hop of a chain, each
+    id of a set), when the number of sources is data, not structure.
+
+    Args:
+        items: the elements, read once each time this opens.
+        sub: the member for one element: a lambda over the element yielding a
+            source term (``lambda n: rows[n].on_change()``), or a source term
+            that reads none.
+
+    Notes:
+        - Each opening reads ``items`` once and opens one member per element,
+          in order, each evaluated on a frame of its own holding its
+          element. The set is fixed for the subscription's life: to follow a
+          changing list, open it again (``ReconcileWhile`` over it, inside a
+          loop that re-reads the list, ends and re-opens when it moved).
+        - No element, no member: the subscription binds, unbinds and closes
+          fine and never fires. Unlike ``OnAny``, which refuses no member at
+          build, since its members are structure.
+        - Members are not deduplicated: an element ``items`` repeats opens
+          its member twice, and a write both hear is two notifications.
+        - Open failures, bind, unbind and close behave as ``OnAny``'s: a
+          member failing to open closes the ones already open and its error
+          propagates.
+        - Async only, like every source: the sync path raises
+          ``RuntimeError``; use ``nu.arun``.
+
+    Yields:
+        One ``Subscription`` over every member.
+
+    Example:
+        Re-run a pass when any row of a list moves. Needs a real substrate
+        behind the subscriptions, so it cannot run standalone::
+
+            nu.Reconcile(nu.OnAnyEach(picked, lambda r: rows[r].on_change()), redraw)
+    """
+
+    def __init__(self, items: object, sub: object) -> None:
+        sub, self._binding = Binding.of_lambda("OnAnyEach", sub, 1)
+        super().__init__(items, sub)
+
+    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        del nid, children
+
+        def thunk(rt: Runtime) -> object:
+            del rt
+            msg = "OnAnyEach requires an async runtime; use arun"
+            raise RuntimeError(msg)
+
+        return thunk
+
+    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        del nid
+        items, sub = children
+        binding = self._binding
+
+        async def athunk(rt: Runtime) -> AnySubscription:
+            elems = [elem async for elem in aiter_any(await items(rt))]
+            opened: list[Subscription] = []
+            try:
+                for elem in elems:
+                    opened.append(await sub(rt.on(binding.push(rt.ctx, elem))))
+            except BaseException:
                 with contextlib.suppress(Exception):
                     _close_all(opened)
                 raise
