@@ -70,7 +70,7 @@ if TYPE_CHECKING:
     from nu.lang.runtime import Context
 
 
-__all__ = ["Provide", "ProvideDict", "ProvideList", "With"]
+__all__ = ["Provide", "ProvideDict", "ProvideList", "With", "Without"]
 
 
 # =========================================================================
@@ -701,6 +701,55 @@ class ProvideDict(Bracket):
                     lives.append(life)
                     ctx = _bind(ctx, bind_as, life.inst, (key, *extra), predicate)
             yield ctx
+
+
+# =========================================================================
+# Without - narrow a binding away for the body
+# =========================================================================
+
+
+class Without(Bracket):
+    """Runs the body as if ``cls`` were never bound.
+
+    The narrowing twin of :class:`Provide`: a Span narrows the Context for
+    its body. Inside, every binding of ``cls`` from around the bracket is
+    hidden, whatever its tags or guards, so ``ctx.get`` raises its usual
+    missing-binding error and ``nu.FabricRef(cls)`` reads ``NULL``. Siblings
+    and whatever runs after the bracket still see the binding; nothing is
+    torn down or rebound.
+
+    Args:
+        cls: the type to hide, as ``Provide`` would bind it: a class whose
+            ``_nu_bind_as`` names another type hides that type.
+        body: the tree that runs without it. Left out when the bracket sits
+            inside ``nu.With``, which fills the slot.
+
+    Notes:
+        - A ``Provide`` of the same type inside the body binds as usual, so
+          a body can bring its own.
+        - Used where a host binds something for one part of a tree only: a
+          web host keeps its ui Session away from runs that must not draw.
+
+    Yields:
+        Whatever ``body`` yields, in the body's own cardinality.
+
+    Example:
+        >>> class Store(nu.Fabric):
+        ...     pass
+        >>> nu.run(nu.Provide(Store, body=nu.Without(Store, nu.FabricRef(Store).exists())))[0]
+        False
+    """
+
+    def __init__(self, cls: type | Nu, body: Nu | Unset = UNSET) -> None:
+        if not isinstance(cls, Nu):
+            _require_class(cls, type(self).__name__)
+        # Children: [body, cls].
+        super().__init__(body, cls)
+
+    @contextmanager
+    def _open(self, ctx: Context, cls: type) -> Iterator[Context]:
+        cls = _require_class(cls, type(self).__name__)
+        yield ctx.unbind(_bind_key(cls, None))
 
 
 # =========================================================================
