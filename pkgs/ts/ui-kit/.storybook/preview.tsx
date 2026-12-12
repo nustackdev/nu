@@ -20,7 +20,7 @@ const preview: Preview = {
 			storySort: {
 				order: [
 					"Docs",
-					["Home", "Tokens", "Typography", "Space", "Motion"],
+					["Home", "Tokens", "Typography", "Space", "Motion", "Overlays"],
 					"Actions",
 					"Inputs",
 					"Choice",

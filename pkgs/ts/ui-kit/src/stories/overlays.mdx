@@ -1,0 +1,57 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Docs/Overlays" />
+
+# Overlays
+
+Each overlay is named for what it is for. Write the overlay; the kit picks its phone form. Flip the toolbar's Touch switch to see any of them on a phone.
+
+## Three tiers
+
+| Tier | Import | Holds |
+|------|--------|-------|
+| Overlays | `@nustackdev/ui-kit` | **Anchored**: Popover, DropdownMenu, ContextMenu, Tooltip. **Modal**: Dialog, CommandPalette. **Edge**: Drawer. Both devices, one API |
+| Touch | `@nustackdev/ui-kit/touch` | **Surface**: BottomSheet. **Navigation**: Screen, Pager. **Chrome**: AppFrame, AppBar, BottomBar. Phone only |
+| Parts | internal | Header, Title, Footer, Close, Scrim, menu rows, open state, grab handle, swipe, keyboard lift, history mark. One copy, every surface uses it |
+
+An overlay renders a touch surface on a phone. Apps reach for `/touch` only in phone-only code, and even there a Dialog or a DropdownMenu usually already does the job.
+
+## Which one do I use
+
+Ask in order, stop at the first yes.
+
+| Question | Use |
+|----------|-----|
+| Just naming a control? | Tooltip (`overflow` when the label may be cut) |
+| A list of actions? | DropdownMenu from a button, ContextMenu on a thing |
+| Picking a value? | Select, Combobox, DatePicker: inputs, not overlays |
+| Must the user answer before going on? | Dialog |
+| Small content tied to a trigger? | Popover |
+| A panel beside the page, page still visible? | Drawer |
+| Phone only: a whole new level? | Screen |
+| Phone only: custom content from the bottom? | BottomSheet, rarely |
+
+## Desktop and phone
+
+| Overlay | Desktop | Phone |
+|---------|---------|-------|
+| Popover | floats beside its trigger | BottomSheet |
+| DropdownMenu | menu below its button | BottomSheet with menu rows |
+| ContextMenu | menu at the pointer, right-click | BottomSheet with menu rows, on long-press |
+| Tooltip | on hover or focus | not shown; a label that matters is written inline |
+| Dialog | centred, scrim | BottomSheet, actions stacked at the bottom |
+| CommandPalette | centred, search first | BottomSheet at its 90% cap, search on top, still over the page |
+| Drawer | from left or right, scrim | the same, swipe to close |
+| Select, Combobox, pickers | list under the field | BottomSheet list |
+
+BottomSheet is the phone's one floating surface: as tall as its content up to 90% of the screen, a grab handle, swipe down to dismiss, rides up with the keyboard. A menu is not a separate surface, only menu rows inside it.
+
+Screen is not an overlay. It is a navigation level pushed over the page: it fills the screen and back leaves it. A phone sidebar, a cell's source, a tray window are Screens.
+
+## Floats, but not an overlay
+
+| Component | Lives in | Why |
+|-----------|----------|-----|
+| Toast | Status | feedback: never blocks, never takes focus |
+| Tray | Windows | persistent windows; on a phone a bar above the BottomBar, a tapped window opens as a Screen |
+| AnchorTip | Data, internal | the hover tip for marks in timeline, waterfall and heatmap |
