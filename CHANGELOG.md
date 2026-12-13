@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Add kit primitives that draw only the visible window of a long list
 - Streaming table rows and slot checks no longer cost the whole child list
 - Ui frame rollback now covers order changes and survives a throwing error hook
 - Pin the ui tree readers under StrictMode, transitions, unmount and failing frames
