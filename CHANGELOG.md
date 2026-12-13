@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Add kit primitives that draw only the visible window of a long list
 - The kit reads the tree per path, so a change redraws only its readers
 - Ordered ui lists keep their order by key, each change costing one place
 - The ui tree wakes only readers of the path that changed
