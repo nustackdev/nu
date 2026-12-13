@@ -9,13 +9,15 @@ lives here so callers reach for one namespace regardless of what they hold.
                                   view-tier Refs; the Ref must yield an
                                   observable view).
 - ``OnChildChange``:       ``view.on_child_change(address)``. Subscribe
-                                  to changes on one specific child of the
-                                  slot-0 Ref's view. Slot 1 is the address.
+                                  to one child of the slot-0 Ref's view and
+                                  its whole subtree. Slot 1 is the address.
 - ``OnChildrenChange``:    ``view.on_children_change()``. Subscribe to
-                                  changes on all immediate children.
+                                  child entry rows being put or deleted.
+                                  Notifies with the child.
 - ``OnDescendantsChange``: ``view.on_descendants_change(*pattern)``.
                                   Subscribe to descendants matching a pattern.
                                   Slots 1.. are the pattern segments.
+                                  Notifies with what the ``*`` matched.
 - ``OnLenChange``:         ``view.on_len_change()``. Subscribe to the
                                   view's length (lists, sets, kh57 dicts).
 - ``OnOrderChange``:       ``view.on_order_change()``. Subscribe to an
@@ -34,6 +36,14 @@ View methods return an opaque ``options`` value, a pure filter descriptor with
 no observer coupling. Each query resolves the ``ObserverProtocol`` from ctx
 under the root Shape of the Ref it was built from (the same tag that Ref's
 Navigator and storage resolve under) and calls ``observer.subscribe(options)``.
+
+Keys. ``OnChildrenChange`` and ``OnDescendantsChange`` watch the children of
+a view, so their receivers get which child, not the stored path of the write:
+the segments the pattern's ``*`` matched, bare when there is one. A children
+watch is the pattern ``("*",)``, so ``view.on_children_change()`` and
+``view.on_descendants_change("*", "removed_at")`` both notify with the child
+key, the same key ``view.keys()`` reads. The other sources pass on the key
+the backend delivers, as is.
 
 NULL: no special handling. A subscription on an address nothing was written to
 yet works; it is the fabric's job.
@@ -55,6 +65,7 @@ from nu.lang import ScalarQuery
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from nu.core.reactive.protocol import Subscription
     from nu.lang.runtime import Runtime
 
 
@@ -81,6 +92,52 @@ def _scope_of(child: object) -> type | None:
     from nu.domains.shape.base import StructuredRef
 
     return child._root_shape if isinstance(child, StructuredRef) else None
+
+
+_WILDCARD = "*"
+
+
+class _Captured:
+    """A ``Subscription`` handing its receivers what its pattern's ``*`` matched.
+
+    The backend delivers the stored path of the write. A pattern watch
+    matches keys of exactly its length below the view, so the last
+    ``len(pattern)`` segments line up with the pattern, and the ones under a
+    ``*`` are the captures: bare when there is one, a tuple otherwise.
+    """
+
+    def __init__(self, sub: Subscription, pattern: tuple) -> None:
+        self._sub = sub
+        self._pattern = pattern
+        self._bound: dict[Callable, Callable] = {}
+
+    def _captures(self, key: object) -> object:
+        if not isinstance(key, (tuple, list)):
+            return key
+        pattern = self._pattern
+        tail = key[len(key) - len(pattern) :]
+        got = tuple(seg for seg, p in zip(tail, pattern, strict=True) if p == _WILDCARD)
+        return got[0] if len(got) == 1 else got
+
+    def bind(self, receiver: Callable[[object], None]) -> None:
+        """Bind ``receiver``; it hears the captures of every matching write."""
+        if receiver in self._bound:
+            return
+
+        def captured(key: object) -> None:
+            receiver(self._captures(key))
+
+        self._sub.bind(captured)
+        self._bound[receiver] = captured
+
+    def unbind(self, receiver: Callable[[object], None]) -> None:
+        """Unbind ``receiver``; one never bound is refused by the backend as is."""
+        self._sub.unbind(self._bound.pop(receiver, receiver))
+
+    def close(self) -> None:
+        """Close the subscription underneath."""
+        self._bound.clear()
+        self._sub.close()
 
 
 def _resolve_observer(rt: Runtime, scope: type | None) -> ObserverProtocol:
@@ -154,9 +211,11 @@ class OnChildChange(ScalarQuery):
 
     Notes:
         - Async only. The sync path raises ``RuntimeError``; use ``nu.arun``.
-        - Watches that one child slot, not the subtree under it. A compound
-          child (a dict or shape value, stored as a subtree) changing deeper
-          does not fire it; use ``OnDescendantsChange`` for that.
+        - Covers the child's whole subtree: its own row, and for a compound
+          child (a dict or shape value, stored as a subtree) any write under
+          it, however deep. The watch needs no knowledge of what is stored
+          there. Moving the child within an ordered dict writes the view's
+          order rows, not the child, and does not fire it.
         - The atom resolves the ``ObserverProtocol`` from ctx under the Ref's
           root shape, then passes the view's opaque options through to
           ``subscribe`` unread.
@@ -202,17 +261,26 @@ class OnChildrenChange(ScalarQuery):
 
     Notes:
         - Async only. The sync path raises ``RuntimeError``; use ``nu.arun``.
-        - Covers the immediate children only. A compound child (a dict or
-          shape value, stored as a subtree) changing one of its fields is a
-          deeper write and does not fire it. Anything deeper needs
+        - Fires when a child's entry row is put or deleted: a child added,
+          removed, or a primitive child's value replaced. A write to a field
+          under a compound child (a dict or shape value, stored as a
+          subtree) does not fire it. Watch one child's subtree with
+          ``OnChildChange``, a field across children with
           ``OnDescendantsChange``.
+        - The view's own bookkeeping rows (a list's length, an ordered
+          dict's order) are not children and do not fire it.
+        - Receivers get the child's key as stored (for a dict, its key), not
+          the stored path of the write: the same key ``view.keys()`` reads
+          and ``OnDescendantsChange("*", ...)`` notifies with, so a flow
+          keyed by it runs once per child whichever of them fired.
         - The atom resolves the ``ObserverProtocol`` from ctx under the Ref's
           root shape, then passes the view's opaque options through to
           ``subscribe`` unread.
         - Each evaluation opens a fresh subscription; the binder closes it.
 
     Yields:
-        The ``Subscription`` handle from ``observer.subscribe(options)``.
+        A ``Subscription`` over ``observer.subscribe(options)`` notifying
+        with the child's key.
 
     Example:
         nu.arun(nu.ReactEvery(users.on_children_change(), body))
@@ -236,7 +304,7 @@ class OnChildrenChange(ScalarQuery):
             view = await view_thunk(rt)
             options = view.on_children_change()
             observer = _resolve_observer(rt, scope)
-            return observer.subscribe(options)
+            return _Captured(observer.subscribe(options), (_WILDCARD,))
 
         return athunk
 
@@ -256,13 +324,20 @@ class OnDescendantsChange(ScalarQuery):
           evaluation, not at construction: an empty pattern raises
           ``ValueError`` from the running thunk.
         - Segments are evaluated in order, after the view.
+        - Receivers get what the pattern's ``*`` segments matched, not the
+          stored path of the write: bare when there is one ``*`` (so
+          ``("*", "removed_at")`` notifies with the child's key, like
+          ``OnChildrenChange``), a tuple in pattern order when there are
+          more, an empty tuple when there is none. The literal segments are
+          the caller's own, so nothing is lost.
         - The atom resolves the ``ObserverProtocol`` from ctx under the Ref's
           root shape, then passes the view's opaque options through to
           ``subscribe`` unread.
         - Each evaluation opens a fresh subscription; the binder closes it.
 
     Yields:
-        The ``Subscription`` handle from ``observer.subscribe(options)``.
+        A ``Subscription`` over ``observer.subscribe(options)`` notifying
+        with what the ``*`` segments matched.
 
     Example:
         nu.arun(nu.ReactEvery(users.on_descendants_change("*", "email"), body))
@@ -293,7 +368,7 @@ class OnDescendantsChange(ScalarQuery):
                 pattern.append(p)
             options = view.on_descendants_change(pattern[0], *pattern[1:])
             observer = _resolve_observer(rt, scope)
-            return observer.subscribe(options)
+            return _Captured(observer.subscribe(options), tuple(pattern))
 
         return athunk
 

@@ -7,7 +7,8 @@ state, and ``on_children_change`` hears the entries only.
 Verifies:
 - ``on_len_change`` hears an append or add, and not an element replaced in place.
 - ``on_order_change`` hears a new key, and not a value replaced in place.
-- ``on_children_change`` never hears the length or order state.
+- ``on_children_change`` never hears the length or order state, and notifies
+  with the child's key.
 """
 
 from __future__ import annotations
@@ -61,7 +62,7 @@ async def _heard(seed: object, change: object, write: object) -> list[tuple]:
         >> nu.DelayedDo(0.05, nu.Race(follow, nu.DelayedDo(0.02, Transaction(write)) >> settle())),
     )
     await asyncio.wait_for(arun(tree), 5.0)
-    return [tuple(key) for key in heard]
+    return heard
 
 
 async def test_len_watch_hears_a_list_append_but_not_a_replace():
@@ -91,9 +92,9 @@ async def test_children_watch_hears_entries_only():
     seed = S.tags.set(["a"])
     heard = await _heard(seed, S.tags.on_children_change(), S.tags.append("b"))
     assert heard
-    assert all(key[-1] != "__len__" for key in heard)
+    assert "__len__" not in heard
 
     seed = S.ordered.set_item("a", 1)
     heard = await _heard(seed, S.ordered.on_children_change(), S.ordered.set_item("b", 2))
-    assert heard
-    assert all(not str(key[-1]).startswith("__") for key in heard)
+    # The child's key, never the order's own rows.
+    assert heard == ["b"]

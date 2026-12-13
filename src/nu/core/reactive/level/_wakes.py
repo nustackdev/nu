@@ -193,8 +193,10 @@ class Wakes:
         self._asked.clear()
 
     def _on_change(self, key: object) -> None:
-        # The key is dropped here, at the edge: nothing past this point can
-        # see what changed. A backend may call from its own thread.
+        # A level pass re-reads the current state, so it needs only to know
+        # that a pass is owed, not where the write landed: the key is not
+        # passed on. To act on which child changed, use an event flow, which
+        # hands the key to its body. A backend may call from its own thread.
         del key
         loop = self._loop
         if loop is not None:

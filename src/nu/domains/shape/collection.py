@@ -156,13 +156,13 @@ class ReactiveCollectionSurface(MutableCollectionSurface):
         return OnChange(self)
 
     def on_child_change(self, address: object) -> OnChildChange:
-        """Observe writes at one child's own address; for its subtree use ``on_descendants_change``."""
+        """Observe one child: its own row and any write in its subtree."""
         from nu.core.reactive import OnChildChange
 
         return OnChildChange(self, address)
 
     def on_children_change(self) -> OnChildrenChange:
-        """Observe writes at the direct children only; for subtrees use ``on_descendants_change``."""
+        """Observe a child's entry row being put or deleted, not a field written under a child."""
         from nu.core.reactive import OnChildrenChange
 
         return OnChildrenChange(self)
