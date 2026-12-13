@@ -23,7 +23,7 @@ const NODES = [
 ];
 
 function mount(props: Record<string, unknown> = {}) {
-	tree.getState().write([["t", "Tree", { label: "Files", nodes: NODES, ...props }]]);
+	tree.write([["t", "Tree", { label: "Files", nodes: NODES, ...props }]]);
 	act(() => root.render(<NodeView path={["t"]} />));
 }
 
@@ -32,19 +32,19 @@ beforeEach(() => {
 	document.body.appendChild(host);
 	root = createRoot(host);
 	sent = [];
-	tree.getState().setSender((frame) => sent.push(frame));
+	tree.setSender((frame) => sent.push(frame));
 });
 
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
-	tree.getState().setSender(null);
+	tree.remove([]);
+	tree.setSender(null);
 });
 
 function write(payload: unknown) {
 	act(() => {
-		tree.getState().dispatch({ op: OPS.write, ref: ["t"], payload });
+		tree.dispatch({ op: OPS.write, ref: ["t"], payload });
 	});
 }
 
@@ -111,7 +111,7 @@ describe("Tree", () => {
 		mount();
 		const read = (field: string | null, id: string) => {
 			act(() => {
-				tree.getState().dispatch({
+				tree.dispatch({
 					op: OPS.read,
 					ref: ["t"],
 					payload: field === null ? null : { field },
@@ -159,7 +159,7 @@ describe("Tree", () => {
 		mount();
 		expect(row("readme").draggable).toBe(false);
 		act(() => root.unmount());
-		tree.getState().remove([]);
+		tree.remove([]);
 		root = createRoot(host);
 		mount({ draggable: true, expanded: ["src"] });
 		const dataTransfer = { setData() {}, effectAllowed: "", dropEffect: "" };

@@ -23,25 +23,25 @@ beforeEach(() => {
 	host = document.createElement("div");
 	document.body.appendChild(host);
 	root = createRoot(host);
-	tree.getState().setSender(() => {});
+	tree.setSender(() => {});
 });
 
 afterEach(async () => {
 	await act(async () => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
-	tree.getState().setSender(null);
+	tree.remove([]);
+	tree.setSender(null);
 });
 
 const PATH = ["c"];
 
 function mount(props: Record<string, unknown>) {
-	tree.getState().write([["c", "Code", props]]);
+	tree.write([["c", "Code", props]]);
 	act(() => root.render(<NodeView path={PATH} />));
 }
 
 function write(payload: unknown) {
-	act(() => tree.getState().dispatch({ op: OPS.write, ref: PATH, payload }));
+	act(() => tree.dispatch({ op: OPS.write, ref: PATH, payload }));
 }
 
 const all = (sel: string) => Array.from(host.querySelectorAll<HTMLElement>(sel));

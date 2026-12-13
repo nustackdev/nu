@@ -20,28 +20,28 @@ beforeEach(() => {
 	document.body.appendChild(host);
 	root = createRoot(host);
 	sent = [];
-	tree.getState().setSender((frame) => sent.push(frame));
+	tree.setSender((frame) => sent.push(frame));
 });
 
 afterEach(() => {
 	flushOutbox();
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
-	tree.getState().setSender(null);
+	tree.remove([]);
+	tree.setSender(null);
 	vi.restoreAllMocks();
 });
 
 function mount(type: string, props: Record<string, unknown>) {
-	tree.getState().write([["n", type, props]]);
+	tree.write([["n", type, props]]);
 	act(() => root.render(<NodeView path={["n"]} />));
 }
 
 function dispatch(op: string, payload: unknown, id?: string) {
-	act(() => tree.getState().dispatch({ op, ref: ["n"], payload, id }));
+	act(() => tree.dispatch({ op, ref: ["n"], payload, id }));
 }
 
-const props = () => tree.getState().getIn(["n"])?.props ?? {};
+const props = () => tree.getIn(["n"])?.props ?? {};
 const slot = (name: string) => host.querySelector<HTMLElement>(`[data-slot=${name}]`);
 // A tooltip's trigger takes over the button's data-slot, so an icon button
 // under one is found by its square size class instead.

@@ -3,7 +3,7 @@
 // takes (ui-core `order.ts`). A placed Grid keeps no order: it answers every
 // op with an error and changes nothing.
 
-import { ORDER_OPS, ORDER_PROP, type TreeFrame } from "@nustackdev/ui-core";
+import { ORDER_OPS, type TreeFrame } from "@nustackdev/ui-core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -21,25 +21,25 @@ beforeEach(() => {
 	document.body.appendChild(host);
 	root = createRoot(host);
 	sent = [];
-	tree.getState().setSender((frame) => sent.push(frame));
+	tree.setSender((frame) => sent.push(frame));
 });
 
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
-	tree.getState().setSender(null);
+	tree.remove([]);
+	tree.setSender(null);
 });
 
 function setup(type: string, props: Record<string, unknown> = {}) {
 	act(() => {
-		tree.getState().write([["c", type, props]]);
+		tree.write([["c", type, props]]);
 		for (const [seg, v] of [
 			["0", "a"],
 			["1", "b"],
 			["2", "c"],
 		]) {
-			tree.getState().write([
+			tree.write([
 				["c", type],
 				[seg, "Text", { value: v }],
 			]);
@@ -50,7 +50,7 @@ function setup(type: string, props: Record<string, unknown> = {}) {
 
 function send(op: string, payload: unknown, id?: string) {
 	act(() => {
-		tree.getState().dispatch({ op, ref: ["c"], payload, id });
+		tree.dispatch({ op, ref: ["c"], payload, id });
 	});
 }
 
@@ -62,13 +62,13 @@ describe.each(["Row", "Column", "Grid"])("%s order ops", (type) => {
 	it("moves one child and keeps the order", () => {
 		send(ORDER_OPS.move, { key: "2", at: 0 });
 		expect(drawn()).toEqual(["c", "a", "b"]);
-		expect(tree.getState().getIn(["c"])?.props[ORDER_PROP]).toEqual(["2", "0", "1"]);
+		expect([...(tree.getIn(["c"])?.order ?? [])]).toEqual(["2", "0", "1"]);
 	});
 
 	it("draws a child written into an inserted place there", () => {
 		send(ORDER_OPS.insert, { key: "new", after: "0" });
 		act(() => {
-			tree.getState().write([
+			tree.write([
 				["c", type],
 				["new", "Text", { value: "n" }],
 			]);
@@ -81,7 +81,7 @@ describe.each(["Row", "Column", "Grid"])("%s order ops", (type) => {
 		expect(drawn()).toEqual(["a", "c"]);
 		send(ORDER_OPS.truncate, { count: 1 });
 		expect(drawn()).toEqual(["a"]);
-		expect(tree.getState().getIn(["c", "2"])).toBeNull();
+		expect(tree.getIn(["c", "2"])).toBeNull();
 	});
 
 	it("keeps the keys named, and puts named keys first", () => {
@@ -118,8 +118,8 @@ describe("placed Grid", () => {
 			expect((frame.payload as { code: string; message: string }).code).toBe("payload_invalid");
 			expect((frame.payload as { message: string }).message).toContain("placed grid");
 		}
-		expect(tree.getState().getIn(["c"])?.props[ORDER_PROP]).toBeUndefined();
+		expect(tree.getIn(["c"])?.order).toBeUndefined();
 		expect(drawn()).toEqual(before);
-		expect(tree.getState().getIn(["c", "0"])).not.toBeNull();
+		expect(tree.getIn(["c", "0"])).not.toBeNull();
 	});
 });

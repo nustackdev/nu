@@ -35,19 +35,19 @@ beforeEach(() => {
 	document.body.appendChild(host);
 	root = createRoot(host);
 	sent = [];
-	tree.getState().setSender((frame) => sent.push(frame));
+	tree.setSender((frame) => sent.push(frame));
 });
 
 afterEach(async () => {
 	flushOutbox();
 	await act(async () => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
-	tree.getState().setSender(null);
+	tree.remove([]);
+	tree.setSender(null);
 });
 
 function mount(type: string, props: Record<string, unknown>) {
-	tree.getState().write([["n", type, props]]);
+	tree.write([["n", type, props]]);
 	act(() => root.render(<NodeView path={["n"]} />));
 }
 
@@ -145,7 +145,7 @@ describe("text inputs send input per keystroke", () => {
 		act(() => host.querySelector<HTMLButtonElement>("button")?.click());
 		const input = host.querySelector("input") as HTMLInputElement;
 		type(input, "Idea");
-		expect(tree.getState().getIn(["n"])?.props.value).toBe("Notes");
+		expect(tree.getIn(["n"])?.props.value).toBe("Notes");
 		key(input, "Enter");
 		expect(payloads()).toEqual([
 			{ event: "input", value: "Idea" },
@@ -230,7 +230,7 @@ describe("SketchBoard: input per point, change per stroke", () => {
 			[0.3, 0.4],
 		]);
 		expect(points(out[2])).toEqual(points(out[1]));
-		expect(out[2].value).toEqual(tree.getState().getIn(["n"])?.props.value);
+		expect(out[2].value).toEqual(tree.getIn(["n"])?.props.value);
 	});
 });
 
@@ -242,7 +242,7 @@ describe("editors send input per edit", () => {
 			cm.focus();
 			cm.dispatch({ changes: { from: 0, insert: "x = 1" } });
 		});
-		expect(tree.getState().getIn(["n"])?.props.value).toBe("");
+		expect(tree.getIn(["n"])?.props.value).toBe("");
 		act(() => {
 			runScopeHandlers(
 				cm,
@@ -275,7 +275,7 @@ describe("editors send input per edit", () => {
 
 describe("editors answer a read with the text they show", () => {
 	const read = (id: string, payload: unknown = null) => {
-		act(() => tree.getState().dispatch({ op: OPS.read, ref: ["n"], payload, id }));
+		act(() => tree.dispatch({ op: OPS.read, ref: ["n"], payload, id }));
 		return sent.find((f) => f.id === id);
 	};
 
@@ -286,7 +286,7 @@ describe("editors answer a read with the text they show", () => {
 			cm.focus();
 			cm.dispatch({ changes: { from: 1, insert: "b" } });
 		});
-		expect(tree.getState().getIn(["n"])?.props.value).toBe("a");
+		expect(tree.getIn(["n"])?.props.value).toBe("a");
 		expect(read("r1")?.payload).toBe("ab");
 		act(() => {
 			runScopeHandlers(
@@ -295,7 +295,7 @@ describe("editors answer a read with the text they show", () => {
 				"editor",
 			);
 		});
-		expect(tree.getState().getIn(["n"])?.props.value).toBe("ab");
+		expect(tree.getIn(["n"])?.props.value).toBe("ab");
 		expect(read("r2")?.payload).toBe("ab");
 	});
 

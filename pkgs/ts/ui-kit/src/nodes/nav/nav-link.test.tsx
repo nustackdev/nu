@@ -14,7 +14,7 @@ let root: Root;
 
 function write(props: Record<string, unknown>) {
 	act(() =>
-		tree.getState().write([
+		tree.write([
 			["n", "NavList"],
 			["i", "NavLink", props],
 		]),
@@ -33,7 +33,7 @@ beforeEach(() => {
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
+	tree.remove([]);
 	window.history.replaceState({}, "", "/");
 });
 
@@ -67,9 +67,7 @@ describe("NavLink", () => {
 		act(() => root.render(<NodeView path={["n"]} />));
 		expect(link()?.getAttribute("target")).toBe("_blank");
 		expect(link()?.getAttribute("rel")).toBe("noopener noreferrer");
-		act(() =>
-			tree.getState().dispatch({ op: "write", ref: ["n", "i"], payload: { target: "_self" } }),
-		);
+		act(() => tree.dispatch({ op: "write", ref: ["n", "i"], payload: { target: "_self" } }));
 		expect(link()?.getAttribute("target")).toBeNull();
 	});
 
@@ -78,9 +76,7 @@ describe("NavLink", () => {
 		write({ label: "Docs", href: "/docs", active: false });
 		act(() => root.render(<NodeView path={["n"]} />));
 		expect(link()?.getAttribute("aria-current")).toBeNull();
-		act(() =>
-			tree.getState().dispatch({ op: "write", ref: ["n", "i"], payload: { active: true } }),
-		);
+		act(() => tree.dispatch({ op: "write", ref: ["n", "i"], payload: { active: true } }));
 		window.history.replaceState({}, "", "/elsewhere");
 		expect(link()?.getAttribute("aria-current")).toBe("page");
 	});

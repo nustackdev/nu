@@ -632,7 +632,7 @@ export const CodeDiff: Story = {
 // A batch frame is opened into its notifies first.
 function useEcho(root: string, event: string, prefix: string): void {
 	useEffect(() => {
-		const store = tree.getState();
+		const store = tree;
 		store.setSender((sent: TreeFrame) => {
 			for (const frame of unbatch([sent])) {
 				const payload = frame.payload as { event?: string; value?: unknown } | null;

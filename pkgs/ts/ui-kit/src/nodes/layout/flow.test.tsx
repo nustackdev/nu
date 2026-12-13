@@ -22,22 +22,22 @@ beforeEach(() => {
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
+	tree.remove([]);
 });
 
 function draw(path: string[]) {
 	act(() => root.render(<NodeView path={path} />));
 }
 
-function dispatch(frame: Parameters<ReturnType<typeof tree.getState>["dispatch"]>[0]) {
-	act(() => tree.getState().dispatch(frame));
+function dispatch(frame: Parameters<typeof tree.dispatch>[0]) {
+	act(() => tree.dispatch(frame));
 }
 
 const cells = () => [...host.querySelectorAll<HTMLElement>("[data-slot=row-cell]")];
 
 describe("Row", () => {
 	beforeEach(() => {
-		const { write } = tree.getState();
+		const { write } = tree;
 		write([["r", "Row", { gap: 4, wrap: true }]]);
 		write([
 			["r", "Row"],
@@ -69,17 +69,17 @@ describe("Row", () => {
 	});
 
 	it("reads min_width as the row's own, leaving the fill basis alone", () => {
-		tree.getState().setProps(["r"], { min_width: 320 });
+		tree.setProps(["r"], { min_width: 320 });
 		draw(["r"]);
 		expect((host.firstElementChild as HTMLElement).style.minWidth).toBe("320px");
 		expect(cells()[0].style.flex).toBe("1 1 240px");
 	});
 
 	it("takes every step of the space scale, and reads one off it as unset", () => {
-		tree.getState().setProps(["r"], { gap: 7 });
+		tree.setProps(["r"], { gap: 7 });
 		draw(["r"]);
 		expect(host.firstElementChild?.className).toContain("gap-7");
-		tree.getState().setProps(["r"], { gap: 17 });
+		tree.setProps(["r"], { gap: 17 });
 		draw(["r"]);
 		expect(host.firstElementChild?.className).toContain("gap-4");
 	});
@@ -87,7 +87,7 @@ describe("Row", () => {
 
 describe("Separator", () => {
 	it("stands vertical in a Row and lies horizontal in a Column", () => {
-		const { write } = tree.getState();
+		const { write } = tree;
 		write([
 			["page", "Column"],
 			["r", "Row"],
@@ -107,7 +107,7 @@ describe("Separator", () => {
 
 describe("Column", () => {
 	it("keeps a content child's width and stretches a fill child", () => {
-		const { write } = tree.getState();
+		const { write } = tree;
 		write([
 			["c", "Column"],
 			["btn", "Button", { label: "Go" }],
@@ -123,7 +123,7 @@ describe("Column", () => {
 	});
 
 	it("leaves every child bare when it is not stretching", () => {
-		tree.getState().write([
+		tree.write([
 			["c", "Column", { align: "center" }],
 			["btn", "Button", { label: "Go" }],
 		]);
@@ -145,6 +145,6 @@ describe("Card chrome on a fresh store", () => {
 		});
 		draw(["outer"]);
 		expect(host.textContent).toContain("Hello");
-		expect(tree.getState().getIn(["outer", "card"])?.type).toBe("Card");
+		expect(tree.getIn(["outer", "card"])?.type).toBe("Card");
 	});
 });

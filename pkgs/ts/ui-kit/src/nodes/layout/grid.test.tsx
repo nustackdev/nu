@@ -33,9 +33,7 @@ const cells = () => [...host.querySelectorAll<HTMLElement>("[data-slot=grid-cell
 
 function write(...chain: [string, string, Record<string, unknown>?][]) {
 	act(() => {
-		tree
-			.getState()
-			.write(chain.map(([seg, type, props]) => (props ? [seg, type, props] : [seg, type])));
+		tree.write(chain.map(([seg, type, props]) => (props ? [seg, type, props] : [seg, type])));
 	});
 }
 
@@ -50,7 +48,7 @@ beforeEach(() => {
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
+	tree.remove([]);
 });
 
 describe("Grid", () => {
@@ -68,9 +66,7 @@ describe("Grid", () => {
 		expect(grid().style.gridTemplateColumns).toContain("240px");
 
 		act(() =>
-			tree
-				.getState()
-				.dispatch({ op: "write", ref: ["g"], payload: { max_columns: 3, min_cell_width: 200 } }),
+			tree.dispatch({ op: "write", ref: ["g"], payload: { max_columns: 3, min_cell_width: 200 } }),
 		);
 		const tracks = grid().style.gridTemplateColumns;
 		expect(tracks).toBe(gridTemplate(3, 200, 4));
@@ -87,7 +83,7 @@ describe("Grid", () => {
 
 	it("maps gap, padding, justify and align to classes, on the scale Row uses", () => {
 		act(() =>
-			tree.getState().dispatch({
+			tree.dispatch({
 				op: "write",
 				ref: ["g"],
 				payload: { gap: 2, padding: 3, align: "start", justify: "center" },
@@ -98,13 +94,11 @@ describe("Grid", () => {
 		expect(grid().className).toContain("items-start");
 		expect(grid().className).toContain("justify-items-center");
 
-		act(() =>
-			tree.getState().dispatch({ op: "write", ref: ["g"], payload: { gap: 7, align: "sideways" } }),
-		);
+		act(() => tree.dispatch({ op: "write", ref: ["g"], payload: { gap: 7, align: "sideways" } }));
 		expect(grid().className).toContain("gap-7");
 		expect(grid().className).toContain("items-stretch");
 
-		act(() => tree.getState().dispatch({ op: "write", ref: ["g"], payload: { gap: 16 } }));
+		act(() => tree.dispatch({ op: "write", ref: ["g"], payload: { gap: 16 } }));
 		expect(grid().className).toContain("gap-16");
 		expect(grid().style.gridTemplateColumns).toBe(gridTemplate(0, 240, 16));
 	});
@@ -125,7 +119,7 @@ describe("Grid", () => {
 describe("Grid spans", () => {
 	it("places a spanning cell over its tracks and leaves the rest plain", () => {
 		act(() =>
-			tree.getState().dispatch({
+			tree.dispatch({
 				op: "write",
 				ref: ["g"],
 				payload: { max_columns: 3, span: { hero: { cols: 2, rows: 2 } } },
@@ -144,34 +138,30 @@ describe("Grid spans", () => {
 		write(["g", "Grid"], ["b", "Card"]);
 		const span = (key: string, cols: number, rows = 1) =>
 			act(() =>
-				tree
-					.getState()
-					.dispatch({ op: "set_child", ref: ["g"], payload: { key, span: { cols, rows } } }),
+				tree.dispatch({ op: "set_child", ref: ["g"], payload: { key, span: { cols, rows } } }),
 			);
 		span("a", 2);
 		span("b", 1, 3);
-		expect(tree.getState().getIn(["g"])?.props.span).toEqual({
+		expect(tree.getIn(["g"])?.props.span).toEqual({
 			a: { cols: 2, rows: 1 },
 			b: { cols: 1, rows: 3 },
 		});
 		span("a", 1);
-		expect(tree.getState().getIn(["g"])?.props.span).toEqual({ b: { cols: 1, rows: 3 } });
+		expect(tree.getIn(["g"])?.props.span).toEqual({ b: { cols: 1, rows: 3 } });
 		expect(cells()[0].style.gridColumn).toBe("");
 		expect(cells()[1].style.gridRow).toBe("span 3 / span 3");
 	});
 
 	it("aligns one cell by its key", () => {
 		act(() =>
-			tree
-				.getState()
-				.dispatch({ op: "set_child", ref: ["g"], payload: { key: "a", align_self: "end" } }),
+			tree.dispatch({ op: "set_child", ref: ["g"], payload: { key: "a", align_self: "end" } }),
 		);
 		write(["g", "Grid"], ["a", "Card"]);
 		expect(cells()[0].className).toContain("self-end");
 	});
 
 	it("turns on dense backfill", () => {
-		act(() => tree.getState().dispatch({ op: "write", ref: ["g"], payload: { dense: true } }));
+		act(() => tree.dispatch({ op: "write", ref: ["g"], payload: { dense: true } }));
 		expect(grid().className).toContain("grid-flow-row-dense");
 	});
 
@@ -205,7 +195,7 @@ describe("Grid spans", () => {
 describe("Grid placed", () => {
 	const board = (props: Record<string, unknown> = {}) =>
 		act(() =>
-			tree.getState().dispatch({
+			tree.dispatch({
 				op: "write",
 				ref: ["g"],
 				payload: { cols: "2fr 1fr", rows: "64px 1fr", ...props },
@@ -255,7 +245,7 @@ describe("Grid placed", () => {
 		board();
 		write(["g", "Grid"], ["0,0", "Text", { value: "a" }]);
 		write(["g", "Grid"], ["0,1", "Text", { value: "b" }]);
-		act(() => tree.getState().dispatch({ op: "hide", ref: ["g", "0,0"], payload: null }));
+		act(() => tree.dispatch({ op: "hide", ref: ["g", "0,0"], payload: null }));
 		expect(cells().map((c) => c.dataset.cell)).toEqual(["0,1"]);
 		expect(cells()[0].style.gridColumn).toBe("2");
 	});

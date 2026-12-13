@@ -40,9 +40,8 @@
 // Table does that). A cell spanning rows down the first column makes the
 // rows under it start one column in, so that table pins nothing.
 
-import { getNode, type Path } from "@nustackdev/ui-core";
+import type { Path, TreeNode } from "@nustackdev/ui-core";
 import { useMemo, useState } from "react";
-import { useShallow } from "zustand/react/shallow";
 import {
 	COLUMN_ALIGN,
 	COLUMN_ITEMS,
@@ -67,14 +66,17 @@ import {
 	type NodeEntry,
 	type NodeProps,
 	NodeView,
+	shallowEqual,
+	useChildFold,
 	useEnumProp,
+	useExists,
 	useHidden,
 	useListProp,
 	useNode,
+	useNodeSelect,
 	useProp,
 	useProps,
 	useStringProp,
-	useTree,
 } from "../../tree";
 import {
 	childHandlers,
@@ -123,25 +125,33 @@ const PLAIN: Column = { label: "", align: "start" };
 
 /**
  * How many body rows and columns there are: one past the largest position
- * written, hidden ones included so a hidden row keeps its number.
+ * written, hidden ones included so a hidden row keeps its number. Read row by
+ * row from which cells each has, so a write inside a cell wakes nothing here.
  */
 function useExtent(path: Path): [number, number] {
-	return useTree(
-		useShallow((s) => {
-			const node = getNode(s.root, path);
-			let rows = 0;
-			let cols = 0;
-			if (!node) return [rows, cols];
-			for (const [segment, row] of node.children) {
-				if (isIndex(segment)) rows = Math.max(rows, Number(segment) + 1);
-				else if (segment !== HEADER) continue;
-				for (const cell of row.children.keys()) {
-					if (isIndex(cell)) cols = Math.max(cols, Number(cell) + 1);
-				}
-			}
-			return [rows, cols];
-		}),
-	);
+	return useChildFold(path, rowExtent, foldExtent, "children", shallowEqual);
+}
+
+// A row's [rows, cols]: one past its own number (0 for the header), and one
+// past its last cell. Null for a segment that is no row.
+function rowExtent(segment: string, row: TreeNode): [number, number] | null {
+	if (!isIndex(segment) && segment !== HEADER) return null;
+	let cols = 0;
+	for (const cell of row.children.keys()) {
+		if (isIndex(cell)) cols = Math.max(cols, Number(cell) + 1);
+	}
+	return [isIndex(segment) ? Number(segment) + 1 : 0, cols];
+}
+
+function foldExtent(rows: ReadonlyMap<string, [number, number] | null>): [number, number] {
+	let r = 0;
+	let c = 0;
+	for (const extent of rows.values()) {
+		if (!extent) continue;
+		r = Math.max(r, extent[0]);
+		c = Math.max(c, extent[1]);
+	}
+	return [r, c];
 }
 
 /**
@@ -242,11 +252,11 @@ function BodyRow({ path, row, cols, columns, hiddenCols, covered, spanAt }: RowP
 
 function HeaderRow({ path, cols, columns, hiddenCols, covered, spanAt }: Omit<RowProps, "row">) {
 	const rowPath = useMemo(() => [...path, HEADER], [path]);
-	const written = useTree(
-		useShallow((s) => {
-			const node = getNode(s.root, rowPath);
-			return node ? [...node.children.keys()] : [];
-		}),
+	const written = useNodeSelect(
+		rowPath,
+		(node) => (node ? [...node.children.keys()] : []),
+		"children",
+		shallowEqual,
 	);
 	const cells = [];
 	for (let c = 0; c < cols; c++) {
@@ -286,10 +296,10 @@ function TableView({ path }: NodeProps) {
 	);
 	const [frame, setFrame] = useState<HTMLDivElement | null>(null);
 	const [rows, written] = useExtent(path);
-	const headerShown = useTree((s) => {
-		const node = getNode(s.root, [...path, HEADER]);
-		return node != null && !node.hidden;
-	});
+	const headerPath = [...path, HEADER];
+	const headerThere = useExists(headerPath);
+	const headerHidden = useHidden(headerPath);
+	const headerShown = headerThere && !headerHidden;
 	const columns = useMemo(() => readColumns(rawColumns), [rawColumns]);
 	const hiddenCols = useHiddenColumns(frame, columns);
 	const labelled = columns.some((c) => c.label !== "");

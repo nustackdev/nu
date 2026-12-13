@@ -27,20 +27,20 @@ beforeEach(() => {
 	document.body.appendChild(host);
 	root = createRoot(host);
 	sent = [];
-	tree.getState().setSender((frame) => sent.push(frame));
+	tree.setSender((frame) => sent.push(frame));
 });
 
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
-	tree.getState().setSender(null);
+	tree.remove([]);
+	tree.setSender(null);
 });
 
 type Level = [string, string | null, Record<string, unknown>?];
 
 function put(...chain: Level[]) {
-	tree.getState().write(chain.map(([seg, type, props]) => [seg, type, props ?? {}]));
+	tree.write(chain.map(([seg, type, props]) => [seg, type, props ?? {}]));
 }
 
 function draw(path: string[]) {
@@ -48,10 +48,10 @@ function draw(path: string[]) {
 }
 
 function dispatch(path: string[], op: string, payload: unknown = null, id?: string) {
-	act(() => tree.getState().dispatch({ op, ref: path, payload, id }));
+	act(() => tree.dispatch({ op, ref: path, payload, id }));
 }
 
-const propsAt = (path: string[]) => tree.getState().getIn(path)?.props ?? {};
+const propsAt = (path: string[]) => tree.getIn(path)?.props ?? {};
 const formSubmits = () =>
 	sent.filter((f) => f.op === OPS.notify && f.ref.length === 1).map((f) => f.payload);
 

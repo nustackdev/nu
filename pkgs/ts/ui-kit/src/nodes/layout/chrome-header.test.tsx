@@ -27,7 +27,7 @@ beforeEach(() => {
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
+	tree.remove([]);
 	for (const spy of warned) spy.mockRestore();
 });
 
@@ -38,11 +38,11 @@ function mount(seg: string, type: string, props: Record<string, unknown>, extra:
 	const box: Level = [seg, type, props];
 	const header: Level = ["header", "Row", { gap: 2 }];
 	act(() => {
-		tree.getState().write([box]);
-		tree.getState().write([box, header, ["name", "Text", { value: "web-03", lines: 1 }]]);
-		tree.getState().write([box, header, ["state", "Badge", { label: "healthy" }]]);
-		tree.getState().write([box, ["note", "Text", { value: "inside the body" }]]);
-		for (const chain of extra) tree.getState().write([box, ...chain]);
+		tree.write([box]);
+		tree.write([box, header, ["name", "Text", { value: "web-03", lines: 1 }]]);
+		tree.write([box, header, ["state", "Badge", { label: "healthy" }]]);
+		tree.write([box, ["note", "Text", { value: "inside the body" }]]);
+		for (const chain of extra) tree.write([box, ...chain]);
 	});
 	act(() => root.render(<NodeView path={[seg]} />));
 }
@@ -73,7 +73,7 @@ describe("Card header", () => {
 
 	it("goes back to the string title when the header child is removed", () => {
 		mount("c", "Card", { title: "Plain" });
-		act(() => tree.getState().remove(["c", "header"]));
+		act(() => tree.remove(["c", "header"]));
 		expect(slot("card-title", host)?.textContent).toBe("Plain");
 		expect(slot("card-header-part", host)).toBeNull();
 	});
@@ -81,9 +81,7 @@ describe("Card header", () => {
 	it("lets a grown one-line text in the header Row shrink, so it can cut", () => {
 		mount("c", "Card", {});
 		act(() =>
-			tree
-				.getState()
-				.dispatch({ op: OPS.write, ref: ["c", "header"], payload: { grow: { name: 1 } } }),
+			tree.dispatch({ op: OPS.write, ref: ["c", "header"], payload: { grow: { name: 1 } } }),
 		);
 		const cells = [
 			...(slot("card-header-part", host)?.querySelectorAll("[data-slot=row-cell]") ?? []),
@@ -130,7 +128,7 @@ describe("Dialog header", () => {
 	});
 
 	it("names an untitled dialog for screen readers", () => {
-		act(() => tree.getState().write([["m", "Dialog", { open: true }]]));
+		act(() => tree.write([["m", "Dialog", { open: true }]]));
 		act(() => root.render(<NodeView path={["m"]} />));
 		expect(cls(slot("dialog-header"))).toContain("sr-only");
 		expect(slot("dialog-title")?.textContent).toBe("Dialog");
@@ -160,7 +158,7 @@ describe("Popover header and trigger", () => {
 
 	it("draws the header over the panel in place of its title, naming the panel", () => {
 		mount("p", "Popover", { icon: "settings-2", title: "Plain", open: false });
-		act(() => tree.getState().dispatch({ op: OPS.write, ref: ["p"], payload: { open: true } }));
+		act(() => tree.dispatch({ op: OPS.write, ref: ["p"], payload: { open: true } }));
 		const el = panel() as HTMLElement;
 		expect(slot("popover-title", el)).toBeNull();
 		const head = slot("popover-header", el) as HTMLElement;
@@ -188,7 +186,7 @@ describe("Popover header and trigger", () => {
 		expect(button.getAttribute("aria-label")).toBe("Open");
 		expect(button.getAttribute("aria-haspopup")).toBe("dialog");
 		// The trigger part never draws in the body.
-		act(() => tree.getState().dispatch({ op: OPS.write, ref: ["p"], payload: { open: true } }));
+		act(() => tree.dispatch({ op: OPS.write, ref: ["p"], payload: { open: true } }));
 		expect(panel()?.textContent).not.toContain("Gor");
 		quiet();
 	});
@@ -201,7 +199,7 @@ describe("Popover header and trigger", () => {
 			],
 		]);
 		expect(buttons()[0].getAttribute("aria-label")).toBe("Account");
-		act(() => tree.getState().dispatch({ op: OPS.write, ref: ["p"], payload: { tooltip: "" } }));
+		act(() => tree.dispatch({ op: OPS.write, ref: ["p"], payload: { tooltip: "" } }));
 		expect(buttons()[0].getAttribute("aria-label")).toBe("Signed in");
 	});
 });

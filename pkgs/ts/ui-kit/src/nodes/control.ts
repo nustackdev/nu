@@ -327,7 +327,7 @@ export function seedValue(path: Path): unknown {
 export function resetInput(path: Path): void {
 	const node = nodeAt(path);
 	if (!node || !specOf(node.type)) return;
-	tree.getState().setProps(path, { value: seedValue(path) });
+	tree.setProps(path, { value: seedValue(path) });
 	clearCheck(path);
 }
 
@@ -487,7 +487,7 @@ function focusIn(el: HTMLElement | null): void {
 export function requestFocus(path: Path): void {
 	if (!nodeAt(path)) return;
 	focusTick += 1;
-	tree.getState().setProps(path, { focus: focusTick });
+	tree.setProps(path, { focus: focusTick });
 }
 
 /** The `focus` op every input answers. */
@@ -515,7 +515,7 @@ export function errorTarget(path: Path): Path {
 /** Drop a failed check on the control at `path`: it was edited. */
 export function clearCheck(path: Path): void {
 	const at = errorTarget(path);
-	if (nodeAt(at)?.props.check) tree.getState().setProps(at, { check: "" });
+	if (nodeAt(at)?.props.check) tree.setProps(at, { check: "" });
 }
 
 function isEmpty(v: unknown): boolean {
@@ -596,7 +596,7 @@ export function validateUnder(path: Path): Path[] {
 			const message = checkControl(at);
 			const target = errorTarget(at);
 			if ((nodeAt(target)?.props.check ?? "") !== message) {
-				tree.getState().setProps(target, { check: message });
+				tree.setProps(target, { check: message });
 			}
 			if (message) bad.push(at);
 			return;
@@ -626,7 +626,7 @@ export function applyErrors(path: Path, errors: unknown): Path | null {
 			const inner = wrapped(node.children.keys());
 			const control = entry.input ? at : inner === undefined ? null : [...at, inner];
 			const message = typeof errs === "string" ? errs : "";
-			if ((node.props.error ?? "") !== message) tree.getState().setProps(at, { error: message });
+			if ((node.props.error ?? "") !== message) tree.setProps(at, { error: message });
 			if (message && control) named.push(control);
 			return;
 		}

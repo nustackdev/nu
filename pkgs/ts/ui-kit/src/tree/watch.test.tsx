@@ -23,20 +23,20 @@ let sent: TreeFrame[] = [];
 const notifies = () => unbatch(sent).filter((f) => f.op === OPS.notify);
 
 function server(op: string, ref: string[], event: string) {
-	act(() => tree.getState().dispatch({ op, ref, payload: { event } }));
+	act(() => tree.dispatch({ op, ref, payload: { event } }));
 }
 
 beforeEach(() => {
 	sent = [];
-	tree.getState().setWatchAll(false);
-	tree.getState().setSender((f) => sent.push(f));
+	tree.setWatchAll(false);
+	tree.setSender((f) => sent.push(f));
 });
 
 afterEach(() => {
 	flushOutbox();
-	tree.getState().setSender(null);
-	tree.getState().remove([]);
-	tree.getState().unwatchAll();
+	tree.setSender(null);
+	tree.remove([]);
+	tree.unwatchAll();
 });
 
 describe("emit", () => {
@@ -95,7 +95,7 @@ describe("a drawn node", () => {
 
 	function mountButton() {
 		act(() => {
-			tree.getState().write([["b", "Button", { label: "Go" }]]);
+			tree.write([["b", "Button", { label: "Go" }]]);
 			root.render(<NodeView path={["b"]} />);
 		});
 	}
@@ -120,7 +120,7 @@ describe("a drawn node", () => {
 	it("keeps the watch across a remove and a redraw", () => {
 		server(OPS.watch, ["b"], EVENTS.click);
 		mountButton();
-		act(() => tree.getState().dispatch({ op: OPS.remove, ref: ["b"], payload: null }));
+		act(() => tree.dispatch({ op: OPS.remove, ref: ["b"], payload: null }));
 		mountButton();
 		click();
 		flushOutbox();

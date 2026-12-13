@@ -90,7 +90,7 @@ function FormView({ path }: NodeProps) {
 						const button = submitter?.getAttribute("name") || null;
 						send(OPS.notify, { event: EVENTS.submit, values: gather(path), button });
 						if (props.clear_on_submit) resetUnder(path);
-						if (props.busy_on_submit) tree.getState().setProps(path, { busy: true });
+						if (props.busy_on_submit) tree.setProps(path, { busy: true });
 					}}
 					className={cn("flex flex-col", flowClasses(layout, "column"))}
 					style={flowStyle(layout)}

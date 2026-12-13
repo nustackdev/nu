@@ -6,12 +6,13 @@
 - **nustd** (fabrics) — 0.9.2
 - **nudle** — 0.2.1
 - **ui-core** — 0.3.0
-- **ui-kit** — 0.5.1
+- **ui-kit** — 0.6.0
 
 Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- The kit reads the tree per path, so a change redraws only its readers
 - Ordered ui lists keep their order by key, each change costing one place
 - The ui tree wakes only readers of the path that changed
 - Children and pattern watches notify with the child key, not the stored path
