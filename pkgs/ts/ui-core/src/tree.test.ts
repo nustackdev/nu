@@ -2,8 +2,16 @@
 // Everything below is a plain frame in and a plain node out.
 
 import { describe, expect, it, vi } from "vitest";
+import { KeyedOrder } from "./order";
 import { OP_ERROR } from "./protocol";
-import { type Behaviour, type ChainStep, createTreeStore, OPS, type TreeFrame } from "./tree";
+import {
+	type Behaviour,
+	type ChainStep,
+	createTreeStore,
+	OPS,
+	type Scope,
+	type TreeFrame,
+} from "./tree";
 
 function step(
 	segment: string,
@@ -25,61 +33,61 @@ function frame(op: string, ref: string[], payload?: unknown, chain?: ChainStep[]
 describe("write", () => {
 	it("autovivifies every level in one go", () => {
 		const store = createTreeStore();
-		store.getState().write([step("page", "Page"), step("form", "Form"), step("inp", "Input")], {
+		store.write([step("page", "Page"), step("form", "Form"), step("inp", "Input")], {
 			value: "hi",
 		});
 
-		const root = store.getState().root;
+		const root = store.root;
 		expect(segments(root)).toEqual(["page"]);
 		const page = root.children.get("page");
 		expect(page?.type).toBe("Page");
 		expect(page?.children.get("form")?.type).toBe("Form");
-		const inp = store.getState().getIn(["page", "form", "inp"]);
+		const inp = store.getIn(["page", "form", "inp"]);
 		expect(inp).toEqual({ type: "Input", props: { value: "hi" }, children: new Map() });
 	});
 
 	it("leaves a level untyped when the chain does not name a type", () => {
 		const store = createTreeStore();
-		store.getState().write([step("a"), step("b", "Text")], { value: 1 });
-		expect(store.getState().getIn(["a"])?.type).toBeNull();
-		expect(store.getState().getIn(["b"])).toBeNull();
+		store.write([step("a"), step("b", "Text")], { value: 1 });
+		expect(store.getIn(["a"])?.type).toBeNull();
+		expect(store.getIn(["b"])).toBeNull();
 	});
 
 	it("claims an untyped level when a later write names its type", () => {
 		const store = createTreeStore();
-		store.getState().write([step("a"), step("b", "Text")]);
-		store.getState().write([step("a", "Column", { gap: 2 })]);
-		expect(store.getState().getIn(["a"])?.type).toBe("Column");
+		store.write([step("a"), step("b", "Text")]);
+		store.write([step("a", "Column", { gap: 2 })]);
+		expect(store.getIn(["a"])?.type).toBe("Column");
 		// The child that caused the autovivify is still there.
-		expect(store.getState().getIn(["a", "b"])?.type).toBe("Text");
+		expect(store.getIn(["a", "b"])?.type).toBe("Text");
 	});
 
 	it("merges the payload into a level that already exists", () => {
 		const store = createTreeStore();
-		store.getState().write([step("a", "Input", { label: "Name", value: "" })]);
-		store.getState().write([step("a", "Input")], { value: "gor" });
-		expect(store.getState().getIn(["a"])?.props).toEqual({ label: "Name", value: "gor" });
+		store.write([step("a", "Input", { label: "Name", value: "" })]);
+		store.write([step("a", "Input")], { value: "gor" });
+		expect(store.getIn(["a"])?.props).toEqual({ label: "Name", value: "gor" });
 	});
 
 	it("seeds chain props on creation only, never as an update", () => {
 		const store = createTreeStore();
-		store.getState().write([step("sec", "Card", { title: "One" }), step("t", "Text")]);
+		store.write([step("sec", "Card", { title: "One" }), step("t", "Text")]);
 		// Same chain, same declared props, new child below it. The declared
 		// title must not come back and overwrite a runtime one.
-		store.getState().setProps(["sec"], { title: "Live" });
-		store.getState().write([step("sec", "Card", { title: "One" }), step("u", "Text")]);
-		expect(store.getState().getIn(["sec"])?.props).toEqual({ title: "Live" });
-		expect(segments(store.getState().getIn(["sec"]))).toEqual(["t", "u"]);
+		store.setProps(["sec"], { title: "Live" });
+		store.write([step("sec", "Card", { title: "One" }), step("u", "Text")]);
+		expect(store.getIn(["sec"])?.props).toEqual({ title: "Live" });
+		expect(segments(store.getIn(["sec"]))).toEqual(["t", "u"]);
 	});
 
 	it("keeps the declared props as the node's seed, untouched by later writes", () => {
 		const store = createTreeStore();
-		store.getState().write([step("f", "Form"), step("title", "Input", { value: "seed" })]);
-		store.getState().setProps(["f", "title"], { value: "typed" });
-		store.getState().write([step("f", "Form"), step("title", "Input", { value: "seed" })], {
+		store.write([step("f", "Form"), step("title", "Input", { value: "seed" })]);
+		store.setProps(["f", "title"], { value: "typed" });
+		store.write([step("f", "Form"), step("title", "Input", { value: "seed" })], {
 			value: "written",
 		});
-		const node = store.getState().getIn(["f", "title"]);
+		const node = store.getIn(["f", "title"]);
 		expect(node?.props.value).toBe("written");
 		expect(node?.seed).toEqual({ value: "seed" });
 	});
@@ -91,21 +99,21 @@ describe("write", () => {
 			step("sec", "Section", { variant: "plain" }),
 			step("t", "Text", { value: "" }),
 		];
-		store.getState().write(chain);
-		store.getState().setProps(["page", "sec"], { variant: "auto-scroll" });
-		store.getState().write(chain, { value: "tick" });
-		expect(store.getState().getIn(["page", "sec"])?.props).toEqual({ variant: "auto-scroll" });
-		expect(store.getState().getIn(["page", "sec", "t"])?.props.value).toBe("tick");
+		store.write(chain);
+		store.setProps(["page", "sec"], { variant: "auto-scroll" });
+		store.write(chain, { value: "tick" });
+		expect(store.getIn(["page", "sec"])?.props).toEqual({ variant: "auto-scroll" });
+		expect(store.getIn(["page", "sec", "t"])?.props.value).toBe("tick");
 	});
 
 	it("skips the walk when the leaf is already there", () => {
 		const store = createTreeStore();
-		store.getState().write([step("sec", "Card", { title: "One" }), step("t", "Text")]);
-		store.getState().write([step("sec", "Card", { title: "Two" }), step("t", "Text")], {
+		store.write([step("sec", "Card", { title: "One" }), step("t", "Text")]);
+		store.write([step("sec", "Card", { title: "Two" }), step("t", "Text")], {
 			value: "x",
 		});
-		expect(store.getState().getIn(["sec"])?.props).toEqual({ title: "One" });
-		expect(store.getState().getIn(["sec", "t"])?.props).toEqual({ value: "x" });
+		expect(store.getIn(["sec"])?.props).toEqual({ title: "One" });
+		expect(store.getIn(["sec", "t"])?.props).toEqual({ value: "x" });
 	});
 
 	it("refuses a write naming another kind for a node already there", () => {
@@ -115,14 +123,14 @@ describe("write", () => {
 			resolve: () => ({ dispose }),
 			onError: (message, path) => errors.push([message, path]),
 		});
-		store.getState().write([step("sec", "Card", { title: "One" }), step("t", "Text")]);
-		const before = store.getState().root;
+		store.write([step("sec", "Card", { title: "One" }), step("t", "Text")]);
+		const before = store.root;
 
-		const applied = store.getState().write([step("sec", "Modal", { open: true })], { open: true });
+		const applied = store.write([step("sec", "Modal", { open: true })], { open: true });
 
 		expect(applied).toBe(false);
 		// Nothing of the refused write lands, and nothing is torn down.
-		expect(store.getState().root).toBe(before);
+		expect(store.root).toBe(before);
 		expect(dispose).not.toHaveBeenCalled();
 		expect(errors).toHaveLength(1);
 		expect(errors[0][0]).toContain("kind mismatch at sec: the node is Card, the write names Modal");
@@ -131,29 +139,29 @@ describe("write", () => {
 	it("refuses a mismatch above a leaf that is already there", () => {
 		const errors: string[] = [];
 		const store = createTreeStore({ onError: (message) => errors.push(message) });
-		store.getState().write([step("a", "Card"), step("t", "Text", { value: "x" })]);
+		store.write([step("a", "Card"), step("t", "Text", { value: "x" })]);
 
-		const applied = store.getState().write([step("a", "Grid"), step("t", "Text")], { value: "y" });
+		const applied = store.write([step("a", "Grid"), step("t", "Text")], { value: "y" });
 
 		expect(applied).toBe(false);
-		expect(store.getState().getIn(["a", "t"])?.props).toEqual({ value: "x" });
+		expect(store.getIn(["a", "t"])?.props).toEqual({ value: "x" });
 		expect(errors[0]).toContain("kind mismatch at a: the node is Card, the write names Grid");
 	});
 
 	it("puts another kind at an address once the old node is removed", () => {
 		const store = createTreeStore({ onError: () => {} });
-		store.getState().write([step("a", "Text"), step("x", "Text")]);
-		store.getState().write([step("b", "Text")]);
-		store.getState().remove(["a"]);
-		expect(store.getState().write([step("a", "Card")])).toBe(true);
-		expect(store.getState().getIn(["a"])?.type).toBe("Card");
+		store.write([step("a", "Text"), step("x", "Text")]);
+		store.write([step("b", "Text")]);
+		store.remove(["a"]);
+		expect(store.write([step("a", "Card")])).toBe(true);
+		expect(store.getIn(["a"])?.type).toBe("Card");
 	});
 
 	it("keeps a node whose write does not name a type", () => {
 		const store = createTreeStore();
-		store.getState().write([step("a", "Input", { value: "x" })]);
-		store.getState().write([step("a")], { value: "y" });
-		expect(store.getState().getIn(["a"])).toEqual({
+		store.write([step("a", "Input", { value: "x" })]);
+		store.write([step("a")], { value: "y" });
+		expect(store.getIn(["a"])).toEqual({
 			type: "Input",
 			props: { value: "y" },
 			children: new Map(),
@@ -163,10 +171,10 @@ describe("write", () => {
 
 	it("treats a segment with a dot as one segment", () => {
 		const store = createTreeStore();
-		store.getState().write([step("a.b", "Card"), step("c.d", "Text", { value: 1 })]);
-		expect(store.getState().getIn(["a.b", "c.d"])?.props).toEqual({ value: 1 });
-		expect(store.getState().getIn(["a", "b", "c", "d"])).toBeNull();
-		expect(segments(store.getState().root)).toEqual(["a.b"]);
+		store.write([step("a.b", "Card"), step("c.d", "Text", { value: 1 })]);
+		expect(store.getIn(["a.b", "c.d"])?.props).toEqual({ value: 1 });
+		expect(store.getIn(["a", "b", "c", "d"])).toBeNull();
+		expect(segments(store.root)).toEqual(["a.b"]);
 	});
 
 	it("keeps a numeric-looking segment where it was written", () => {
@@ -174,29 +182,29 @@ describe("write", () => {
 		// went in. Render order is insertion order, so they must not move.
 		const store = createTreeStore();
 		for (const seg of ["z", "0", "a", "1"]) {
-			store.getState().write([step("box", "Column"), step(seg, "Text", { value: seg })]);
+			store.write([step("box", "Column"), step(seg, "Text", { value: seg })]);
 		}
-		expect(segments(store.getState().getIn(["box"]))).toEqual(["z", "0", "a", "1"]);
+		expect(segments(store.getIn(["box"]))).toEqual(["z", "0", "a", "1"]);
 	});
 
 	it("writes into the root with an empty chain", () => {
 		const store = createTreeStore();
-		store.getState().write([], { title: "root" });
-		expect(store.getState().root.props).toEqual({ title: "root" });
+		store.write([], { title: "root" });
+		expect(store.root.props).toEqual({ title: "root" });
 	});
 });
 
 describe("getIn", () => {
 	it("returns null for a path that is not there", () => {
 		const store = createTreeStore();
-		store.getState().write([step("a", "Card")]);
-		expect(store.getState().getIn(["a", "nope"])).toBeNull();
-		expect(store.getState().getIn(["nope"])).toBeNull();
+		store.write([step("a", "Card")]);
+		expect(store.getIn(["a", "nope"])).toBeNull();
+		expect(store.getIn(["nope"])).toBeNull();
 	});
 
 	it("returns the root for an empty path", () => {
 		const store = createTreeStore();
-		expect(store.getState().getIn([])).toBe(store.getState().root);
+		expect(store.getIn([])).toBe(store.root);
 	});
 });
 
@@ -210,60 +218,56 @@ describe("remove", () => {
 			Text: { dispose },
 		};
 		const store = createTreeStore({ resolve: (t) => behaviours[t] });
-		store
-			.getState()
-			.write([step("sec", "Card"), step("col", "Column"), step("t", "Text", { value: 1 })]);
-		store.getState().write([step("other", "Text")]);
+		store.write([step("sec", "Card"), step("col", "Column"), step("t", "Text", { value: 1 })]);
+		store.write([step("other", "Text")]);
 
-		store.getState().remove(["sec"]);
+		store.remove(["sec"]);
 
 		expect(gone).toEqual([["sec", "col", "t"], ["sec", "col"], ["sec"]]);
-		expect(store.getState().getIn(["sec"])).toBeNull();
-		expect(store.getState().getIn(["other"])?.type).toBe("Text");
+		expect(store.getIn(["sec"])).toBeNull();
+		expect(store.getIn(["other"])?.type).toBe("Text");
 	});
 
-	it("hands dispose a live snapshot, not a dead draft", () => {
+	it("hands dispose the removed node, props as they were", () => {
 		const seen: unknown[] = [];
 		const store = createTreeStore({
 			resolve: () => ({ dispose: (ctx) => seen.push(ctx.node.props.value) }),
 		});
-		store.getState().write([step("a", "Text", { value: "keep" })]);
-		store.getState().remove(["a"]);
+		store.write([step("a", "Text", { value: "keep" })]);
+		store.remove(["a"]);
 		expect(seen).toEqual(["keep"]);
 	});
 
 	it("skips untyped nodes when disposing", () => {
 		const dispose = vi.fn();
 		const store = createTreeStore({ resolve: () => ({ dispose }) });
-		store.getState().write([step("a"), step("b")]);
-		store.getState().remove(["a"]);
+		store.write([step("a"), step("b")]);
+		store.remove(["a"]);
 		expect(dispose).not.toHaveBeenCalled();
 	});
 
 	it("is a no-op for a path that is not there", () => {
 		const store = createTreeStore();
-		store.getState().write([step("a", "Card")]);
-		store.getState().remove(["nope", "deeper"]);
-		expect(store.getState().getIn(["a"])?.type).toBe("Card");
+		store.write([step("a", "Card")]);
+		store.remove(["nope", "deeper"]);
+		expect(store.getIn(["a"])?.type).toBe("Card");
 	});
 
 	it("clears everything for an empty path", () => {
 		const store = createTreeStore();
-		store.getState().write([step("a", "Card"), step("b", "Text")]);
-		store.getState().remove([]);
-		expect(store.getState().root).toEqual({ type: null, props: {}, children: new Map() });
+		store.write([step("a", "Card"), step("b", "Text")]);
+		store.remove([]);
+		expect(store.root).toEqual({ type: null, props: {}, children: new Map() });
 	});
 });
 
 describe("dispatch", () => {
 	it("creates the node on the first write it sees", () => {
 		const store = createTreeStore();
-		store
-			.getState()
-			.dispatch(
-				frame(OPS.write, ["page", "inp"], "hello", [step("page", "Page"), step("inp", "Input")]),
-			);
-		expect(store.getState().getIn(["page", "inp"])).toEqual({
+		store.dispatch(
+			frame(OPS.write, ["page", "inp"], "hello", [step("page", "Page"), step("inp", "Input")]),
+		);
+		expect(store.getIn(["page", "inp"])).toEqual({
 			type: "Input",
 			props: { value: "hello" },
 			children: new Map(),
@@ -272,23 +276,21 @@ describe("dispatch", () => {
 
 	it("merges an object payload as props", () => {
 		const store = createTreeStore();
-		store
-			.getState()
-			.dispatch(frame(OPS.write, ["a"], { label: "L", value: 2 }, [step("a", "Input")]));
-		expect(store.getState().getIn(["a"])?.props).toEqual({ label: "L", value: 2 });
+		store.dispatch(frame(OPS.write, ["a"], { label: "L", value: 2 }, [step("a", "Input")]));
+		expect(store.getIn(["a"])?.props).toEqual({ label: "L", value: 2 });
 	});
 
 	it("lands a list payload on value rather than spreading it", () => {
 		const store = createTreeStore();
-		store.getState().dispatch(frame(OPS.write, ["a"], [1, 2, 3], [step("a", "DataTable")]));
-		expect(store.getState().getIn(["a"])?.props).toEqual({ value: [1, 2, 3] });
+		store.dispatch(frame(OPS.write, ["a"], [1, 2, 3], [step("a", "DataTable")]));
+		expect(store.getIn(["a"])?.props).toEqual({ value: [1, 2, 3] });
 	});
 
 	it("walks the ref untyped when a frame arrives with no chain", () => {
 		const store = createTreeStore();
-		store.getState().dispatch(frame(OPS.write, ["a", "b"], "x"));
-		expect(store.getState().getIn(["a"])?.type).toBeNull();
-		expect(store.getState().getIn(["a", "b"])).toEqual({
+		store.dispatch(frame(OPS.write, ["a", "b"], "x"));
+		expect(store.getIn(["a"])?.type).toBeNull();
+		expect(store.getIn(["a", "b"])).toEqual({
 			type: null,
 			props: { value: "x" },
 			children: new Map(),
@@ -297,9 +299,9 @@ describe("dispatch", () => {
 
 	it("keeps a typed node's type when a chainless write lands on it", () => {
 		const store = createTreeStore();
-		store.getState().write([step("a", "Input", { label: "L" })]);
-		store.getState().dispatch(frame(OPS.write, ["a"], "typed"));
-		expect(store.getState().getIn(["a"])).toEqual({
+		store.write([step("a", "Input", { label: "L" })]);
+		store.dispatch(frame(OPS.write, ["a"], "typed"));
+		expect(store.getIn(["a"])).toEqual({
 			type: "Input",
 			props: { label: "L", value: "typed" },
 			children: new Map(),
@@ -319,10 +321,10 @@ describe("dispatch", () => {
 			},
 		};
 		const store = createTreeStore({ resolve: (t) => behaviours[t] });
-		store.getState().write([step("t", "DataTable", { rows: [] })]);
-		store.getState().dispatch(frame("append", ["t"], { id: 1 }));
-		store.getState().dispatch(frame("append", ["t"], { id: 2 }));
-		expect(store.getState().getIn(["t"])?.props.rows).toEqual([{ id: 1 }, { id: 2 }]);
+		store.write([step("t", "DataTable", { rows: [] })]);
+		store.dispatch(frame("append", ["t"], { id: 1 }));
+		store.dispatch(frame("append", ["t"], { id: 2 }));
+		expect(store.getIn(["t"])?.props.rows).toEqual([{ id: 1 }, { id: 2 }]);
 	});
 
 	it("creates the node from a custom op's chain, then runs its handler", () => {
@@ -337,24 +339,22 @@ describe("dispatch", () => {
 			},
 		};
 		const store = createTreeStore({ resolve: (t) => behaviours[t] });
-		store
-			.getState()
-			.dispatch(
-				frame("set_title", ["col", "card"], "Hi", [
-					step("col", "Column"),
-					step("card", "Card", { title: "", footer: "" }),
-				]),
-			);
-		expect(store.getState().getIn(["col"])?.type).toBe("Column");
-		expect(store.getState().getIn(["col", "card"])?.props).toEqual({ title: "Hi", footer: "" });
+		store.dispatch(
+			frame("set_title", ["col", "card"], "Hi", [
+				step("col", "Column"),
+				step("card", "Card", { title: "", footer: "" }),
+			]),
+		);
+		expect(store.getIn(["col"])?.type).toBe("Column");
+		expect(store.getIn(["col", "card"])?.props).toEqual({ title: "Hi", footer: "" });
 	});
 
 	it("still reports a custom op with no chain on a missing node", () => {
 		const onError = vi.fn();
 		const store = createTreeStore({ onError });
-		store.getState().dispatch(frame("set_title", ["nope"], "Hi"));
+		store.dispatch(frame("set_title", ["nope"], "Hi"));
 		expect(onError).toHaveBeenCalledOnce();
-		expect(store.getState().getIn(["nope"])).toBeNull();
+		expect(store.getIn(["nope"])).toBeNull();
 	});
 
 	it("gives a type's own write handler the raw payload", () => {
@@ -370,31 +370,31 @@ describe("dispatch", () => {
 			},
 		};
 		const store = createTreeStore({ resolve: (t) => behaviours[t] });
-		store.getState().dispatch(frame(OPS.write, ["i"], null, [step("i", "Input")]));
-		expect(store.getState().getIn(["i"])?.props).toEqual({ value: "" });
+		store.dispatch(frame(OPS.write, ["i"], null, [step("i", "Input")]));
+		expect(store.getIn(["i"])?.props).toEqual({ value: "" });
 	});
 
 	it("builds structure from an init and touches no value", () => {
 		const store = createTreeStore();
-		store.getState().write([step("a", "Input", { label: "L" })], { value: "typed" });
-		store.getState().dispatch(frame(OPS.init, ["a"], null, [step("a", "Input", { label: "L" })]));
-		store.getState().dispatch(frame(OPS.init, ["b"], null, [step("b", "Text", { value: "" })]));
-		expect(store.getState().getIn(["a"])?.props).toEqual({ label: "L", value: "typed" });
-		expect(store.getState().getIn(["b"])?.type).toBe("Text");
+		store.write([step("a", "Input", { label: "L" })], { value: "typed" });
+		store.dispatch(frame(OPS.init, ["a"], null, [step("a", "Input", { label: "L" })]));
+		store.dispatch(frame(OPS.init, ["b"], null, [step("b", "Text", { value: "" })]));
+		expect(store.getIn(["a"])?.props).toEqual({ label: "L", value: "typed" });
+		expect(store.getIn(["b"])?.type).toBe("Text");
 	});
 
 	it("removes on a remove frame", () => {
 		const store = createTreeStore();
-		store.getState().write([step("a", "Card"), step("b", "Text")]);
-		store.getState().dispatch(frame(OPS.remove, ["a"]));
-		expect(store.getState().getIn(["a"])).toBeNull();
+		store.write([step("a", "Card"), step("b", "Text")]);
+		store.dispatch(frame(OPS.remove, ["a"]));
+		expect(store.getIn(["a"])).toBeNull();
 	});
 
 	it("answers a read with the node's value and the same id", () => {
 		const sent: TreeFrame[] = [];
 		const store = createTreeStore({ send: (f) => sent.push(f) });
-		store.getState().write([step("a", "Input", { value: "gor" })]);
-		store.getState().dispatch({ op: OPS.read, ref: ["a"], payload: null, id: "f1" });
+		store.write([step("a", "Input", { value: "gor" })]);
+		store.dispatch({ op: OPS.read, ref: ["a"], payload: null, id: "f1" });
 		expect(sent).toEqual([{ op: OPS.read, ref: ["a"], payload: "gor", id: "f1" }]);
 	});
 
@@ -408,8 +408,8 @@ describe("dispatch", () => {
 			},
 		};
 		const store = createTreeStore({ send: (f) => sent.push(f), resolve: (t) => behaviours[t] });
-		store.getState().write([step("p", "Markdown", { value: "hi" })]);
-		store.getState().dispatch({ op: OPS.read, ref: ["p"], payload: null, id: "f2" });
+		store.write([step("p", "Markdown", { value: "hi" })]);
+		store.dispatch({ op: OPS.read, ref: ["p"], payload: null, id: "f2" });
 		expect(sent).toEqual([{ op: OPS.read, ref: ["p"], payload: "md:hi", id: "f2" }]);
 	});
 
@@ -424,12 +424,10 @@ describe("dispatch", () => {
 			},
 		};
 		const store = createTreeStore({ send: (f) => sent.push(f), resolve: (t) => behaviours[t] });
-		store.getState().write([step("t", "Tree", { selected: "x", expanded: ["a"] })]);
-		store.getState().dispatch({ op: OPS.read, ref: ["t"], payload: null, id: "r1" });
-		store.getState().dispatch({ op: OPS.read, ref: ["t"], payload: { field: "" }, id: "r2" });
-		store
-			.getState()
-			.dispatch({ op: OPS.read, ref: ["t"], payload: { field: "expanded" }, id: "r3" });
+		store.write([step("t", "Tree", { selected: "x", expanded: ["a"] })]);
+		store.dispatch({ op: OPS.read, ref: ["t"], payload: null, id: "r1" });
+		store.dispatch({ op: OPS.read, ref: ["t"], payload: { field: "" }, id: "r2" });
+		store.dispatch({ op: OPS.read, ref: ["t"], payload: { field: "expanded" }, id: "r3" });
 		expect(sent).toEqual([
 			{ op: OPS.read, ref: ["t"], payload: "x", id: "r1" },
 			{ op: OPS.read, ref: ["t"], payload: "x", id: "r2" },
@@ -440,8 +438,8 @@ describe("dispatch", () => {
 	it("answers a read of a field the type does not declare with an error", () => {
 		const sent: TreeFrame[] = [];
 		const store = createTreeStore({ send: (f) => sent.push(f) });
-		store.getState().write([step("a", "Input", { value: "gor" })]);
-		store.getState().dispatch({ op: OPS.read, ref: ["a"], payload: { field: "nope" }, id: "f3" });
+		store.write([step("a", "Input", { value: "gor" })]);
+		store.dispatch({ op: OPS.read, ref: ["a"], payload: { field: "nope" }, id: "f3" });
 		expect(sent).toHaveLength(1);
 		expect(sent[0]).toMatchObject({ op: OP_ERROR, ref: ["a"], id: "f3" });
 		expect((sent[0].payload as { code: string }).code).toBe("payload_invalid");
@@ -450,15 +448,15 @@ describe("dispatch", () => {
 	it("reports an op on a node that is not there", () => {
 		const errors: string[] = [];
 		const store = createTreeStore({ onError: (m) => errors.push(m) });
-		store.getState().dispatch(frame("append", ["nope"], 1));
+		store.dispatch(frame("append", ["nope"], 1));
 		expect(errors).toHaveLength(1);
 	});
 
 	it("reports an op the node's type does not support", () => {
 		const errors: string[] = [];
 		const store = createTreeStore({ onError: (m) => errors.push(m) });
-		store.getState().write([step("a", "Text")]);
-		store.getState().dispatch(frame("append", ["a"], 1));
+		store.write([step("a", "Text")]);
+		store.dispatch(frame("append", ["a"], 1));
 		expect(errors).toHaveLength(1);
 	});
 });
@@ -466,37 +464,35 @@ describe("dispatch", () => {
 describe("visibility", () => {
 	it("hides a node and keeps its props and children", () => {
 		const store = createTreeStore();
-		store.getState().write([step("a", "Card", { title: "T" }), step("b", "Text")], { value: "x" });
-		store.getState().dispatch(frame(OPS.hide, ["a"], null, [step("a", "Card", { title: "T" })]));
-		const a = store.getState().getIn(["a"]);
+		store.write([step("a", "Card", { title: "T" }), step("b", "Text")], { value: "x" });
+		store.dispatch(frame(OPS.hide, ["a"], null, [step("a", "Card", { title: "T" })]));
+		const a = store.getIn(["a"]);
 		expect(a?.hidden).toBe(true);
 		expect(a?.props).toEqual({ title: "T" });
-		expect(store.getState().getIn(["a", "b"])?.props).toEqual({ value: "x" });
+		expect(store.getIn(["a", "b"])?.props).toEqual({ value: "x" });
 	});
 
 	it("shows it again on display", () => {
 		const store = createTreeStore();
-		store.getState().write([step("a", "Text")]);
-		store.getState().dispatch(frame(OPS.hide, ["a"], null, [step("a", "Text")]));
-		store.getState().dispatch(frame(OPS.display, ["a"], null, [step("a", "Text")]));
-		expect(store.getState().getIn(["a"])?.hidden).toBeUndefined();
+		store.write([step("a", "Text")]);
+		store.dispatch(frame(OPS.hide, ["a"], null, [step("a", "Text")]));
+		store.dispatch(frame(OPS.display, ["a"], null, [step("a", "Text")]));
+		expect(store.getIn(["a"])?.hidden).toBeUndefined();
 	});
 
 	it("brings a node into being hidden when the hide is the first frame", () => {
 		const store = createTreeStore();
-		store
-			.getState()
-			.dispatch(
-				frame(OPS.hide, ["a", "b"], null, [
-					step("a", "Column"),
-					step("b", "Text", { value: "seed" }),
-				]),
-			);
-		const b = store.getState().getIn(["a", "b"]);
+		store.dispatch(
+			frame(OPS.hide, ["a", "b"], null, [
+				step("a", "Column"),
+				step("b", "Text", { value: "seed" }),
+			]),
+		);
+		const b = store.getIn(["a", "b"]);
 		expect(b?.type).toBe("Text");
 		expect(b?.props).toEqual({ value: "seed" });
 		expect(b?.hidden).toBe(true);
-		expect(store.getState().getIn(["a"])?.hidden).toBeUndefined();
+		expect(store.getIn(["a"])?.hidden).toBeUndefined();
 	});
 
 	it("keeps the flag through prop merges and a type's own write handler", () => {
@@ -511,23 +507,19 @@ describe("visibility", () => {
 			},
 		};
 		const store = createTreeStore({ resolve: (t) => behaviours[t] });
-		store.getState().write([step("h", "Heading"), step("t", "Text")]);
-		store.getState().dispatch(frame(OPS.hide, ["h"], null, [step("h", "Heading")]));
-		store
-			.getState()
-			.dispatch(frame(OPS.hide, ["h", "t"], null, [step("h", "Heading"), step("t", "Text")]));
-		store.getState().dispatch(frame(OPS.write, ["h"], "hello", [step("h", "Heading")]));
-		store
-			.getState()
-			.dispatch(
-				frame(OPS.write, ["h", "t"], { value: 1, hidden: false }, [
-					step("h", "Heading"),
-					step("t", "Text"),
-				]),
-			);
-		expect(store.getState().getIn(["h"])?.hidden).toBe(true);
-		expect(store.getState().getIn(["h"])?.props.label).toBe("hello");
-		expect(store.getState().getIn(["h", "t"])?.hidden).toBe(true);
+		store.write([step("h", "Heading"), step("t", "Text")]);
+		store.dispatch(frame(OPS.hide, ["h"], null, [step("h", "Heading")]));
+		store.dispatch(frame(OPS.hide, ["h", "t"], null, [step("h", "Heading"), step("t", "Text")]));
+		store.dispatch(frame(OPS.write, ["h"], "hello", [step("h", "Heading")]));
+		store.dispatch(
+			frame(OPS.write, ["h", "t"], { value: 1, hidden: false }, [
+				step("h", "Heading"),
+				step("t", "Text"),
+			]),
+		);
+		expect(store.getIn(["h"])?.hidden).toBe(true);
+		expect(store.getIn(["h"])?.props.label).toBe("hello");
+		expect(store.getIn(["h", "t"])?.hidden).toBe(true);
 	});
 
 	it("never asks a type's handlers", () => {
@@ -538,27 +530,29 @@ describe("visibility", () => {
 			resolve: (t) => behaviours[t],
 			onError: (m) => errors.push(m),
 		});
-		store.getState().write([step("a", "Text")]);
-		store.getState().dispatch(frame(OPS.hide, ["a"], null, [step("a", "Text")]));
+		store.write([step("a", "Text")]);
+		store.dispatch(frame(OPS.hide, ["a"], null, [step("a", "Text")]));
 		expect(hide).not.toHaveBeenCalled();
 		expect(errors).toEqual([]);
 	});
 
-	it("leaves an untouched node's identity alone on a repeat", () => {
+	it("wakes nobody on a repeat", () => {
 		const store = createTreeStore();
-		store.getState().write([step("a", "Text")]);
-		store.getState().dispatch(frame(OPS.hide, ["a"], null, [step("a", "Text")]));
-		const root = store.getState().root;
-		store.getState().dispatch(frame(OPS.hide, ["a"], null, [step("a", "Text")]));
-		expect(store.getState().root).toBe(root);
+		store.write([step("a", "Text")]);
+		store.dispatch(frame(OPS.hide, ["a"], null, [step("a", "Text")]));
+		let woken = 0;
+		store.subscribe(["a"], () => woken++);
+		store.subscribe([], () => woken++, "children");
+		store.dispatch(frame(OPS.hide, ["a"], null, [step("a", "Text")]));
+		expect(woken).toBe(0);
 	});
 
 	it("still removes a hidden node", () => {
 		const store = createTreeStore();
-		store.getState().write([step("a", "Text")]);
-		store.getState().dispatch(frame(OPS.hide, ["a"], null, [step("a", "Text")]));
-		store.getState().dispatch(frame(OPS.remove, ["a"]));
-		expect(store.getState().getIn(["a"])).toBeNull();
+		store.write([step("a", "Text")]);
+		store.dispatch(frame(OPS.hide, ["a"], null, [step("a", "Text")]));
+		store.dispatch(frame(OPS.remove, ["a"]));
+		expect(store.getIn(["a"])).toBeNull();
 	});
 });
 
@@ -570,13 +564,13 @@ describe("kind mismatch", () => {
 			resolve: (t) => (t === "Modal" ? { handlers: { write: handler } } : undefined),
 			onError: () => {},
 		});
-		store.getState().setSender((f) => sent.push(f));
-		store.getState().dispatch(frame(OPS.write, ["a"], "x", [step("a", "Text")]));
+		store.setSender((f) => sent.push(f));
+		store.dispatch(frame(OPS.write, ["a"], "x", [step("a", "Text")]));
 
-		store.getState().dispatch(frame(OPS.write, ["a"], { open: true }, [step("a", "Modal")]));
+		store.dispatch(frame(OPS.write, ["a"], { open: true }, [step("a", "Modal")]));
 
 		expect(handler).not.toHaveBeenCalled();
-		expect(store.getState().getIn(["a"])).toEqual({
+		expect(store.getIn(["a"])).toEqual({
 			type: "Text",
 			props: { value: "x" },
 			children: new Map(),
@@ -593,25 +587,23 @@ describe("kind mismatch", () => {
 	it("refuses init, hide and custom ops the same way", () => {
 		const sent: TreeFrame[] = [];
 		const store = createTreeStore({ onError: () => {} });
-		store.getState().setSender((f) => sent.push(f));
-		store.getState().write([step("a", "Card")]);
+		store.setSender((f) => sent.push(f));
+		store.write([step("a", "Card")]);
 
-		store.getState().dispatch(frame(OPS.init, ["a"], null, [step("a", "Grid")]));
-		store.getState().dispatch(frame(OPS.hide, ["a"], null, [step("a", "Grid")]));
-		store
-			.getState()
-			.dispatch(frame("set_span", ["a", "c"], [2, 1], [step("a", "Grid"), step("c")]));
+		store.dispatch(frame(OPS.init, ["a"], null, [step("a", "Grid")]));
+		store.dispatch(frame(OPS.hide, ["a"], null, [step("a", "Grid")]));
+		store.dispatch(frame("set_span", ["a", "c"], [2, 1], [step("a", "Grid"), step("c")]));
 
 		expect(sent.map((f) => f.op)).toEqual([OP_ERROR, OP_ERROR, OP_ERROR]);
-		expect(store.getState().getIn(["a"])?.type).toBe("Card");
-		expect(store.getState().getIn(["a"])?.hidden).toBeUndefined();
-		expect(store.getState().getIn(["a", "c"])).toBeNull();
+		expect(store.getIn(["a"])?.type).toBe("Card");
+		expect(store.getIn(["a"])?.hidden).toBeUndefined();
+		expect(store.getIn(["a", "c"])).toBeNull();
 	});
 
 	it("hands an inbound error frame to onError", () => {
 		const errors: [string, string[]][] = [];
 		const store = createTreeStore({ onError: (message, path) => errors.push([message, path]) });
-		store.getState().dispatch(frame(OP_ERROR, ["a"], { code: "internal", message: "boom" }));
+		store.dispatch(frame(OP_ERROR, ["a"], { code: "internal", message: "boom" }));
 		expect(errors).toEqual([["server: boom", ["a"]]]);
 	});
 });
@@ -620,24 +612,129 @@ describe("send", () => {
 	it("drops frames until a sender is set, then delivers", () => {
 		const sent: TreeFrame[] = [];
 		const store = createTreeStore();
-		store.getState().send({ op: OPS.notify, ref: ["a"], payload: null });
-		store.getState().setSender((f) => sent.push(f));
-		store.getState().send({ op: OPS.notify, ref: ["a"], payload: null });
+		store.send({ op: OPS.notify, ref: ["a"], payload: null });
+		store.setSender((f) => sent.push(f));
+		store.send({ op: OPS.notify, ref: ["a"], payload: null });
 		expect(sent).toHaveLength(1);
 	});
 });
 
 describe("subscription", () => {
-	it("shares structure so an untouched branch keeps its identity", () => {
+	function counter(store: ReturnType<typeof createTreeStore>, path: string[], scope?: Scope) {
+		const hits = { n: 0 };
+		const off = store.subscribe(path, () => hits.n++, scope);
+		return Object.assign(hits, { off });
+	}
+
+	it("wakes only the readers of the node a prop write touched", () => {
 		const store = createTreeStore();
-		store.getState().write([step("left", "Card"), step("t", "Text", { value: 1 })]);
-		store.getState().write([step("right", "Card"), step("t", "Text", { value: 1 })]);
-		const leftBefore = store.getState().getIn(["left"]);
+		store.write([step("left", "Card"), step("t", "Text", { value: 1 })]);
+		store.write([step("right", "Card"), step("t", "Text", { value: 1 })]);
+		const left = counter(store, ["left", "t"]);
+		const right = counter(store, ["right", "t"]);
+		const parent = counter(store, ["right"]);
+		const kids = counter(store, ["right"], "children");
 
-		store.getState().write([step("right", "Card"), step("t", "Text")], { value: 2 });
+		store.write([step("right", "Card"), step("t", "Text")], { value: 2 });
 
-		expect(store.getState().getIn(["left"])).toBe(leftBefore);
-		expect(store.getState().getIn(["right"])).not.toBe(undefined);
-		expect(store.getState().getIn(["right", "t"])?.props.value).toBe(2);
+		expect([left.n, right.n, parent.n, kids.n]).toEqual([0, 1, 0, 0]);
+	});
+
+	it("replaces only the touched node's props object", () => {
+		const store = createTreeStore();
+		store.write([step("a", "Text", { value: 1 })]);
+		store.write([step("b", "Text", { value: 1 })]);
+		const a = store.getIn(["a"])?.props;
+		const b = store.getIn(["b"])?.props;
+		const root = store.root;
+		store.setProps(["b"], { value: 2 });
+		expect(store.getIn(["a"])?.props).toBe(a);
+		expect(store.getIn(["b"])?.props).not.toBe(b);
+		expect(store.root).toBe(root);
+	});
+
+	it("wakes the parent's children readers and a reader waiting for the child", () => {
+		const store = createTreeStore();
+		store.write([step("list", "Column")]);
+		const kids = counter(store, ["list"], "children");
+		const self = counter(store, ["list"]);
+		const waiting = counter(store, ["list", "x"]);
+		store.write([step("list", "Column"), step("x", "Text")], { value: "hi" });
+		expect([kids.n, self.n, waiting.n]).toEqual([1, 0, 1]);
+	});
+
+	it("wakes the parent's children readers on hide and show", () => {
+		const store = createTreeStore();
+		store.write([step("p", "Column"), step("a", "Text")]);
+		const kids = counter(store, ["p"], "children");
+		store.setHidden(["p", "a"], true);
+		store.setHidden(["p", "a"], false);
+		expect(kids.n).toBe(2);
+	});
+
+	it("wakes no reader above a deep write", () => {
+		const store = createTreeStore();
+		store.write([step("a", "Card"), step("t", "Text")]);
+		const self = counter(store, ["a"]);
+		const kids = counter(store, ["a"], "children");
+		const top = counter(store, [], "children");
+		store.setProps(["a", "t"], { value: 1 });
+		expect([self.n, kids.n, top.n]).toEqual([0, 0, 0]);
+	});
+
+	it("runs every reader due when one throws, then throws", () => {
+		const store = createTreeStore();
+		store.write([step("a", "Text")]);
+		let later = 0;
+		store.subscribe(["a"], () => {
+			throw new Error("boom");
+		});
+		store.subscribe(["a"], () => later++);
+		expect(() => store.setProps(["a"], { value: 1 })).toThrow("boom");
+		expect(later).toBe(1);
+	});
+
+	it("keeps an ordered collection's shown count in step", () => {
+		const store = createTreeStore();
+		store.write([step("list", "Column"), step("a", "Text")]);
+		store.write([step("list", "Column"), step("b", "Text")]);
+		store.setOrder(["list"], new KeyedOrder(["a", "b"]));
+		const order = store.getIn(["list"])?.order as KeyedOrder;
+		store.write([step("list", "Column"), step("c", "Text")]);
+		expect(order.shownCount).toBe(3);
+		store.setHidden(["list", "b"], true);
+		expect(order.shownSlice(0, 5)).toEqual(["a", "c"]);
+		store.remove(["list", "a"]);
+		expect([order.size, order.shownCount]).toEqual([3, 1]);
+		store.write([step("list", "Column"), step("a", "Text")]);
+		expect(order.shownSlice(0, 5)).toEqual(["a", "c"]);
+	});
+
+	it("wakes the readers of everything a remove takes away", () => {
+		const store = createTreeStore();
+		store.write([step("a", "Card"), step("t", "Text")]);
+		const deep = counter(store, ["a", "t"]);
+		const kids = counter(store, [], "children");
+		store.remove(["a"]);
+		expect([deep.n, kids.n]).toEqual([1, 1]);
+	});
+
+	it("wakes each reader once per frame, after every change landed", () => {
+		const store = createTreeStore();
+		const seen: unknown[] = [];
+		store.subscribe(["a", "b"], () => seen.push(store.getIn(["a", "b"])?.props.value));
+		store.dispatch(
+			frame(OPS.write, ["a", "b"], { value: 3 }, [step("a", "Card"), step("b", "Text")]),
+		);
+		expect(seen).toEqual([3]);
+	});
+
+	it("stops waking once unsubscribed", () => {
+		const store = createTreeStore();
+		store.write([step("a", "Text")]);
+		const hits = counter(store, ["a"]);
+		hits.off();
+		store.setProps(["a"], { value: 1 });
+		expect(hits.n).toBe(0);
 	});
 });

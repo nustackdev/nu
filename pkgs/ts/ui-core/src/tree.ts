@@ -17,17 +17,21 @@
 // a frame from the server gets an `error` frame back. Changing what sits at an
 // address takes a `remove` first.
 //
-// React-free on purpose: this is zustand's vanilla store, so core stays usable
-// from a worker, a test, or anywhere else with no DOM. The React bindings and
-// the component registry live in the kit.
+// Readers subscribe per path. A write wakes the readers of what it touched
+// and nobody else: the node's own readers when its type, props or hidden
+// flag change, and its parent's children readers when it comes, goes, gets
+// its type or is hidden or shown. No reader wakes for a change below what it
+// reads; one that wants a fold over its children subscribes to each child.
+// Nodes are live objects mutated in place; only a node's `props` object is
+// replaced when its props change, so a reader can compare props by identity.
+// No write copies anything but the one props object it changes.
+//
+// React-free on purpose, so core stays usable from a worker, a test, or
+// anywhere else with no DOM. The React bindings and the component registry
+// live in the kit.
 
-import { current, enableMapSet, isDraft } from "immer";
-import { immer } from "zustand/middleware/immer";
-import { createStore, type StoreApi } from "zustand/vanilla";
+import type { KeyedOrder } from "./order";
 import { type ChainLevel, type ErrorPayload, type Frame, OP_ERROR } from "./protocol";
-
-// `children` is a Map, and immer only drafts those once this is on.
-enableMapSet();
 
 /** A node's address: segments, root-first. A segment may contain any character. */
 export type Path = string[];
@@ -49,6 +53,9 @@ export type Node = {
 	// created it. Never written after that, so a reset (an input back to its
 	// declared value) has something to go back to once the live props moved.
 	seed?: Props;
+	// The keyed order of an ordered collection (see `order.ts`), once the
+	// first order op arrived. Unset: children draw in the default order.
+	order?: KeyedOrder;
 };
 
 /** Alias for consumers where the DOM's `Node` is also in scope. */
@@ -98,7 +105,7 @@ export const OPS = {
 
 export type NodeCtx = {
 	path: Path;
-	/** Snapshot of the node at dispatch time. */
+	/** The node the frame is for (the live node, not a copy). */
 	node: Node;
 	/** Mutate this node's own props. */
 	update: (mutate: (props: Props) => void) => void;
@@ -162,9 +169,18 @@ export function readNode(
 
 export type Resolve = (type: string) => Behaviour | undefined;
 
-export type TreeState = { root: Node };
+/**
+ * Which readers of a path a change wakes. `node`: the node's own type, props
+ * and hidden flag, and whether it is there at all. `children`: which children
+ * it has, their types, hidden flags and its keyed order.
+ */
+export type Scope = "node" | "children";
 
-export type TreeActions = {
+export type Listener = () => void;
+
+export type TreeStore = {
+	/** The root node. Live: read it, never write it. */
+	readonly root: Node;
 	/**
 	 * Walk the chain, creating what is missing, then merge `props` into the leaf.
 	 * False when the chain names a kind other than a node's already there: the
@@ -178,6 +194,19 @@ export type TreeActions = {
 	setProps: (path: Path, props: Props) => void;
 	/** Hide or show an existing node. No-op when the node is not there. */
 	setHidden: (path: Path, hidden: boolean) => void;
+	/**
+	 * Keep `order` as the node's keyed order and wake its children readers.
+	 * What an order op calls once it changed the order. No-op when the node
+	 * is not there.
+	 */
+	setOrder: (path: Path, order: KeyedOrder) => void;
+	/**
+	 * Call `listener` after each change in `scope` at `path`. The path need
+	 * not exist yet. Returns the unsubscribe.
+	 */
+	subscribe: (path: Path, listener: Listener, scope?: Scope) => () => void;
+	/** Run `fn`, waking each reader once after it returns, not once per change. */
+	batch: <T>(fn: () => T) => T;
 	/**
 	 * Whether the server listens for `event` on the node at `path`: a watch on
 	 * that event or on `*`. A node sends only the events this answers true for.
@@ -201,8 +230,6 @@ export type TreeActions = {
 	setSender: (send: ((frame: TreeFrame) => void) | null) => void;
 	setResolve: (resolve: Resolve) => void;
 };
-
-export type TreeStore = StoreApi<TreeState & TreeActions>;
 
 export type TreeStoreOptions = {
 	/** Behaviour lookup by type name. The kit registry supplies this. */
@@ -259,7 +286,7 @@ function mismatch(conflict: { path: Path; have: string; want: string }): string 
 	);
 }
 
-/** Pure lookup, handy for selectors over a state snapshot. */
+/** Pure lookup from a node down. */
 export function getNode(root: Node, path: Path): Node | null {
 	let node: Node = root;
 	for (const segment of path) {
@@ -270,19 +297,20 @@ export function getNode(root: Node, path: Path): Node | null {
 	return node;
 }
 
-// Post-order: a child tears down before its parent. The node is snapshotted
-// out of the draft first -- disposals run after the set returns, by which
-// point a draft proxy is dead.
-function collectDispose(draftNode: Node, path: Path, out: DisposeCtx[]): void {
-	walkDispose(isDraft(draftNode) ? (current(draftNode) as Node) : draftNode, path, out);
+// Post-order: a child tears down before its parent.
+function walkRemoved(node: Node, path: Path, out: DisposeCtx[]): void {
+	for (const [segment, child] of node.children) {
+		walkRemoved(child, [...path, segment], out);
+	}
+	out.push({ path, node });
 }
 
-function walkDispose(node: Node, path: Path, out: DisposeCtx[]): void {
-	for (const [segment, child] of node.children) {
-		walkDispose(child, [...path, segment], out);
-	}
-	if (node.type !== null) out.push({ path, node });
+/** Stable key for a path. Segments can hold anything, so join safely. */
+export function pathKey(path: Path): string {
+	return JSON.stringify(path);
 }
+
+type Readers = { node?: Set<Listener>; children?: Set<Listener> };
 
 export function createTreeStore(options: TreeStoreOptions = {}): TreeStore {
 	let resolve: Resolve = options.resolve ?? (() => undefined);
@@ -291,24 +319,65 @@ export function createTreeStore(options: TreeStoreOptions = {}): TreeStore {
 		options.onError ??
 		((message: string, path: Path) => console.error(`nu.ui [${path.join(" / ")}]: ${message}`));
 
-	// Disposals are collected inside a draft and run after the set returns, so
-	// a dispose is free to touch the store without writing into a dead draft.
-	let pending: DisposeCtx[] = [];
+	let root = emptyNode();
 
 	// What the server listens to, per path: event names, `*` for all of them.
-	// Kept out of the node tree and out of the store state on purpose. A watch
-	// may land before the node is drawn, and survives a remove and a redraw at
-	// the same path: the server's subscription is to the address, not to one
-	// incarnation of the node. Nothing renders from it, so no state, no
-	// re-render. The server counts its listeners and sends one watch and one
-	// unwatch per (path, event), so a set is enough here.
+	// Kept out of the node tree on purpose. A watch may land before the node
+	// is drawn, and survives a remove and a redraw at the same path: the
+	// server's subscription is to the address, not to one incarnation of the
+	// node. Nothing renders from it, so nobody is woken. The server counts its
+	// listeners and sends one watch and one unwatch per (path, event), so a
+	// set is enough here.
 	const watches = new Map<string, Set<string>>();
 	let watchAll = false;
-	const watchKey = (path: Path) => JSON.stringify(path);
-	const flushDispose = () => {
-		const batch = pending;
-		pending = [];
-		for (const ctx of batch) {
+
+	// Readers by path key.
+	const readers = new Map<string, Readers>();
+
+	// Listeners due, woken once the outermost change returns.
+	let depth = 0;
+	const due = new Set<Listener>();
+
+	const wakeSet = (set: Set<Listener> | undefined) => {
+		if (set) for (const fn of set) due.add(fn);
+	};
+	// The node at `path` changed itself.
+	const changedNode = (path: Path) => wakeSet(readers.get(pathKey(path))?.node);
+	// The children of the node at `path` changed.
+	const changedChildren = (path: Path) => wakeSet(readers.get(pathKey(path))?.children);
+
+	// Wake every reader due, even when one before it throws; the first error
+	// comes back once they all ran.
+	const flush = (): { err: unknown } | null => {
+		const fns = [...due];
+		due.clear();
+		let failed: { err: unknown } | null = null;
+		for (const listener of fns) {
+			try {
+				listener();
+			} catch (err) {
+				failed ??= { err };
+			}
+		}
+		return failed;
+	};
+
+	const batch = <T>(fn: () => T): T => {
+		depth++;
+		let out: T;
+		let failed: { err: unknown } | null = null;
+		try {
+			out = fn();
+		} finally {
+			depth--;
+			if (depth === 0 && due.size) failed = flush();
+		}
+		if (failed) throw failed.err;
+		return out;
+	};
+
+	const runDispose = (removed: DisposeCtx[]) => {
+		for (const ctx of removed) {
 			const behaviour = ctx.node.type ? resolve(ctx.node.type) : undefined;
 			if (!behaviour?.dispose) continue;
 			try {
@@ -319,268 +388,320 @@ export function createTreeStore(options: TreeStoreOptions = {}): TreeStore {
 		}
 	};
 
-	const store: TreeStore = createStore<TreeState & TreeActions>()(
-		immer((set, get) => ({
-			root: emptyNode(),
+	const setProps = (path: Path, props: Props) => {
+		const node = getNode(root, path);
+		if (!node) return;
+		batch(() => {
+			node.props = { ...node.props, ...props };
+			changedNode(path);
+		});
+	};
 
-			write: (chain, props) => {
-				const path = chain.map((step) => step[0]);
-				const conflict = kindConflict(get().root, chain);
-				if (conflict) {
-					onError(mismatch(conflict), path);
-					return false;
-				}
-				// When the leaf is already there, the conflict walk has seen every
-				// level above it agree, so only the payload lands.
-				const existing = getNode(get().root, path);
-				if (existing) {
-					const leafType = chain.length ? (chain[chain.length - 1][1] ?? null) : null;
-					if (leafType === null || existing.type !== null) {
-						if (props && Object.keys(props).length) get().setProps(path, props);
-						return true;
+	const write = (chain: ChainStep[], props?: Props): boolean => {
+		const path = chain.map((step) => step[0]);
+		const conflict = kindConflict(root, chain);
+		if (conflict) {
+			onError(mismatch(conflict), path);
+			return false;
+		}
+		batch(() => {
+			let node = root;
+			const here: Path = [];
+			for (const [segment, rawType, stepProps] of chain) {
+				const parentPath = [...here];
+				here.push(segment);
+				const type = rawType ?? null;
+				let child = node.children.get(segment);
+				if (!child) {
+					child = emptyNode(type);
+					if (stepProps) {
+						child.props = { ...stepProps };
+						child.seed = { ...stepProps };
 					}
-				}
-				set((draft) => {
-					let node = draft.root as Node;
-					const here: Path = [];
-					for (const [segment, rawType, stepProps] of chain) {
-						here.push(segment);
-						const type = rawType ?? null;
-						let child: Node | undefined = node.children.get(segment);
-						if (!child) {
-							child = emptyNode(type);
-							if (stepProps) {
-								Object.assign(child.props, stepProps);
-								child.seed = { ...stepProps };
-							}
-							node.children.set(segment, child);
-						} else if (child.type === null && type !== null) {
-							// Autovivified earlier by something below it, so it
-							// never got its declared props. This write names its
-							// type, which is when it really comes into being.
-							child.type = type;
-							if (stepProps) {
-								Object.assign(child.props, stepProps);
-								child.seed = { ...stepProps };
-							}
-						}
-						// Otherwise: the level is already there with the right
-						// type. The chain says nothing new about it.
-						node = child;
+					node.children.set(segment, child);
+					// A child written with no place in its parent's keyed order
+					// takes the last one; one written into its place shows there.
+					if (node.order) {
+						if (node.order.has(segment)) node.order.setShown(segment, true);
+						else node.order.insert(segment, node.order.size, true);
 					}
-					if (props) Object.assign(node.props, props);
-				});
-				return true;
-			},
+					changedChildren(parentPath);
+					changedNode(here);
+				} else if (child.type === null && type !== null) {
+					// Autovivified earlier by something below it, so it never
+					// got its declared props. This write names its type, which
+					// is when it really comes into being.
+					child.type = type;
+					if (stepProps) {
+						child.props = { ...child.props, ...stepProps };
+						child.seed = { ...stepProps };
+					}
+					changedChildren(parentPath);
+					changedNode(here);
+				}
+				// Otherwise: the level is already there with the right type.
+				// The chain says nothing new about it.
+				node = child;
+			}
+			if (props && Object.keys(props).length) {
+				node.props = { ...node.props, ...props };
+				changedNode(path);
+			}
+		});
+		return true;
+	};
 
-			remove: (path) => {
-				if (!path.length) {
-					set((draft) => {
-						collectDispose(draft.root as Node, [], pending);
-						draft.root = emptyNode();
-					});
-					flushDispose();
-					return;
-				}
-				const parentPath = path.slice(0, -1);
+	const remove = (path: Path) => {
+		const removed: DisposeCtx[] = [];
+		batch(() => {
+			if (!path.length) {
+				walkRemoved(root, [], removed);
+				root = emptyNode();
+			} else {
+				const parent = getNode(root, path.slice(0, -1));
 				const segment = path[path.length - 1];
-				set((draft) => {
-					const parent = getNode(draft.root as Node, parentPath);
-					const node = parent?.children.get(segment);
-					if (!parent || !node) return;
-					collectDispose(node, path, pending);
-					parent.children.delete(segment);
-				});
-				flushDispose();
-			},
+				const node = parent?.children.get(segment);
+				if (!parent || !node) return;
+				walkRemoved(node, path, removed);
+				parent.children.delete(segment);
+				// The place stays, empty, so a child written back lands there.
+				parent.order?.setShown(segment, false);
+				changedChildren(path.slice(0, -1));
+			}
+			// Everyone reading something that went away hears it.
+			for (const { path: at } of removed) {
+				const own = readers.get(pathKey(at));
+				if (!own) continue;
+				wakeSet(own.node);
+				wakeSet(own.children);
+			}
+		});
+		runDispose(removed.filter((ctx) => ctx.node.type !== null));
+	};
 
-			getIn: (path) => getNode(get().root, path),
+	const store: TreeStore = {
+		get root() {
+			return root;
+		},
 
-			setProps: (path, props) =>
-				set((draft) => {
-					const node = getNode(draft.root as Node, path);
-					if (!node) return;
-					Object.assign(node.props, props);
-				}),
+		write,
+		remove,
+		setProps,
+		batch,
 
-			setHidden: (path, hidden) => {
-				const node = getNode(get().root, path);
-				if (!node || Boolean(node.hidden) === hidden) return;
-				set((draft) => {
-					const target = getNode(draft.root as Node, path);
-					if (!target) return;
-					if (hidden) target.hidden = true;
-					else delete target.hidden;
-				});
-			},
+		getIn: (path) => getNode(root, path),
 
-			isWatched: (path, event) => {
-				if (watchAll) return true;
-				const events = watches.get(watchKey(path));
-				return events !== undefined && (events.has(event) || events.has(ANY_EVENT));
-			},
-
-			watch: (path, event) => {
-				const key = watchKey(path);
-				let events = watches.get(key);
-				if (!events) {
-					events = new Set();
-					watches.set(key, events);
+		setHidden: (path, hidden) => {
+			const node = getNode(root, path);
+			if (!node || Boolean(node.hidden) === hidden) return;
+			batch(() => {
+				if (hidden) node.hidden = true;
+				else delete node.hidden;
+				changedNode(path);
+				if (path.length) {
+					getNode(root, path.slice(0, -1))?.order?.setShown(path[path.length - 1], !hidden);
+					changedChildren(path.slice(0, -1));
 				}
-				events.add(event);
-			},
+			});
+		},
 
-			unwatch: (path, event) => {
-				const key = watchKey(path);
-				const events = watches.get(key);
-				if (!events) return;
-				events.delete(event);
-				if (events.size === 0) watches.delete(key);
-			},
+		setOrder: (path, order) => {
+			const node = getNode(root, path);
+			if (!node) return;
+			batch(() => {
+				node.order = order;
+				changedChildren(path);
+			});
+		},
 
-			unwatchAll: () => {
-				watches.clear();
-			},
+		subscribe: (path, listener, scope = "node") => {
+			const key = pathKey(path);
+			let own = readers.get(key);
+			if (!own) {
+				own = {};
+				readers.set(key, own);
+			}
+			let set = own[scope];
+			if (!set) {
+				set = new Set();
+				own[scope] = set;
+			}
+			set.add(listener);
+			return () => {
+				const now = readers.get(key);
+				const listeners = now?.[scope];
+				if (!now || !listeners?.delete(listener)) return;
+				if (!listeners.size) delete now[scope];
+				if (!now.node && !now.children) readers.delete(key);
+			};
+		},
 
-			setWatchAll: (on) => {
-				watchAll = on;
-			},
+		isWatched: (path, event) => {
+			if (watchAll) return true;
+			const events = watches.get(pathKey(path));
+			return events !== undefined && (events.has(event) || events.has(ANY_EVENT));
+		},
 
-			send: (frame) => {
-				if (outbound) outbound(frame);
-			},
+		watch: (path, event) => {
+			const key = pathKey(path);
+			let events = watches.get(key);
+			if (!events) {
+				events = new Set();
+				watches.set(key, events);
+			}
+			events.add(event);
+		},
 
-			setSender: (sender) => {
-				outbound = sender;
-			},
+		unwatch: (path, event) => {
+			const key = pathKey(path);
+			const events = watches.get(key);
+			if (!events) return;
+			events.delete(event);
+			if (events.size === 0) watches.delete(key);
+		},
 
-			setResolve: (next) => {
-				resolve = next;
-			},
+		unwatchAll: () => {
+			watches.clear();
+		},
 
-			dispatch: (frame) => {
-				const api = get();
-				if (frame.op === OP_ERROR) {
-					const payload = (frame.payload ?? {}) as Partial<ErrorPayload>;
-					onError(`server: ${payload.message ?? payload.code ?? "error"}`, frame.ref);
-					return;
-				}
-				// A chain the store refused never reaches a handler; the server
-				// hears why, since the write it sent did not land.
-				const refuse = () => {
-					const conflict = kindConflict(api.root, frameChain(frame));
-					const message = conflict ? mismatch(conflict) : "write refused";
-					api.send({
-						op: OP_ERROR,
-						ref: frame.ref,
-						payload: { code: "kind_mismatch", message } satisfies ErrorPayload,
-						id: frame.id,
-					});
-				};
-				if (frame.op === OPS.watch || frame.op === OPS.unwatch) {
-					// Generic for every type, and no node needed: the table is
-					// keyed by path, so a watch may come before the node does.
-					const event = watchEvent(frame.payload);
-					if (event === null) {
-						onError(`${frame.op} names no event`, frame.ref);
-						return;
-					}
-					if (frame.op === OPS.watch) api.watch(frame.ref, event);
-					else api.unwatch(frame.ref, event);
-					return;
-				}
-				if (frame.op === OPS.remove) {
-					// Watches stay: they belong to the path, and the node may
-					// be drawn there again.
-					api.remove(frame.ref);
-					return;
-				}
-				const chain = frameChain(frame);
-				if (frame.op === OPS.init) {
-					// Structure and nothing else. An init carries no payload, so
-					// it never touches a value the program already set.
-					if (!api.write(chain)) refuse();
-					return;
-				}
-				if (frame.op === OPS.hide || frame.op === OPS.display) {
-					// Structure first (the node may not exist yet), then the
-					// flag. Generic for every type, never a handler's call.
-					if (!api.write(chain)) {
-						refuse();
-						return;
-					}
-					api.setHidden(frame.ref, frame.op === OPS.hide);
-					return;
-				}
-				const handlerFor = (node: Node | null) => {
-					const behaviour = node?.type ? resolve(node.type) : undefined;
-					return behaviour?.handlers?.[frame.op];
-				};
-				if (frame.op === OPS.write) {
-					// Structure first, always: the node may not exist yet, so
-					// the chain runs before anything can be looked up by type.
-					if (!api.write(chain)) {
-						refuse();
-						return;
-					}
-					const written = api.getIn(frame.ref);
-					if (!written) return;
-					const custom = handlerFor(written);
-					if (custom) {
-						// The type owns what its payload means.
-						custom(makeCtx(store, frame, written), frame.payload);
-						return;
-					}
-					if (frame.payload !== undefined) {
-						api.setProps(frame.ref, asProps(frame.payload));
-					}
-					return;
-				}
-				// Any other op that carries a chain brings its node into being
-				// first, the same way a write does: a Card's `set_title` may be
-				// the first frame that ever names that Card. A frame with no
-				// chain is addressed at a node that should already be there.
-				if (frame.chain && !api.write(chain)) {
-					refuse();
-					return;
-				}
-				const node = api.getIn(frame.ref);
-				if (!node) {
-					onError(`no node for op "${frame.op}"`, frame.ref);
-					return;
-				}
-				const handler = handlerFor(node);
-				if (handler) {
-					handler(makeCtx(store, frame, node), frame.payload);
-					return;
-				}
-				if (frame.op === OPS.read) {
-					// The server is asking for one field of the node, the main
-					// read when it names none. Same id back so its future
-					// resolves, a value or an error. A type whose read needs
-					// more than its props (a Form gathers its children) keeps a
-					// `read` handler, which answered above.
-					const field = readField(frame.payload);
-					const found = readNode(node.type ? resolve(node.type) : undefined, node.props, field);
-					if (found) {
-						api.send({ op: OPS.read, ref: frame.ref, payload: found.value, id: frame.id });
-						return;
-					}
-					api.send({
-						op: OP_ERROR,
-						ref: frame.ref,
-						payload: {
-							code: "payload_invalid",
-							message: `${node.type ?? "untyped node"} has no read "${field}"`,
-						} satisfies ErrorPayload,
-						id: frame.id,
-					});
-					return;
-				}
-				onError(`op "${frame.op}" not supported by ${node.type ?? "untyped node"}`, frame.ref);
-			},
-		})),
-	);
+		setWatchAll: (on) => {
+			watchAll = on;
+		},
+
+		send: (frame) => {
+			if (outbound) outbound(frame);
+		},
+
+		setSender: (sender) => {
+			outbound = sender;
+		},
+
+		setResolve: (next) => {
+			resolve = next;
+		},
+
+		// One frame, one wake: every change it makes lands before a reader runs.
+		dispatch: (frame) => batch(() => dispatchFrame(frame)),
+	};
+
+	const dispatchFrame = (frame: TreeFrame) => {
+		if (frame.op === OP_ERROR) {
+			const payload = (frame.payload ?? {}) as Partial<ErrorPayload>;
+			onError(`server: ${payload.message ?? payload.code ?? "error"}`, frame.ref);
+			return;
+		}
+		// A chain the store refused never reaches a handler; the server
+		// hears why, since the write it sent did not land.
+		const refuse = () => {
+			const conflict = kindConflict(root, frameChain(frame));
+			const message = conflict ? mismatch(conflict) : "write refused";
+			store.send({
+				op: OP_ERROR,
+				ref: frame.ref,
+				payload: { code: "kind_mismatch", message } satisfies ErrorPayload,
+				id: frame.id,
+			});
+		};
+		if (frame.op === OPS.watch || frame.op === OPS.unwatch) {
+			// Generic for every type, and no node needed: the table is
+			// keyed by path, so a watch may come before the node does.
+			const event = watchEvent(frame.payload);
+			if (event === null) {
+				onError(`${frame.op} names no event`, frame.ref);
+				return;
+			}
+			if (frame.op === OPS.watch) store.watch(frame.ref, event);
+			else store.unwatch(frame.ref, event);
+			return;
+		}
+		if (frame.op === OPS.remove) {
+			// Watches stay: they belong to the path, and the node may be
+			// drawn there again.
+			remove(frame.ref);
+			return;
+		}
+		const chain = frameChain(frame);
+		if (frame.op === OPS.init) {
+			// Structure and nothing else. An init carries no payload, so it
+			// never touches a value the program already set.
+			if (!write(chain)) refuse();
+			return;
+		}
+		if (frame.op === OPS.hide || frame.op === OPS.display) {
+			// Structure first (the node may not exist yet), then the flag.
+			// Generic for every type, never a handler's call.
+			if (!write(chain)) {
+				refuse();
+				return;
+			}
+			store.setHidden(frame.ref, frame.op === OPS.hide);
+			return;
+		}
+		const handlerFor = (node: Node | null) => {
+			const behaviour = node?.type ? resolve(node.type) : undefined;
+			return behaviour?.handlers?.[frame.op];
+		};
+		if (frame.op === OPS.write) {
+			// Structure first, always: the node may not exist yet, so the
+			// chain runs before anything can be looked up by type.
+			if (!write(chain)) {
+				refuse();
+				return;
+			}
+			const written = getNode(root, frame.ref);
+			if (!written) return;
+			const custom = handlerFor(written);
+			if (custom) {
+				// The type owns what its payload means.
+				custom(makeCtx(store, frame, written), frame.payload);
+				return;
+			}
+			if (frame.payload !== undefined) setProps(frame.ref, asProps(frame.payload));
+			return;
+		}
+		// Any other op that carries a chain brings its node into being first,
+		// the same way a write does: a Card's `set_title` may be the first
+		// frame that ever names that Card. A frame with no chain is addressed
+		// at a node that should already be there.
+		if (frame.chain && !write(chain)) {
+			refuse();
+			return;
+		}
+		const node = getNode(root, frame.ref);
+		if (!node) {
+			onError(`no node for op "${frame.op}"`, frame.ref);
+			return;
+		}
+		const handler = handlerFor(node);
+		if (handler) {
+			handler(makeCtx(store, frame, node), frame.payload);
+			return;
+		}
+		if (frame.op === OPS.read) {
+			// The server is asking for one field of the node, the main read
+			// when it names none. Same id back so its future resolves, a
+			// value or an error. A type whose read needs more than its props
+			// (a Form gathers its children) keeps a `read` handler, which
+			// answered above.
+			const field = readField(frame.payload);
+			const found = readNode(node.type ? resolve(node.type) : undefined, node.props, field);
+			if (found) {
+				store.send({ op: OPS.read, ref: frame.ref, payload: found.value, id: frame.id });
+				return;
+			}
+			store.send({
+				op: OP_ERROR,
+				ref: frame.ref,
+				payload: {
+					code: "payload_invalid",
+					message: `${node.type ?? "untyped node"} has no read "${field}"`,
+				} satisfies ErrorPayload,
+				id: frame.id,
+			});
+			return;
+		}
+		onError(`op "${frame.op}" not supported by ${node.type ?? "untyped node"}`, frame.ref);
+	};
 
 	return store;
 }
@@ -593,11 +714,10 @@ function makeCtx(store: TreeStore, frame: TreeFrame, node: Node): NodeCtx {
 		frame,
 		store,
 		update: (mutate) => {
-			const current = store.getState().getIn(path);
-			const next: Props = { ...(current?.props ?? node.props) };
+			const next: Props = { ...(store.getIn(path)?.props ?? node.props) };
 			mutate(next);
-			store.getState().setProps(path, next);
+			store.setProps(path, next);
 		},
-		send: (op, payload, id) => store.getState().send({ op, ref: path, payload, id }),
+		send: (op, payload, id) => store.send({ op, ref: path, payload, id }),
 	};
 }

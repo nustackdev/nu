@@ -5,13 +5,14 @@
 - **nucore** (kernel) — 0.9.2
 - **nustd** (fabrics) — 0.9.2
 - **nudle** — 0.2.1
-- **ui-core** — 0.2.5
+- **ui-core** — 0.3.0
 - **ui-kit** — 0.5.1
 
 Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- The ui tree wakes only readers of the path that changed
 - Children and pattern watches notify with the child key, not the stored path
 - Per-key reactions start the keys already there; one failing key never stops the rest
 - Ordered dicts read a window from an anchor, costing the same at any size
