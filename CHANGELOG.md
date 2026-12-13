@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- nudle follows the kit's per path tree reads, no behaviour change
 - Add kit primitives that draw only the visible window of a long list
 - The kit reads the tree per path, so a change redraws only its readers
 - Ordered ui lists keep their order by key, each change costing one place
