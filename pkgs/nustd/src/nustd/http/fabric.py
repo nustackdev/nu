@@ -18,7 +18,7 @@ __all__ = ["HttpFabric"]
 class HttpFabric(Fabric):
     """Holds a sync httpx.Client and an async httpx.AsyncClient.
 
-    Bound on ctx via Provide. Sync client opens on `setup`, async on `asetup`.
+    Bound on ctx via Bind. Sync client opens on `setup`, async on `asetup`.
     """
 
     def __init__(

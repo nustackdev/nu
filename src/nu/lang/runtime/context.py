@@ -91,14 +91,16 @@ class Context:
         """
         return self._push(fabric_type, tags, predicates, _Entry.deferred(factory))
 
-    def unbind(self, fabric_type: type) -> Context:
-        """A new Context where ``fabric_type`` reads as never bound.
+    def unbind(self, fabric_type: type, *tags: object) -> Context:
+        """A new Context where bindings of ``fabric_type`` read as never made.
 
-        Every binding of the type below the new frame is hidden, whatever its
-        tags or guards, so ``get`` raises and ``has`` is False. A binding
-        pushed on top of it is seen as usual.
+        With no tags every binding of the type below the new frame is hidden,
+        whatever its tags or guards, so ``get`` raises and ``has`` is False.
+        With tags only the bindings at exactly those tags are hidden, guarded
+        ones included; a lookup falls back from more tags to fewer past them.
+        A binding pushed on top of it is seen as usual.
         """
-        return self._push(fabric_type, (), {}, None)
+        return self._push(fabric_type, tags, {}, None)
 
     def _push(
         self,

@@ -287,7 +287,7 @@ async def test_limit_counts_only_the_actors_the_pool_places(tmp_path):
 
 async def test_ctx_is_entered_on_the_actor_and_a_failing_one_is_init_failed():
     seen, keep = keeper()
-    ctx = nu.Provide(Marker, kwargs={"label": "up"})
+    ctx = nu.Bind(Marker, kwargs={"label": "up"})
     await arun(
         nu.let(
             lambda w: keep(facade.teleport(nu.FabricRef(Marker).exists(), w)), w=facade.launch()
@@ -296,7 +296,7 @@ async def test_ctx_is_entered_on_the_actor_and_a_failing_one_is_init_failed():
     )
     assert seen == [True]
     with pytest.raises(CarrierGone) as caught:
-        await arun(facade.launch(), ctx=nu.Provide(Marker, kwargs={"bogus": 1}))
+        await arun(facade.launch(), ctx=nu.Bind(Marker, kwargs={"bogus": 1}))
     assert caught.value.cause == "init_failed"
 
 

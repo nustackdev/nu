@@ -220,15 +220,15 @@ async def test_strict_refuses_a_body_that_could_not_cross(tmp_path, strict):
 # --- context --------------------------------------------------------------------------
 
 
-async def test_runs_see_the_provide_site_context_never_the_dispatchers(tmp_path):
+async def test_runs_see_the_bind_site_context_never_the_dispatchers(tmp_path):
     out = tmp_path / "label"
     probe = Mark(str(out), nu.GetAttr(nu.FabricRef(Marker), "label"))
     await nu.arun(
-        nu.Provide(
+        nu.Bind(
             Marker,
             kwargs={"label": "site"},
             body=tasks.pool(
-                body=nu.Provide(
+                body=nu.Bind(
                     Marker,
                     kwargs={"label": "caller"},
                     body=nu.let(lambda h: POOL.wait(h, 5), h=POOL.dispatch(probe)),
@@ -242,7 +242,7 @@ async def test_runs_see_the_provide_site_context_never_the_dispatchers(tmp_path)
 async def test_every_run_sees_what_its_carriers_ctx_bound(tmp_path):
     outs = [tmp_path / f"o{i}" for i in range(2)]
     _, keep = keeper()
-    own = nu.Provide(Marker, kwargs={"label": "ctx"})
+    own = nu.Bind(Marker, kwargs={"label": "ctx"})
     await nu.arun(
         tasks.pool(
             ctx=own,
@@ -256,8 +256,8 @@ async def test_every_run_sees_what_its_carriers_ctx_bound(tmp_path):
     assert [o.read_text() for o in outs] == ["ctx", "ctx"]
 
 
-def _marked(label: str) -> nu.Provide:
-    return nu.Provide(Marker, kwargs={"label": label})
+def _marked(label: str) -> nu.Bind:
+    return nu.Bind(Marker, kwargs={"label": label})
 
 
 async def test_the_knobs_and_the_ctx_are_values_read_when_the_pool_opens(tmp_path):
@@ -366,7 +366,7 @@ class Broken(nu.Fabric):
         raise RuntimeError("boom")
 
 
-BROKEN = nu.Provide(Broken)
+BROKEN = nu.Bind(Broken)
 
 
 async def test_a_ctx_that_fails_to_enter_refuses_the_launch():
@@ -522,7 +522,7 @@ async def test_a_deaf_run_on_a_held_carrier_is_lost_at_close_and_the_ctx_comes_d
 
 
 def _dead_pid() -> int:
-    proc = subprocess.Popen([sys.executable, "-c", "pass"])  # noqa: S603
+    proc = subprocess.Popen([sys.executable, "-c", "pass"])
     proc.wait()
     return proc.pid
 

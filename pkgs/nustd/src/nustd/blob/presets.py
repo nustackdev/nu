@@ -1,6 +1,6 @@
 """lmdb(), files() and s3(): bind a backend under a store's name for the span of a tree.
 
-Every option is a child of the ``Provide``, so any one of them can be a term,
+Every option is a child of the ``Bind``, so any one of them can be a term,
 computed when the bracket opens: a path a mount yields, a bucket read from a
 store. The backend checks them when it is built, on entry.
 """
@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import nu
-from nu.context import Provide
+from nu.context import Bind
 from nu.lang.sentinels import UNSET, Unset
 
 from ._base import DEFAULT_COMMIT_INTERVAL
@@ -48,7 +48,7 @@ def lmdb(
     chunk_size: IntArg = DEFAULT_CHUNK_SIZE,
     batch_size: IntArg = DEFAULT_BATCH_SIZE,
     commit_interval: FloatArg | NoneArg = DEFAULT_COMMIT_INTERVAL,
-) -> Provide:
+) -> Bind:
     """Give a store an LMDB env at ``path``, open while the tree runs.
 
     Args:
@@ -88,7 +88,7 @@ def lmdb(
         batch_size=batch_size,
         commit_interval=commit_interval,
     )
-    return Provide(
+    return Bind(
         BlobFabric, kwargs={"backend": LMDBBackend, "options": options}, tag=store_name(store)
     )
 
@@ -99,7 +99,7 @@ def files(
     *,
     batch_size: IntArg = FILES_BATCH_SIZE,
     commit_interval: FloatArg | NoneArg = DEFAULT_COMMIT_INTERVAL,
-) -> Provide:
+) -> Bind:
     """Give a store a directory of plain files at ``root``, one file per blob.
 
     Args:
@@ -113,7 +113,7 @@ def files(
         nu.With(nustd.blob.files(Media, "./media"), body=Media.put(b"..."))
     """
     options = nu.Dict.of(root=nu.str(root), batch_size=batch_size, commit_interval=commit_interval)
-    return Provide(
+    return Bind(
         BlobFabric, kwargs={"backend": FilesBackend, "options": options}, tag=store_name(store)
     )
 
@@ -131,7 +131,7 @@ def s3(
     aws_session_token: StrArg | Unset = UNSET,
     part_size: IntArg = DEFAULT_PART_SIZE,
     read_window: IntArg = DEFAULT_READ_WINDOW,
-) -> Provide:
+) -> Bind:
     """Give a store a bucket of any S3-compatible service, one object per blob.
 
     Args:
@@ -170,6 +170,6 @@ def s3(
         read_window=read_window,
         **{k: v for k, v in given.items() if v is not UNSET},
     )
-    return Provide(
+    return Bind(
         BlobFabric, kwargs={"backend": S3Backend, "options": options}, tag=store_name(store)
     )

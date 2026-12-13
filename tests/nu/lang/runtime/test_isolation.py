@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 import nu
-from nu.context import FabricRef, Provide
+from nu.context import Bind, FabricRef
 from nu.core.flows import AnyN, ForEachParAsync, Parallel, ParallelThreaded, Race
 from nu.core.reactive import ReactLatest
 from nu.engine.structure import Declared
@@ -207,7 +207,7 @@ async def test_arms_are_isolated_on_the_loop(flow: type, max_parallel: int) -> N
 
 
 async def test_parallel_arms_are_isolated_under_a_parent_scope() -> None:
-    # The parent's own scopes (a binder and a Provide around the fan-out)
+    # The parent's own scopes (a binder and a Bind around the fan-out)
     # reach the arms; nothing an arm opens reaches back.
     seen: dict = {}
 
@@ -216,7 +216,7 @@ async def test_parallel_arms_are_isolated_under_a_parent_scope() -> None:
 
     tree = nu.ForEachDo(
         nu.Iter(["scoped"]),
-        lambda q: Provide(
+        lambda q: Bind(
             Handle,
             kwargs={},
             body=Parallel(*_async_pair(seen)) >> _Fn(look),
@@ -429,7 +429,7 @@ async def test_a_bracket_fabric_is_not_seen_by_a_sibling_arm(
 ) -> None:
     handle = FabricRef(Handle)
     tree = Parallel(
-        Provide(Handle, kwargs={}, body=nu.print(handle.exists()) >> nu.Delay(0.05)),
+        Bind(Handle, kwargs={}, body=nu.print(handle.exists()) >> nu.Delay(0.05)),
         nu.Delay(0.01) >> nu.print(handle.exists()),
     )
     await arun(tree >> nu.print(handle.exists()), max_parallel=max_parallel)

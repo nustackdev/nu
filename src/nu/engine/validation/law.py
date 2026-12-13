@@ -200,7 +200,7 @@ class ValidationError(ValueError):
 
     Each violation renders on two lines: ``[law] detail`` then a second line
     with the Term class of the failing node plus the root-to-node ancestry
-    chain (e.g. ``at IfDo  (Provide > Flow > ForeverDo > IfDo)``). Falls
+    chain (e.g. ``at IfDo  (Bind > Flow > ForeverDo > IfDo)``). Falls
     back to the raw path tuple when the program is unavailable.
     """
 

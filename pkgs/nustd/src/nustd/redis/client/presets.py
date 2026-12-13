@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.context import Provide, With
+from nu.context import Bind, With
 from nu.lang import UNSET, Unset
 from nustd.redis.server.presets import server, url_for
 
@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 __all__ = ["connect", "local"]
 
 
-def connect(client: RedisRef | StrArg, url: StrArg, *, body: Nu | Unset = UNSET) -> Provide:
+def connect(client: RedisRef | StrArg, url: StrArg, *, body: Nu | Unset = UNSET) -> Bind:
     """Binds a ``RedisClient`` to the server at ``url`` under a client's name.
 
     Args:
@@ -46,12 +46,12 @@ def connect(client: RedisRef | StrArg, url: StrArg, *, body: Nu | Unset = UNSET)
         - Opening the bracket contacts nothing; the first command connects.
 
     Yields:
-        A ``Provide`` bracket binding the ``RedisClient`` under the name.
+        A ``Bind`` bracket binding the ``RedisClient`` under the name.
 
     Example:
         nustd.redis.client.connect(Cache, "redis://localhost:6379/0", body=Cache.get("token"))
     """
-    return Provide(RedisClient, kwargs={"url": url}, tag=client_name(client), body=body)
+    return Bind(RedisClient, kwargs={"url": url}, tag=client_name(client), body=body)
 
 
 def local(client: RedisRef | StrArg, data_dir: PathLikeArg, *, body: Nu | Unset = UNSET) -> With:

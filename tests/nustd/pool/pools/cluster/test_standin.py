@@ -138,7 +138,7 @@ def test_restarts_are_refused(knob):
 
 def test_the_preset_builds_without_ray():
     term = cluster.pool(ctx=None, resources={"gpu24": 1}, tags=("gpu",), body=nu.Add(1, 1))
-    assert isinstance(term, nu.Provide)
+    assert isinstance(term, nu.Bind)
 
 
 def test_the_module_ref_names_the_pool():

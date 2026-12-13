@@ -287,18 +287,18 @@ def test_the_dispatchers_contextvars_are_visible_in_the_thread(tmp_path):
     assert out.read_text() == "from the dispatcher"
 
 
-def test_the_base_context_is_the_provide_site_never_the_dispatchers(tmp_path):
+def test_the_base_context_is_the_bind_site_never_the_dispatchers(tmp_path):
     outside, inside = tmp_path / "outside", tmp_path / "inside"
     waited, keep = keeper()
     seen = nu.FabricRef(Marker).exists()
-    tree = nu.Provide(
+    tree = nu.Bind(
         Marker,
         kwargs={"label": "outside"},
         body=threads.pool(
             body=nu.let(
                 lambda a, b: nu.Sequential(keep(POOL.wait(a, 10)), keep(POOL.wait(b, 10))),
                 a=POOL.dispatch(Mark(str(outside), seen)),
-                b=nu.Provide(
+                b=nu.Bind(
                     CallerOnly,
                     body=POOL.dispatch(Mark(str(inside), nu.FabricRef(CallerOnly).exists())),
                 ),
@@ -315,7 +315,7 @@ def test_the_base_context_is_the_provide_site_never_the_dispatchers(tmp_path):
 def test_the_pools_ctx_is_seen_by_every_body(runner, tmp_path):
     paths = [tmp_path / "a", tmp_path / "b"]
     waited, keep = keeper()
-    ctx = nu.Provide(Marker, kwargs={"label": "ctx"})
+    ctx = nu.Bind(Marker, kwargs={"label": "ctx"})
     tree = threads.pool(
         ctx=ctx,
         body=nu.let(
@@ -369,7 +369,7 @@ def test_a_ctx_that_fails_to_enter_fails_the_launch_init_failed():
     with pytest.raises(CarrierGone) as raised:
         nu.run(
             threads.pool(
-                body=nu.Sequential(keep(POOL.at), POOL.launch(nu.Provide(Broken))),
+                body=nu.Sequential(keep(POOL.at), POOL.launch(nu.Bind(Broken))),
             )
         )
     assert raised.value.cause == "init_failed"
@@ -491,7 +491,7 @@ def test_probe_reads_a_carrier_parent_died_when_the_owner_process_is_gone():
 
 def _dead_pid() -> int:
     """The pid of a process that has exited."""
-    done = subprocess.run(  # noqa: S603 - this interpreter, a fixed script
+    done = subprocess.run(
         [sys.executable, "-c", "import os; print(os.getpid())"],
         capture_output=True,
         text=True,
@@ -685,7 +685,7 @@ def test_a_teleport_whose_queued_run_is_revoked_raises_carrier_gone_stopped(by):
 
 def test_a_teleport_lost_to_a_ctx_that_fails_to_enter_raises_carrier_gone_init_failed(monkeypatch):
     """Also when the teleport wakes before its carrier's end is through."""
-    pool = threads.ThreadPool(name="lost-init", ctx=nu.Provide(Broken))
+    pool = threads.ThreadPool(name="lost-init", ctx=nu.Bind(Broken))
     pool.setup(nu.lang.runtime.Context())
     end_carrier, told = pool._end_carrier, threading.Event()
 
@@ -755,8 +755,8 @@ class Gated(nu.Fabric):
         gate(self.key + ":leave").wait(20)
 
 
-def gated(key: str) -> nu.Provide:
-    return nu.Provide(Gated, kwargs={"key": key})
+def gated(key: str) -> nu.Bind:
+    return nu.Bind(Gated, kwargs={"key": key})
 
 
 @nu.host(base=nu.lang.ScalarQuery)
@@ -964,7 +964,7 @@ async def test_a_cancelled_alaunch_leaves_no_carrier():
     pool = threads.ThreadPool(name="orphan")
     await pool.asetup(nu.lang.runtime.Context())
     try:
-        launch = asyncio.ensure_future(pool.alaunch(nu.Provide(LaunchGated, kwargs={"key": "a"})))
+        launch = asyncio.ensure_future(pool.alaunch(nu.Bind(LaunchGated, kwargs={"key": "a"})))
         assert await asyncio.to_thread(launch_gate("a:entering").wait, 10)
         launch.cancel()
         with pytest.raises(asyncio.CancelledError):
@@ -995,7 +995,7 @@ def test_a_launch_cut_by_ctrl_c_leaves_no_carrier(monkeypatch):
     try:
         monkeypatch.setattr(pool, "_provision", cut)
         with pytest.raises(KeyboardInterrupt):
-            pool.launch(nu.Provide(LaunchGated, kwargs={"key": "s"}))
+            pool.launch(nu.Bind(LaunchGated, kwargs={"key": "s"}))
         _ends_unheld(pool, "s")
     finally:
         launch_gate("s:enter").set()

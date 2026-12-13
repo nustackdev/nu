@@ -1,6 +1,6 @@
 """``ActorPool``: the cluster pool, Ray actors as carriers.
 
-The mirror of ``nustd.pool.pools.mp.ProcessPool`` on Ray. One ``Provide`` (the
+The mirror of ``nustd.pool.pools.mp.ProcessPool`` on Ray. One ``Bind`` (the
 ``pool`` preset) owns the actors it provisions; the pool's verbs address
 them, and the runs on them, by handle.
 

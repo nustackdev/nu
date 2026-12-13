@@ -2,11 +2,11 @@
 
 A fabric is a long-lived, typed piece of state a program reaches through the
 Context: a storage handle, a cluster handle, a websocket server, a client.
-``Provide`` / ``ProvideList`` / ``ProvideDict`` install one into ctx for a
+``Bind`` / ``BindList`` / ``BindDict`` install one into ctx for a
 body's duration: the bracket constructs the instance, runs its setup, binds
 it, and runs its cleanup on exit (LIFO across nested brackets).
 
-Subclassing ``Fabric`` is a choice, not a requirement: ``Provide`` takes any
+Subclassing ``Fabric`` is a choice, not a requirement: ``Bind`` takes any
 class. A plain class is only bound and unbound, a context manager is entered
 and exited. Subclass ``Fabric`` to declare a class as a nu fabric, or for a
 lifecycle that sees the Context (the dependency-injection channel below) or
@@ -27,10 +27,10 @@ before it is constructed instead of skipping its setup. One that overrides
 ``asetup`` (or ``acleanup``) without the sync twin is refused the same way,
 marked or not.
 
-``setup`` receives the outer ctx - everything bound by enclosing ``Provide``
+``setup`` receives the outer ctx - everything bound by enclosing ``Bind``
 brackets is already visible. That is the dependency-injection channel: an
 inner fabric reads its deps from ctx during its own setup, which is
-guaranteed to run *after* every enclosing ``Provide`` has bound.
+guaranteed to run *after* every enclosing ``Bind`` has bound.
 
 Example::
 
@@ -61,10 +61,10 @@ __all__ = ["Fabric"]
 class Fabric:
     """The base class of a declared nu fabric, with an optional lifecycle.
 
-    ``Provide`` / ``ProvideList`` / ``ProvideDict`` construct a subclass,
+    ``Bind`` / ``BindList`` / ``BindDict`` construct a subclass,
     run its setup, bind it on ctx for the body's duration, and run its
     cleanup on exit. Every lifecycle method has a default, so a subclass
-    overrides only the ones it needs. ``Provide`` takes classes that are not
+    overrides only the ones it needs. ``Bind`` takes classes that are not
     fabrics too; this base is for the ones whose lifecycle sees the Context.
 
     Attributes:

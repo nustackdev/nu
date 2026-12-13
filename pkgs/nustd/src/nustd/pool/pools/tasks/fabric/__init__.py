@@ -162,7 +162,7 @@ class TaskPool(PoolFabric):
 
     Notes:
         - Async only: the pool lives on one loop. Under ``nu.run`` the
-          ``Provide`` refuses it.
+          ``Bind`` refuses it.
         - Every verb runs on the pool's loop and never blocks it.
         - A body's error never raises at the dispatcher; it is kept on the
           run's status and logged (``nustd.pool.pools.tasks``).

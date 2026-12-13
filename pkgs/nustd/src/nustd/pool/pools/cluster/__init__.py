@@ -7,7 +7,7 @@ one), each verb by handle.
 - ``ActorPool`` - the fabric: the actors one bracket owns. Restarts are off;
   a non-detached actor dies with whoever created it, so nothing outlives the
   host.
-- ``pool(...)`` - the preset ``Provide`` that stands one up.
+- ``pool(...)`` - the preset ``Bind`` that stands one up.
 - ``Pool`` - the facade: ``cluster.Pool("gpu").dispatch(body)``.
 - the ops, the facade with no tag: ``launch``, ``carriers``, ``dispatch``,
   ``teleport``, ``revoke``, ``interrupt``, ``cancel``, ``stop``, ``kill``,
@@ -18,7 +18,7 @@ one), each verb by handle.
 
 Typical shape::
 
-    nu.Provide(cluster.RayCluster, kwargs={"address": "ray://10.0.0.1:10001"},
+    nu.Bind(cluster.RayCluster, kwargs={"address": "ray://10.0.0.1:10001"},
         body=cluster.pool(name="cells", node="blue",
             body=nu.let(lambda c: cluster.teleport(work, c), c=cluster.launch()),
         ),

@@ -27,7 +27,7 @@ from starlette.requests import ClientDisconnect
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import Route
 
-from nu.context import Fabric, Provide
+from nu.context import Bind, Fabric
 from nustd.blob import STEP, BlobBackend, BlobIdle, BlobNotFound, BlobTooLarge
 from nustd.blob._base import _Waiter, check_id
 
@@ -93,7 +93,7 @@ class _UploadTooLarge(Exception):  # noqa: N818 - a state, not an error kind
     """The upload passed the routes' size cap."""
 
 
-def serve_blobs(blobs: Mapping[BlobMount, BlobBackend]) -> tuple[list[Provide], list[Route]]:
+def serve_blobs(blobs: Mapping[BlobMount, BlobBackend]) -> tuple[list[Bind], list[Route]]:
     """The routes for each mount, over its backend, and the brackets holding each backend open.
 
     Put every bracket before the server in a ``nu.With``, so each store is
@@ -122,7 +122,7 @@ def serve_blobs(blobs: Mapping[BlobMount, BlobBackend]) -> tuple[list[Provide], 
         brackets, served = serve_blobs({files: nustd.blob.LMDBBackend(".store/files")})
         nu.With(*brackets, nustd.ws_server.listen(..., routes=served), body=...)
     """
-    brackets: list[Provide] = []
+    brackets: list[Bind] = []
     served: list[Route] = []
     seen: set[str] = set()
     held: set[int] = set()
@@ -137,7 +137,7 @@ def serve_blobs(blobs: Mapping[BlobMount, BlobBackend]) -> tuple[list[Provide], 
             raise TypeError(_no_backend(mount, backend))
         if id(backend) not in held:
             held.add(id(backend))
-            brackets.append(Provide(HeldOpen, kwargs={"backend": backend}))
+            brackets.append(Bind(HeldOpen, kwargs={"backend": backend}))
         served += routes(mount, backend)
     return brackets, served
 
@@ -148,7 +148,7 @@ def _no_backend(mount: BlobMount, value: object) -> str:
         "the server takes a backend, such as nustd.blob.LMDBBackend(path); "
         "the spec (nustd.blob.lmdb, files, s3) is what a tree binds"
     )
-    if isinstance(value, Provide):
+    if isinstance(value, Bind):
         return f"{mount!r} got a tree's spec: {hint}"
     return f"{mount!r} needs a blob backend, got {value!r}: {hint}"
 

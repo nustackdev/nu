@@ -1,6 +1,6 @@
 """mount() and tmp(): bind a directory as an fs mount for the span of a tree.
 
-Both build a ``Provide`` over ``FsFabric``. Every option is a child of it,
+Both build a ``Bind`` over ``FsFabric``. Every option is a child of it,
 so any one of them can be a term, computed when the bracket opens.
 
 A temp dir's path is known only once it is made, so ``tmp`` also takes its
@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.context import Provide
+from nu.context import Bind
 from nu.lang import Literal, Nu
 from nu.lang.binding import is_builder, lambda_params
 from nu.lang.sentinels import UNSET, Unset
@@ -44,7 +44,7 @@ def mount(
     mode: IntArg | Unset = UNSET,
     follow: StrArg = "inside",
     body: Nu | Unset = UNSET,
-) -> Provide:
+) -> Bind:
     """Mount the directory at ``path`` for the body's duration.
 
     Args:
@@ -65,7 +65,7 @@ def mount(
         ValueError: when it runs, for a ``follow`` that is none of the three.
 
     Yields:
-        A ``Provide`` bracket binding the ``FsFabric``.
+        A ``Bind`` bracket binding the ``FsFabric``.
 
     Example:
         data = fs.FsRef("data")
@@ -79,7 +79,7 @@ def mount(
     }
     if mode is not UNSET:
         options["mode"] = mode
-    return Provide(FsFabric, kwargs=options, body=body, tags=_tags(tag))
+    return Bind(FsFabric, kwargs=options, body=body, tags=_tags(tag))
 
 
 def tmp(
@@ -88,7 +88,7 @@ def tmp(
     prefix: StrArg = "nu-",
     keep: BoolArg = False,
     body: Nu | Callable[..., Nu] | Unset = UNSET,
-) -> Provide:
+) -> Bind:
     """Mount a fresh temp dir for the body's duration, removed at exit.
 
     Args:
@@ -109,7 +109,7 @@ def tmp(
           tree with no path.
 
     Yields:
-        A ``Provide`` bracket binding the ``FsFabric``.
+        A ``Bind`` bracket binding the ``FsFabric``.
 
     Example:
         scratch = fs.FsRef()
@@ -121,7 +121,7 @@ def tmp(
     """
     options = {"temp": True, "prefix": prefix, "keep": keep}
     tags = _tags(tag)
-    return Provide(FsFabric, kwargs=options, body=_rooted(body, tags), tags=tags)
+    return Bind(FsFabric, kwargs=options, body=_rooted(body, tags), tags=tags)
 
 
 def _rooted(body: object, tags: tuple[object, ...]) -> object:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.context import Provide
+from nu.context import Bind
 from nu.lang import UNSET, Unset
 
 from .fabric import HttpFabric
@@ -23,7 +23,7 @@ def bind(
     base_url: StrArg = "",
     headers: DictArg[str, str] | Unset = UNSET,
     timeout: FloatArg = 30.0,
-) -> Provide:
+) -> Bind:
     """Give one Service class its HTTP transport, for the span of a tree.
 
     Args:
@@ -56,4 +56,4 @@ def bind(
     kwargs: dict[str, object] = {"base_url": base_url, "timeout": timeout}
     if headers is not UNSET:
         kwargs["headers"] = headers
-    return Provide(HttpFabric, kwargs=kwargs, tag=service_cls)
+    return Bind(HttpFabric, kwargs=kwargs, tag=service_cls)

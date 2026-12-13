@@ -2,7 +2,7 @@
 
 ``Process`` is the real one: each method is the ``os`` call it names, on this
 process. ``FakeProcess`` holds its own working directory, environment and pid, for a test or a tree that must not touch the real process. Bind
-it with ``nu.Provide(FakeProcess, kwargs={...}, body=...)``: it binds where
+it with ``nu.Bind(FakeProcess, kwargs={...}, body=...)``: it binds where
 ``Process`` is looked up.
 """
 

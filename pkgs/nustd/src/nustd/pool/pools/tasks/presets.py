@@ -1,6 +1,6 @@
 """Presets over ``nustd.pool.pools.tasks``: the bracket that stands a task pool up.
 
-``pool(...)`` is the ``Provide`` a program puts around the tree that
+``pool(...)`` is the ``Bind`` a program puts around the tree that
 dispatches runs. Every ``TaskPool`` knob is a keyword, plus ``tags`` and
 ``body``::
 
@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.context import Provide
+from nu.context import Bind
 from nu.lang.sentinels import UNSET, Unset
 from nustd.pool.interactions import quoted
 
@@ -43,7 +43,7 @@ def pool(
     strict: BoolArg = False,
     tags: Sequence[object] = (),
     body: Nu | Unset = UNSET,
-) -> Provide:
+) -> Bind:
     """Stands up a ``TaskPool`` for the body's duration and ends every run at the end.
 
     Args:
@@ -65,13 +65,13 @@ def pool(
 
     Notes:
         - Async only (``nu.arun``).
-        - Every knob is a config child of the ``Provide``, so each can be
+        - Every knob is a config child of the ``Bind``, so each can be
           computed; each is read when the pool opens. ``limit`` under 1
           raises ``ValueError`` then. ``ctx`` is a bracket the pool opens,
           so a bracket given as is is quoted as a Literal.
 
     Yields:
-        A ``Provide`` bracket binding the ``TaskPool``; transparent, it
+        A ``Bind`` bracket binding the ``TaskPool``; transparent, it
         yields whatever ``body`` yields.
 
     Example:
@@ -85,4 +85,4 @@ def pool(
     }
     if ctx is not UNSET:
         kwargs["ctx"] = quoted(ctx)
-    return Provide(TaskPool, kwargs=kwargs, body=body, tags=tuple(tags))
+    return Bind(TaskPool, kwargs=kwargs, body=body, tags=tuple(tags))

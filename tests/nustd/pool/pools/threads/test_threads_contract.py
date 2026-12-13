@@ -135,7 +135,7 @@ def test_a_body_that_raises_after_it_was_asked_takes_the_verbs_exit_and_keeps_it
 
 
 def test_a_placed_run_whose_ctx_fails_to_enter_is_lost_and_its_carrier_init_failed():
-    pool = opened(name="init", limit=1, ctx=nu.Provide(Broken))
+    pool = opened(name="init", limit=1, ctx=nu.Bind(Broken))
     try:
         run = pool.dispatch(ok_body())
         status = pool.wait(run, 10)
@@ -159,9 +159,9 @@ def test_a_launch_whose_ctx_fails_leaves_no_carrier_and_no_thread(runner):
     try:
         with pytest.raises(CarrierGone) as raised:
             if runner == "sync":
-                pool.launch(nu.Provide(Broken))
+                pool.launch(nu.Bind(Broken))
             else:
-                asyncio.run(pool.alaunch(nu.Provide(Broken)))
+                asyncio.run(pool.alaunch(nu.Bind(Broken)))
         assert raised.value.cause == "init_failed"
         assert isinstance(raised.value.__cause__, RuntimeError)
         failed = pool.status(raised.value.handle)

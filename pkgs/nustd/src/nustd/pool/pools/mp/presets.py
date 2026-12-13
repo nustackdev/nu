@@ -1,6 +1,6 @@
 """Presets over ``nustd.pool.pools.mp``: the bracket that stands a pool up.
 
-``pool(...)`` is the ``Provide`` a program puts around the tree that uses the
+``pool(...)`` is the ``Bind`` a program puts around the tree that uses the
 carriers. Every ``ProcessPool`` knob is a keyword here, plus ``tags`` for a
 pool that is not the only one in scope, and ``body`` for the tree itself::
 
@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.context import Provide
+from nu.context import Bind
 from nu.lang.sentinels import UNSET, Unset
 from nustd.pool.interactions import quoted
 
@@ -49,7 +49,7 @@ def pool(
     start_method: StrArg = "spawn",
     tags: Sequence[object] = (),
     body: Nu | Unset = UNSET,
-) -> Provide:
+) -> Bind:
     """Stands up a ``ProcessPool`` for the body's duration and stops every carrier at the end.
 
     Args:
@@ -78,7 +78,7 @@ def pool(
             preset inside a ``With``.
 
     Notes:
-        - Every knob is a config child of the ``Provide``, so each can be
+        - Every knob is a config child of the ``Bind``, so each can be
           computed; each is read when the pool opens. ``ctx`` is a bracket
           the carriers open, not run here, so a bracket given as is is
           quoted as a Literal.
@@ -89,7 +89,7 @@ def pool(
           ``grace`` plus a moment.
 
     Yields:
-        A ``Provide`` bracket binding the ``ProcessPool``; transparent, it
+        A ``Bind`` bracket binding the ``ProcessPool``; transparent, it
         yields whatever ``body`` yields.
 
     Example:
@@ -106,4 +106,4 @@ def pool(
     }
     if ctx is not UNSET:
         kwargs["ctx"] = quoted(ctx)
-    return Provide(ProcessPool, kwargs=kwargs, body=body, tags=tuple(tags))
+    return Bind(ProcessPool, kwargs=kwargs, body=body, tags=tuple(tags))

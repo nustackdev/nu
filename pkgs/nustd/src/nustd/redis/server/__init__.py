@@ -6,7 +6,7 @@
   dies without cleanup.
 - ``ServerRef`` - the fabric ref, with the fluent ``url()`` / ``ping()``.
 - ``Url`` / ``Ping`` / ``SocketPathAt`` - the interactions, all reads.
-- ``server(data_dir)`` - the preset ``Provide``.
+- ``server(data_dir)`` - the preset ``Bind``.
 - ``url_for(data_dir)`` / ``socket_path_for(data_dir)`` - the server's
   address as a term, known before it starts (``resources.socket_path_at``
   is the plain function under them, for host side code).

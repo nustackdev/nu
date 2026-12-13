@@ -11,7 +11,7 @@ from typing import ClassVar
 import pytest
 
 import nu
-from nu.context import FabricRef, Provide, ProvideDict, ProvideList, With
+from nu.context import Bind, BindDict, BindList, FabricRef, With
 from nu.lang import Context
 from nu.lang.helpers import arun, run
 
@@ -39,14 +39,14 @@ def _reset_events() -> None:
 # --- basic composition ---------------------------------------------------
 
 
-def test_with_stacks_provides_and_yields_body_result():
+def test_with_stacks_binds_and_yields_body_result():
     class A(nu.Fabric):
         pass
 
     class B(nu.Fabric):
         pass
 
-    tree = With(Provide(A, kwargs={}), Provide(B, kwargs={}), body=FabricRef(B))
+    tree = With(Bind(A, kwargs={}), Bind(B, kwargs={}), body=FabricRef(B))
     value, _ = run(tree)
     assert isinstance(value, B)
 
@@ -55,21 +55,21 @@ def test_with_no_brackets_just_runs_body():
     class Store(nu.Fabric):
         pass
 
-    tree = With(Provide(Store, kwargs={}), body=FabricRef(Store))
+    tree = With(Bind(Store, kwargs={}), body=FabricRef(Store))
     value, _ = run(tree)
     assert isinstance(value, Store)
 
     # Zero brackets is legal too: With(body=X) == running X directly.
-    tree = Provide(Store, kwargs={}, body=With(body=FabricRef(Store)))
+    tree = Bind(Store, kwargs={}, body=With(body=FabricRef(Store)))
     value, _ = run(tree)
     assert isinstance(value, Store)
 
 
 def test_with_teardown_is_lifo():
     tree = With(
-        Provide(Counter, kwargs={"name": "a"}),
-        Provide(Counter, kwargs={"name": "b"}),
-        Provide(Counter, kwargs={"name": "c"}),
+        Bind(Counter, kwargs={"name": "a"}),
+        Bind(Counter, kwargs={"name": "b"}),
+        Bind(Counter, kwargs={"name": "c"}),
         body=FabricRef(Counter),
     )
     run(tree)
@@ -94,15 +94,15 @@ def test_with_ctx_accumulates_inner_reads_outer_via_ctx_get():
             self.codec_kind = ctx.get(Codec).kind
 
     tree = With(
-        Provide(Codec, kwargs={"kind": "binary"}),
-        Provide(Storage, kwargs={}),
+        Bind(Codec, kwargs={"kind": "binary"}),
+        Bind(Storage, kwargs={}),
         body=FabricRef(Storage),
     )
     storage, _ = run(tree)
     assert storage.codec_kind == "binary"
 
 
-def test_with_composes_provide_provide_list_provide_dict():
+def test_with_composes_bind_bind_list_bind_dict():
     class A(nu.Fabric):
         pass
 
@@ -115,9 +115,9 @@ def test_with_composes_provide_provide_list_provide_dict():
             self.k = k
 
     tree = With(
-        Provide(A, kwargs={}),
-        ProvideList(B, specs=[{"i": 0}, {"i": 1}]),
-        ProvideDict(C, specs={"x": {"k": "x"}, "y": {"k": "y"}}),
+        Bind(A, kwargs={}),
+        BindList(B, specs=[{"i": 0}, {"i": 1}]),
+        BindDict(C, specs={"x": {"k": "x"}, "y": {"k": "y"}}),
         body=FabricRef(A),
     )
     a, _ = run(tree)
@@ -144,10 +144,10 @@ def test_with_partial_setup_failure_tears_down_already_entered():
             Flaky.events.append(f"close:{self.name}")
 
     tree = With(
-        Provide(Flaky, kwargs={"name": "a"}),
-        Provide(Flaky, kwargs={"name": "b"}),
-        Provide(Flaky, kwargs={"name": "c", "boom": True}),
-        Provide(Flaky, kwargs={"name": "d"}),
+        Bind(Flaky, kwargs={"name": "a"}),
+        Bind(Flaky, kwargs={"name": "b"}),
+        Bind(Flaky, kwargs={"name": "c", "boom": True}),
+        Bind(Flaky, kwargs={"name": "d"}),
         body=FabricRef(Flaky),
     )
     with pytest.raises(RuntimeError, match="boom c"):
@@ -164,8 +164,8 @@ def test_with_preserves_bracket_tags():
             self.name = name
 
     tree = With(
-        Provide(Store, kwargs={"name": "primary"}),
-        Provide(Store, kwargs={"name": "cache"}, tag="cache"),
+        Bind(Store, kwargs={"name": "primary"}),
+        Bind(Store, kwargs={"name": "cache"}, tag="cache"),
         body=FabricRef(Store),
     )
     # default binding (last bracket wins for untagged? no -- default has no tag,
@@ -175,8 +175,8 @@ def test_with_preserves_bracket_tags():
 
     # Inspect the ctx directly to verify both bindings live.
     bracket = With(
-        Provide(Store, kwargs={"name": "primary"}),
-        Provide(Store, kwargs={"name": "cache"}, tag="cache"),
+        Bind(Store, kwargs={"name": "primary"}),
+        Bind(Store, kwargs={"name": "cache"}, tag="cache"),
     )
     ctx = Context()
     with bracket._enter(ctx) as inner:
@@ -201,9 +201,9 @@ async def test_with_async_prefers_asetup_lifo_acleanup():
             Async.events.append(f"aclose:{self.name}")
 
     tree = With(
-        Provide(Async, kwargs={"name": "a"}),
-        Provide(Async, kwargs={"name": "b"}),
-        Provide(Async, kwargs={"name": "c"}),
+        Bind(Async, kwargs={"name": "a"}),
+        Bind(Async, kwargs={"name": "b"}),
+        Bind(Async, kwargs={"name": "c"}),
         body=FabricRef(Async),
     )
     await arun(tree)
@@ -217,8 +217,8 @@ async def test_with_async_prefers_asetup_lifo_acleanup():
 
 
 def test_with_brackets_are_real_nodes_of_the_tree():
-    a = Provide(Counter, kwargs={"name": "a"})
-    b = Provide(Counter, kwargs={"name": "b"})
+    a = Bind(Counter, kwargs={"name": "a"})
+    b = Bind(Counter, kwargs={"name": "b"})
     body = FabricRef(Counter)
     tree = With(a, b, body=body)
 
@@ -226,7 +226,7 @@ def test_with_brackets_are_real_nodes_of_the_tree():
     assert nu.tree.children(tree)[0] is outer
     assert nu.tree.children(outer)[0] is inner
     assert nu.tree.children(inner)[0] is body
-    assert len(nu.tree.find(tree, lambda n: isinstance(n, Provide))) == 2
+    assert len(nu.tree.find(tree, lambda n: isinstance(n, Bind))) == 2
     # The brackets given are specs: the cascade holds variants, they keep their own body slot.
     assert outer is not a
     assert isinstance(nu.tree.children(a)[0], nu.Literal)
@@ -235,8 +235,8 @@ def test_with_brackets_are_real_nodes_of_the_tree():
 
 def test_with_nests_inside_with_in_order():
     tree = With(
-        With(Provide(Counter, kwargs={"name": "a"}), Provide(Counter, kwargs={"name": "b"})),
-        Provide(Counter, kwargs={"name": "c"}),
+        With(Bind(Counter, kwargs={"name": "a"}), Bind(Counter, kwargs={"name": "b"})),
+        Bind(Counter, kwargs={"name": "c"}),
         body=FabricRef(Counter),
     )
     value, _ = run(tree)
@@ -257,7 +257,7 @@ def test_with_bracket_config_reads_the_tree():
 
     tree = nu.let(
         Cfg,
-        With(Provide(Counter, kwargs=Cfg.kwargs), body=FabricRef(Counter)),
+        With(Bind(Counter, kwargs=Cfg.kwargs), body=FabricRef(Counter)),
         kwargs={"name": "from-mem"},
     )
     value, _ = run(tree)
@@ -267,8 +267,8 @@ def test_with_bracket_config_reads_the_tree():
 
 def test_with_enter_opens_every_layer_outside_a_tree():
     spec = With(
-        With(Provide(Counter, kwargs={"name": "a"})),
-        Provide(Counter, kwargs={"name": "b"}, tag="b"),
+        With(Bind(Counter, kwargs={"name": "a"})),
+        Bind(Counter, kwargs={"name": "b"}, tag="b"),
     )
     ctx = Context()
     with spec._enter(ctx) as inner:
@@ -280,8 +280,8 @@ def test_with_enter_opens_every_layer_outside_a_tree():
 # --- a bracket with its body left out --------------------------------------
 
 
-def test_a_provide_with_its_body_left_out_holds_the_empty_placeholder():
-    bare = Provide(Counter, kwargs={"name": "a"})
+def test_a_bind_with_its_body_left_out_holds_the_empty_placeholder():
+    bare = Bind(Counter, kwargs={"name": "a"})
     slot = nu.tree.children(bare)[0]
     assert isinstance(slot, nu.Literal)
     assert slot.value is None
@@ -289,10 +289,10 @@ def test_a_provide_with_its_body_left_out_holds_the_empty_placeholder():
 
 def test_brackets_with_their_body_left_out_cascade_inside_with():
     tree = With(
-        Provide(Counter, kwargs={"name": "a"}, tag="a"),
-        ProvideList(Counter, specs=[{"name": "b"}]),
-        ProvideDict(Counter, specs={"c": {"name": "c"}}),
-        Provide(Counter, kwargs={"name": "d"}),
+        Bind(Counter, kwargs={"name": "a"}, tag="a"),
+        BindList(Counter, specs=[{"name": "b"}]),
+        BindDict(Counter, specs={"c": {"name": "c"}}),
+        Bind(Counter, kwargs={"name": "d"}),
         body=FabricRef(Counter),
     )
     value, _ = run(tree)
@@ -302,7 +302,7 @@ def test_brackets_with_their_body_left_out_cascade_inside_with():
 
 
 def test_a_with_left_without_a_body_nests_in_an_outer_with():
-    inner = With(Provide(Counter, kwargs={"name": "a"}))
+    inner = With(Bind(Counter, kwargs={"name": "a"}))
     assert nu.tree.children(nu.tree.children(inner)[0])[0].value is None
     value, _ = run(With(inner, body=FabricRef(Counter)))
     assert value.name == "a"

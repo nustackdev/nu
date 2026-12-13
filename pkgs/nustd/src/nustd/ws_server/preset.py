@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.context import Provide
+from nu.context import Bind
 from nu.lang import UNSET, Unset
 
 from .fabric import SessionProtocol, WebServer
@@ -34,8 +34,8 @@ def listen(
     open_browser: BoolArg = True,
     ready_timeout: FloatArg = 10.0,
     shutdown_timeout: FloatArg = 5.0,
-) -> Provide:
-    """The bare server bracket: ``Provide(WebServer, kwargs={...})``, no body.
+) -> Bind:
+    """The bare server bracket: ``Bind(WebServer, kwargs={...})``, no body.
 
     For hand-assembled trees. Stack it with ``sessions_fold`` to get one live
     arm per connection. Bodyless, so it belongs in a ``nu.With`` spec slot and
@@ -87,4 +87,4 @@ def listen(
         kwargs["static"] = static
     if port is not UNSET:
         kwargs["port"] = port
-    return Provide(WebServer, kwargs=kwargs)
+    return Bind(WebServer, kwargs=kwargs)

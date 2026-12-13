@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import nu
-from nu.context import Provide
+from nu.context import Bind
 
 from .backends import SQLiteBackend
 from .backends.sqlite import DEFAULT_BUSY_TIMEOUT, DEFAULT_SNIPPET_TOKENS, DEFAULT_SYNCHRONOUS
@@ -28,7 +28,7 @@ def sqlite(
     synchronous: str = DEFAULT_SYNCHRONOUS,
     busy_timeout: float = DEFAULT_BUSY_TIMEOUT,
     snippet_tokens: int = DEFAULT_SNIPPET_TOKENS,
-) -> Provide:
+) -> Bind:
     """Give an index one SQLite file at ``path``, full text through FTS5, open while the tree runs.
 
     Args:
@@ -57,4 +57,4 @@ def sqlite(
         busy_timeout=busy_timeout,
         snippet_tokens=snippet_tokens,
     )
-    return Provide(FtsFabric, kwargs={"backend": SQLiteBackend, "options": options}, tag=index.name)
+    return Bind(FtsFabric, kwargs={"backend": SQLiteBackend, "options": options}, tag=index.name)

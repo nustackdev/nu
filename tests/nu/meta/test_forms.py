@@ -84,7 +84,7 @@ TIMES_TEN = src("""
 
 
 def venv_brace(body: nu.Nu, tag: object = UNSET) -> nu.Nu:
-    return nu.Provide(PyBrace, kwargs={"python": sys.executable}, body=body, tag=tag)
+    return nu.Bind(PyBrace, kwargs={"python": sys.executable}, body=body, tag=tag)
 
 
 def plus_one(term: nu.Nu) -> nu.Nu:

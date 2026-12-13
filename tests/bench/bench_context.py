@@ -163,13 +163,13 @@ _PROVIDED = [type(f"Provided{i}", (), {}) for i in range(DEPTH)]
 def stacked(depth: int, read: object) -> object:
     """``read`` evaluated in a loop, ``depth`` Provides below ``Held`` and ``Target``.
 
-    Both stores the reads reach sit at the outside, so every Provide in
+    Both stores the reads reach sit at the outside, so every Bind in
     between is a frame a lookup may have to pass on its way up.
     """
     body = repeat(N_READS, read)
     for cls in reversed(_PROVIDED[:depth]):
-        body = nu.Provide(cls, body=body)
-    return held(nu.Provide(Target, body=body))
+        body = nu.Bind(cls, body=body)
+    return held(nu.Bind(Target, body=body))
 
 
 def loop_tree(depth: int) -> object:

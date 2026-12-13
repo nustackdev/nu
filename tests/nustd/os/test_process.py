@@ -16,7 +16,7 @@ from nustd.os import FakeProcess
 
 
 def faked(body: nu.Nu, **kwargs: object) -> nu.Nu:
-    return nu.Provide(FakeProcess, kwargs=kwargs, body=body)
+    return nu.Bind(FakeProcess, kwargs=kwargs, body=body)
 
 
 # --- the real process ---------------------------------------------------------

@@ -160,7 +160,7 @@ def demo(with_cluster: bool) -> None:
     ]
     if with_cluster:
         steps.append(
-            nu.Provide(
+            nu.Bind(
                 cluster.RayCluster,
                 kwargs={"address": "local", "include_dashboard": False},
                 body=cluster.pool(

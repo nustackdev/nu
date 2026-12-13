@@ -8,7 +8,7 @@ above it. The presets here are those lines, already correct, named after the
 backend they stand up.
 
 The ``*_navigator`` and ``*_observer`` functions return a ``With`` bracket
-composed of ``Provide`` peers. It drops straight into a tree as the fabric a
+composed of ``Bind`` peers. It drops straight into a tree as the fabric a
 program runs against, and being an ordinary bracket it gets bind order and
 LIFO teardown for free::
 
@@ -274,17 +274,17 @@ def rocksdb_storage_redis(
 # =========================================================================
 # Bracket-form presets: drop into a ``nu.With(...)`` tree.
 #
-# Each factory returns a single ``With`` bracket that peers ``Provide``s the
+# Each factory returns a single ``With`` bracket that peers ``Bind``s the
 # whole Codec + Transport + Publisher + Observer + Storage (+ Navigator)
 # stack. Same order and LIFO teardown as a hand-written
-# ``With(Provide(Codec, ...), Provide(InMemoryTransport, ...), ...)``.
+# ``With(Bind(Codec, ...), Bind(InMemoryTransport, ...), ...)``.
 #
 # ``tags=`` folds onto all six bindings, and each fabric is handed the same
 # tags for its own ctx lookups (``storage_tags=``, ``codec_tags=``,
 # ``publisher_tags=``, ``transport_tags=``), so a shard is one self-contained
 # stack rather than a tagged storage sitting on shared untagged machinery.
 #
-# Every value argument (path, flags, sizes, urls) may be a term: ``Provide``
+# Every value argument (path, flags, sizes, urls) may be a term: ``Bind``
 # evaluates its kwargs on entry. An option left out is no kwarg at all, so
 # the fabric's own default applies.
 # =========================================================================
@@ -317,7 +317,7 @@ def memory_navigator(
     Example:
         app = nu.With(nustd.kv.memory_navigator(), body=program)
     """
-    from nu.context import Provide, With
+    from nu.context import Bind, With
     from nustd.kv.fabrics import (
         Codec,
         InMemoryObserver,
@@ -330,16 +330,16 @@ def memory_navigator(
 
     tags = tuple(tags)
     return With(
-        Provide(Codec, kwargs=noop_kwargs(), tags=tags),
-        Provide(InMemoryTransport, kwargs={}, tags=tags),
-        Provide(InMemoryPublisher, kwargs={"transport_tags": tags}, tags=tags),
-        Provide(InMemoryObserver, kwargs={"transport_tags": tags}, tags=tags),
-        Provide(
+        Bind(Codec, kwargs=noop_kwargs(), tags=tags),
+        Bind(InMemoryTransport, kwargs={}, tags=tags),
+        Bind(InMemoryPublisher, kwargs={"transport_tags": tags}, tags=tags),
+        Bind(InMemoryObserver, kwargs={"transport_tags": tags}, tags=tags),
+        Bind(
             InMemoryStorage,
             kwargs={"codec_tags": tags, "publisher_tags": tags},
             tags=tags,
         ),
-        Provide(
+        Bind(
             Navigator,
             kwargs={"storage_type": InMemoryStorage, "storage_tags": tags},
             tags=tags,
@@ -395,7 +395,7 @@ def rocksdb_navigator(
     Example:
         app = nu.With(nustd.kv.rocksdb_navigator(".dbcounter"), body=program)
     """
-    from nu.context import Provide, With
+    from nu.context import Bind, With
     from nustd.kv.fabrics import (
         Codec,
         InMemoryObserver,
@@ -408,11 +408,11 @@ def rocksdb_navigator(
 
     tags = tuple(tags)
     return With(
-        Provide(Codec, kwargs=binary_kwargs(), tags=tags),
-        Provide(InMemoryTransport, kwargs={}, tags=tags),
-        Provide(InMemoryPublisher, kwargs={"transport_tags": tags}, tags=tags),
-        Provide(InMemoryObserver, kwargs={"transport_tags": tags}, tags=tags),
-        Provide(
+        Bind(Codec, kwargs=binary_kwargs(), tags=tags),
+        Bind(InMemoryTransport, kwargs={}, tags=tags),
+        Bind(InMemoryPublisher, kwargs={"transport_tags": tags}, tags=tags),
+        Bind(InMemoryObserver, kwargs={"transport_tags": tags}, tags=tags),
+        Bind(
             RocksDBStorage,
             kwargs={
                 "path": path,
@@ -428,7 +428,7 @@ def rocksdb_navigator(
             },
             tags=tags,
         ),
-        Provide(
+        Bind(
             Navigator,
             kwargs={"storage_type": RocksDBStorage, "storage_tags": tags},
             tags=tags,
@@ -493,7 +493,7 @@ def rocksdb_navigator_redis(
             body=program,
         )
     """
-    from nu.context import Provide, With
+    from nu.context import Bind, With
     from nustd.kv.fabrics import (
         Codec,
         Navigator,
@@ -505,18 +505,18 @@ def rocksdb_navigator_redis(
 
     tags = tuple(tags)
     return With(
-        Provide(Codec, kwargs=binary_kwargs(), tags=tags),
-        Provide(
+        Bind(Codec, kwargs=binary_kwargs(), tags=tags),
+        Bind(
             RedisPublisher,
             kwargs={"redis_url": redis_url, "channel_prefix": channel_prefix},
             tags=tags,
         ),
-        Provide(
+        Bind(
             RedisObserver,
             kwargs={"redis_url": redis_url, "channel_prefix": channel_prefix},
             tags=tags,
         ),
-        Provide(
+        Bind(
             RocksDBStorage,
             kwargs={
                 "path": path,
@@ -533,7 +533,7 @@ def rocksdb_navigator_redis(
             },
             tags=tags,
         ),
-        Provide(
+        Bind(
             Navigator,
             kwargs={"storage_type": RocksDBStorage, "storage_tags": tags},
             tags=tags,
@@ -582,7 +582,7 @@ def lmdb_navigator(
     Example:
         app = nu.With(nustd.kv.lmdb_navigator(".dblmdb"), body=program)
     """
-    from nu.context import Provide, With
+    from nu.context import Bind, With
     from nustd.kv.fabrics import (
         Codec,
         InMemoryObserver,
@@ -595,11 +595,11 @@ def lmdb_navigator(
 
     tags = tuple(tags)
     return With(
-        Provide(Codec, kwargs=binary_kwargs(), tags=tags),
-        Provide(InMemoryTransport, kwargs={}, tags=tags),
-        Provide(InMemoryPublisher, kwargs={"transport_tags": tags}, tags=tags),
-        Provide(InMemoryObserver, kwargs={"transport_tags": tags}, tags=tags),
-        Provide(
+        Bind(Codec, kwargs=binary_kwargs(), tags=tags),
+        Bind(InMemoryTransport, kwargs={}, tags=tags),
+        Bind(InMemoryPublisher, kwargs={"transport_tags": tags}, tags=tags),
+        Bind(InMemoryObserver, kwargs={"transport_tags": tags}, tags=tags),
+        Bind(
             LMDBStorage,
             kwargs={
                 "path": path,
@@ -613,7 +613,7 @@ def lmdb_navigator(
             },
             tags=tags,
         ),
-        Provide(
+        Bind(
             Navigator,
             kwargs={"storage_type": LMDBStorage, "storage_tags": tags},
             tags=tags,
@@ -666,7 +666,7 @@ def lmdb_navigator_redis(
             body=program,
         )
     """
-    from nu.context import Provide, With
+    from nu.context import Bind, With
     from nustd.kv.fabrics import (
         Codec,
         LMDBStorage,
@@ -678,18 +678,18 @@ def lmdb_navigator_redis(
 
     tags = tuple(tags)
     return With(
-        Provide(Codec, kwargs=binary_kwargs(), tags=tags),
-        Provide(
+        Bind(Codec, kwargs=binary_kwargs(), tags=tags),
+        Bind(
             RedisPublisher,
             kwargs={"redis_url": redis_url, "channel_prefix": channel_prefix},
             tags=tags,
         ),
-        Provide(
+        Bind(
             RedisObserver,
             kwargs={"redis_url": redis_url, "channel_prefix": channel_prefix},
             tags=tags,
         ),
-        Provide(
+        Bind(
             LMDBStorage,
             kwargs={
                 "path": path,
@@ -704,7 +704,7 @@ def lmdb_navigator_redis(
             },
             tags=tags,
         ),
-        Provide(
+        Bind(
             Navigator,
             kwargs={"storage_type": LMDBStorage, "storage_tags": tags},
             tags=tags,
@@ -767,7 +767,7 @@ def sqlite_navigator(
     Example:
         app = nu.With(nustd.kv.sqlite_navigator(".db.sqlite"), body=program)
     """
-    from nu.context import Provide, With
+    from nu.context import Bind, With
     from nustd.kv.fabrics import (
         Codec,
         InMemoryObserver,
@@ -780,11 +780,11 @@ def sqlite_navigator(
 
     tags = tuple(tags)
     return With(
-        Provide(Codec, kwargs=binary_kwargs(), tags=tags),
-        Provide(InMemoryTransport, kwargs={}, tags=tags),
-        Provide(InMemoryPublisher, kwargs={"transport_tags": tags}, tags=tags),
-        Provide(InMemoryObserver, kwargs={"transport_tags": tags}, tags=tags),
-        Provide(
+        Bind(Codec, kwargs=binary_kwargs(), tags=tags),
+        Bind(InMemoryTransport, kwargs={}, tags=tags),
+        Bind(InMemoryPublisher, kwargs={"transport_tags": tags}, tags=tags),
+        Bind(InMemoryObserver, kwargs={"transport_tags": tags}, tags=tags),
+        Bind(
             SQLiteStorage,
             kwargs={
                 "path": path,
@@ -797,7 +797,7 @@ def sqlite_navigator(
             },
             tags=tags,
         ),
-        Provide(
+        Bind(
             Navigator,
             kwargs={"storage_type": SQLiteStorage, "storage_tags": tags},
             tags=tags,
@@ -852,7 +852,7 @@ def sqlite_navigator_redis(
             body=program,
         )
     """
-    from nu.context import Provide, With
+    from nu.context import Bind, With
     from nustd.kv.fabrics import (
         Codec,
         Navigator,
@@ -864,18 +864,18 @@ def sqlite_navigator_redis(
 
     tags = tuple(tags)
     return With(
-        Provide(Codec, kwargs=binary_kwargs(), tags=tags),
-        Provide(
+        Bind(Codec, kwargs=binary_kwargs(), tags=tags),
+        Bind(
             RedisPublisher,
             kwargs={"redis_url": redis_url, "channel_prefix": channel_prefix},
             tags=tags,
         ),
-        Provide(
+        Bind(
             RedisObserver,
             kwargs={"redis_url": redis_url, "channel_prefix": channel_prefix},
             tags=tags,
         ),
-        Provide(
+        Bind(
             SQLiteStorage,
             kwargs={
                 "path": path,
@@ -889,7 +889,7 @@ def sqlite_navigator_redis(
             },
             tags=tags,
         ),
-        Provide(
+        Bind(
             Navigator,
             kwargs={"storage_type": SQLiteStorage, "storage_tags": tags},
             tags=tags,
@@ -925,13 +925,13 @@ def inmem_observer(*, tags: Sequence[object] = ()) -> With:
     Example:
         app = nu.With(nustd.kv.inmem_observer(), body=reactor)
     """
-    from nu.context import Provide, With
+    from nu.context import Bind, With
     from nustd.kv.fabrics import InMemoryObserver, InMemoryTransport
 
     tags = tuple(tags)
     return With(
-        Provide(InMemoryTransport, kwargs={}, tags=tags),
-        Provide(InMemoryObserver, kwargs={"transport_tags": tags}, tags=tags),
+        Bind(InMemoryTransport, kwargs={}, tags=tags),
+        Bind(InMemoryObserver, kwargs={"transport_tags": tags}, tags=tags),
     )
 
 
@@ -967,11 +967,11 @@ def redis_observer(
             body=reactor,
         )
     """
-    from nu.context import Provide, With
+    from nu.context import Bind, With
     from nustd.kv.fabrics import RedisObserver
 
     return With(
-        Provide(
+        Bind(
             RedisObserver,
             kwargs={"redis_url": redis_url, "channel_prefix": channel_prefix},
             tags=tuple(tags),
@@ -1019,13 +1019,13 @@ def served_observer(
             body=program,
         )
     """
-    from nu.context import Provide, With
+    from nu.context import Bind, With
     from nustd.kv.fabrics import HostedObserver
     from nustd.proxy import InvisiblesServer
 
     return With(
-        Provide(HostedObserver, kwargs=_given(target_tag=target_tag)),
-        Provide(
+        Bind(HostedObserver, kwargs=_given(target_tag=target_tag)),
+        Bind(
             InvisiblesServer,
             kwargs={
                 "target": HostedObserver,

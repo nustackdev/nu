@@ -2,14 +2,14 @@
 
 :mod:`nu.meta.constructors` owns *how* a brace works. This module is the one
 step that makes it addressable from inside a Nu program: a parent-side
-resource, provisioned by ``Provide``, holding a live :class:`Constructor`
+resource, provisioned by ``Bind``, holding a live :class:`Constructor`
 that :class:`~nu.meta.construct.MConstruct` looks up on ctx.
 
-    Provide(PyBrace, kwargs={"python": "/path/to/.venv/bin/python"}, body=body)
-    Provide(PyBrace, body=body)   # in-process, no child, no serialization
+    Bind(PyBrace, kwargs={"python": "/path/to/.venv/bin/python"}, body=body)
+    Bind(PyBrace, body=body)   # in-process, no child, no serialization
 
-One mechanism, two framings, on purpose. A ``Provide`` at the top of an app
-is "this whole app builds its programs in that venv". The same ``Provide``
+One mechanism, two framings, on purpose. A ``Bind`` at the top of an app
+is "this whole app builds its programs in that venv". The same ``Bind``
 sitting deeper in the tree is "this section builds its programs in that
 venv, and nothing outside it does". Nothing distinguishes the two but where
 the bracket sits, so there is no second class for the scoped case, and no
@@ -67,8 +67,8 @@ class PyBrace(Fabric):
         env: full environment for a venv child. Defaults to inheriting ours.
 
     Notes:
-        - Provisioned with ``Provide``, so the bracket is the scope: a
-          ``Provide`` at the top of an app means the whole app builds its
+        - Provisioned with ``Bind``, so the bracket is the scope: a
+          ``Bind`` at the top of an app means the whole app builds its
           programs there, and the same one deeper in the tree means that
           section does and nothing outside it. Nothing distinguishes the two
           but where the bracket sits.
@@ -94,9 +94,9 @@ class PyBrace(Fabric):
           installs have to agree on what those names mean.
 
     Example:
-        Provide(PyBrace, kwargs={"python": "/path/to/.venv/bin/python"}, body=body)
+        Bind(PyBrace, kwargs={"python": "/path/to/.venv/bin/python"}, body=body)
 
-        Provide(PyBrace, body=body)   # in-process, no child, no pickling
+        Bind(PyBrace, body=body)   # in-process, no child, no pickling
     """
 
     def __init__(

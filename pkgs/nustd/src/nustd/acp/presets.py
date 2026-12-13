@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.context import Provide
+from nu.context import Bind
 from nu.lang import UNSET, Unset
 
 from . import CLAUDE, CODEX, GEMINI, OPENCODE
@@ -29,7 +29,7 @@ def bind(
     mcp_servers: ListArg[dict] | Unset = UNSET,
     env: DictArg[str, str] | Unset = UNSET,
     permissions: StrArg = DEFAULT_PERMISSIONS,
-) -> Provide:
+) -> Bind:
     """Run any ACP Agent under ``agent``'s name: spawned on enter, stopped on exit.
 
     Args:
@@ -80,7 +80,7 @@ def bind(
         "permissions": permissions,
         **{key: value for key, value in given.items() if value is not UNSET},
     }
-    return Provide(AcpFabric, kwargs=spec, tag=agent_name(agent))
+    return Bind(AcpFabric, kwargs=spec, tag=agent_name(agent))
 
 
 def claude(
@@ -90,7 +90,7 @@ def claude(
     mcp_servers: ListArg[dict] | Unset = UNSET,
     env: DictArg[str, str] | Unset = UNSET,
     permissions: StrArg = DEFAULT_PERMISSIONS,
-) -> Provide:
+) -> Bind:
     """Claude Code, through the ``claude-agent-acp`` adapter; see ``bind`` for the kwargs.
 
     Notes:
@@ -114,7 +114,7 @@ def codex(
     mcp_servers: ListArg[dict] | Unset = UNSET,
     env: DictArg[str, str] | Unset = UNSET,
     permissions: StrArg = DEFAULT_PERMISSIONS,
-) -> Provide:
+) -> Bind:
     """Codex, through the ``codex-acp`` adapter; see ``bind`` for the kwargs.
 
     Notes:
@@ -138,7 +138,7 @@ def gemini(
     mcp_servers: ListArg[dict] | Unset = UNSET,
     env: DictArg[str, str] | Unset = UNSET,
     permissions: StrArg = DEFAULT_PERMISSIONS,
-) -> Provide:
+) -> Bind:
     """Gemini CLI, which speaks ACP itself; see ``bind`` for the kwargs."""
     return bind(
         agent,
@@ -157,7 +157,7 @@ def opencode(
     mcp_servers: ListArg[dict] | Unset = UNSET,
     env: DictArg[str, str] | Unset = UNSET,
     permissions: StrArg = DEFAULT_PERMISSIONS,
-) -> Provide:
+) -> Bind:
     """OpenCode, which speaks ACP itself; see ``bind`` for the kwargs."""
     return bind(
         agent,

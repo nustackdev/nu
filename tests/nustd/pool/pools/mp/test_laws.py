@@ -44,13 +44,13 @@ RESIDENT = nu.ForeverDo(nu.DelayedDo(0.01, Scratch.n.set(1)))
 
 
 def _provided(body: nu.Nu) -> nu.Nu:
-    return nu.Provide(ProcessPool, kwargs={"name": "laws"}, body=body)
+    return nu.Bind(ProcessPool, kwargs={"name": "laws"}, body=body)
 
 
 TREES = {
     "launch": _provided(Scratch.w.set(Launch(MP))),
     "launch_with_ctx": _provided(
-        Scratch.w.set(Launch(MP, ctx=nu.Provide(Marker, kwargs={}))),
+        Scratch.w.set(Launch(MP, ctx=nu.Bind(Marker, kwargs={}))),
     ),
     "dispatch": _provided(Dispatch(MP, RESIDENT, Scratch.w)),
     "dispatch_job_id": _provided(Scratch.j.set(Dispatch(MP, RESIDENT, Scratch.w))),
@@ -284,7 +284,7 @@ def test_the_facade_dispatch_still_keeps_its_body_as_data():
 def test_the_atoms_carry_no_caller_value_in_a_field():
     """The design constraint: ids, targets and the body are children."""
     atoms = [
-        Launch(MP, ctx=nu.Provide(Marker, kwargs={})),
+        Launch(MP, ctx=nu.Bind(Marker, kwargs={})),
         Dispatch(MP, RESIDENT, 7),
         Dispatch(MP, _echo, 7, n=7),
         Teleport(MP, nu.Add(1, 2), 7),

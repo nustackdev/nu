@@ -58,7 +58,7 @@ def keeper() -> tuple[list, Callable]:
 
 def on_cluster(body: nu.Nu) -> nu.Nu:
     """``body`` inside the ``RayCluster`` binding, so handles carry the client address."""
-    return nu.Provide(cluster.RayCluster, kwargs={"address": ADDRESS}, body=body)
+    return nu.Bind(cluster.RayCluster, kwargs={"address": ADDRESS}, body=body)
 
 
 def eventually(check: Callable[[], bool], timeout: float) -> bool:
@@ -127,7 +127,7 @@ _DRIVER = textwrap.dedent(
         print(json.dumps(handle), flush=True)
         time.sleep(3600)  # never returns; the parent kills this process
 
-    asyncio.run(nu.arun(nu.Provide(cluster.RayCluster, kwargs={"address": address},
+    asyncio.run(nu.arun(nu.Bind(cluster.RayCluster, kwargs={"address": address},
         body=cluster.pool(name="orphan", node="blue", detached=detached,
             body=nu.let(lambda w: say(w), w=facade.launch())))))
     """
@@ -282,9 +282,7 @@ async def test_what_cannot_load_on_the_actor_fails_its_own_run_and_keeps_the_cli
                 lambda w: nu.Sequential(
                     keep(caught(pool.teleport(unloadable(), w))),
                     keep(nu.let(lambda h: pool.wait(h, 20), h=pool.dispatch(unloadable(), w))),
-                    keep(
-                        caught(pool.launch(ctx=nu.Provide(Marker, kwargs={"label": _NeverLoads()})))
-                    ),
+                    keep(caught(pool.launch(ctx=nu.Bind(Marker, kwargs={"label": _NeverLoads()})))),
                     keep(nu.Timeout(20, pool.teleport(nu.Add(1, 1), w), on_timeout="wedged")),
                 ),
                 w=pool.launch(),

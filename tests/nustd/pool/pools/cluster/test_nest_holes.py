@@ -284,7 +284,7 @@ _SHARED = textwrap.dedent(
     """
     import asyncio, sys
     import nu
-    from nu.context import Provide
+    from nu.context import Bind
     from nustd.pool.pools import cluster
 
     marks = []
@@ -295,7 +295,7 @@ _SHARED = textwrap.dedent(
 
     def side(tag, hold):
         f = cluster.Pool()
-        return Provide(cluster.RayCluster, kwargs={"address": sys.argv[1], "logging_level": 30},
+        return Bind(cluster.RayCluster, kwargs={"address": sys.argv[1], "logging_level": 30},
             body=cluster.pool(name=tag, grace=2.0, body=nu.let(
                 lambda w: nu.Sequential(f.teleport(nu.Delay(hold), w), note(tag)),
                 w=f.launch())))
@@ -333,7 +333,7 @@ async def test_a_ray_cluster_bracket_leaves_a_ray_it_did_not_start_up():
 
     assert ray.is_initialized()
     await nu.arun(
-        nu.Provide(
+        nu.Bind(
             cluster.RayCluster,
             kwargs={"address": "local"},
             body=cluster.pool(
@@ -348,7 +348,7 @@ async def test_a_ray_cluster_bracket_leaves_a_ray_it_did_not_start_up():
 
 async def test_a_stop_that_cuts_the_ctx_teardown_reads_killed(tmp_path):
     torn, spot = tmp_path / "torn", tmp_path / "pid"
-    slow = nu.Provide(DeafSlowTouch, kwargs={"path": str(torn), "seconds": 10.0})
+    slow = nu.Bind(DeafSlowTouch, kwargs={"path": str(torn), "seconds": 10.0})
     ctx = mp.pool(name="inner", grace=5.0, ctx=slow)
     run = nu.Sequential(Mark(str(spot), nu.Literal(1)), nu.Delay(600))
     seen, keep = keeper()

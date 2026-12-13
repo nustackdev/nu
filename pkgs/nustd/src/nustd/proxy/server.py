@@ -23,8 +23,8 @@ others.
 
 Usage::
 
-    Provide(Navigator, kwargs={...},
-        body=Provide(InvisiblesServer, kwargs={"target": Navigator,
+    Bind(Navigator, kwargs={...},
+        body=Bind(InvisiblesServer, kwargs={"target": Navigator,
                                                "address": "10.0.0.1:19000"},
             body=body,
         ),

@@ -65,7 +65,7 @@ class InvisiblesProxy(Bracket):
           under ``target``, and the ``InvisiblesClient`` itself, so a body can
           reach the connection when it needs to.
         - A ``target`` carrying ``_nu_bind_as`` binds under that type instead,
-          the same redirection ``Provide`` honours.
+          the same redirection ``Bind`` honours.
         - Connecting retries up to ``max_retries`` times with a growing pause
           between attempts, and raises ConnectionError when they all fail.
         - Calls on the bound root block the caller for the round trip even

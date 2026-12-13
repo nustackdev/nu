@@ -76,7 +76,7 @@ PID = src("""
 
 
 def venv_brace(body: nu.Nu, **kwargs: object) -> nu.Nu:
-    return nu.Provide(PyBrace, kwargs={"python": sys.executable, **kwargs}, body=body)
+    return nu.Bind(PyBrace, kwargs={"python": sys.executable, **kwargs}, body=body)
 
 
 # --- MConstruct yields a term -----------------------------------------------
@@ -119,21 +119,21 @@ async def test_eval_over_load_async() -> None:
 
 
 def test_no_brace_bound_falls_back_to_in_process() -> None:
-    # A bare MConstruct in a plain tree, no Provide anywhere.
+    # A bare MConstruct in a plain tree, no Bind anywhere.
     value, _ = nu.run(nu.MEval(MConstruct(GREETING)))
     assert value == "hello world"
 
 
-def test_in_process_brace_bound_by_provide() -> None:
-    tree = nu.Provide(PyBrace, kwargs={}, body=nu.MEval(MConstruct(GREETING)))
+def test_in_process_brace_bound_by_bind() -> None:
+    tree = nu.Bind(PyBrace, kwargs={}, body=nu.MEval(MConstruct(GREETING)))
     assert nu.run(tree)[0] == "hello world"
 
 
-def test_venv_brace_bound_by_provide() -> None:
+def test_venv_brace_bound_by_bind() -> None:
     assert nu.run(venv_brace(nu.MEval(MConstruct(GREETING))))[0] == "hello world"
 
 
-async def test_venv_brace_bound_by_provide_async() -> None:
+async def test_venv_brace_bound_by_bind_async() -> None:
     value, _ = await nu.arun(venv_brace(nu.MEval(MConstruct(GREETING))))
     assert value == "hello world"
 
@@ -149,10 +149,10 @@ def test_a_venv_brace_builds_in_the_child_not_here() -> None:
 def test_a_tagged_brace_is_selected_by_tag() -> None:
     # Two live children under two brackets. The tag decides which one built
     # the term, so the two pids differ.
-    tree = nu.Provide(
+    tree = nu.Bind(
         PyBrace,
         kwargs={"python": sys.executable},
-        body=nu.Provide(
+        body=nu.Bind(
             PyBrace,
             kwargs={"python": sys.executable},
             body=nu.Eq(
@@ -166,10 +166,10 @@ def test_a_tagged_brace_is_selected_by_tag() -> None:
 
 
 def test_the_brace_tag_can_be_computed() -> None:
-    tree = nu.Provide(
+    tree = nu.Bind(
         PyBrace,
         kwargs={"python": sys.executable},
-        body=nu.Provide(
+        body=nu.Bind(
             PyBrace,
             kwargs={"python": sys.executable},
             body=nu.Eq(
@@ -182,7 +182,7 @@ def test_the_brace_tag_can_be_computed() -> None:
     assert nu.run(tree, _seeded({"which": "second"}))[0] is False
 
 
-def test_one_child_serves_many_loads_inside_one_provide() -> None:
+def test_one_child_serves_many_loads_inside_one_bind() -> None:
     tree = venv_brace(
         nu.And(
             nu.Eq(nu.MEval(MConstruct(PID)), nu.MEval(MConstruct(PID))),
@@ -283,7 +283,7 @@ def test_load_never_yields_a_diagnostic() -> None:
 # Recorded, not endorsed. MEval checks the *inner* tree's atoms against where
 # the MEval node itself sits, so a loaded program can be refused for reasons
 # that live entirely in the outer tree. Neither branch is anything MConstruct or
-# Provide(PyBrace, ...) introduces: a plain Literal carrier does the same,
+# Bind(PyBrace, ...) introduces: a plain Literal carrier does the same,
 # and a brace bracket is portable, so it never puts the root on the loop.
 
 
@@ -367,7 +367,7 @@ def test_a_nested_construct_runs() -> None:
 @pytest.mark.slow
 def test_the_pipeline_runs_a_program_authored_against_a_foreign_dep(tmp_path) -> None:
     # test_constructors covers the transport against a foreign venv; this
-    # covers the same venv reached through Provide(PyBrace) + MEval(MConstruct).
+    # covers the same venv reached through Bind(PyBrace) + MEval(MConstruct).
     from .test_constructors import build_foreign_venv
 
     root = build_foreign_venv(tmp_path / "foreign")
@@ -381,5 +381,5 @@ def test_the_pipeline_runs_a_program_authored_against_a_foreign_dep(tmp_path) ->
         def out():
             return nu.Str(Tagged.tag)
     """)
-    tree = nu.Provide(PyBrace, kwargs={"python": str(root)}, body=nu.MEval(MConstruct(source)))
+    tree = nu.Bind(PyBrace, kwargs={"python": str(root)}, body=nu.MEval(MConstruct(source)))
     assert nu.run(tree)[0] == "nu_foreign_probe:dune"

@@ -20,7 +20,7 @@ __all__ = ["FtsFabric"]
 
 
 class FtsFabric(Fabric):
-    """A full text backend held open for the span of a ``Provide``.
+    """A full text backend held open for the span of a ``Bind``.
 
     The tree carries the backend class and its options, not an instance: the
     backend is built when the bracket is entered, so two runs of one tree

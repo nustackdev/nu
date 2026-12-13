@@ -1,4 +1,4 @@
-"""``Provide`` brackets: construct + bind fabrics for the body's duration.
+"""``Bind`` brackets: construct + bind fabrics for the body's duration.
 
 The tree carries a *class* plus a *spec* (kwargs, list of kwargs, or dict of
 kwargs) as config children after the body (see ``nu.Bracket``).
@@ -11,20 +11,20 @@ live while inner ones tear down.
 
 Three primitives, one per attach shape:
 
-    Provide(cls, *, args=(), kwargs=UNSET, body=UNSET, tag=UNSET, tags=(), predicate=UNSET)
+    Bind(cls, *, args=(), kwargs=UNSET, body=UNSET, tag=UNSET, tags=(), predicate=UNSET)
         # bind ONE instance keyed by (cls, *tags)
 
-    ProvideList(cls, *, specs=[kwargs_a, kwargs_b, ...], body=body,
+    BindList(cls, *, specs=[kwargs_a, kwargs_b, ...], body=body,
                 base_tag=0, extra_tags=(), predicate=UNSET)
         # bind N instances at (cls, base_tag+0, *extra_tags), ...
 
-    ProvideDict(cls, *, specs={"k1": kwargs_a, ...}, body=body,
+    BindDict(cls, *, specs={"k1": kwargs_a, ...}, body=body,
                 extra_tags=(), predicate=UNSET)
         # bind N instances at (cls, "k1", *extra_tags), ...
 
 Tag knobs (all optional, they compose):
 
-- ``tag=`` on ``Provide`` is sugar for a single-tag ``tags=(tag,)``.
+- ``tag=`` on ``Bind`` is sugar for a single-tag ``tags=(tag,)``.
 - ``tags=`` binds under an unordered set of tags; ``ctx.get(cls, t)`` matches
   when ``t`` is a subset of the bound set (specificity fallback).
 - ``predicate=`` is a single guard callable forwarded to the Context as a
@@ -32,8 +32,8 @@ Tag knobs (all optional, they compose):
   ``predicate(**data)`` returns True. Useful for "bind a Navigator whose
   shard covers this address" without pre-computing all shard tags.
 
-The ecosystem is open: ``ProvideSharded``, ``ProvideRoundRobin``,
-``ProvideReplicated``, ``ProvideLazy``, etc. all follow the same shape - each
+The ecosystem is open: ``BindSharded``, ``BindRoundRobin``,
+``BindReplicated``, ``BindLazy``, etc. all follow the same shape - each
 is a ``nu.Bracket`` subclass that overrides ``_open`` / ``_aopen`` (no-ops on
 the base); the engine sees them as regular lifecycle spans.
 
@@ -70,7 +70,7 @@ if TYPE_CHECKING:
     from nu.lang.runtime import Context
 
 
-__all__ = ["Provide", "ProvideDict", "ProvideList", "With", "Without"]
+__all__ = ["Bind", "BindDict", "BindList", "Unbind", "With"]
 
 
 # =========================================================================
@@ -89,7 +89,7 @@ def _require_class(cls: object, bracket: str) -> type:
     Run at build time when the class is given as a plain value, and again when
     the bracket opens, which is the first time a computed class is known.
     ``bracket`` is the refusing bracket's class name, so the message names
-    ``ProvideList`` / ``ProvideDict`` / a subclass rather than ``Provide``.
+    ``BindList`` / ``BindDict`` / a subclass rather than ``Bind``.
     """
     if not isinstance(cls, type):
         name = getattr(cls, "__qualname__", None) or repr(cls)
@@ -119,7 +119,7 @@ def _refuse_async_only(cls: type) -> None:
     """Sync path guard: refuse a class whose lifecycle the sync runner cannot drive.
 
     Called before instance construction so a mis-provisioned tree fails at
-    the leaf ``Provide`` with a clear message, instead of half-building an
+    the leaf ``Bind`` with a clear message, instead of half-building an
     instance whose async setup we can't drive. Refused: a fabric marked
     ``async_only``; one that overrides ``asetup`` (or ``acleanup``) while
     keeping the no-op sync twin, which would otherwise run under ``nu.run``
@@ -276,7 +276,7 @@ def _tuple_child(items: Sequence[object] | Nu) -> Nu:
 
 
 def _list_specs_child(specs: Sequence[Mapping[str, object] | Nu] | Nu) -> Nu:
-    """ProvideList specs: a term stays as given, else a list of kwargs children."""
+    """BindList specs: a term stays as given, else a list of kwargs children."""
     if isinstance(specs, Nu):
         return specs
     _, list_of, _ = _forms()
@@ -284,7 +284,7 @@ def _list_specs_child(specs: Sequence[Mapping[str, object] | Nu] | Nu) -> Nu:
 
 
 def _dict_specs_child(specs: Mapping[object, Mapping[str, object] | Nu] | Nu) -> Nu:
-    """ProvideDict specs: a term stays as given, else a dict of key to kwargs children.
+    """BindDict specs: a term stays as given, else a dict of key to kwargs children.
 
     Built from ``(key, kwargs)`` pairs, since a key is any tag, not only a str.
     """
@@ -313,11 +313,11 @@ def _bind(
 
 
 # =========================================================================
-# Provide - one instance
+# Bind - one instance
 # =========================================================================
 
 
-class Provide(Bracket):
+class Bind(Bracket):
     """Constructs one instance and binds it on the Context for the body's duration.
 
     This is how a stateful Nu program gets its state: nothing in the tree
@@ -385,9 +385,9 @@ class Provide(Bracket):
         >>> class Counter(nu.Fabric):
         ...     def __init__(self, start=0):
         ...         self.n = start
-        >>> nu.run(nu.Provide(Counter, kwargs={"start": 5}, body=nu.FabricRef(Counter).exists()))[0]
+        >>> nu.run(nu.Bind(Counter, kwargs={"start": 5}, body=nu.FabricRef(Counter).exists()))[0]
         True
-        >>> nu.run(nu.Provide(dict, kwargs={"n": 1}, body=nu.FabricRef(dict)))[0]
+        >>> nu.run(nu.Bind(dict, kwargs={"n": 1}, body=nu.FabricRef(dict)))[0]
         {'n': 1}
     """
 
@@ -456,14 +456,14 @@ class Provide(Bracket):
 
 
 # =========================================================================
-# ProvideList - N instances by index
+# BindList - N instances by index
 # =========================================================================
 
 
-class ProvideList(Bracket):
+class BindList(Bracket):
     """Constructs a fleet of one class and binds each member under its index.
 
-    The list shape of :class:`Provide`: one instance per spec, bound at
+    The list shape of :class:`Bind`: one instance per spec, bound at
     ``base_tag + i`` so the fleet is addressed by position. Each instance is
     constructed, set up and bound before the next one is built, so a later
     member's setup sees the earlier ones already on the Context.
@@ -490,7 +490,7 @@ class ProvideList(Bracket):
         like any Bracket.
 
     Example:
-        nu.ProvideList(
+        nu.BindList(
             ActorPool,
             specs=[{"name": "cpu"}, {"name": "gpu", "num_gpus": 1}],
             body=feed,
@@ -568,14 +568,14 @@ class ProvideList(Bracket):
 
 
 # =========================================================================
-# ProvideDict - N instances by key
+# BindDict - N instances by key
 # =========================================================================
 
 
-class ProvideDict(Bracket):
+class BindDict(Bracket):
     """Constructs a fleet of one class and binds each member under its own key.
 
-    The mapping shape of :class:`Provide`: same as :class:`ProvideList` but
+    The mapping shape of :class:`Bind`: same as :class:`BindList` but
     addressed by the caller's key rather than by position, which is what you
     want when the members are named rather than numbered.
 
@@ -605,7 +605,7 @@ class ProvideDict(Bracket):
         like any Bracket.
 
     Example:
-        nu.ProvideDict(
+        nu.BindDict(
             ActorPool,
             specs={"cpu": {"name": "cpu"}, "gpu": {"name": "gpu", "num_gpus": 1}},
             body=feed,
@@ -704,29 +704,35 @@ class ProvideDict(Bracket):
 
 
 # =========================================================================
-# Without - narrow a binding away for the body
+# Unbind - narrow a binding away for the body
 # =========================================================================
 
 
-class Without(Bracket):
-    """Runs the body as if ``cls`` were never bound.
+class Unbind(Bracket):
+    """Runs the body as if bindings of ``cls`` were never made.
 
-    The narrowing twin of :class:`Provide`: a Span narrows the Context for
-    its body. Inside, every binding of ``cls`` from around the bracket is
-    hidden, whatever its tags or guards, so ``ctx.get`` raises its usual
-    missing-binding error and ``nu.FabricRef(cls)`` reads ``NULL``. Siblings
-    and whatever runs after the bracket still see the binding; nothing is
-    torn down or rebound.
+    The narrowing twin of :class:`Bind`: a Span narrows the Context for
+    its body. With no tags, every binding of ``cls`` from around the bracket
+    is hidden, whatever its tags or guards, so ``ctx.get`` raises its usual
+    missing-binding error and ``nu.FabricRef(cls)`` reads ``NULL``. With
+    tags, only the bindings keyed exactly by ``cls`` plus those tags are
+    hidden, guarded ones included; a lookup then falls back from more tags
+    to fewer as if they had never been made. Siblings and whatever runs after
+    the bracket still see them; nothing is torn down or rebound.
 
     Args:
-        cls: the type to hide, as ``Provide`` would bind it: a class whose
+        cls: the type to hide, as ``Bind`` would bind it: a class whose
             ``_nu_bind_as`` names another type hides that type.
         body: the tree that runs without it. Left out when the bracket sits
             inside ``nu.With``, which fills the slot.
 
     Notes:
-        - A ``Provide`` of the same type inside the body binds as usual, so
-          a body can bring its own.
+        - ``tag=`` is sugar for a one-element ``tags=``, as on ``Bind``;
+          both fold into the one key that is hidden.
+        - There is no ``predicate=``: a predicate is a guard on lookups, not
+          part of a binding's identity, so it cannot name what to hide.
+        - A ``Bind`` of the same key inside the body binds as usual, so a
+          body can bring its own.
         - Used where a host binds something for one part of a tree only: a
           web host keeps its ui Session away from runs that must not draw.
 
@@ -736,20 +742,27 @@ class Without(Bracket):
     Example:
         >>> class Store(nu.Fabric):
         ...     pass
-        >>> nu.run(nu.Provide(Store, body=nu.Without(Store, nu.FabricRef(Store).exists())))[0]
+        >>> nu.run(nu.Bind(Store, body=nu.Unbind(Store, nu.FabricRef(Store).exists())))[0]
         False
     """
 
-    def __init__(self, cls: type | Nu, body: Nu | Unset = UNSET) -> None:
+    def __init__(
+        self,
+        cls: type | Nu,
+        body: Nu | Unset = UNSET,
+        *,
+        tag: object = UNSET,
+        tags: Sequence[object] = (),
+    ) -> None:
         if not isinstance(cls, Nu):
             _require_class(cls, type(self).__name__)
-        # Children: [body, cls].
-        super().__init__(body, cls)
+        # Children: [body, cls, tags].
+        super().__init__(body, cls, _tuple_child(_merge_tags(tag, tags)))
 
     @contextmanager
-    def _open(self, ctx: Context, cls: type) -> Iterator[Context]:
+    def _open(self, ctx: Context, cls: type, tags: Sequence[object]) -> Iterator[Context]:
         cls = _require_class(cls, type(self).__name__)
-        yield ctx.unbind(_bind_key(cls, None))
+        yield ctx.unbind(_bind_key(cls, None), *tags)
 
 
 # =========================================================================
@@ -765,7 +778,7 @@ class With(Bracket):
     sees everything the earlier ones bound. The body runs with all of them
     provided, and on exit teardown fires in reverse. What it buys is flatness:
     stacking peers at one level instead of writing the
-    ``Provide(a, body=Provide(b, body=Provide(c, body=body)))`` cascade by hand.
+    ``Bind(a, body=Bind(b, body=Bind(c, body=body)))`` cascade by hand.
 
     Args:
         *brackets: the lifecycle brackets to enter, in order.
@@ -779,8 +792,8 @@ class With(Bracket):
         - Each bracket is used as a spec: ``With`` puts the next layer into
           its body slot, so a body passed to a nested bracket is replaced.
           The brackets given are not changed; the cascade holds variants.
-        - Composes anything with the lifecycle shape - ``Provide``,
-          ``ProvideList``, ``ProvideDict``, ``InvisiblesProxy``, another
+        - Composes anything with the lifecycle shape - ``Bind``,
+          ``BindList``, ``BindDict``, ``InvisiblesProxy``, another
           ``With`` and the rest.
         - A bracket whose setup raises unwinds the ones already entered
           before the error propagates.
@@ -791,10 +804,10 @@ class With(Bracket):
 
     Example:
         nu.With(
-            nu.Provide(RayCluster, kwargs={...}),
-            nu.Provide(ActorPool, kwargs={...}, tag="A"),
-            nu.Provide(ActorPool, kwargs={...}, tag="B"),
-            nu.ProvideDict(ActorPool, specs={...}),
+            nu.Bind(RayCluster, kwargs={...}),
+            nu.Bind(ActorPool, kwargs={...}, tag="A"),
+            nu.Bind(ActorPool, kwargs={...}, tag="B"),
+            nu.BindDict(ActorPool, specs={...}),
             body=feed,
         )
     """

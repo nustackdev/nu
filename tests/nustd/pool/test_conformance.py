@@ -277,7 +277,7 @@ async def test_args_ship_and_no_caller_context_crosses(case, tmp_path):
         nu.let(
             lambda a, b: nu.Sequential(keep(p.wait(a, 20)), keep(p.wait(b, 20))),
             a=p.dispatch(lambda x: Mark(str(arg), x), None, x=nu.Add(40, 2)),
-            b=nu.Provide(
+            b=nu.Bind(
                 Marker,
                 kwargs={"label": "caller"},
                 body=p.dispatch(Mark(str(ctx), nu.FabricRef(Marker).exists())),

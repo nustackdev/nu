@@ -83,7 +83,7 @@ def data_dir():
 
 def _value(term: nu.Nu, cwd: str | None = None) -> object:
     """``term``'s value, under a process whose working directory is ``cwd`` when given."""
-    tree = term if cwd is None else nu.Provide(FakeProcess, kwargs={"cwd": cwd}, body=term)
+    tree = term if cwd is None else nu.Bind(FakeProcess, kwargs={"cwd": cwd}, body=term)
     return nu.run(tree)[0]
 
 
@@ -271,7 +271,7 @@ def test_the_bracket_reads_its_config_when_it_opens(data_dir):
 
 def test_the_bracket_and_url_for_agree_on_a_relative_dir(data_dir):
     # Both take "vk" against the tree's process, a fake one rooted in the dir.
-    tree = nu.Provide(
+    tree = nu.Bind(
         FakeProcess,
         kwargs={"cwd": data_dir},
         body=nu.With(server("vk"), body=nu.Dict.of(url=Url(), want=url_for("vk"), up=Ping())),
@@ -324,7 +324,7 @@ OWNER = textwrap.dedent(
                 ).stdout.strip()
                 print(pid, keeper, flush=True)
         import asyncio
-        asyncio.run(nu.arun(nu.With(server(data_dir), nu.Provide(Report, kwargs={}), body=nu.Park())))
+        asyncio.run(nu.arun(nu.With(server(data_dir), nu.Bind(Report, kwargs={}), body=nu.Park())))
         sys.exit(0)
 
     s = RedisServer(data_dir=data_dir)

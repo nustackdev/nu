@@ -1,6 +1,6 @@
 """nustd.pool.pools.mp - processes on this machine: the reference pool.
 
-**The pool itself is the fabric.** One ``Provide`` at the top of a tree owns
+**The pool itself is the fabric.** One ``Bind`` at the top of a tree owns
 N carrier processes and answers for them by handle. It implements the ``nustd.pool`` protocol with every
 capability (kind ``"mp"``): carrier handles (a process) and run handles (one
 Nu body on one), every verb taking a handle.

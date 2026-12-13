@@ -1,11 +1,11 @@
 """Presets over ``nustd.pool.pools.cluster``: the bracket that stands an actor pool up.
 
-``pool(...)`` is the ``Provide`` a program puts around the tree that uses the
+``pool(...)`` is the ``Bind`` a program puts around the tree that uses the
 actors, inside a Ray connection (``RayCluster``, or a ``ray.init`` already
 made). Every ``ActorPool`` knob is a keyword here, plus ``tags`` for a pool
 that is not the only one in scope, and ``body`` for the tree itself::
 
-    prog = nu.Provide(cluster.RayCluster, kwargs={"address": "ray://10.0.0.1:10001"},
+    prog = nu.Bind(cluster.RayCluster, kwargs={"address": "ray://10.0.0.1:10001"},
         body=cluster.pool(
             name="cells",
             num_gpus=1,
@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.context import Provide
+from nu.context import Bind
 from nu.lang.sentinels import UNSET, Unset
 from nustd.pool.interactions import quoted
 
@@ -53,7 +53,7 @@ def pool(
     detached: BoolArg = False,
     tags: Sequence[object] = (),
     body: Nu | Unset = UNSET,
-) -> Provide:
+) -> Bind:
     """Stands up an ``ActorPool`` for the body's duration and stops every actor at the end.
 
     Args:
@@ -84,13 +84,13 @@ def pool(
         body: the tree that runs with the pool bound.
 
     Notes:
-        - Every knob is a config child of the ``Provide``, so each can be
+        - Every knob is a config child of the ``Bind``, so each can be
           computed; each is read when the pool opens. ``ctx`` is a bracket
           the actors open, so a bracket given as is is quoted as a Literal.
         - Async only: run the tree with ``nu.arun``.
 
     Yields:
-        A ``Provide`` bracket binding the ``ActorPool``; transparent, it
+        A ``Bind`` bracket binding the ``ActorPool``; transparent, it
         yields whatever ``body`` yields.
     """
     given = {
@@ -109,4 +109,4 @@ def pool(
     }
     # An omitted knob is no child: the fabric's own default applies.
     kwargs = {k: v for k, v in given.items() if v is not UNSET}
-    return Provide(ActorPool, kwargs=kwargs, body=body, tags=tuple(tags))
+    return Bind(ActorPool, kwargs=kwargs, body=body, tags=tuple(tags))

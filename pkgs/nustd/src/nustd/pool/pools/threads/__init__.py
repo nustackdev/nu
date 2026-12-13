@@ -32,7 +32,7 @@ threads, recorded ``lost``. Works under ``nu.run`` and ``nu.arun``::
 
     nu.run(threads.pool(body=nu.let(
         lambda c: threads.teleport(query(), c),
-        c=threads.launch(nu.Provide(Sqlite, kwargs={"path": "app.db"})))))
+        c=threads.launch(nu.Bind(Sqlite, kwargs={"path": "app.db"})))))
 """
 
 from __future__ import annotations

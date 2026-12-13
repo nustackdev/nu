@@ -30,7 +30,7 @@ class FabricRef(Ref):
     The sole child is the address, and it resolves to a type rather than to a
     key: the read looks that type up on the Context and self-yields whatever
     instance is bound there. Nothing is ever written through this Ref -
-    instances arrive on the Context from a ``Provide`` bracket, so the value
+    instances arrive on the Context from a ``Bind`` bracket, so the value
     side of a ``FabricRef`` is read-only.
 
     Each concrete fabric gets its own subclass carrying the type it names (any
@@ -53,7 +53,7 @@ class FabricRef(Ref):
     Notes:
         - This base reads the untagged binding only. Context resolution falls
           back from more tags to fewer, never the other way, so an instance
-          bound under ``Provide(..., tag="a")`` is not reachable here. A
+          bound under ``Bind(..., tag="a")`` is not reachable here. A
           subclass that wants tags carries them as children after the
           address and forwards their values to ``ctx.get`` (see
           ``nustd.pool.refs.PoolRef``).
@@ -73,7 +73,7 @@ class FabricRef(Ref):
         >>> class Counter(nu.Fabric):
         ...     def __init__(self, start=0):
         ...         self.n = start
-        >>> nu.run(nu.Provide(Counter, kwargs={"start": 5}, body=nu.FabricRef(Counter).exists()))[0]
+        >>> nu.run(nu.Bind(Counter, kwargs={"start": 5}, body=nu.FabricRef(Counter).exists()))[0]
         True
 
         >>> nu.run(nu.FabricRef(Counter).exists())[0]

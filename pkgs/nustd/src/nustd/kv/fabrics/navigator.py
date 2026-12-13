@@ -30,7 +30,7 @@ class Navigator(_Navigator, Fabric):
     are bound under the same ``storage_type`` with distinct tags. Empty for
     the default unscoped binding.
 
-    ``_nu_bind_as`` steers ``Provide``/``InvisiblesProxy`` to bind instances
+    ``_nu_bind_as`` steers ``Bind``/``InvisiblesProxy`` to bind instances
     under the raw ``virtuals.Navigator`` base so lookups (e.g. atomicity's
     ``ctx.get(Navigator, ...)``) resolve the same class the rest of the
     virtuals stack queries for.

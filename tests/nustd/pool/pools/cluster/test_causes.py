@@ -54,8 +54,8 @@ async def make() -> AsyncIterator[Callable[..., Awaitable[ActorPool]]]:
         await pool.acleanup()
 
 
-def slow_init(seconds: float = 3.0) -> nu.Provide:
-    return nu.Provide(SlowInit, kwargs={"seconds": seconds})
+def slow_init(seconds: float = 3.0) -> nu.Bind:
+    return nu.Bind(SlowInit, kwargs={"seconds": seconds})
 
 
 # --- a carrier still coming up --------------------------------------------------------
@@ -158,9 +158,7 @@ async def test_a_close_that_cut_slow_teardowns_reads_killed_for_every_carrier(ma
     pool = await make(grace=1.0)
     carriers = [
         await pool.alaunch(
-            nu.Provide(
-                ASlowTouch, kwargs={"path": str(tmp_path / f"t{n}"), "seconds": 0.8 + 0.01 * n}
-            )
+            nu.Bind(ASlowTouch, kwargs={"path": str(tmp_path / f"t{n}"), "seconds": 0.8 + 0.01 * n})
         )
         for n in range(8)
     ]
@@ -172,7 +170,7 @@ async def test_a_close_that_cut_slow_teardowns_reads_killed_for_every_carrier(ma
 async def test_a_stop_whose_teardown_finished_in_time_reads_stopped(make, tmp_path):
     pool = await make()
     w = await pool.alaunch(
-        nu.Provide(ASlowTouch, kwargs={"path": str(tmp_path / "t"), "seconds": 0.3})
+        nu.Bind(ASlowTouch, kwargs={"path": str(tmp_path / "t"), "seconds": 0.3})
     )
     status = await pool.astop(w, 2.0)
     assert (status.state, status.cause) == ("ended", "stopped")

@@ -57,6 +57,7 @@ __all__ = [
     "LingerAfterSend",
     "LoseParentAtLookup",
     "Marker",
+    "MarkerSeen",
     "NestedSpawn",
     "Shell",
     "Sleeper",
@@ -83,6 +84,31 @@ class Marker(nu.Fabric):
 
     def setup(self, ctx: object) -> None:
         """Nothing to build; the instance is the whole fabric."""
+
+
+class MarkerSeen(ScalarQuery):
+    """The label of the ``Marker`` a lookup at ``tags`` resolves to, or None when none does.
+
+    Reads through the Context's own fallback, so it shows which binding a
+    tagged lookup lands on, in a parent or a carrier alike.
+    """
+
+    def __init__(self, *tags: object) -> None:
+        super().__init__()
+        self._tags = tags
+
+    def _seen(self, rt: Runtime) -> object:
+        ctx = rt.ctx
+        return ctx.get(Marker, *self._tags).label if ctx.has(Marker, *self._tags) else None
+
+    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        return self._seen
+
+    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        async def athunk(rt: Runtime) -> object:
+            return self._seen(rt)
+
+        return athunk
 
 
 class IgnoreTerm(nu.Fabric):

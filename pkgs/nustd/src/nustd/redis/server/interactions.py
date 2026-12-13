@@ -2,7 +2,7 @@
 
 Two reads over one ``RedisServer``: ``Url`` and ``Ping``. One pure step
 with no server: ``SocketPathAt``, the address a dir's server listens on. Starting and
-stopping are not interactions. The server's whole lifecycle is its ``Provide``
+stopping are not interactions. The server's whole lifecycle is its ``Bind``
 bracket, because everything that
 talks to it (a kv stack's publisher and observer) is bound inside that bracket
 and a server stopped mid-body would pull the floor out from under them.

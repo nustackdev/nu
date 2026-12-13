@@ -87,7 +87,7 @@ NO_LOCKS = frozenset({errno.ENOLCK, errno.EOPNOTSUPP, errno.ENOTSUP, errno.EINVA
 
 
 class FsFabric(Fabric):
-    """A directory held as a mount for the span of a ``Provide``.
+    """A directory held as a mount for the span of a ``Bind``.
 
     The tree carries the options, not an open directory: the mount is
     resolved when the bracket is entered, so a tree sent to another process

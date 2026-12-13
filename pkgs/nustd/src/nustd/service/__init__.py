@@ -1,7 +1,7 @@
 """Nu Service fabric: expose Python objects as Nu Services.
 
 Surface:
-    - ServiceFabric: holds one Python target instance, bound via Provide.
+    - ServiceFabric: holds one Python target instance, bound via Bind.
     - QueryRef / StreamQueryRef / ActionRef / StreamActionRef / CommandRef:
       MethodRefs, one per canonical Nu kind (scalar / stream x read / mutate,
       plus void Command).

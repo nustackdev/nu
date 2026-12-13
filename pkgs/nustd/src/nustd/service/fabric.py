@@ -1,6 +1,6 @@
 """ServiceFabric: holds one Python target instance for a Service.
 
-Bound on ctx via Provide, tagged by the Service class. Setup/cleanup are
+Bound on ctx via Bind, tagged by the Service class. Setup/cleanup are
 no-ops (nothing to open); the fabric only owns the reference to `target`.
 """
 
@@ -22,7 +22,7 @@ class ServiceFabric(Fabric):
         - Any attribute on ``target`` can be an endpoint. The fabric does the
           getattr and hands the result back; the interaction calls it.
         - Nothing is opened or closed. Setup and cleanup exist only to satisfy
-          the ``Provide`` lifecycle and do nothing, so the object's lifetime is
+          the ``Bind`` lifecycle and do nothing, so the object's lifetime is
           the caller's.
         - One target per fabric. Two targets means two Services, two binds.
     """

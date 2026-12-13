@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import nu
-from nu.context import Provide
+from nu.context import Bind
 from nu.lang import UNSET, Unset
 
 from .fabric import LLMFabric
@@ -39,7 +39,7 @@ def endpoint(
     tags: Sequence[object] = (),
     body: Nu | Unset = UNSET,
     **defaults: object,
-) -> Provide:
+) -> Bind:
     """Binds an OpenAI-compatible chat endpoint for the body's duration.
 
     The generic form the presets all funnel through.
@@ -66,7 +66,7 @@ def endpoint(
         - If no layer sets ``model`` by the time a call runs, it raises.
 
     Yields:
-        A ``Provide`` bracket binding the ``LLMFabric``.
+        A ``Bind`` bracket binding the ``LLMFabric``.
 
     Example:
         nu.With(nustd.llm.endpoint("http://red:8000", model="qwen3"), body=...)
@@ -80,7 +80,7 @@ def endpoint(
     }
     if headers is not UNSET:
         kwargs["headers"] = headers
-    return Provide(LLMFabric, kwargs=kwargs, body=body, tags=tuple(tags))
+    return Bind(LLMFabric, kwargs=kwargs, body=body, tags=tuple(tags))
 
 
 def ollama(
@@ -92,7 +92,7 @@ def ollama(
     tags: Sequence[object] = (),
     body: Nu | Unset = UNSET,
     **defaults: object,
-) -> Provide:
+) -> Bind:
     """Binds a local or cluster Ollama daemon over its OpenAI-compatible API.
 
     Args:
@@ -128,7 +128,7 @@ def openai(
     tags: Sequence[object] = (),
     body: Nu | Unset = UNSET,
     **defaults: object,
-) -> Provide:
+) -> Bind:
     """Binds OpenAI's own hosted API.
 
     Args:
@@ -150,7 +150,7 @@ def openrouter(
     tags: Sequence[object] = (),
     body: Nu | Unset = UNSET,
     **defaults: object,
-) -> Provide:
+) -> Bind:
     """Binds OpenRouter, which fronts many vendors behind one key.
 
     Args:
@@ -174,7 +174,7 @@ def groq(
     tags: Sequence[object] = (),
     body: Nu | Unset = UNSET,
     **defaults: object,
-) -> Provide:
+) -> Bind:
     """Binds Groq's LPU-hosted open-weight models.
 
     Args:
@@ -205,7 +205,7 @@ def cerebras(
     tags: Sequence[object] = (),
     body: Nu | Unset = UNSET,
     **defaults: object,
-) -> Provide:
+) -> Bind:
     """Binds Cerebras' wafer-scale inference API.
 
     Args:
@@ -228,7 +228,7 @@ def xai(
     tags: Sequence[object] = (),
     body: Nu | Unset = UNSET,
     **defaults: object,
-) -> Provide:
+) -> Bind:
     """Binds xAI's Grok API.
 
     Args:
@@ -251,7 +251,7 @@ def vllm(
     tags: Sequence[object] = (),
     body: Nu | Unset = UNSET,
     **defaults: object,
-) -> Provide:
+) -> Bind:
     """Binds a vLLM server you run yourself.
 
     Args:

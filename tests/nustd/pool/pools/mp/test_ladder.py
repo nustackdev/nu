@@ -129,7 +129,7 @@ def _mixed(pool: ProcessPool) -> dict[str, int]:
         "cooperative": pool.launch(),
         "sync_stuck": pool.launch(),
         "deaf_to_int": pool.launch(),
-        "wedged": pool.launch(nu.Provide(IgnoreTerm, kwargs={})),
+        "wedged": pool.launch(nu.Bind(IgnoreTerm, kwargs={})),
     }
     pool.dispatch(RESIDENT, carriers["cooperative"])
     pool.dispatch(Spin(60), carriers["sync_stuck"])
@@ -219,7 +219,7 @@ async def test_acleanup_climbs_the_same_ladder_and_never_blocks_the_loop():
 
 def test_stop_on_a_cooperative_carrier_runs_finally_and_teardown(tmp_path):
     torn, fin = tmp_path / "torn", tmp_path / "finally"
-    pool = ProcessPool(name="nu-test-stop", ctx=nu.Provide(Touch, kwargs={"path": str(torn)}))
+    pool = ProcessPool(name="nu-test-stop", ctx=nu.Bind(Touch, kwargs={"path": str(torn)}))
     pool.setup(None)  # type: ignore[arg-type]
     try:
         w = pool.launch()
@@ -253,7 +253,7 @@ def test_a_stop_right_behind_the_ack_finds_the_body_started(pool, tmp_path):
 
 
 def test_stop_on_a_wedged_carrier_ends_by_sigkill_within_grace(pool):
-    w = pool.launch(nu.Provide(IgnoreTerm, kwargs={}))
+    w = pool.launch(nu.Bind(IgnoreTerm, kwargs={}))
     pool.dispatch(Stubborn(60), w)
     time.sleep(0.1)
     start = time.monotonic()
@@ -270,7 +270,7 @@ def test_a_stop_that_ended_on_its_own_past_the_sigterm_rung_reads_stopped(pool, 
     Nothing was forced: SIGTERM ends a carrier with 143, never 0.
     """
     mark = tmp_path / "torn"
-    w = pool.launch(nu.Provide(DeafSlowTouch, kwargs={"path": str(mark), "seconds": 6.8}))
+    w = pool.launch(nu.Bind(DeafSlowTouch, kwargs={"path": str(mark), "seconds": 6.8}))
     # SIGTERM at 6.4s, the teardown ends at 6.8s, SIGKILL at 7.6s: room for a loaded machine.
     status = pool.stop(w, grace=8.0)
     assert mark.read_text() == "torn down"
@@ -278,7 +278,7 @@ def test_a_stop_that_ended_on_its_own_past_the_sigterm_rung_reads_stopped(pool, 
 
 
 async def test_astop_on_a_wedged_carrier_ends_by_sigkill_within_grace(pool):
-    w = await pool.alaunch(nu.Provide(IgnoreTerm, kwargs={}))
+    w = await pool.alaunch(nu.Bind(IgnoreTerm, kwargs={}))
     await pool.adispatch(Stubborn(60), w)
     await asyncio.sleep(0.1)
     ctx = nu.Context().bind(ProcessPool, pool)
@@ -289,7 +289,7 @@ async def test_astop_on_a_wedged_carrier_ends_by_sigkill_within_grace(pool):
 
 
 async def test_a_cancelled_astop_kills_the_carrier(pool):
-    w = await pool.alaunch(nu.Provide(IgnoreTerm, kwargs={}))
+    w = await pool.alaunch(nu.Bind(IgnoreTerm, kwargs={}))
     await pool.adispatch(Stubborn(60), w)
     task = asyncio.create_task(pool.astop(w, grace=10.0))
     await asyncio.sleep(0.2)
@@ -433,7 +433,7 @@ async def test_interrupt_reaches_a_sync_body_in_a_sub_task(pool):
 
 def test_stop_reaches_a_sync_body_in_a_sub_task_at_the_sigint_rung(tmp_path):
     torn = tmp_path / "torn"
-    pool = ProcessPool(name="nu-test-substop", ctx=nu.Provide(Touch, kwargs={"path": str(torn)}))
+    pool = ProcessPool(name="nu-test-substop", ctx=nu.Bind(Touch, kwargs={"path": str(torn)}))
     pool.setup(None)  # type: ignore[arg-type]
     try:
         w = pool.launch()
@@ -466,7 +466,7 @@ async def test_status_through_a_whole_life():
     pool = ProcessPool(name="nu-test-status", grace=1.0)
     await pool.asetup(None)  # type: ignore[arg-type]
     try:
-        launching = asyncio.create_task(pool.alaunch(nu.Provide(SlowInit, kwargs={"seconds": 0.6})))
+        launching = asyncio.create_task(pool.alaunch(nu.Bind(SlowInit, kwargs={"seconds": 0.6})))
         assert await _until(lambda: 0 in pool._carriers)
         first = carrier_handle(pool, 0)
         assert pool.status(first).state == "pending"

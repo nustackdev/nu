@@ -24,11 +24,11 @@ if TYPE_CHECKING:
 
 
 def _kwargs(bracket: nu.Nu, cls: type) -> dict:
-    """The kwargs the ``Provide`` of ``cls`` in ``bracket`` builds it with, evaluated."""
+    """The kwargs the ``Bind`` of ``cls`` in ``bracket`` builds it with, evaluated."""
     found: list[dict] = []
 
     def walk(term: nu.Nu) -> None:
-        if isinstance(term, nu.Provide) and nu.run(term._children[1])[0] is cls:
+        if isinstance(term, nu.Bind) and nu.run(term._children[1])[0] is cls:
             found.append(nu.run(term._children[3])[0])
         for child in term._children:
             if isinstance(child, nu.Nu):

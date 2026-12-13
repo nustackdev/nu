@@ -24,7 +24,7 @@ class ProcessPoolRef(PoolRef):
 
     Args:
         tag: the tag the pool was bound under (``pool(..., tags=(tag,))`` or
-            ``Provide(ProcessPool, ..., tag=tag)``), or a term yielding it.
+            ``Bind(ProcessPool, ..., tag=tag)``), or a term yielding it.
             Omit it for the untagged pool.
 
     Notes:

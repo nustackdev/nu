@@ -238,7 +238,7 @@ class RedisServer(Fabric):
     Provided once near the top of a tree, around whatever talks to it::
 
         With(
-            Provide(RedisServer, kwargs={"data_dir": d}),
+            Bind(RedisServer, kwargs={"data_dir": d}),
             sqlite_navigator_redis(db, redis_url=nustd.redis.server.url_for(d)),
             body=program,
         )

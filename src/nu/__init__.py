@@ -50,11 +50,11 @@ from .context import (
     Fabric,
     FabricExists,
     FabricRef,
-    Provide,
-    ProvideDict,
-    ProvideList,
+    Bind,
+    BindDict,
+    BindList,
     With,
-    Without,
+    Unbind,
 )
 from .core import *
 from .core.flows import *

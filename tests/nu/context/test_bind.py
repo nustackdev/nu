@@ -1,4 +1,4 @@
-"""Tests for the ``Provide`` bracket family.
+"""Tests for the ``Bind`` bracket family.
 
 Two dimensions: attach shape (one / list / dict) and tag/predicate knobs.
 The bracket owns construction, setup ordering, LIFO teardown, and
@@ -15,7 +15,7 @@ import pytest
 from _support.brackets import config
 
 import nu
-from nu.context import FabricRef, Provide, ProvideDict, ProvideList
+from nu.context import Bind, BindDict, BindList, FabricRef
 from nu.lang import Context
 from nu.lang.helpers import arun, run
 
@@ -40,32 +40,32 @@ def _reset_events() -> None:
     Counter.events.clear()
 
 
-# --- single Provide ------------------------------------------------------
+# --- single Bind ------------------------------------------------------
 
 
-def test_provide_binds_by_type_and_runs_body():
-    value, _ = run(Provide(Counter, kwargs={"name": "a"}, body=FabricRef(Counter)))
+def test_bind_binds_by_type_and_runs_body():
+    value, _ = run(Bind(Counter, kwargs={"name": "a"}, body=FabricRef(Counter)))
     assert isinstance(value, Counter)
     assert value.name == "a"
 
 
-def test_provide_teardown_fires_lifo_on_exit():
-    run(Provide(Counter, kwargs={"name": "a"}, body=FabricRef(Counter)))
+def test_bind_teardown_fires_lifo_on_exit():
+    run(Bind(Counter, kwargs={"name": "a"}, body=FabricRef(Counter)))
     assert Counter.events == [("setup", "a"), ("close", "a")]
 
 
-def test_provide_tag_sugar_binds_under_that_tag():
+def test_bind_tag_sugar_binds_under_that_tag():
     class Store(nu.Fabric):
         pass
 
-    bracket = Provide(Store, kwargs={}, body=FabricRef(Store), tag="alpha")
+    bracket = Bind(Store, kwargs={}, body=FabricRef(Store), tag="alpha")
     ctx = Context()
     with bracket._enter(ctx) as inner:
         assert inner.has(Store, "alpha")
         assert not inner.has(Store, "beta")
 
 
-def test_provide_tags_multi_bind_requires_full_tag_set():
+def test_bind_tags_multi_bind_requires_full_tag_set():
     class Store(nu.Fabric):
         pass
 
@@ -73,7 +73,7 @@ def test_provide_tags_multi_bind_requires_full_tag_set():
     # Subset resolution runs the OTHER way (a more-specific request falls
     # back to a less-specific binding), never a less-specific request
     # matching a more-specific binding.
-    bracket = Provide(Store, kwargs={}, body=FabricRef(Store), tags=("gpu", "worker"))
+    bracket = Bind(Store, kwargs={}, body=FabricRef(Store), tags=("gpu", "worker"))
     ctx = Context()
     with bracket._enter(ctx) as inner:
         inst = inner.get(Store, "gpu", "worker")
@@ -85,11 +85,11 @@ def test_provide_tags_multi_bind_requires_full_tag_set():
             inner.get(Store, "gpu")
 
 
-def test_provide_tag_and_tags_compose_into_one_tuple():
+def test_bind_tag_and_tags_compose_into_one_tuple():
     class Store(nu.Fabric):
         pass
 
-    bracket = Provide(Store, kwargs={}, body=FabricRef(Store), tag="primary", tags=("gpu",))
+    bracket = Bind(Store, kwargs={}, body=FabricRef(Store), tag="primary", tags=("gpu",))
     ctx = Context()
     with bracket._enter(ctx) as inner:
         inst = inner.get(Store, "primary", "gpu")
@@ -98,7 +98,7 @@ def test_provide_tag_and_tags_compose_into_one_tuple():
         assert inner.get(Store, "gpu", "primary") is inst
 
 
-def test_provide_predicate_forwards_to_ctx_bind():
+def test_bind_predicate_forwards_to_ctx_bind():
     class Store(nu.Fabric):
         def __init__(self) -> None:
             self.owner = "unset"
@@ -108,7 +108,7 @@ def test_provide_predicate_forwards_to_ctx_bind():
     def match_site(site: int) -> bool:
         return site < 5
 
-    bracket = Provide(Store, kwargs={}, body=FabricRef(Store), predicate=match_site)
+    bracket = Bind(Store, kwargs={}, body=FabricRef(Store), predicate=match_site)
     ctx = Context()
     with bracket._enter(ctx) as inner:
         # A predicate binding resolves only against data.
@@ -118,15 +118,15 @@ def test_provide_predicate_forwards_to_ctx_bind():
             inner.get(Store, site=10)
 
 
-# --- ProvideList ---------------------------------------------------------
+# --- BindList ---------------------------------------------------------
 
 
-def test_provide_list_binds_each_by_index():
+def test_bind_list_binds_each_by_index():
     class Store(nu.Fabric):
         def __init__(self, i: int) -> None:
             self.i = i
 
-    bracket = ProvideList(
+    bracket = BindList(
         Store, specs=[{"i": 0}, {"i": 1}, {"i": 2}], body=FabricRef(Store), base_tag=10
     )
     ctx = Context()
@@ -136,12 +136,12 @@ def test_provide_list_binds_each_by_index():
         assert inner.get(Store, 12).i == 2
 
 
-def test_provide_list_extra_tags_share_across_fleet():
+def test_bind_list_extra_tags_share_across_fleet():
     class Store(nu.Fabric):
         def __init__(self, i: int) -> None:
             self.i = i
 
-    bracket = ProvideList(
+    bracket = BindList(
         Store, specs=[{"i": 0}, {"i": 1}], body=FabricRef(Store), extra_tags=("worker",)
     )
     ctx = Context()
@@ -151,9 +151,9 @@ def test_provide_list_extra_tags_share_across_fleet():
         assert inner.get(Store, 1, "worker").i == 1
 
 
-def test_provide_list_teardown_is_lifo():
+def test_bind_list_teardown_is_lifo():
     run(
-        ProvideList(
+        BindList(
             Counter,
             specs=[{"name": "a"}, {"name": "b"}, {"name": "c"}],
             body=FabricRef(Counter),
@@ -165,7 +165,7 @@ def test_provide_list_teardown_is_lifo():
     assert closes == ["c", "b", "a"]
 
 
-def test_provide_list_partial_setup_failure_tears_down_completed():
+def test_bind_list_partial_setup_failure_tears_down_completed():
     class Flaky(nu.Fabric):
         events: ClassVar[list[str]] = []
 
@@ -181,7 +181,7 @@ def test_provide_list_partial_setup_failure_tears_down_completed():
         def cleanup(self) -> None:
             Flaky.events.append(f"close:{self.i}")
 
-    bracket = ProvideList(
+    bracket = BindList(
         Flaky,
         specs=[{"i": 0}, {"i": 1}, {"i": 2, "boom": True}, {"i": 3}],
         body=FabricRef(Flaky),
@@ -191,15 +191,15 @@ def test_provide_list_partial_setup_failure_tears_down_completed():
     assert Flaky.events == ["setup:0", "setup:1", "close:1", "close:0"]
 
 
-# --- ProvideDict ---------------------------------------------------------
+# --- BindDict ---------------------------------------------------------
 
 
-def test_provide_dict_binds_each_by_key():
+def test_bind_dict_binds_each_by_key():
     class Store(nu.Fabric):
         def __init__(self, name: str) -> None:
             self.name = name
 
-    bracket = ProvideDict(
+    bracket = BindDict(
         Store,
         specs={"gpu": {"name": "g"}, "cpu": {"name": "c"}},
         body=FabricRef(Store),
@@ -210,12 +210,12 @@ def test_provide_dict_binds_each_by_key():
         assert inner.get(Store, "cpu").name == "c"
 
 
-def test_provide_dict_extra_tags_share_across_fleet():
+def test_bind_dict_extra_tags_share_across_fleet():
     class Store(nu.Fabric):
         def __init__(self, name: str) -> None:
             self.name = name
 
-    bracket = ProvideDict(
+    bracket = BindDict(
         Store,
         specs={"gpu": {"name": "g"}, "cpu": {"name": "c"}},
         body=FabricRef(Store),
@@ -227,7 +227,7 @@ def test_provide_dict_extra_tags_share_across_fleet():
         assert inner.get(Store, "cpu", "shard").name == "c"
 
 
-async def test_provide_dict_parallel_failure_cancels_siblings_and_tears_down_the_done():
+async def test_bind_dict_parallel_failure_cancels_siblings_and_tears_down_the_done():
     # One setup fails: the slow sibling is cancelled and finishes unwinding,
     # and the one whose setup already finished gets its teardown.
     events: list[str] = []
@@ -253,7 +253,7 @@ async def test_provide_dict_parallel_failure_cancels_siblings_and_tears_down_the
         async def acleanup(self) -> None:
             events.append(f"close:{self.k}")
 
-    bracket = ProvideDict(
+    bracket = BindDict(
         Member,
         specs={"fast": {"k": "fast"}, "slow": {"k": "slow"}, "bad": {"k": "bad"}},
         body=FabricRef(Member),
@@ -267,7 +267,7 @@ async def test_provide_dict_parallel_failure_cancels_siblings_and_tears_down_the
 # --- async lifecycle -----------------------------------------------------
 
 
-async def test_provide_prefers_asetup_when_defined():
+async def test_bind_prefers_asetup_when_defined():
     class AsyncStore(nu.Fabric):
         events: ClassVar[list[str]] = []
 
@@ -280,7 +280,7 @@ async def test_provide_prefers_asetup_when_defined():
         async def acleanup(self) -> None:
             AsyncStore.events.append("acleanup")
 
-    value, _ = await arun(Provide(AsyncStore, kwargs={}, body=FabricRef(AsyncStore)))
+    value, _ = await arun(Bind(AsyncStore, kwargs={}, body=FabricRef(AsyncStore)))
     assert isinstance(value, AsyncStore)
     assert AsyncStore.events == ["asetup", "acleanup"]
 
@@ -288,7 +288,7 @@ async def test_provide_prefers_asetup_when_defined():
 # --- DI through ctx.get in setup -----------------------------------------
 
 
-def test_inner_provide_reads_outer_binding_via_ctx_get():
+def test_inner_bind_reads_outer_binding_via_ctx_get():
     class Codec(nu.Fabric):
         def __init__(self, kind: str) -> None:
             self.kind = kind
@@ -300,8 +300,8 @@ def test_inner_provide_reads_outer_binding_via_ctx_get():
         def setup(self, ctx: Context) -> None:
             self.codec_kind = ctx.get(Codec).kind
 
-    app = Provide(
-        Codec, kwargs={"kind": "json"}, body=Provide(Storage, kwargs={}, body=FabricRef(Storage))
+    app = Bind(
+        Codec, kwargs={"kind": "json"}, body=Bind(Storage, kwargs={}, body=FabricRef(Storage))
     )
     value, _ = run(app)
     assert isinstance(value, Storage) and value.codec_kind == "json"
@@ -310,7 +310,7 @@ def test_inner_provide_reads_outer_binding_via_ctx_get():
 # --- async-only marker, sync fallback, the Fabric base check -------------
 
 
-def test_provide_refuses_async_only_marker_under_sync_open():
+def test_bind_refuses_async_only_marker_under_sync_open():
     class AsyncOnly(nu.Fabric):
         async_only = True
 
@@ -318,10 +318,10 @@ def test_provide_refuses_async_only_marker_under_sync_open():
         async def acleanup(self) -> None: ...
 
     with pytest.raises(RuntimeError, match="async_only"):
-        run(Provide(AsyncOnly, kwargs={}, body=FabricRef(AsyncOnly)))
+        run(Bind(AsyncOnly, kwargs={}, body=FabricRef(AsyncOnly)))
 
 
-async def test_provide_async_only_marker_does_not_gate_arun():
+async def test_bind_async_only_marker_does_not_gate_arun():
     class AsyncOnly(nu.Fabric):
         async_only = True
         events: ClassVar[list[str]] = []
@@ -333,11 +333,11 @@ async def test_provide_async_only_marker_does_not_gate_arun():
             AsyncOnly.events.append("acleanup")
 
     AsyncOnly.events.clear()
-    await arun(Provide(AsyncOnly, kwargs={}, body=FabricRef(AsyncOnly)))
+    await arun(Bind(AsyncOnly, kwargs={}, body=FabricRef(AsyncOnly)))
     assert AsyncOnly.events == ["asetup", "acleanup"]
 
 
-async def test_provide_async_runner_falls_back_to_sync_lifecycle():
+async def test_bind_async_runner_falls_back_to_sync_lifecycle():
     class SyncOnly(nu.Fabric):
         events: ClassVar[list[str]] = []
 
@@ -348,7 +348,7 @@ async def test_provide_async_runner_falls_back_to_sync_lifecycle():
             SyncOnly.events.append("cleanup")
 
     SyncOnly.events.clear()
-    await arun(Provide(SyncOnly, kwargs={}, body=FabricRef(SyncOnly)))
+    await arun(Bind(SyncOnly, kwargs={}, body=FabricRef(SyncOnly)))
     assert SyncOnly.events == ["setup", "cleanup"]
 
 
@@ -374,7 +374,7 @@ class Managed:
 
     def __exit__(self, kind: object, exc: object, tb: object) -> bool:
         Managed.events.append(("exit", kind))
-        return True  # asks to swallow; Provide must not
+        return True  # asks to swallow; Bind must not
 
 
 class AManaged:
@@ -406,88 +406,88 @@ def _reset_managed() -> None:
     AManaged.events.clear()
 
 
-def test_provide_binds_a_plain_class():
-    value, _ = run(Provide(Plain, kwargs={"a": 1}, body=FabricRef(Plain)))
+def test_bind_binds_a_plain_class():
+    value, _ = run(Bind(Plain, kwargs={"a": 1}, body=FabricRef(Plain)))
     assert isinstance(value, Plain)
     assert value.kwargs == {"a": 1}
 
 
-def test_provide_binds_a_plain_dict_fresh_each_entry():
-    bracket = Provide(dict, kwargs={"n": 1}, body=FabricRef(dict))
+def test_bind_binds_a_plain_dict_fresh_each_entry():
+    bracket = Bind(dict, kwargs={"n": 1}, body=FabricRef(dict))
     first, _ = run(bracket)
     second, _ = run(bracket)
     assert first == second == {"n": 1}
     assert first is not second
 
 
-def test_provide_unbinds_a_plain_class_on_exit():
+def test_bind_unbinds_a_plain_class_on_exit():
     ctx = Context()
-    with Provide(Plain, kwargs={}, body=FabricRef(Plain))._enter(ctx) as inner:
+    with Bind(Plain, kwargs={}, body=FabricRef(Plain))._enter(ctx) as inner:
         assert inner.has(Plain)
     assert not ctx.has(Plain)
 
 
-def test_provide_feeds_mem_refs_through_bind_as(capsys):
+def test_bind_feeds_mem_refs_through_bind_as(capsys):
     class Store(dict):
         pass
 
     body = nu.IntRef("n").set(10) >> nu.print(nu.IntRef("n"))
-    run(Provide(Store, kwargs={}, body=body, bind_as=dict))
+    run(Bind(Store, kwargs={}, body=body, bind_as=dict))
     assert capsys.readouterr().out == "10\n"
 
 
-def test_provide_passes_positional_args_before_kwargs():
-    value, _ = run(Provide(Plain, kwargs={"k": 3}, body=FabricRef(Plain), args=(1, 2)))
+def test_bind_passes_positional_args_before_kwargs():
+    value, _ = run(Bind(Plain, kwargs={"k": 3}, body=FabricRef(Plain), args=(1, 2)))
     assert value.args == (1, 2)
     assert value.kwargs == {"k": 3}
 
 
-def test_provide_takes_computed_positional_args():
-    value, _ = run(Provide(Plain, body=FabricRef(Plain), args=(nu.int(1) + 1,)))
+def test_bind_takes_computed_positional_args():
+    value, _ = run(Bind(Plain, body=FabricRef(Plain), args=(nu.int(1) + 1,)))
     assert value.args == (2,)
 
 
-def test_provide_config_names_args():
-    assert config(Provide(Plain, kwargs={}, body=FabricRef(Plain), args=(1,)))["args"] == (1,)
+def test_bind_config_names_args():
+    assert config(Bind(Plain, kwargs={}, body=FabricRef(Plain), args=(1,)))["args"] == (1,)
 
 
-def test_provide_enters_and_exits_a_context_manager_binding_the_instance():
-    value, _ = run(Provide(Managed, kwargs={}, body=FabricRef(Managed)))
+def test_bind_enters_and_exits_a_context_manager_binding_the_instance():
+    value, _ = run(Bind(Managed, kwargs={}, body=FabricRef(Managed)))
     assert isinstance(value, Managed)
     assert Managed.events == ["enter", ("exit", None)]
 
 
-def test_provide_hands_the_body_error_to_exit_and_still_raises():
+def test_bind_hands_the_body_error_to_exit_and_still_raises():
     class Boom(nu.Fabric):
         def setup(self, ctx: Context) -> None:
             raise ValueError("boom")
 
     with pytest.raises(ValueError, match="boom"):
-        run(Provide(Managed, kwargs={}, body=Provide(Boom, kwargs={}, body=FabricRef(Boom))))
+        run(Bind(Managed, kwargs={}, body=Bind(Boom, kwargs={}, body=FabricRef(Boom))))
     assert Managed.events == ["enter", ("exit", ValueError)]
 
 
-async def test_provide_uses_the_async_protocol_under_arun():
-    await arun(Provide(AManaged, kwargs={}, body=FabricRef(AManaged)))
+async def test_bind_uses_the_async_protocol_under_arun():
+    await arun(Bind(AManaged, kwargs={}, body=FabricRef(AManaged)))
     assert AManaged.events == ["aenter", ("aexit", None)]
 
 
-def test_provide_uses_the_sync_protocol_under_run():
-    run(Provide(AManaged, kwargs={}, body=FabricRef(AManaged)))
+def test_bind_uses_the_sync_protocol_under_run():
+    run(Bind(AManaged, kwargs={}, body=FabricRef(AManaged)))
     assert AManaged.events == ["enter", "exit"]
 
 
-def test_provide_refuses_an_async_only_context_manager_under_run():
+def test_bind_refuses_an_async_only_context_manager_under_run():
     with pytest.raises(RuntimeError, match=r"AsyncOnlyManaged is an async context manager"):
-        run(Provide(AsyncOnlyManaged, kwargs={}, body=FabricRef(AsyncOnlyManaged)))
+        run(Bind(AsyncOnlyManaged, kwargs={}, body=FabricRef(AsyncOnlyManaged)))
 
 
-async def test_provide_runs_an_async_only_context_manager_under_arun():
-    value, _ = await arun(Provide(AsyncOnlyManaged, kwargs={}, body=FabricRef(AsyncOnlyManaged)))
+async def test_bind_runs_an_async_only_context_manager_under_arun():
+    value, _ = await arun(Bind(AsyncOnlyManaged, kwargs={}, body=FabricRef(AsyncOnlyManaged)))
     assert isinstance(value, AsyncOnlyManaged)
 
 
-def test_provide_prefers_fabric_hooks_over_the_context_manager():
+def test_bind_prefers_fabric_hooks_over_the_context_manager():
     class Both(nu.Fabric):
         events: ClassVar[list[str]] = []
 
@@ -503,50 +503,50 @@ def test_provide_prefers_fabric_hooks_over_the_context_manager():
         def __exit__(self, *exc: object) -> None:
             Both.events.append("exit")
 
-    run(Provide(Both, kwargs={}, body=FabricRef(Both)))
+    run(Bind(Both, kwargs={}, body=FabricRef(Both)))
     assert Both.events == ["setup", "cleanup"]
 
 
-def test_provide_tears_down_mixed_lifecycles_in_reverse():
-    body = Provide(Counter, kwargs={"name": "inner"}, body=FabricRef(Counter))
-    run(Provide(Managed, kwargs={}, body=Provide(Plain, kwargs={}, body=body)))
+def test_bind_tears_down_mixed_lifecycles_in_reverse():
+    body = Bind(Counter, kwargs={"name": "inner"}, body=FabricRef(Counter))
+    run(Bind(Managed, kwargs={}, body=Bind(Plain, kwargs={}, body=body)))
     assert Counter.events == [("setup", "inner"), ("close", "inner")]
     assert Managed.events == ["enter", ("exit", None)]
 
 
-def test_provide_list_and_dict_take_any_class():
-    fleet = ProvideList(Managed, specs=[{}, {}], body=FabricRef(Managed))
+def test_bind_list_and_dict_take_any_class():
+    fleet = BindList(Managed, specs=[{}, {}], body=FabricRef(Managed))
     run(fleet)
     assert Managed.events == ["enter", "enter", ("exit", None), ("exit", None)]
-    named = ProvideDict(dict, specs={"a": {"x": 1}, "b": {"x": 2}}, body=FabricRef(dict))
+    named = BindDict(dict, specs={"a": {"x": 1}, "b": {"x": 2}}, body=FabricRef(dict))
     ctx = Context()
     with named._enter(ctx) as inner:
         assert inner.get(dict, "a") == {"x": 1}
         assert inner.get(dict, "b") == {"x": 2}
 
 
-async def test_provide_dict_parallel_enters_async_context_managers():
+async def test_bind_dict_parallel_enters_async_context_managers():
     await arun(
-        ProvideDict(AManaged, specs={"a": {}, "b": {}}, body=FabricRef(AManaged), parallel=True)
+        BindDict(AManaged, specs={"a": {}, "b": {}}, body=FabricRef(AManaged), parallel=True)
     )
     assert AManaged.events.count("aenter") == 2
     assert AManaged.events.count(("aexit", None)) == 2
 
 
-def test_provide_refuses_what_is_not_a_class_at_build():
-    with pytest.raises(TypeError, match=r"^Provide takes a class, got"):
-        Provide(Plain(), kwargs={}, body=FabricRef(Plain))
-    with pytest.raises(TypeError, match=r"^ProvideList takes a class"):
-        ProvideList(3, specs=[{}], body=FabricRef(Plain))
-    with pytest.raises(TypeError, match=r"^ProvideDict takes a class"):
-        ProvideDict("Plain", specs={"a": {}}, body=FabricRef(Plain))
+def test_bind_refuses_what_is_not_a_class_at_build():
+    with pytest.raises(TypeError, match=r"^Bind takes a class, got"):
+        Bind(Plain(), kwargs={}, body=FabricRef(Plain))
+    with pytest.raises(TypeError, match=r"^BindList takes a class"):
+        BindList(3, specs=[{}], body=FabricRef(Plain))
+    with pytest.raises(TypeError, match=r"^BindDict takes a class"):
+        BindDict("Plain", specs={"a": {}}, body=FabricRef(Plain))
 
 
-async def test_provide_refuses_a_computed_value_that_is_not_a_class_at_open():
-    bracket = Provide(nu.Literal(Plain()), kwargs={}, body=FabricRef(Plain))
-    with pytest.raises(TypeError, match=r"^Provide takes a class"):
+async def test_bind_refuses_a_computed_value_that_is_not_a_class_at_open():
+    bracket = Bind(nu.Literal(Plain()), kwargs={}, body=FabricRef(Plain))
+    with pytest.raises(TypeError, match=r"^Bind takes a class"):
         run(bracket)
-    with pytest.raises(TypeError, match=r"^Provide takes a class"):
+    with pytest.raises(TypeError, match=r"^Bind takes a class"):
         await arun(bracket)
 
 
@@ -554,7 +554,7 @@ def test_fabric_ref_names_any_class():
     class PlainRef(FabricRef):
         fabric = Plain
 
-    assert run(Provide(Plain, kwargs={}, body=PlainRef()))[0].kwargs == {}
+    assert run(Bind(Plain, kwargs={}, body=PlainRef()))[0].kwargs == {}
 
 
 def test_fabric_ref_refuses_a_named_value_that_is_not_a_class():
@@ -564,7 +564,7 @@ def test_fabric_ref_refuses_a_named_value_that_is_not_a_class():
             fabric = Plain()
 
 
-def test_provide_refuses_an_async_only_setup_under_sync_open():
+def test_bind_refuses_an_async_only_setup_under_sync_open():
     class AsyncSetup(nu.Fabric):
         events: ClassVar[list[str]] = []
 
@@ -574,24 +574,24 @@ def test_provide_refuses_an_async_only_setup_under_sync_open():
         async def asetup(self, ctx: Context) -> None: ...
 
     with pytest.raises(RuntimeError, match=r"AsyncSetup has no sync setup; use nu\.arun"):
-        run(Provide(AsyncSetup, kwargs={}, body=FabricRef(AsyncSetup)))
+        run(Bind(AsyncSetup, kwargs={}, body=FabricRef(AsyncSetup)))
     assert AsyncSetup.events == []
 
 
-def test_provide_refuses_an_async_only_cleanup_under_sync_open():
+def test_bind_refuses_an_async_only_cleanup_under_sync_open():
     class AsyncCleanup(nu.Fabric):
         def setup(self, ctx: Context) -> None: ...
         async def acleanup(self) -> None: ...
 
     with pytest.raises(RuntimeError, match=r"AsyncCleanup has no sync cleanup; use nu\.arun"):
-        run(Provide(AsyncCleanup, kwargs={}, body=FabricRef(AsyncCleanup)))
+        run(Bind(AsyncCleanup, kwargs={}, body=FabricRef(AsyncCleanup)))
     with pytest.raises(RuntimeError, match="no sync cleanup"):
-        run(ProvideList(AsyncCleanup, specs=[{}], body=FabricRef(AsyncCleanup)))
+        run(BindList(AsyncCleanup, specs=[{}], body=FabricRef(AsyncCleanup)))
     with pytest.raises(RuntimeError, match="no sync cleanup"):
-        run(ProvideDict(AsyncCleanup, specs={"a": {}}, body=FabricRef(AsyncCleanup)))
+        run(BindDict(AsyncCleanup, specs={"a": {}}, body=FabricRef(AsyncCleanup)))
 
 
-def test_provide_runs_a_fabric_with_both_halves_under_sync_open():
+def test_bind_runs_a_fabric_with_both_halves_under_sync_open():
     class Both(nu.Fabric):
         events: ClassVar[list[str]] = []
 
@@ -601,22 +601,22 @@ def test_provide_runs_a_fabric_with_both_halves_under_sync_open():
         async def asetup(self, ctx: Context) -> None:
             Both.events.append("asetup")
 
-    run(Provide(Both, kwargs={}, body=FabricRef(Both)))
+    run(Bind(Both, kwargs={}, body=FabricRef(Both)))
     assert Both.events == ["setup"]
 
 
-async def test_provide_runs_an_async_only_setup_under_arun():
+async def test_bind_runs_an_async_only_setup_under_arun():
     class AsyncSetup(nu.Fabric):
         events: ClassVar[list[str]] = []
 
         async def asetup(self, ctx: Context) -> None:
             AsyncSetup.events.append("asetup")
 
-    await arun(Provide(AsyncSetup, kwargs={}, body=FabricRef(AsyncSetup)))
+    await arun(Bind(AsyncSetup, kwargs={}, body=FabricRef(AsyncSetup)))
     assert AsyncSetup.events == ["asetup"]
 
 
-def test_provide_list_refuses_async_only_marker_under_sync_open():
+def test_bind_list_refuses_async_only_marker_under_sync_open():
     class AsyncOnly(nu.Fabric):
         async_only = True
 
@@ -627,10 +627,10 @@ def test_provide_list_refuses_async_only_marker_under_sync_open():
         async def acleanup(self) -> None: ...
 
     with pytest.raises(RuntimeError, match="async_only"):
-        run(ProvideList(AsyncOnly, specs=[{"i": 0}], body=FabricRef(AsyncOnly)))
+        run(BindList(AsyncOnly, specs=[{"i": 0}], body=FabricRef(AsyncOnly)))
 
 
-def test_provide_dict_refuses_async_only_marker_under_sync_open():
+def test_bind_dict_refuses_async_only_marker_under_sync_open():
     class AsyncOnly(nu.Fabric):
         async_only = True
 
@@ -641,14 +641,14 @@ def test_provide_dict_refuses_async_only_marker_under_sync_open():
         async def acleanup(self) -> None: ...
 
     with pytest.raises(RuntimeError, match="async_only"):
-        run(ProvideDict(AsyncOnly, specs={"a": {"k": "a"}}, body=FabricRef(AsyncOnly)))
+        run(BindDict(AsyncOnly, specs={"a": {"k": "a"}}, body=FabricRef(AsyncOnly)))
 
 
 # --- config is children ----------------------------------------------------
 
 
 class Cfg(nu.Shape):
-    """Mem slots a tree reads a Provide's config from."""
+    """Mem slots a tree reads a Bind's config from."""
 
     kwargs = nu.DictRef.slot(nu.StrRef)
     first = nu.DictRef.slot(nu.StrRef)
@@ -656,9 +656,9 @@ class Cfg(nu.Shape):
     runs = nu.IntRef.slot()
 
 
-def test_provide_config_sits_after_the_body_as_children():
+def test_bind_config_sits_after_the_body_as_children():
     body = FabricRef(Counter)
-    bracket = Provide(Counter, kwargs={"name": "a"}, body=body, tag="t")
+    bracket = Bind(Counter, kwargs={"name": "a"}, body=body, tag="t")
     head, cls, args, kwargs, tags, predicate, bind_as = nu.tree.children(bracket)
     assert head is body
     assert [c.value for c in (cls, predicate, bind_as)] == [Counter, None, None]
@@ -676,10 +676,10 @@ def test_provide_config_sits_after_the_body_as_children():
     }
 
 
-def test_provide_kwargs_come_from_a_mem_read():
+def test_bind_kwargs_come_from_a_mem_read():
     tree = nu.let(
         Cfg,
-        Provide(Counter, kwargs=Cfg.kwargs, body=FabricRef(Counter)),
+        Bind(Counter, kwargs=Cfg.kwargs, body=FabricRef(Counter)),
         kwargs={"name": "from-mem"},
     )
     value, _ = run(tree)
@@ -687,24 +687,24 @@ def test_provide_kwargs_come_from_a_mem_read():
     assert Counter.events == [("setup", "from-mem"), ("close", "from-mem")]
 
 
-async def test_provide_kwargs_come_from_a_mem_read_async():
+async def test_bind_kwargs_come_from_a_mem_read_async():
     tree = nu.let(
         Cfg,
-        Provide(Counter, kwargs=Cfg.kwargs, body=FabricRef(Counter)),
+        Bind(Counter, kwargs=Cfg.kwargs, body=FabricRef(Counter)),
         kwargs={"name": "from-mem"},
     )
     value, _ = await arun(tree)
     assert value.name == "from-mem"
 
 
-def test_provide_list_specs_come_from_a_computation():
+def test_bind_list_specs_come_from_a_computation():
     specs = nu.Collect(nu.Iter([{"name": "x"}, {"name": "y"}]))
-    value, _ = run(ProvideList(Counter, specs=specs, body=nu.Add(1, 2)))
+    value, _ = run(BindList(Counter, specs=specs, body=nu.Add(1, 2)))
     assert value == 3
     assert [n for kind, n in Counter.events if kind == "setup"] == ["x", "y"]
 
 
-def test_provide_stream_body_with_computed_config_spans_the_drain():
+def test_bind_stream_body_with_computed_config_spans_the_drain():
     seen: list[str] = []
 
     class Live(nu.Fabric):
@@ -717,65 +717,61 @@ def test_provide_stream_body_with_computed_config_spans_the_drain():
         def cleanup(self) -> None:
             seen.append("close")
 
-    tree = nu.let(
-        Cfg, Provide(Live, kwargs=Cfg.kwargs, body=nu.Iter([1, 2, 3])), kwargs={"name": "s"}
-    )
+    tree = nu.let(Cfg, Bind(Live, kwargs=Cfg.kwargs, body=nu.Iter([1, 2, 3])), kwargs={"name": "s"})
     assert nu.collect(nu.validate(nu.compile(tree)))[0] == [1, 2, 3]
     assert seen == ["setup", "close"]
 
 
 @pytest.mark.parametrize("runner", ["sync", "async"])
 def test_one_bracket_with_config_used_twice_in_one_program(runner: str):
-    # T = Provide(...); foo >> T >> smth >> T. One term, two places; its config
+    # T = Bind(...); foo >> T >> smth >> T. One term, two places; its config
     # is evaluated at each, so each place opens with what the tree holds then.
-    t = Provide(Counter, kwargs=Cfg.kwargs, body=Cfg.runs.set(Cfg.runs + 1))
+    t = Bind(Counter, kwargs=Cfg.kwargs, body=Cfg.runs.set(Cfg.runs + 1))
     program = Cfg.runs.set(0) >> Cfg.kwargs.set(Cfg.first) >> t >> Cfg.kwargs.set(Cfg.second) >> t
     tree = nu.let(Cfg, program, first={"name": "a"}, second={"name": "b"})
     run(tree) if runner == "sync" else asyncio.run(arun(tree))
     assert Counter.events == [("setup", "a"), ("close", "a"), ("setup", "b"), ("close", "b")]
 
 
-def test_provide_one_kwargs_field_comes_from_a_mem_read():
+def test_bind_one_kwargs_field_comes_from_a_mem_read():
     tree = nu.let(
         Cfg,
-        Provide(Counter, kwargs={"name": Cfg.first["name"]}, body=FabricRef(Counter)),
+        Bind(Counter, kwargs={"name": Cfg.first["name"]}, body=FabricRef(Counter)),
         first={"name": "f"},
     )
     value, _ = run(tree)
     assert value.name == "f"
 
 
-async def test_provide_one_kwargs_field_comes_from_a_mem_read_async():
+async def test_bind_one_kwargs_field_comes_from_a_mem_read_async():
     tree = nu.let(
         Cfg,
-        Provide(Counter, kwargs={"name": Cfg.first["name"]}, body=FabricRef(Counter)),
+        Bind(Counter, kwargs={"name": Cfg.first["name"]}, body=FabricRef(Counter)),
         first={"name": "f"},
     )
     value, _ = await arun(tree)
     assert value.name == "f"
 
 
-def test_provide_a_computed_tag_binds_under_its_value():
-    tree = Provide(
-        Counter, kwargs={"name": "t"}, body=FabricRef(Counter).exists(), tag=Cfg.first["k"]
-    )
+def test_bind_a_computed_tag_binds_under_its_value():
+    tree = Bind(Counter, kwargs={"name": "t"}, body=FabricRef(Counter).exists(), tag=Cfg.first["k"])
     value, _ = run(nu.let(Cfg, tree, first={"k": "computed"}))
     # Bound under the computed tag only, so the tagless read does not reach it.
     assert value is False
     assert Counter.events == [("setup", "t"), ("close", "t")]
 
 
-def test_provide_list_one_spec_field_is_computed():
+def test_bind_list_one_spec_field_is_computed():
     specs = [{"name": "plain"}, {"name": nu.Add("com", "puted")}]
-    value, _ = run(ProvideList(Counter, specs=specs, body=nu.Add(1, 2)))
+    value, _ = run(BindList(Counter, specs=specs, body=nu.Add(1, 2)))
     assert value == 3
     assert [n for kind, n in Counter.events if kind == "setup"] == ["plain", "computed"]
 
 
-def test_provide_dict_one_spec_field_is_computed():
+def test_bind_dict_one_spec_field_is_computed():
     tree = nu.let(
         Cfg,
-        ProvideDict(
+        BindDict(
             Counter, specs={"a": {"name": Cfg.first["name"]}, "b": {"name": "b"}}, body=nu.Add(1, 2)
         ),
         first={"name": "from-mem"},
@@ -785,26 +781,26 @@ def test_provide_dict_one_spec_field_is_computed():
     assert [n for kind, n in Counter.events if kind == "setup"] == ["from-mem", "b"]
 
 
-def test_provide_a_term_quoted_in_kwargs_reaches_the_fabric_as_data():
+def test_bind_a_term_quoted_in_kwargs_reaches_the_fabric_as_data():
     class Holds(nu.Fabric):
         def __init__(self, term: object) -> None:
             self.term = term
 
     held = nu.Add(1, 2)
-    value, _ = run(Provide(Holds, kwargs={"term": nu.Literal(held)}, body=FabricRef(Holds)))
+    value, _ = run(Bind(Holds, kwargs={"term": nu.Literal(held)}, body=FabricRef(Holds)))
     assert value.term is held
 
 
-def test_provide_takes_only_the_class_by_position():
-    # The old ``Provide(cls, kwargs, body)`` shape fails at build, never silently.
+def test_bind_takes_only_the_class_by_position():
+    # The old ``Bind(cls, kwargs, body)`` shape fails at build, never silently.
     with pytest.raises(TypeError, match="positional argument"):
-        Provide(Counter, {"name": "a"}, FabricRef(Counter))  # type: ignore[misc]
+        Bind(Counter, {"name": "a"}, FabricRef(Counter))  # type: ignore[misc]
     with pytest.raises(TypeError, match="positional argument"):
-        ProvideList(Counter, [{"name": "a"}], FabricRef(Counter))  # type: ignore[misc]
+        BindList(Counter, [{"name": "a"}], FabricRef(Counter))  # type: ignore[misc]
     with pytest.raises(TypeError, match="positional argument"):
-        ProvideDict(Counter, {"a": {"name": "a"}}, FabricRef(Counter))  # type: ignore[misc]
+        BindDict(Counter, {"a": {"name": "a"}}, FabricRef(Counter))  # type: ignore[misc]
 
 
-def test_provide_defaults_to_no_args_and_no_kwargs():
-    value, _ = run(Provide(Plain, body=FabricRef(Plain)))
+def test_bind_defaults_to_no_args_and_no_kwargs():
+    value, _ = run(Bind(Plain, body=FabricRef(Plain)))
     assert (value.args, value.kwargs) == ((), {})

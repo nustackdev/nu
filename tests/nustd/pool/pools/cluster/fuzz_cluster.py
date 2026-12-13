@@ -225,7 +225,7 @@ class Round:
         self.lock = threading.Lock()
         ctx = None
         if self.pool_ctx:
-            ctx = nu.Provide(
+            ctx = nu.Bind(
                 Probe,
                 kwargs={
                     "path": str(self.dir / "pool-ctx"),
@@ -381,7 +381,7 @@ class Round:
         ctx = None
         fails = kind == "fail" or (kind == "none" and self.pool_ctx == "fails")
         if kind != "none":
-            ctx = nu.Provide(
+            ctx = nu.Bind(
                 Probe,
                 kwargs={"path": path, "up_delay": 0.3 if kind == "slow" else 0.0, "up_fail": fails},
             )

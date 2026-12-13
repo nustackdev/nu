@@ -21,12 +21,12 @@ Nu-tree provisioning for the virtuals concepts:
 
 Typical stack::
 
-    Provide(Codec, kwargs=binary_kwargs(),
-        body=Provide(InMemoryTransport,
-            body=Provide(InMemoryPublisher,
-                body=Provide(InMemoryObserver,
-                    body=Provide(RocksDBStorage, kwargs={"path": "/data/main"},
-                        body=Provide(Navigator,
+    Bind(Codec, kwargs=binary_kwargs(),
+        body=Bind(InMemoryTransport,
+            body=Bind(InMemoryPublisher,
+                body=Bind(InMemoryObserver,
+                    body=Bind(RocksDBStorage, kwargs={"path": "/data/main"},
+                        body=Bind(Navigator,
                             body=body,   # ctx.get(Navigator) available here
                         ),
                     ),

@@ -190,7 +190,7 @@ class _Session:
 
 
 class AcpFabric(Fabric):
-    """One Agent process and the ACP v1 connection to it, open for the span of a ``Provide``.
+    """One Agent process and the ACP v1 connection to it, open for the span of a ``Bind``.
 
     The fabric is the ACP Client: it spawns the Agent on enter, sends
     ``initialize`` (protocol version 1, and no fs, terminal or elicitation

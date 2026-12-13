@@ -437,7 +437,7 @@ async def test_cancelled_akill_has_still_killed_the_carrier(spy):
     """The SIGKILL is out before akill's first await: cancelling it changes nothing."""
     pool = ProcessPool(name="nu-test-akill", grace=0.5)
     pool.setup(None)
-    w = pool.launch(nu.Provide(IgnoreTerm, kwargs={}))  # SIGTERM ignored: only SIGKILL ends it
+    w = pool.launch(nu.Bind(IgnoreTerm, kwargs={}))  # SIGTERM ignored: only SIGKILL ends it
     pid = spy.pids[0]
     handle = spy.handles[0]
 
@@ -483,7 +483,7 @@ def test_cleanup_interrupted_by_keyboard_interrupt_leaves_no_process(spy):
     pool = ProcessPool(name="nu-test-ctrlc", grace=5.0)
     pool.setup(None)
     plain = pool.launch()
-    stubborn = pool.launch(nu.Provide(IgnoreTerm, kwargs={}))
+    stubborn = pool.launch(nu.Bind(IgnoreTerm, kwargs={}))
     pool.dispatch(Stubborn(60), stubborn)  # deaf to the stop frame and SIGINT, no SIGTERM
     assert pool.carriers() == [plain, stubborn]
     pids = list(spy.pids)
@@ -511,7 +511,7 @@ def test_cleanup_interrupted_mid_ladder_kills_everything_and_records_every_exit(
     """The ladder blows up: every carrier gets SIGKILL and every exit is still recorded."""
     pool = ProcessPool(name="nu-test-base", grace=5.0)
     pool.setup(None)
-    ids = [pool.launch(nu.Provide(IgnoreTerm, kwargs={})) for _ in range(2)]
+    ids = [pool.launch(nu.Bind(IgnoreTerm, kwargs={})) for _ in range(2)]
     pids = list(spy.pids)
 
     def blowing_up(handles, start, grace):
@@ -532,7 +532,7 @@ async def test_acleanup_cancelled_mid_ladder_kills_everything(spy):
     """A cancellation landing inside ``acleanup``: SIGKILL to every group, then it goes on up."""
     pool = ProcessPool(name="nu-test-acancel", grace=5.0)
     pool.setup(None)
-    w = await pool.alaunch(nu.Provide(IgnoreTerm, kwargs={}))
+    w = await pool.alaunch(nu.Bind(IgnoreTerm, kwargs={}))
     await pool.adispatch(Stubborn(60), w)
     waiter = asyncio.create_task(pool.await_exit(w))
 

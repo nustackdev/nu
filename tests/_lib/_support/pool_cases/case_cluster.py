@@ -39,7 +39,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 import nu
-from nu.context import Provide
+from nu.context import Bind
 from nu.engine.structure import Declared
 from nu.lang import ScalarAction, ScalarQuery
 from nustd.pool.pools import cluster
@@ -254,7 +254,7 @@ def _on_ray(body: object) -> object:
     if ray_mode() != "cluster":
         return body
     address = os.environ.get("NU_TEST_RAY_ADDRESS", _DEFAULT_ADDRESS)
-    return Provide(cluster.RayCluster, kwargs={"address": address}, body=body)
+    return Bind(cluster.RayCluster, kwargs={"address": address}, body=body)
 
 
 CASE = PoolCase(

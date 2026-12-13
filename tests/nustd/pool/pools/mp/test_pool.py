@@ -93,13 +93,13 @@ def test_ids_are_monotonic_and_never_reused(pool):
 
 def test_launch_ships_the_ctx_bracket(pool):
     plain = pool.launch()
-    marked = pool.launch(nu.Provide(Marker, kwargs={"label": "hi"}))
+    marked = pool.launch(nu.Bind(Marker, kwargs={"label": "hi"}))
     assert pool.teleport(nu.context.FabricRef(Marker).exists(), plain) is False
     assert pool.teleport(nu.context.FabricRef(Marker).exists(), marked) is True
 
 
 def test_pool_default_ctx_applies_to_every_carrier():
-    p = ProcessPool(name="nu-test-ctx", ctx=nu.Provide(Marker, kwargs={"label": "pool"}))
+    p = ProcessPool(name="nu-test-ctx", ctx=nu.Bind(Marker, kwargs={"label": "pool"}))
     p.setup(None)
     try:
         w = p.launch()
@@ -247,7 +247,7 @@ async def test_acleanup_reaps_under_cancellation():
     with the child still alive. ``ProcessPool.acleanup`` does its work inline with no await points, so a
     cancellation cannot land inside it.
     """
-    bracket = nu.Provide(ProcessPool, kwargs={"name": "nu-test-cancel"})
+    bracket = nu.Bind(ProcessPool, kwargs={"name": "nu-test-cancel"})
     pids: list[int] = []
     entered = asyncio.Event()
 
@@ -275,7 +275,7 @@ async def test_acleanup_reaps_under_cancellation():
 
 
 async def test_async_lifecycle_round_trip():
-    bracket = nu.Provide(ProcessPool, kwargs={"name": "nu-test-async"})
+    bracket = nu.Bind(ProcessPool, kwargs={"name": "nu-test-async"})
     ctx = nu.Context()
     async with bracket._aenter(ctx) as inner:
         pool = inner.get(ProcessPool)
@@ -322,7 +322,7 @@ def _poll(check, timeout: float = 10.0) -> bool:
 
 
 async def test_cancelling_ateleport_cancels_the_remote_body():
-    bracket = nu.Provide(ProcessPool, kwargs={"name": "nu-test-cancel-exec"})
+    bracket = nu.Bind(ProcessPool, kwargs={"name": "nu-test-cancel-exec"})
     ctx = nu.Context()
     async with bracket._aenter(ctx) as inner:
         pool = inner.get(ProcessPool)
@@ -340,7 +340,7 @@ async def test_cancelling_ateleport_cancels_the_remote_body():
 
 
 async def test_cancelling_one_exec_leaves_its_siblings_alone():
-    bracket = nu.Provide(ProcessPool, kwargs={"name": "nu-test-cancel-one"})
+    bracket = nu.Bind(ProcessPool, kwargs={"name": "nu-test-cancel-one"})
     ctx = nu.Context()
     async with bracket._aenter(ctx) as inner:
         pool = inner.get(ProcessPool)
@@ -381,7 +381,7 @@ def test_cancel_is_a_no_op_once_finished(pool):
 
 
 async def test_carrier_death_raises_on_a_pending_ateleport():
-    bracket = nu.Provide(ProcessPool, kwargs={"name": "nu-test-death"})
+    bracket = nu.Bind(ProcessPool, kwargs={"name": "nu-test-death"})
     ctx = nu.Context()
     async with bracket._aenter(ctx) as inner:
         pool = inner.get(ProcessPool)

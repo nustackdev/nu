@@ -35,7 +35,7 @@ class RayClusterRef(FabricRef):
         The bound ``RayCluster``. NULL when no cluster is bound.
 
     Example:
-        Provide(RayCluster, kwargs={"address": "auto"},
+        Bind(RayCluster, kwargs={"address": "auto"},
             body=RayClusterRef().exists(),
         )
     """

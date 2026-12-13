@@ -96,7 +96,7 @@ def _provide_lazy(
     begin: Callable[[Navigator], object],
     opened: list,
 ) -> Context:
-    """Provide ``protocol`` for every Navigator under ``scope``, each opened on first use.
+    """Bind ``protocol`` for every Navigator under ``scope``, each opened on first use.
 
     A sharded setup (predicate-guarded Navigators) gets one guarded binding per
     shard; otherwise the one Navigator under the tag gets a plain binding.

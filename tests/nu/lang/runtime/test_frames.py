@@ -17,7 +17,7 @@ import pytest
 
 import nu
 import nu.mem as nm
-from nu.context import FabricRef, Provide
+from nu.context import Bind, FabricRef
 
 
 class Out(nu.Shape):
@@ -89,17 +89,17 @@ def test_an_inner_untagged_dict_never_reroutes_a_shape_read() -> None:
     # mem dicts are bound tagged by Shape: an untagged dict provided inside
     # does not hide the frame a Shape's refs read.
     data, ctx = _out()
-    body = Provide(dict, kwargs={"a": 99}, body=Out.first.set(S.a))
+    body = Bind(dict, kwargs={"a": 99}, body=Out.first.set(S.a))
     nu.run(nm.let(S, body, a=7), ctx)
     assert data["first"] == 7
 
 
-def test_an_inner_provide_shadows_an_outer_one_of_the_same_class(
+def test_an_inner_bind_shadows_an_outer_one_of_the_same_class(
     capsys: pytest.CaptureFixture,
 ) -> None:
     seen = FabricRef(dict)
-    inner = Provide(dict, kwargs={"at": "inner"}, body=nu.print(seen))
-    outer = Provide(dict, kwargs={"at": "outer"}, body=inner >> nu.print(seen))
+    inner = Bind(dict, kwargs={"at": "inner"}, body=nu.print(seen))
+    outer = Bind(dict, kwargs={"at": "outer"}, body=inner >> nu.print(seen))
     _, ctx = nu.run(outer)
     assert capsys.readouterr().out == "{'at': 'inner'}\n{'at': 'outer'}\n"
     assert ctx.has(dict) is False

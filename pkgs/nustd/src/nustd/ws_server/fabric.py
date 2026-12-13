@@ -317,7 +317,7 @@ class WebServer(Fabric):
     """
 
     # Uvicorn is booted on a task and readiness is awaited, so there is no
-    # sync variant: a `Provide(WebServer, ...)` refuses to enter a sync tree.
+    # sync variant: a `Bind(WebServer, ...)` refuses to enter a sync tree.
     async_only = True
 
     def __init__(

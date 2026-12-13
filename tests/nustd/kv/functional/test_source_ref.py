@@ -94,7 +94,7 @@ def test_replacing_the_source_replaces_the_program(ctx) -> None:
 
 def test_a_stored_program_runs_in_a_venv_brace(ctx) -> None:
     run(App.job.set(ADDER), ctx)
-    tree = nu.Provide(PyBrace, kwargs={"python": sys.executable}, body=nu.mrun(App.job.construct()))
+    tree = nu.Bind(PyBrace, kwargs={"python": sys.executable}, body=nu.mrun(App.job.construct()))
     assert run(tree, ctx)[0] == 3
 
 

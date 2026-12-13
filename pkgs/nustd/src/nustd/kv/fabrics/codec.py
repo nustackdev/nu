@@ -3,15 +3,15 @@
 Codecs are stateless immutables - key + value serialization pair. Instances
 are cheap to construct, no setup or teardown needed. That makes ``Codec`` a
 ``Fabric`` with no lifecycle of its own - the constructor does all the
-work; ``Provide`` binds the instance on ctx and inner Storage / Observer
+work; ``Bind`` binds the instance on ctx and inner Storage / Observer
 fabrics read it via ``ctx.get(Codec)``.
 
 Preset kwargs helpers are provided for the four common combos - binary
 (pickle), text (JSON), msgpack, and noop (passthrough). They return a plain
-``dict`` you can splat into ``Provide``::
+``dict`` you can splat into ``Bind``::
 
-    Provide(Codec, kwargs=binary_kwargs(),
-        body=Provide(RocksDBStorage, kwargs={"path": "/data"}, body=body),
+    Bind(Codec, kwargs=binary_kwargs(),
+        body=Bind(RocksDBStorage, kwargs={"path": "/data"}, body=body),
     )
 """
 
@@ -34,7 +34,7 @@ class Codec(_Codec, Fabric):
     """Nu-fabric codec.
 
     Same as ``virtuals.tkv.codec.Codec`` with an explicit constructor for
-    use with ``Provide``.
+    use with ``Bind``.
     """
 
     def __init__(self, key_codec_cls: type, value_codec_cls: type) -> None:

@@ -54,7 +54,7 @@ def demo_in_process_brace() -> None:
     print("2. MEval(MConstruct(...)) under an in-process brace")
     print("=" * 60)
 
-    tree = nu.Provide(
+    tree = nu.Bind(
         nu.meta.PyBrace,
         kwargs={},
         body=nu.MEval(nu.MConstruct(SOURCE, scope={"who": "in-process"})),
@@ -69,7 +69,7 @@ def demo_venv_brace() -> None:
 
     # sys.executable is not a foreign venv, but it is a genuinely separate
     # process: the tree is constructed there and comes home over the wire.
-    tree = nu.Provide(
+    tree = nu.Bind(
         nu.meta.PyBrace,
         kwargs={"python": sys.executable},
         body=nu.MEval(nu.MConstruct(SOURCE, scope={"who": "venv"})),

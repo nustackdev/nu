@@ -2,10 +2,10 @@
 
 Two drive styles are used on purpose:
 
-- ``Provide(ProcessPool, ...)`` around the tree, for the bracket wiring.
+- ``Bind(ProcessPool, ...)`` around the tree, for the bracket wiring.
 - a ``ProcessPool`` the test builds and binds on the Context itself, for the
   cases that need to assert on the pool *after* the tree finished. A
-  ``Provide`` tears its fabric down on the way out, so there would be nothing
+  ``Bind`` tears its fabric down on the way out, so there would be nothing
   left to look at.
 """
 
@@ -74,8 +74,8 @@ def _await_true(fn, timeout: float = 10.0) -> bool:
 # --- the bracket ------------------------------------------------------------
 
 
-def test_provide_launch_teleport_round_trip():
-    tree = nu.Provide(
+def test_bind_launch_teleport_round_trip():
+    tree = nu.Bind(
         ProcessPool,
         kwargs={"name": "nu-test-provide"},
         body=nu.mem.let(Local, Teleport(MP, nu.Add(41, 1), W), w=Launch(MP)),
@@ -84,8 +84,8 @@ def test_provide_launch_teleport_round_trip():
     assert value == 42
 
 
-async def test_provide_launch_teleport_round_trip_async():
-    tree = nu.Provide(
+async def test_bind_launch_teleport_round_trip_async():
+    tree = nu.Bind(
         ProcessPool,
         kwargs={"name": "nu-test-provide-a"},
         body=nu.mem.let(Local, Teleport(MP, nu.Add(41, 1), W), w=Launch(MP)),
@@ -94,7 +94,7 @@ async def test_provide_launch_teleport_round_trip_async():
     assert value == 42
 
 
-def test_provide_teardown_kills_the_carrier_it_launched():
+def test_bind_teardown_kills_the_carrier_it_launched():
     seen: list[int] = []
 
     class _Spy(ProcessPool, nu.Fabric):
@@ -103,7 +103,7 @@ def test_provide_teardown_kills_the_carrier_it_launched():
             seen.append(self._carriers[num["num"]].proc.pid)
             return num
 
-    tree = nu.Provide(
+    tree = nu.Bind(
         _Spy,
         kwargs={"name": "nu-test-teardown-tree"},
         body=nu.mem.let(Local, Teleport(MP, nu.Add(1, 1), W), w=Launch(MP)),
@@ -155,7 +155,7 @@ def test_carrier_id_flows_from_a_ref_into_dispatch_and_kill(ctx, pool):
 
 def test_pool_can_be_addressed_by_an_explicit_ref():
     """``ProcessPoolRef()`` reads the untagged binding."""
-    tree = nu.Provide(
+    tree = nu.Bind(
         ProcessPool,
         kwargs={"name": "nu-test-ref"},
         body=nu.mem.let(
@@ -173,7 +173,7 @@ def test_pool_can_be_addressed_by_an_explicit_ref():
 
 def test_the_facade_runs_the_same_as_the_constructors():
     facade = mp.Pool()
-    tree = nu.Provide(
+    tree = nu.Bind(
         ProcessPool,
         kwargs={"name": "nu-test-facade"},
         body=nu.mem.let(Local, facade.teleport(nu.Add(20, 22), W), w=facade.launch()),
@@ -386,6 +386,6 @@ def test_a_ctx_holding_a_local_class_reaches_the_carrier(ctx):
         pass
 
     bound = nu.context.FabricRef(Greeter).exists()
-    launch = Launch(MP, ctx=nu.Provide(Greeter, kwargs={}, body=nu.Noop()))
+    launch = Launch(MP, ctx=nu.Bind(Greeter, kwargs={}, body=nu.Noop()))
     tree = nu.mem.let(Local, Teleport(MP, bound, W), w=launch)
     assert nu.run(tree, ctx)[0] is True

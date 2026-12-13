@@ -81,7 +81,7 @@ class RayCluster(Fabric):
 
     Typical use in the tree::
 
-        Provide(RayCluster, kwargs={"address": "auto"},
+        Bind(RayCluster, kwargs={"address": "auto"},
             body=cluster.pool(name="cells", body=body),
         )
 

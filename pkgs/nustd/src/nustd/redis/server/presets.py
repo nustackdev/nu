@@ -1,6 +1,6 @@
-"""Presets of the server: the ``Provide`` that runs it, and its address as terms.
+"""Presets of the server: the ``Bind`` that runs it, and its address as terms.
 
-``server(data_dir)`` is the ``Provide`` a host puts at the top of its tree.
+``server(data_dir)`` is the ``Bind`` a host puts at the top of its tree.
 ``url_for(data_dir)`` is the address that server will listen on, a term that
 starts nothing, so whatever talks to it can be built in the same ``With``,
 and a worker process can evaluate the same URL on its own::
@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from nu.context import Provide
+from nu.context import Bind
 from nu.forms import Str
 from nu.lang import UNSET, Unset
 from nustd.pathlib import Path
@@ -91,7 +91,7 @@ def server(
     watchdog: BoolArg = True,
     tags: Sequence[object] = (),
     body: Nu | Unset = UNSET,
-) -> Provide:
+) -> Bind:
     """Brings up a private Redis-protocol server for ``data_dir`` for the body's duration.
 
     Args:
@@ -119,7 +119,7 @@ def server(
         - A server a crashed owner left in the same dir is reaped first.
 
     Yields:
-        A ``Provide`` bracket binding the ``RedisServer``.
+        A ``Bind`` bracket binding the ``RedisServer``.
 
     Example:
         nu.With(nustd.redis.server.server(".vk"), body=program)
@@ -135,4 +135,4 @@ def server(
         kwargs["socket_path"] = socket_path
     if config is not UNSET:
         kwargs["config"] = config
-    return Provide(RedisServer, kwargs=kwargs, tags=tuple(tags), body=body)
+    return Bind(RedisServer, kwargs=kwargs, tags=tuple(tags), body=body)

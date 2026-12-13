@@ -45,7 +45,7 @@ def _shipped(name: str) -> nu.Nu:
     """A tmp whose body asks a worker for the path, whether it is a dir there, and its pid."""
     return fs.tmp(
         prefix="fs-worker-",
-        body=lambda root: nu.Provide(
+        body=lambda root: nu.Bind(
             ProcessPool,
             kwargs={"name": name},
             body=nu.mem.let(

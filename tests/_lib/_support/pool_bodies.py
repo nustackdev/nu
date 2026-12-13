@@ -19,7 +19,7 @@ process. Every body here compiles for both runners unless it says so.
 - ``Mark(path, value)``: writes ``str(value)`` to ``path``; both children.
 - ``Marker``: a fabric for the caller-context check.
 - ``Token`` / ``token(label, path)`` / ``TokenOf()``: a carrier ctx probe.
-  ``token(...)`` is a bracket (a ``Provide`` with no body) for a pool's or a
+  ``token(...)`` is a bracket (a ``Bind`` with no body) for a pool's or a
   carrier's ``ctx``; each ``Token`` instance draws a fresh value
   ``"<label>:<hex>"`` when it comes up and, given a ``path``, appends
   ``up <value>`` there, and ``down <value>`` when it is torn down.
@@ -137,9 +137,9 @@ class Token(nu.Fabric):
         _append(self.path, f"down {self.value}")
 
 
-def token(label: str = "ctx", path: object = None) -> nu.Provide:
+def token(label: str = "ctx", path: object = None) -> nu.Bind:
     """A ``Token`` bracket for a ``ctx``: no body, the pool or carrier opens it."""
-    return nu.Provide(Token, kwargs={"label": label, "path": None if path is None else str(path)})
+    return nu.Bind(Token, kwargs={"label": label, "path": None if path is None else str(path)})
 
 
 class TokenOf(ScalarQuery):

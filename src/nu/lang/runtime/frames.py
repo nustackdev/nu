@@ -11,8 +11,10 @@ predicate set for a guarded entry) the nearest frame wins, and across keys
 the rules are the usual ones: exact tags, then subset fallback, then
 untagged, predicates evaluated against the ``**data`` passed to ``get``.
 Nesting shadows a key and never reroutes a tagged lookup. A mask frame hides
-every binding of its type below it, so above the mask the type reads as never
-bound until something binds it again.
+bindings of its type below it: an untagged mask hides every one, so above it the
+type reads as never bound until something binds it again; a tagged mask hides
+only the bindings at exactly its tags, so lookups fall back past them as if they
+had never been made.
 """
 
 from __future__ import annotations
@@ -101,8 +103,10 @@ class _Entry:
 class _Frame:
     """One immutable binding on the stack, and the frame below it.
 
-    A frame whose ``entry`` is None is a mask: lookups of its fabric type
-    stop there, so every binding of that type below it reads as never bound.
+    A frame whose ``entry`` is None is a mask. Untagged, lookups of its fabric
+    type stop there, so every binding of that type below it reads as never
+    bound. Tagged, only the bindings below it at exactly its scope tags,
+    guarded or not, are hidden.
     """
 
     __slots__ = ("entry", "fabric_type", "parent", "predicates", "scope_tags")
@@ -151,12 +155,15 @@ def _view(top: _Frame | None, fabric_type: object) -> tuple[dict[frozenset, _Ent
     plain: dict[frozenset, _Entry] = {}
     guarded: list[_Frame] = []
     seen: set[tuple] = set()
+    masked: set[frozenset] = set()
     frame = top
     while frame is not None:
-        if frame.fabric_type == fabric_type:
+        if frame.fabric_type == fabric_type and frame.scope_tags not in masked:
             if frame.entry is None:
-                break
-            if frame.predicates:
+                if not frame.scope_tags:
+                    break
+                masked.add(frame.scope_tags)
+            elif frame.predicates:
                 key = (frame.scope_tags, frozenset(frame.predicates.items()))
                 if key not in seen:
                     seen.add(key)
@@ -171,12 +178,13 @@ def _view(top: _Frame | None, fabric_type: object) -> tuple[dict[frozenset, _Ent
 def _nearest(top: _Frame | None, fabric_type: object, scope_tags: frozenset) -> _Entry | None:
     """The nearest unguarded entry at exactly ``fabric_type`` + ``scope_tags``, or None.
 
-    None too when a mask of ``fabric_type`` comes first.
+    None too when a mask of ``fabric_type`` that covers these tags comes first.
     """
     frame = top
     while frame is not None:
         if frame.fabric_type == fabric_type and (
-            frame.entry is None or (not frame.predicates and frame.scope_tags == scope_tags)
+            (frame.entry is None and (not frame.scope_tags or frame.scope_tags == scope_tags))
+            or (frame.entry is not None and not frame.predicates and frame.scope_tags == scope_tags)
         ):
             return frame.entry
         frame = frame.parent

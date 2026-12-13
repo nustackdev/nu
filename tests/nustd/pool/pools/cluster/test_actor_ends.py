@@ -76,7 +76,7 @@ async def test_the_close_during_a_slow_stop_leaves_no_actor():
 
 async def test_a_teleport_leaving_a_stopping_carrier_lets_the_stop_finish(tmp_path):
     torn = tmp_path / "torn"
-    ctx = nu.Provide(SlowExit, kwargs={"path": str(torn), "seconds": 3.0})
+    ctx = nu.Bind(SlowExit, kwargs={"path": str(torn), "seconds": 3.0})
     pool = ActorPool(name="ends-teleport", grace=0.5, ctx=ctx)
     await pool.asetup(None)  # type: ignore[arg-type]
     w = await pool.alaunch()

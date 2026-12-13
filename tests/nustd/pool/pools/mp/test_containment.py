@@ -353,7 +353,7 @@ def test_sigint_on_a_busy_body_ends_that_run_and_the_queue_goes_on(pool):
 def test_sigterm_runs_ctx_teardown_and_the_bodys_finally(tmp_path):
     torn = tmp_path / "torn"
     fin = tmp_path / "finally"
-    pool = ProcessPool(name="nu-test-term", ctx=nu.Provide(Touch, kwargs={"path": str(torn)}))
+    pool = ProcessPool(name="nu-test-term", ctx=nu.Bind(Touch, kwargs={"path": str(torn)}))
     pool.setup(None)
     try:
         w = pool.launch()
@@ -372,7 +372,7 @@ def test_sigterm_runs_ctx_teardown_and_the_bodys_finally(tmp_path):
 def test_kill_skips_the_teardown(tmp_path):
     """Kill is SIGKILL to the group: nothing in the carrier runs, ``Stop`` is the polite one."""
     torn = tmp_path / "torn"
-    pool = ProcessPool(name="nu-test-killterm", ctx=nu.Provide(Touch, kwargs={"path": str(torn)}))
+    pool = ProcessPool(name="nu-test-killterm", ctx=nu.Bind(Touch, kwargs={"path": str(torn)}))
     pool.setup(None)
     try:
         w = pool.launch()
@@ -415,8 +415,8 @@ def test_sigterm_outside_a_body_winds_the_carrier_down_in_order(tmp_path):
     pool = ProcessPool(name="nu-test-termidle")
     pool.setup(None)
     try:
-        idle = pool.launch(nu.Provide(Touch, kwargs={"path": str(marks[0])}))
-        resident = pool.launch(nu.Provide(Touch, kwargs={"path": str(marks[1])}))
+        idle = pool.launch(nu.Bind(Touch, kwargs={"path": str(marks[0])}))
+        resident = pool.launch(nu.Bind(Touch, kwargs={"path": str(marks[1])}))
         pool.dispatch(RESIDENT, resident)
         for w in (idle, resident):
             os.kill(pool.status(w).handle["pid"], signal.SIGTERM)
@@ -432,7 +432,7 @@ def test_a_second_sigterm_does_not_cut_the_teardown(tmp_path):
     mark = tmp_path / "torn"
     pool = ProcessPool(
         name="nu-test-twoterm",
-        ctx=nu.Provide(SlowTouch, kwargs={"path": str(mark), "seconds": 0.4}),
+        ctx=nu.Bind(SlowTouch, kwargs={"path": str(mark), "seconds": 0.4}),
     )
     pool.setup(None)
     try:
@@ -456,7 +456,7 @@ def test_cleanup_lets_every_carrier_finish_ctx_teardown(tmp_path):
         for i, seconds in enumerate((0.6, 0.2, 0.2)):
             mark = tmp_path / f"r{round_}-w{i}"
             marks.append(mark)
-            pool.launch(nu.Provide(SlowTouch, kwargs={"path": str(mark), "seconds": seconds}))
+            pool.launch(nu.Bind(SlowTouch, kwargs={"path": str(mark), "seconds": seconds}))
         ids = pool.carriers()
         start = time.monotonic()
         pool.cleanup()
@@ -631,7 +631,7 @@ def test_a_crash_during_ctx_entry_still_sweeps_the_group(tmp_path):
     pool.setup(None)
     try:
         with pytest.raises(CarrierGone):
-            pool.launch(nu.Provide(CrashInInit, kwargs={"path": str(pidfile), "code": 3}))
+            pool.launch(nu.Bind(CrashInInit, kwargs={"path": str(pidfile), "code": 3}))
         sleeper = int(pidfile.read_text())
         assert _wait(lambda: _dead(sleeper), timeout=2.0)
         assert pool.carriers() == []

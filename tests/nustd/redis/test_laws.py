@@ -140,7 +140,7 @@ def test_the_atoms_carry_no_caller_value_in_a_field():
 def test_building_the_preset_starts_nothing():
     """A preset is a spec; the server exists only while the bracket is open."""
     bracket = server("/nonexistent/vk")
-    assert isinstance(bracket, nu.Provide)
+    assert isinstance(bracket, nu.Bind)
     assert nu.run(url_for("/nonexistent/vk"))[0].startswith("unix:///tmp/nu-redis-")
 
 

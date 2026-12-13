@@ -320,7 +320,7 @@ def render_repr(nu: Nu) -> str:
         return f"{name}({inner})"
 
     # A childless term keeps everything it is in its fields (the stdio
-    # singletons, the Provide family), so surface them as keywords - otherwise
+    # singletons, the Bind family), so surface them as keywords - otherwise
     # those render as a bare class name that says nothing. Terms with children
     # show only the children: their fields are settings, and repeating them
     # turns every traceback into a wall of defaults.

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from nu.context import Provide
+from nu.context import Bind
 
 from .fabric import ServiceFabric
 
@@ -10,7 +10,7 @@ from .fabric import ServiceFabric
 __all__ = ["bind"]
 
 
-def bind(service_cls: type, *, target: object) -> Provide:
+def bind(service_cls: type, *, target: object) -> Bind:
     """Wire a Python object as the backing target for a Service's endpoints.
 
     Args:
@@ -23,7 +23,7 @@ def bind(service_cls: type, *, target: object) -> Provide:
         - The tag is the Service class itself, which is also what the
           interactions look up, so several Services over several targets live
           side by side in one tree.
-        - Returns the ``Provide`` bracket with no body, so it is written as the
+        - Returns the ``Bind`` bracket with no body, so it is written as the
           first argument of a ``nu.With`` and scopes to that body. Endpoints
           evaluated outside it find no fabric.
         - The fabric has no setup or teardown of its own, so nothing is opened
@@ -39,4 +39,4 @@ def bind(service_cls: type, *, target: object) -> Provide:
             body=nu.print(Calc.add(a=1, b=2)),
         )
     """
-    return Provide(ServiceFabric, kwargs={"target": target}, tag=service_cls)
+    return Bind(ServiceFabric, kwargs={"target": target}, tag=service_cls)

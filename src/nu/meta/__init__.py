@@ -40,7 +40,7 @@ is ``MConstruct`` and ``nu.tree.compose`` is ``MTransform``. Module-level
 functions here carry the lowercase ``m``; methods on the values do not.
 
 ``PyBrace`` is the environment source is *constructed* in, bound on ctx with
-``Provide``. No Nu is ever run inside a brace and nothing but plain data
+``Bind``. No Nu is ever run inside a brace and nothing but plain data
 crosses into one; exactly two things come back, a Nu term or a Diagnostic.
 
 ``nu.lang`` keeps the vocabulary MEval leans on (``Sort.DYNAMIC``,

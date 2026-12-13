@@ -219,7 +219,7 @@ def test_spares_fill_launch_takes_one_and_the_shelf_refills():
         assert taken not in pool._shelf
 
         # A ctx of its own is never a spare.
-        cold = pool.launch(nu.Provide(Marker, kwargs={}))
+        cold = pool.launch(nu.Bind(Marker, kwargs={}))
         assert cold not in shelf and cold not in pool._shelf
         pids = [
             pool.status(w).handle["pid"]

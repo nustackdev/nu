@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Context brackets become one family, bind and unbind; unbind can hide one tagged binding
 - A bracket hides a binding from its body, so nested runs never inherit it
 - Add an overlays guide to the kit docs: which one to use, phone forms
 - Reorganize the UI kit by family, with a clear overlay and touch hierarchy

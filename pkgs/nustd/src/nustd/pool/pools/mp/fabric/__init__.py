@@ -1,7 +1,7 @@
 """``ProcessPool``: the fabric that owns N carrier processes.
 
 ``ProcessPool`` is the fabric of the *fleet*. One
-``Provide`` at the top of a tree owns ``{id -> process}`` and answers the
+``Bind`` at the top of a tree owns ``{id -> process}`` and answers the
 pool's verbs over them: launch one, run a tree on one, interrupt, stop or kill one, read its status.
 
 A carrier runs one run at a time. The pool keeps two queues, both in this
@@ -1087,7 +1087,7 @@ class ProcessPool(PoolFabric):
     Provided once at the top of a tree, usually through the ``pool(...)``
     preset::
 
-        Provide(ProcessPool, kwargs={"ctx": Literal(With(...)), "name": "nu", "limit": 4}, body=body)
+        Bind(ProcessPool, kwargs={"ctx": Literal(With(...)), "name": "nu", "limit": 4}, body=body)
 
     and from there the ``nustd.pool`` atoms over ``ProcessPoolRef`` (built
     by the ``mp`` facade and ops) address carriers and runs by handle: ``Launch`` takes a warm spare or spawns one, holds it and
