@@ -8,14 +8,24 @@
 // (`Ref.hide()`) renders nothing at all, and containers leave it out of
 // their children (see `useChildren`), so it takes no cell either.
 
-import { indexedOrder, keyedOrder, type Path } from "@nustackdev/ui-core";
-import type { ComponentType, ReactNode } from "react";
+import { indexedOrder, type Path } from "@nustackdev/ui-core";
+import { type ComponentType, memo, type ReactNode } from "react";
 import { ErrorBoundary } from "../components/status/ErrorBoundary";
 import { type Flow, FlowProvider, useFlow } from "./flow";
 import { pathKey, useChildren, useHidden, useNode } from "./hooks";
 import { componentFor, isFill, registry } from "./registry";
 
-export function NodeView({ path }: { path: Path }) {
+// Memoized by path value: a container that redraws its child list (a child
+// came, went or moved) hands every child a fresh path array, and a child
+// whose own node did not change has nothing to draw again.
+export const NodeView = memo(
+	function NodeView({ path }: { path: Path }) {
+		return <NodeViewOf path={path} />;
+	},
+	(a, b) => a.path === b.path || pathKey(a.path) === pathKey(b.path),
+);
+
+function NodeViewOf({ path }: { path: Path }) {
 	const { type } = useNode(path);
 	const hidden = useHidden(path);
 	const Comp = componentFor(type);
@@ -70,9 +80,9 @@ export { indexedOrder };
  * `cell` wraps each child, for a container that needs a box per child (a
  * list item, a grid cell, a row slot that fills). Without it a block flow
  * wraps each child in `BlockCell`, and any other flow draws them bare.
- * `indexed` puts indexed children in index order (see `indexedOrder`).
- * `order` is the order an ordered collection keeps (a List's `props.order`):
- * children draw by it, ones it has no place for after (see `keyedOrder`).
+ * `indexed` puts indexed children in index order (see `indexedOrder`). A
+ * node that keeps a keyed order (an ordered collection after its first order
+ * op) draws by that instead (see `useChildren`).
  * `skip` leaves out the segments a type places itself (a card's `media`,
  * a section's `actions`), so what is left is the body.
  */
@@ -80,18 +90,15 @@ export function NodeChildren({
 	path,
 	cell,
 	indexed = false,
-	order,
 	skip,
 }: {
 	path: Path;
 	cell?: ComponentType<CellProps>;
 	indexed?: boolean;
-	order?: readonly string[];
 	skip?: ReadonlySet<string>;
 }) {
-	const written = useChildren(path);
-	const kept = skip ? written.filter((s) => !skip.has(s)) : written;
-	const children = order ? keyedOrder(order, kept) : indexed ? indexedOrder(kept) : kept;
+	const drawn = useChildren(path, indexed);
+	const children = skip ? drawn.filter((s) => !skip.has(s)) : drawn;
 	const flow = useFlow();
 	const Cell = cell ?? (flow === "block" ? BlockCell : undefined);
 	return (

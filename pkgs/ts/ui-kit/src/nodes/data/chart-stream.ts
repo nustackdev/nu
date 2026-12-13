@@ -1,7 +1,7 @@
 // Streamed points, kept beside the store rather than in it.
 //
-// The store is immutable (immer freezes what it holds), so an append through
-// it would copy the series on every point and re-render the node. Instead a
+// An append through the store would copy the node's props, series and all,
+// on every point and re-render the node. Instead a
 // node's appended series live here, one ring per series index, keyed by the
 // node's path. A push marks the series dirty and asks for one animation
 // frame; that frame hands every dirty series to the node's listeners as a

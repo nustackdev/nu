@@ -14,12 +14,12 @@ let sent: TreeFrame[] = [];
 beforeEach(() => {
 	vi.useFakeTimers();
 	sent = [];
-	tree.getState().setSender((f) => sent.push(f));
+	tree.setSender((f) => sent.push(f));
 });
 
 afterEach(() => {
 	flushOutbox();
-	tree.getState().setSender(null);
+	tree.setSender(null);
 	vi.useRealTimers();
 });
 

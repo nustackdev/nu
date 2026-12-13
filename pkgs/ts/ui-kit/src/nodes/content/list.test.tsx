@@ -17,19 +17,19 @@ beforeEach(() => {
 	host = document.createElement("div");
 	document.body.appendChild(host);
 	root = createRoot(host);
-	tree.getState().write([["l", "List", { items: [], variant: "bullet", start: 1 }]]);
+	tree.write([["l", "List", { items: [], variant: "bullet", start: 1 }]]);
 	act(() => root.render(<NodeView path={["l"]} />));
 });
 
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
+	tree.remove([]);
 });
 
 function send(op: string, payload: unknown) {
 	act(() => {
-		tree.getState().dispatch({ op, ref: ["l"], payload });
+		tree.dispatch({ op, ref: ["l"], payload });
 	});
 }
 
@@ -74,11 +74,11 @@ describe("List", () => {
 	it("draws each child node as one more item, after the strings", () => {
 		send(OPS.write, ["a", "b"]);
 		act(() => {
-			tree.getState().write([
+			tree.write([
 				["l", "List"],
 				["badge", "Badge", { label: "live" }],
 			]);
-			tree.getState().write([
+			tree.write([
 				["l", "List"],
 				["note", "Text", { value: "plain node" }],
 			]);
@@ -91,7 +91,7 @@ describe("List", () => {
 
 	it("keeps child items when the strings are replaced or cleared", () => {
 		act(() => {
-			tree.getState().write([
+			tree.write([
 				["l", "List"],
 				["note", "Text", { value: "kept" }],
 			]);
@@ -109,7 +109,7 @@ describe("List", () => {
 				["0", "first"],
 				["1", "second"],
 			]) {
-				tree.getState().write([
+				tree.write([
 					["l", "List"],
 					[i, "Text", { value: v }],
 				]);
@@ -125,7 +125,7 @@ describe("List", () => {
 				["head", "named"],
 				["0", "a"],
 			]) {
-				tree.getState().write([
+				tree.write([
 					["l", "List"],
 					[seg, "Text", { value: v }],
 				]);
@@ -139,7 +139,7 @@ describe("List order ops", () => {
 	function children(...entries: [string, string][]) {
 		act(() => {
 			for (const [seg, v] of entries) {
-				tree.getState().write([
+				tree.write([
 					["l", "List"],
 					[seg, "Text", { value: v }],
 				]);
@@ -174,7 +174,7 @@ describe("List order ops", () => {
 		expect(items()).toEqual(["a", "c", "d"]);
 		send(ORDER_OPS.truncate, { count: 2 });
 		expect(items()).toEqual(["a", "c"]);
-		expect(tree.getState().getIn(["l", "3"])).toBeNull();
+		expect(tree.getIn(["l", "3"])).toBeNull();
 		send(ORDER_OPS.keep, { keys: ["2"] });
 		expect(items()).toEqual(["c"]);
 	});

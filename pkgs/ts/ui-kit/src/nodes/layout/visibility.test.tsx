@@ -15,13 +15,11 @@ let host: HTMLDivElement;
 let root: Root;
 
 function write(...chain: ChainStep[]) {
-	act(() => tree.getState().write(chain));
+	act(() => tree.write(chain));
 }
 
 function op(name: string, chain: ChainStep[]) {
-	act(() =>
-		tree.getState().dispatch({ op: name, ref: chain.map((s) => s[0]), payload: null, chain }),
-	);
+	act(() => tree.dispatch({ op: name, ref: chain.map((s) => s[0]), payload: null, chain }));
 }
 
 function draw(seg: string) {
@@ -39,7 +37,7 @@ beforeEach(() => {
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
+	tree.remove([]);
 });
 
 describe("hide / display", () => {
@@ -49,7 +47,7 @@ describe("hide / display", () => {
 		op(OPS.hide, [["t", "Text"]]);
 		expect(host.innerHTML).toBe("");
 		write(["t", "Text"]);
-		act(() => tree.getState().setProps(["t"], { value: "changed while hidden" }));
+		act(() => tree.setProps(["t"], { value: "changed while hidden" }));
 		op(OPS.display, [["t", "Text"]]);
 		expect(host.textContent).toBe("changed while hidden");
 	});
@@ -57,7 +55,7 @@ describe("hide / display", () => {
 	it("leaves no cell in a Row, a Grid or a Column", () => {
 		const cells = { Row: "row-cell", Grid: "grid-cell", Column: "block-cell" } as const;
 		for (const [type, cell] of Object.entries(cells)) {
-			act(() => tree.getState().remove([]));
+			act(() => tree.remove([]));
 			write(["c", type], ["a", "Badge", { label: "A" }]);
 			write(["c", type], ["b", "Badge", { label: "B" }]);
 			draw("c");
@@ -85,7 +83,7 @@ describe("hide / display", () => {
 			["r", "Row"],
 		]);
 		expect(host.textContent).toBe("");
-		expect(tree.getState().getIn(["c", "r", "t"])?.props.value).toBe("deep");
+		expect(tree.getIn(["c", "r", "t"])?.props.value).toBe("deep");
 	});
 
 	it("drops a card's named slot and its wrapper", () => {

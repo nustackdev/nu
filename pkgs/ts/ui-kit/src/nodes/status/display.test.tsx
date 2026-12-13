@@ -24,19 +24,19 @@ beforeEach(() => {
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
+	tree.remove([]);
 });
 
 function mount(type: string, props: Record<string, unknown>) {
 	act(() => {
-		tree.getState().write([["d", type, props]]);
+		tree.write([["d", type, props]]);
 		root.render(<NodeView path={["d"]} />);
 	});
 }
 
 function write(payload: unknown) {
 	act(() => {
-		tree.getState().dispatch({ op: OPS.write, ref: ["d"], payload });
+		tree.dispatch({ op: OPS.write, ref: ["d"], payload });
 	});
 }
 

@@ -361,19 +361,17 @@ function StackCell({ path, children }: CellProps) {
 /**
  * The children of a stack, in a block flow: each in its cell, sized by the
  * stack's per child maps. `skip` leaves out the segments the container
- * places itself (a card's `media`), `order` is a kept order (see ui-core
- * `order.ts`).
+ * places itself (a card's `media`). A stack that keeps a keyed order draws
+ * by it (see ui-core `order.ts`).
  */
 export function StackChildren({
 	path,
 	layout,
 	skip,
-	order,
 }: {
 	path: Path;
 	layout: Layout;
 	skip?: ReadonlySet<string>;
-	order?: readonly string[];
 }) {
 	const maps = useChildMaps(path);
 	const Cell = layout.align === "stretch" ? BlockCell : BareCell;
@@ -384,7 +382,7 @@ export function StackChildren({
 	return (
 		<FlowProvider flow="block">
 			<StackContext.Provider value={value}>
-				<NodeChildren path={path} cell={StackCell} indexed skip={skip} order={order} />
+				<NodeChildren path={path} cell={StackCell} indexed skip={skip} />
 			</StackContext.Provider>
 		</FlowProvider>
 	);
@@ -397,7 +395,6 @@ export function Stack({
 	slot,
 	className,
 	skip,
-	order,
 	children,
 }: {
 	path: Path;
@@ -406,7 +403,6 @@ export function Stack({
 	slot?: string;
 	className?: string;
 	skip?: ReadonlySet<string>;
-	order?: readonly string[];
 	children?: ReactNode;
 }) {
 	return (
@@ -416,7 +412,7 @@ export function Stack({
 			style={flowStyle(layout)}
 		>
 			{children}
-			<StackChildren path={path} layout={layout} skip={skip} order={order} />
+			<StackChildren path={path} layout={layout} skip={skip} />
 		</div>
 	);
 }

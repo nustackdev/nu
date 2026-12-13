@@ -67,14 +67,14 @@ beforeEach(() => {
 	now = 1_000;
 	vi.spyOn(Date, "now").mockImplementation(() => now);
 	vi.stubGlobal("XMLHttpRequest", FakeXHR);
-	tree.getState().setSender((frame) => sent.push(frame));
+	tree.setSender((frame) => sent.push(frame));
 });
 
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
-	tree.getState().setSender(null);
+	tree.remove([]);
+	tree.setSender(null);
 	vi.unstubAllGlobals();
 	vi.restoreAllMocks();
 });
@@ -82,7 +82,7 @@ afterEach(() => {
 type Level = [string, string | null, Record<string, unknown>?];
 
 function put(...chain: Level[]) {
-	tree.getState().write(chain.map(([seg, type, props]) => [seg, type, props ?? {}]));
+	tree.write(chain.map(([seg, type, props]) => [seg, type, props ?? {}]));
 }
 
 function draw(path: string[]) {
@@ -90,7 +90,7 @@ function draw(path: string[]) {
 }
 
 function dispatch(path: string[], op: string, payload: unknown = null, id?: string) {
-	act(() => tree.getState().dispatch({ op, ref: path, payload, id }));
+	act(() => tree.dispatch({ op, ref: path, payload, id }));
 }
 
 async function settle() {
@@ -102,7 +102,7 @@ async function settle() {
 const notifies = () =>
 	sent.filter((f) => f.op === OPS.notify).map((f) => f.payload as Record<string, unknown>);
 const events = (event: string) => notifies().filter((p) => p.event === event);
-const valueAt = (path: string[]) => tree.getState().getIn(path)?.props.value;
+const valueAt = (path: string[]) => tree.getIn(path)?.props.value;
 
 function read(path: string[]): unknown {
 	dispatch(path, OPS.read, null, "r");

@@ -3,8 +3,8 @@
 // What is worth pinning here is not that a value shows up on screen, it is
 // who re-renders when it does. A node's props change must not wake its
 // siblings, and a node appearing somewhere else in the tree must not wake an
-// unrelated parent. Both fall out of immer's structural sharing plus a
-// shallow compare on the child list, so both are easy to lose by accident.
+// unrelated parent. Both fall out of per-path readers plus a shallow compare
+// on the child list, so both are easy to lose by accident.
 
 import { OPS, type Path } from "@nustackdev/ui-core";
 import { act } from "react";
@@ -43,7 +43,7 @@ beforeEach(() => {
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
+	tree.remove([]);
 	for (const type of registered.splice(0)) delete registry[type];
 });
 
@@ -82,22 +82,22 @@ describe("useNode", () => {
 	});
 
 	it("re-renders on the node's own change", () => {
-		tree.getState().write([["a", "Leaf", { value: "one" }]]);
+		tree.write([["a", "Leaf", { value: "one" }]]);
 		mount(<NodeView path={["a"]} />);
 		expect(text("a")).toBe("one");
 
 		act(() => {
-			tree.getState().setProps(["a"], { value: "two" });
+			tree.setProps(["a"], { value: "two" });
 		});
 		expect(text("a")).toBe("two");
 	});
 
 	it("does not re-render a node when a sibling changes", () => {
-		tree.getState().write([
+		tree.write([
 			["box", "Box"],
 			["a", "Leaf", { value: "a" }],
 		]);
-		tree.getState().write([
+		tree.write([
 			["box", "Box"],
 			["b", "Leaf", { value: "b" }],
 		]);
@@ -105,7 +105,7 @@ describe("useNode", () => {
 		const before = renders["box/a"];
 
 		act(() => {
-			tree.getState().setProps(["box", "b"], { value: "b2" });
+			tree.setProps(["box", "b"], { value: "b2" });
 		});
 
 		expect(text("box/b")).toBe("b2");
@@ -113,7 +113,7 @@ describe("useNode", () => {
 	});
 
 	it("does not re-render a parent when a child's props change", () => {
-		tree.getState().write([
+		tree.write([
 			["box", "Box"],
 			["a", "Leaf", { value: "a" }],
 		]);
@@ -121,7 +121,7 @@ describe("useNode", () => {
 		const before = renders.box;
 
 		act(() => {
-			tree.getState().setProps(["box", "a"], { value: "a2" });
+			tree.setProps(["box", "a"], { value: "a2" });
 		});
 
 		expect(text("box/a")).toBe("a2");
@@ -137,12 +137,12 @@ describe("useChildren", () => {
 	});
 
 	it("picks up a child that autovivifies later", () => {
-		tree.getState().write([["box", "Box"]]);
+		tree.write([["box", "Box"]]);
 		mount(<NodeView path={["box"]} />);
 		expect(text("box")).toBe("");
 
 		act(() => {
-			tree.getState().write([
+			tree.write([
 				["box", "Box"],
 				["late", "Leaf", { value: "hi" }],
 			]);
@@ -154,7 +154,7 @@ describe("useChildren", () => {
 		mount(<NodeView path={["box"]} />);
 		act(() => {
 			for (const seg of ["z", "m", "a"]) {
-				tree.getState().write([
+				tree.write([
 					["box", "Box"],
 					[seg, "Leaf", { value: seg }],
 				]);
@@ -168,7 +168,7 @@ describe("useChildren", () => {
 		mount(<NodeView path={["box"]} />);
 		act(() => {
 			for (const seg of ["z", "0", "m", "1"]) {
-				tree.getState().write([
+				tree.write([
 					["box", "Box"],
 					[seg, "Leaf", { value: seg }],
 				]);
@@ -180,16 +180,16 @@ describe("useChildren", () => {
 	});
 
 	it("does not re-render a parent when a node appears elsewhere", () => {
-		tree.getState().write([
+		tree.write([
 			["box", "Box"],
 			["a", "Leaf", { value: "a" }],
 		]);
-		tree.getState().write([["other", "Box"]]);
+		tree.write([["other", "Box"]]);
 		mount(<NodeView path={["box"]} />);
 		const before = renders.box;
 
 		act(() => {
-			tree.getState().write([
+			tree.write([
 				["other", "Box"],
 				["new", "Leaf", { value: "n" }],
 			]);
@@ -199,7 +199,7 @@ describe("useChildren", () => {
 	});
 
 	it("re-renders the parent when its own child list changes", () => {
-		tree.getState().write([
+		tree.write([
 			["box", "Box"],
 			["a", "Leaf", { value: "a" }],
 		]);
@@ -207,7 +207,7 @@ describe("useChildren", () => {
 		const before = renders.box;
 
 		act(() => {
-			tree.getState().write([
+			tree.write([
 				["box", "Box"],
 				["b", "Leaf", { value: "b" }],
 			]);
@@ -226,7 +226,7 @@ describe("NodeView", () => {
 	});
 
 	it("recurses to any depth", () => {
-		tree.getState().write([
+		tree.write([
 			["a", "Box"],
 			["b", "Box"],
 			["c", "Leaf", { value: "deep" }],
@@ -237,19 +237,19 @@ describe("NodeView", () => {
 
 	it("renders the children of an untyped node", () => {
 		// `mid` only exists because something below it was written.
-		tree.getState().write([["top", "Box"], ["mid"], ["leaf", "Leaf", { value: "through" }]]);
+		tree.write([["top", "Box"], ["mid"], ["leaf", "Leaf", { value: "through" }]]);
 		mount(<NodeView path={["top"]} />);
 		expect(text("top/mid/leaf")).toBe("through");
 	});
 
 	it("says so when a type has no component", () => {
-		tree.getState().write([["a", "NobodyRegisteredThis"]]);
+		tree.write([["a", "NobodyRegisteredThis"]]);
 		mount(<NodeView path={["a"]} />);
 		expect(host.textContent).toContain("no component for NobodyRegisteredThis");
 	});
 
 	it("drops a subtree the server removed", () => {
-		tree.getState().write([
+		tree.write([
 			["box", "Box"],
 			["a", "Leaf", { value: "a" }],
 		]);
@@ -257,7 +257,7 @@ describe("NodeView", () => {
 		expect(text("box/a")).toBe("a");
 
 		act(() => {
-			tree.getState().dispatch({ op: OPS.remove, ref: ["box", "a"], payload: null });
+			tree.dispatch({ op: OPS.remove, ref: ["box", "a"], payload: null });
 		});
 		expect(text("box/a")).toBeNull();
 	});
@@ -274,12 +274,12 @@ describe("registry", () => {
 					}),
 			},
 		});
-		tree.getState().write([["c", "Counter", { hits: 0 }]]);
+		tree.write([["c", "Counter", { hits: 0 }]]);
 		mount(<NodeView path={["c"]} />);
 		expect(text("c")).toBe("0");
 
 		act(() => {
-			tree.getState().dispatch({ op: "bump", ref: ["c"], payload: null });
+			tree.dispatch({ op: "bump", ref: ["c"], payload: null });
 		});
 		expect(text("c")).toBe("1");
 	});
@@ -290,7 +290,7 @@ describe("registry", () => {
 		mount(<NodeView path={["box"]} />);
 
 		act(() => {
-			tree.getState().dispatch({
+			tree.dispatch({
 				op: OPS.write,
 				ref: ["box", "fresh"],
 				payload: "appeared",
@@ -310,11 +310,11 @@ describe("registry", () => {
 			component: Leaf,
 			dispose: (ctx) => gone.push(ctx.path.join("/")),
 		});
-		tree.getState().write([["h", "Held", { value: "x" }]]);
+		tree.write([["h", "Held", { value: "x" }]]);
 		mount(<NodeView path={["h"]} />);
 
 		act(() => {
-			tree.getState().dispatch({ op: OPS.remove, ref: ["h"], payload: null });
+			tree.dispatch({ op: OPS.remove, ref: ["h"], payload: null });
 		});
 		expect(gone).toEqual(["h"]);
 	});
@@ -340,11 +340,11 @@ describe("NodeChildren cell", () => {
 	});
 
 	it("wraps every child in the cell, in insertion order", () => {
-		tree.getState().write([
+		tree.write([
 			["b", "Boxed"],
 			["one", "Leaf", { value: "1" }],
 		]);
-		tree.getState().write([
+		tree.write([
 			["b", "Boxed"],
 			["two", "Leaf", { value: "2" }],
 		]);
@@ -355,7 +355,7 @@ describe("NodeChildren cell", () => {
 	});
 
 	it("draws children bare without one", () => {
-		tree.getState().write([
+		tree.write([
 			["x", "Box"],
 			["one", "Leaf", { value: "1" }],
 		]);
@@ -387,17 +387,17 @@ describe("flow", () => {
 	});
 
 	it("is block when no container provides one", () => {
-		tree.getState().write([["f", "ShowFlow"]]);
+		tree.write([["f", "ShowFlow"]]);
 		mount(<NodeView path={["f"]} />);
 		expect(text("f")).toBe("block");
 	});
 
 	it("is the nearest container's", () => {
-		tree.getState().write([
+		tree.write([
 			["r", "RowLike"],
 			["f", "ShowFlow"],
 		]);
-		tree.getState().write([
+		tree.write([
 			["r", "RowLike"],
 			["l", "LineLike"],
 			["f", "ShowFlow"],
@@ -416,8 +416,8 @@ describe("useFill", () => {
 	it("reads the fill hint off the node's registered type", () => {
 		add("Wide", { component: ShowFill, fill: true });
 		add("Narrow", { component: ShowFill });
-		tree.getState().write([["w", "Wide"]]);
-		tree.getState().write([["n", "Narrow"]]);
+		tree.write([["w", "Wide"]]);
+		tree.write([["n", "Narrow"]]);
 		mount(
 			<>
 				<NodeView path={["w"]} />

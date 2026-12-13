@@ -24,26 +24,26 @@ beforeEach(() => {
 	document.body.appendChild(host);
 	root = createRoot(host);
 	sent = [];
-	tree.getState().setSender((frame) => sent.push(frame));
+	tree.setSender((frame) => sent.push(frame));
 });
 
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
-	tree.getState().setSender(null);
+	tree.remove([]);
+	tree.setSender(null);
 });
 
 function mount(props: Record<string, unknown>) {
-	tree.getState().write([["t", "DataTable", props]]);
+	tree.write([["t", "DataTable", props]]);
 	act(() => root.render(<NodeView path={["t"]} />));
 }
 
 function dispatch(op: string, payload: unknown, id?: string) {
-	act(() => tree.getState().dispatch({ op, ref: ["t"], payload, id }));
+	act(() => tree.dispatch({ op, ref: ["t"], payload, id }));
 }
 
-const props = () => tree.getState().getIn(["t"])?.props ?? {};
+const props = () => tree.getIn(["t"])?.props ?? {};
 const notifies = () => sent.filter((f) => f.op === OPS.notify).map((f) => f.payload);
 
 function cell(row: string, col: string): HTMLElement {
@@ -635,7 +635,7 @@ describe("DataTable, column cell specs", () => {
 		const link = cell("a", "site").querySelector("a");
 		expect(link?.getAttribute("href")).toBe("https://x.test");
 		expect(link?.textContent).toContain("x");
-		expect(tree.getState().getIn(["t", "~cells", "a", "status"])?.type).toBe("Badge");
+		expect(tree.getIn(["t", "~cells", "a", "status"])?.type).toBe("Badge");
 	});
 
 	it("follows the value, and a blank draws nothing", () => {
@@ -644,7 +644,7 @@ describe("DataTable, column cell specs", () => {
 		expect(cell("a", "status").textContent).toBe("late");
 		dispatch("set_row", { key: "a", row: { name: "a", status: "" } });
 		expect(cell("a", "status").textContent).toBe("");
-		expect(tree.getState().getIn(["t", "~cells", "a", "status"])).toBeNull();
+		expect(tree.getIn(["t", "~cells", "a", "status"])).toBeNull();
 	});
 
 	it("drops a row's drawn cells with the row", () => {
@@ -657,8 +657,8 @@ describe("DataTable, column cell specs", () => {
 			],
 		});
 		dispatch("remove_rows", { keys: ["a"] });
-		expect(tree.getState().getIn(["t", "~cells", "a"])).toBeNull();
-		expect(tree.getState().getIn(["t", "~cells", "b", "status"])?.type).toBe("Badge");
+		expect(tree.getIn(["t", "~cells", "a"])).toBeNull();
+		expect(tree.getIn(["t", "~cells", "b", "status"])?.type).toBe("Badge");
 	});
 
 	it("keeps the value as the data: the rows hold it as sent", () => {
@@ -672,7 +672,7 @@ describe("DataTable, column cell specs", () => {
 			rows: [{ s: "plain" }],
 		});
 		expect(host.querySelector("tbody")?.textContent).toContain("plain");
-		expect(tree.getState().getIn(["t", "~cells"])).toBeNull();
+		expect(tree.getIn(["t", "~cells"])).toBeNull();
 	});
 });
 

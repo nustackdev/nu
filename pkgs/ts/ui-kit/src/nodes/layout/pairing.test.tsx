@@ -21,11 +21,11 @@ beforeEach(() => {
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
+	tree.remove([]);
 });
 
 function body(seg: string, type: string, id: string, text: string) {
-	tree.getState().write([
+	tree.write([
 		[seg, type],
 		[id, "Text", { value: text }],
 	]);
@@ -44,7 +44,7 @@ describe("Tabs", () => {
 			{ id: "b", label: "B" },
 		];
 		act(() => {
-			tree.getState().write([["t", "Tabs", { tabs, active: "a" }]]);
+			tree.write([["t", "Tabs", { tabs, active: "a" }]]);
 			body("t", "Tabs", "b", "bee");
 			body("t", "Tabs", "a", "ay");
 		});
@@ -57,7 +57,7 @@ describe("Tabs", () => {
 
 	it("moves the bodies with a reordered tab list and leaves a missing body empty", () => {
 		act(() => {
-			tree.getState().write([
+			tree.write([
 				[
 					"t",
 					"Tabs",
@@ -90,7 +90,7 @@ describe("Accordion", () => {
 			{ id: "two", label: "Two" },
 		];
 		act(() => {
-			tree.getState().write([["acc", "Accordion", { sections, open: ["one", "two"] }]]);
+			tree.write([["acc", "Accordion", { sections, open: ["one", "two"] }]]);
 			body("acc", "Accordion", "two", "second");
 			body("acc", "Accordion", "one", "first");
 		});

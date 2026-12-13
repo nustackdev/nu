@@ -23,9 +23,7 @@ type Step = [string, string, Record<string, unknown>?];
 
 function write(...chain: Step[]) {
 	act(() => {
-		tree
-			.getState()
-			.write(chain.map(([seg, type, props]) => (props ? [seg, type, props] : [seg, type])));
+		tree.write(chain.map(([seg, type, props]) => (props ? [seg, type, props] : [seg, type])));
 	});
 }
 
@@ -44,7 +42,7 @@ beforeEach(() => {
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
+	tree.remove([]);
 });
 
 describe("Section", () => {
@@ -172,9 +170,7 @@ describe("Container", () => {
 		write(["p", "Container"]);
 		draw(["p"]);
 		for (const [width, css] of Object.entries(want)) {
-			act(() =>
-				tree.getState().dispatch({ op: "write", ref: ["p"], payload: { max_width: width } }),
-			);
+			act(() => tree.dispatch({ op: "write", ref: ["p"], payload: { max_width: width } }));
 			expect(q("[data-slot=container]")?.style.maxWidth).toBe(css);
 		}
 	});

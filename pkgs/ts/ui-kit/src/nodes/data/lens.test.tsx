@@ -30,32 +30,32 @@ beforeEach(() => {
 	document.body.appendChild(host);
 	root = createRoot(host);
 	sent = [];
-	tree.getState().setSender((frame) => sent.push(frame));
+	tree.setSender((frame) => sent.push(frame));
 });
 
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
-	tree.getState().setSender(null);
+	tree.remove([]);
+	tree.setSender(null);
 });
 
 function mount() {
 	act(() => {
-		tree.getState().write([["lens", "Lens", {}]]);
+		tree.write([["lens", "Lens", {}]]);
 		root.render(<NodeView path={["lens"]} />);
 	});
 }
 
 function setColumns(cursor: string[], columns: unknown[]) {
 	act(() => {
-		tree.getState().dispatch({ op: OPS.write, ref: ["lens"], payload: { cursor, columns } });
+		tree.dispatch({ op: OPS.write, ref: ["lens"], payload: { cursor, columns } });
 	});
 }
 
 function read(id: string) {
 	act(() => {
-		tree.getState().dispatch({ op: OPS.read, ref: ["lens"], payload: null, id });
+		tree.dispatch({ op: OPS.read, ref: ["lens"], payload: null, id });
 	});
 	return sent.find((f) => f.op === OPS.read && f.id === id)?.payload;
 }
@@ -69,7 +69,7 @@ describe("Lens", () => {
 	it("reads the cursor a write shipped, and keeps the columns", () => {
 		mount();
 		setColumns(["counts"], [ROOT_COLUMN]);
-		const props = tree.getState().getIn(["lens"])?.props;
+		const props = tree.getIn(["lens"])?.props;
 		expect(props?.cursor).toEqual(["counts"]);
 		expect(props?.columns).toEqual([ROOT_COLUMN]);
 		expect(read("r1")).toEqual(["counts"]);
@@ -87,7 +87,7 @@ describe("Lens", () => {
 		// The read follows the move before the server answers it.
 		expect(read("r2")).toEqual(["counts"]);
 		// The drawn cursor waits for the cascade: the trail never runs ahead.
-		expect(tree.getState().getIn(["lens"])?.props.cursor).toEqual([]);
+		expect(tree.getIn(["lens"])?.props.cursor).toEqual([]);
 		// The server's next write is where the lens is now.
 		setColumns(["title"], [ROOT_COLUMN]);
 		expect(read("r3")).toEqual(["title"]);

@@ -17,9 +17,7 @@ type Step = [string, string, Record<string, unknown>?];
 
 function draw(...chain: Step[]) {
 	act(() => {
-		tree
-			.getState()
-			.write(chain.map(([seg, type, props]) => (props ? [seg, type, props] : [seg, type])));
+		tree.write(chain.map(([seg, type, props]) => (props ? [seg, type, props] : [seg, type])));
 		root.render(<NodeView path={[chain[0][0]]} />);
 	});
 }
@@ -35,7 +33,7 @@ beforeEach(() => {
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
+	tree.remove([]);
 	vi.restoreAllMocks();
 });
 

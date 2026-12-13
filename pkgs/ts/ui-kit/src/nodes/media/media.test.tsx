@@ -35,11 +35,11 @@ beforeEach(() => {
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
+	tree.remove([]);
 });
 
 function mount(type: string, props: Record<string, unknown>, touch?: boolean) {
-	tree.getState().write([["n", type, props]]);
+	tree.write([["n", type, props]]);
 	const view = <NodeView path={["n"]} />;
 	act(() =>
 		root.render(touch === undefined ? view : <TouchProvider value={touch}>{view}</TouchProvider>),
@@ -47,7 +47,7 @@ function mount(type: string, props: Record<string, unknown>, touch?: boolean) {
 }
 
 function dispatch(payload: unknown) {
-	act(() => tree.getState().dispatch({ op: OPS.write, ref: ["n"], payload }));
+	act(() => tree.dispatch({ op: OPS.write, ref: ["n"], payload }));
 }
 
 const slot = (name: string) => host.querySelector<HTMLElement>(`[data-slot=${name}]`);
@@ -182,7 +182,7 @@ describe("Image", () => {
 		mount("Image", { src: "/a.png", alt: "Shot", download: "/a.png?download=1" });
 		expect(cls(slot("media-download"))).toContain("opacity-0");
 		act(() => root.unmount());
-		tree.getState().remove([]);
+		tree.remove([]);
 		root = createRoot(host);
 		mount("Image", { src: "/a.png", alt: "Shot", download: "/a.png?download=1" }, true);
 		expect(cls(slot("media-download"))).not.toContain("opacity-0");
@@ -191,7 +191,7 @@ describe("Image", () => {
 		const h = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(300);
 		try {
 			act(() => root.unmount());
-			tree.getState().remove([]);
+			tree.remove([]);
 			root = createRoot(host);
 			mount("Image", { src: "/a.png", alt: "Shot", zoom: true }, true);
 			const img = slot("image-viewer-stage")?.querySelector("img") as HTMLImageElement;
@@ -310,7 +310,7 @@ describe("Video", () => {
 		expect(slot("video")?.dataset.state).toBe("playing");
 		expect(slot("video-controls")?.hasAttribute("data-shown")).toBe(false);
 		act(() => root.unmount());
-		tree.getState().remove([]);
+		tree.remove([]);
 		root = createRoot(host);
 		mount("Video", { src: "/clip.mp4" }, true);
 		play();

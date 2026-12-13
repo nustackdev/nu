@@ -14,11 +14,11 @@
 // props, `padding`, `gap` between items, `divided` a hairline between them.
 //
 // The children are a keyed, ordered collection. A child's segment is its
-// key; where it draws is its place in the order the node keeps in
-// `props.order` (ui-core `order.ts`). Until an order op arrives there is no
+// key; where it draws is its place in the keyed order the node keeps
+// (ui-core `order.ts`). Until an order op arrives there is no
 // kept order and children draw in index order as above; the first op writes
-// the drawn order down, and from then on a child with no place draws after
-// the placed ones. The string items always draw first.
+// the drawn order down, and from then on a child written with no place
+// takes the last one. The string items always draw first.
 //
 // Wire (the strings; children arrive as their own nodes):
 //   write   a list replaces the items wholesale, each one stringified; a map
@@ -27,7 +27,7 @@
 // Wire (the child order, see ui-core `ORDER_OPS`):
 //   insert_item, move_item, remove_item, truncate_items, keep_items, order_items
 
-import { asOrder, ORDER_PROP, orderHandlers } from "@nustackdev/ui-core";
+import { orderHandlers } from "@nustackdev/ui-core";
 import type { CSSProperties } from "react";
 import { ListItem, List as ListPrimitive, type ListVariant } from "../../components/content/list";
 import { cn } from "../../lib/utils";
@@ -62,7 +62,6 @@ function ListView({ path }: NodeProps) {
 	const variant = useEnumProp(path, "variant", VARIANTS, "bullet");
 	const rawStart = useProp<unknown>(path, "start", 1);
 	const start = typeof rawStart === "number" ? rawStart : 1;
-	const order = asOrder(useProp<unknown>(path, ORDER_PROP, undefined));
 	const layout = useLayout(path, DEFAULTS);
 	const style = {
 		...layout.size,
@@ -87,7 +86,7 @@ function ListView({ path }: NodeProps) {
 				<ListItem key={i}>{item}</ListItem>
 			))}
 			<FlowProvider flow="block">
-				<NodeChildren path={path} cell={ItemCell} indexed order={order} />
+				<NodeChildren path={path} cell={ItemCell} indexed />
 			</FlowProvider>
 		</ListPrimitive>
 	);

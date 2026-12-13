@@ -47,7 +47,7 @@ export function step(segment: string, type: string, props: Props = {}): ChainSte
 
 /** Clear `root` and write the seed into the store. Idempotent, so safe under StrictMode. */
 export function seed({ root, chains, frames = [] }: NodeSeed): void {
-	const store = tree.getState();
+	const store = tree;
 	store.remove([root]);
 	for (const chain of chains) store.write(chain);
 	for (const frame of frames) store.dispatch(frame);
@@ -109,7 +109,7 @@ export type FrameSeed = {
 
 /** Clear `root` and dispatch the frames, the way a live tab takes them. */
 export function seedFrames({ root, frames }: FrameSeed): void {
-	const store = tree.getState();
+	const store = tree;
 	store.remove([root]);
 	for (const frame of frames) store.dispatch(frame);
 }

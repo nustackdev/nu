@@ -123,7 +123,7 @@ function Streaming() {
 		const id = setInterval(() => {
 			t++;
 			const send = (series: string, y: number) =>
-				tree.getState().dispatch({
+				tree.dispatch({
 					op: "append",
 					ref: [root, "live"],
 					payload: { series, points: [[t, Math.round(y * 10) / 10]] },

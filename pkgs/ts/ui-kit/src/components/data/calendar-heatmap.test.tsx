@@ -119,7 +119,7 @@ beforeEach(() => {
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
+	tree.remove([]);
 });
 
 describe("CalendarHeatmap", () => {
@@ -160,7 +160,7 @@ describe("CalendarHeatmap", () => {
 
 describe("CalendarHeatmap", () => {
 	it("reads values and chrome off the node", () => {
-		tree.getState().write([
+		tree.write([
 			[
 				"n",
 				"CalendarHeatmap",
@@ -180,7 +180,7 @@ describe("CalendarHeatmap", () => {
 	});
 
 	it("survives a bad values payload", () => {
-		tree.getState().write([["n", "CalendarHeatmap", { values: [1, 2], weeks: "x" }]]);
+		tree.write([["n", "CalendarHeatmap", { values: [1, 2], weeks: "x" }]]);
 		act(() => root.render(<NodeView path={["n"]} />));
 		expect(host.querySelector("[role=application]")?.children).toHaveLength(53 * 7);
 	});

@@ -61,14 +61,14 @@ beforeEach(() => {
 	sent = [];
 	FakeXHR.all = [];
 	vi.stubGlobal("XMLHttpRequest", FakeXHR);
-	tree.getState().setSender((frame) => sent.push(frame));
+	tree.setSender((frame) => sent.push(frame));
 });
 
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
-	tree.getState().setSender(null);
+	tree.remove([]);
+	tree.setSender(null);
 	media.restore();
 	vi.unstubAllGlobals();
 	vi.restoreAllMocks();
@@ -76,12 +76,12 @@ afterEach(() => {
 });
 
 function mount(props: Record<string, unknown> = {}) {
-	tree.getState().write([["n", "MicCapture", props]]);
+	tree.write([["n", "MicCapture", props]]);
 	act(() => root.render(<NodeView path={["n"]} />));
 }
 
 function dispatch(op: string, payload: unknown = null, id?: string) {
-	act(() => tree.getState().dispatch({ op, ref: ["n"], payload, id }));
+	act(() => tree.dispatch({ op, ref: ["n"], payload, id }));
 }
 
 async function settle() {
@@ -97,7 +97,7 @@ const statuses = () =>
 	notifies()
 		.filter((p) => p.event === "status")
 		.map((p) => (p.error ? `${p.status}:${p.error}` : p.status));
-const value = () => tree.getState().getIn(["n"])?.props.value as Record<string, unknown> | null;
+const value = () => tree.getIn(["n"])?.props.value as Record<string, unknown> | null;
 
 function button(name: string): HTMLButtonElement {
 	const found = [...host.querySelectorAll<HTMLButtonElement>("button")].find(

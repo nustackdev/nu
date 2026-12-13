@@ -57,7 +57,7 @@
 // fill child keeps 240px as its narrowest, so it still wraps), `basis` the
 // width a child starts from, `align_self`, and `sticky` ("left" / "right").
 
-import { asOrder, getNode, ORDER_PROP, orderHandlers, type Path } from "@nustackdev/ui-core";
+import { orderHandlers, type Path, type TreeNode } from "@nustackdev/ui-core";
 import { type CSSProperties, createContext, useContext, useMemo, useState } from "react";
 import { STACK_WIDTH } from "../../lib/stack";
 import { cn } from "../../lib/utils";
@@ -70,11 +70,10 @@ import {
 	type NodeEntry,
 	type NodeProps,
 	useBoolProp,
+	useChildFold,
 	useFill,
 	useNode,
 	useNumberProp,
-	useProp,
-	useTree,
 } from "../../tree";
 import {
 	type ChildMaps,
@@ -156,16 +155,22 @@ function RowCell({ path, children }: CellProps) {
 	);
 }
 
-/** How many children of the row at `path` fill (hidden ones left out). */
+/**
+ * How many children of the row at `path` fill (hidden ones left out). Read
+ * child by child: whether a child fills may turn on its own props, never on
+ * anything below it.
+ */
 function useFillCount(path: Path): number {
-	return useTree((s) => {
-		const node = getNode(s.root, path);
-		let n = 0;
-		for (const child of node?.children.values() ?? []) {
-			if (!child.hidden && isFill(child.type, child.props)) n++;
-		}
-		return n;
-	});
+	return useChildFold(path, fillsOne, countFills);
+}
+
+const fillsOne = (_segment: string, child: TreeNode) =>
+	!child.hidden && isFill(child.type, child.props);
+
+function countFills(children: ReadonlyMap<string, boolean>): number {
+	let n = 0;
+	for (const fills of children.values()) if (fills) n++;
+	return n;
 }
 
 function RowView({ path }: NodeProps) {
@@ -174,7 +179,6 @@ function RowView({ path }: NodeProps) {
 	const fills = useFillCount(path);
 	const split = !wrap && fills >= 2;
 	const stackBelow = useNumberProp(path, "stack_below", split ? STACK_WIDTH : 0);
-	const order = asOrder(useProp<unknown>(path, ORDER_PROP, undefined));
 	const maps = useChildMaps(path);
 	const [el, setEl] = useState<HTMLDivElement | null>(null);
 	const width = useWidth(el, stackBelow > 0);
@@ -198,7 +202,7 @@ function RowView({ path }: NodeProps) {
 		>
 			<RowContext.Provider value={value}>
 				<FlowProvider flow="row">
-					<NodeChildren path={path} cell={RowCell} indexed order={order} />
+					<NodeChildren path={path} cell={RowCell} indexed />
 				</FlowProvider>
 			</RowContext.Provider>
 		</div>

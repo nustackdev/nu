@@ -22,11 +22,11 @@ beforeEach(() => {
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
+	tree.remove([]);
 });
 
 function text(parent: string, type: string, seg: string, value: string) {
-	tree.getState().write([
+	tree.write([
 		[parent, type],
 		[seg, "Text", { value }],
 	]);
@@ -54,7 +54,7 @@ describe("positions draw in number order", () => {
 describe("children a container cannot draw", () => {
 	it("Tabs names a child no tab has", () => {
 		act(() => {
-			tree.getState().write([["t", "Tabs", { tabs: [{ id: "a", label: "A" }] }]]);
+			tree.write([["t", "Tabs", { tabs: [{ id: "a", label: "A" }] }]]);
 			text("t", "Tabs", "a", "ay");
 			text("t", "Tabs", "zz", "lost");
 		});
@@ -65,7 +65,7 @@ describe("children a container cannot draw", () => {
 
 	it("Accordion names a child no section has", () => {
 		act(() => {
-			tree.getState().write([["a", "Accordion", { sections: [{ id: "s", label: "S" }] }]]);
+			tree.write([["a", "Accordion", { sections: [{ id: "s", label: "S" }] }]]);
 			text("a", "Accordion", "s", "body");
 			text("a", "Accordion", "q", "lost");
 		});
@@ -87,11 +87,11 @@ describe("children a container cannot draw", () => {
 describe("a bare level", () => {
 	it("hides what is there without claiming a kind", () => {
 		act(() => text("r", "Row", "0", "zero"));
-		const ok = tree.getState().write([
+		const ok = tree.write([
 			["r", "Row"],
 			["0", null],
 		]);
 		expect(ok).toBe(true);
-		expect(tree.getState().getIn(["r", "0"])?.type).toBe("Text");
+		expect(tree.getIn(["r", "0"])?.type).toBe("Text");
 	});
 });

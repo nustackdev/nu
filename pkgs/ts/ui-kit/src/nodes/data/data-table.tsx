@@ -127,7 +127,7 @@
 // The main read is the selection: the selected keys of rows still shown, in the
 // order `selected` holds them, [] for none.
 
-import { getNode, type NodeHandler, type Path, type Props } from "@nustackdev/ui-core";
+import type { NodeHandler, Path, Props } from "@nustackdev/ui-core";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Text } from "../../components/content/text";
 import {
@@ -246,26 +246,24 @@ function SpecCell({
 	const at = useMemo(() => [...path, CELLS, row, column], [key]);
 	const props = useMemo(() => cellProps(spec, value), [spec, value]);
 	useLayoutEffect(() => {
-		const store = tree.getState();
-		const there = store.getIn(at);
+		const there = tree.getIn(at);
 		if (!props) {
-			if (there) store.remove(at);
+			if (there) tree.remove(at);
 			return;
 		}
-		if (there && there.type !== spec.kind) store.remove(at);
+		if (there && there.type !== spec.kind) tree.remove(at);
 		const kept = there && there.type === spec.kind ? there.props : {};
 		const cleared: Props = {};
 		for (const k of Object.keys(kept)) if (!(k in props)) cleared[k] = undefined;
 		const above = at.slice(0, -1).map((s) => [s, null] as [string, null]);
-		store.write([...above, [at[at.length - 1], spec.kind]], { ...cleared, ...props });
+		tree.write([...above, [at[at.length - 1], spec.kind]], { ...cleared, ...props });
 	}, [at, spec.kind, props]);
 	useLayoutEffect(
 		() => () => {
-			const store = tree.getState();
-			store.remove(at);
+			tree.remove(at);
 			// The row's holder goes with its last cell.
 			const holder = at.slice(0, -1);
-			if (getNode(store.root, holder)?.children.size === 0) store.remove(holder);
+			if (tree.getIn(holder)?.children.size === 0) tree.remove(holder);
 		},
 		[at],
 	);

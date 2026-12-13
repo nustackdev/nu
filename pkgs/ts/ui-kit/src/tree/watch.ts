@@ -19,5 +19,5 @@ export const ANY = ANY_EVENT;
 
 /** Whether the server listens for `event` on the node at `path`. */
 export function isWatched(path: Path, event: string): boolean {
-	return tree.getState().isWatched(path, event);
+	return tree.isWatched(path, event);
 }

@@ -19,20 +19,20 @@ beforeEach(() => {
 	document.body.appendChild(host);
 	root = createRoot(host);
 	sent = [];
-	tree.getState().setSender((frame) => sent.push(frame));
+	tree.setSender((frame) => sent.push(frame));
 });
 
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
-	tree.getState().setSender(null);
+	tree.remove([]);
+	tree.setSender(null);
 });
 
 function mount(seg: string, type: string, props: Record<string, unknown>) {
 	act(() => {
-		tree.getState().write([[seg, type, props]]);
-		tree.getState().write([
+		tree.write([[seg, type, props]]);
+		tree.write([
 			[seg, type],
 			["note", "Text", { value: "inside the body" }],
 		]);
@@ -42,7 +42,7 @@ function mount(seg: string, type: string, props: Record<string, unknown>) {
 
 function write(seg: string, payload: unknown) {
 	act(() => {
-		tree.getState().dispatch({ op: OPS.write, ref: [seg], payload });
+		tree.dispatch({ op: OPS.write, ref: [seg], payload });
 	});
 }
 
@@ -91,12 +91,12 @@ describe("Collapsible", () => {
 // A header Row under `seg` at `key`: a line of text and a button in it.
 function header(seg: string, type: string, key: string) {
 	act(() => {
-		tree.getState().write([
+		tree.write([
 			[seg, type],
 			[key, "Row"],
 			["name", "Text", { value: "read_file" }],
 		]);
-		tree.getState().write([
+		tree.write([
 			[seg, type],
 			[key, "Row"],
 			["go", "Button", { label: "Open" }],
@@ -192,8 +192,8 @@ describe("Accordion header", () => {
 
 	function mountAcc() {
 		act(() => {
-			tree.getState().write([["a", "Accordion", { sections, open: [] }]]);
-			tree.getState().write([
+			tree.write([["a", "Accordion", { sections, open: [] }]]);
+			tree.write([
 				["a", "Accordion"],
 				["one", "Text", { value: "first" }],
 			]);
@@ -269,16 +269,16 @@ describe("Drawer", () => {
 		expect(sent).toEqual([
 			{ op: OPS.notify, ref: ["s"], payload: { event: "change", value: false }, id: undefined },
 		]);
-		expect(tree.getState().getIn(["s"])?.props.open).toBe(false);
+		expect(tree.getIn(["s"])?.props.open).toBe(false);
 	});
 
 	it("closes on the close button, and a server write opens it again", () => {
 		mount("s", "Drawer", { open: true, title: "Edit host" });
 		act(() => (document.querySelector("[data-slot=drawer-close-icon]") as HTMLElement).click());
 		expect(sent.at(-1)?.payload).toEqual({ event: "change", value: false });
-		expect(tree.getState().getIn(["s"])?.props.open).toBe(false);
+		expect(tree.getIn(["s"])?.props.open).toBe(false);
 		write("s", { open: true });
-		expect(tree.getState().getIn(["s"])?.props.open).toBe(true);
+		expect(tree.getIn(["s"])?.props.open).toBe(true);
 	});
 
 	it("never notifies when not dismissible, and draws no close button", () => {
@@ -328,7 +328,7 @@ describe("Popover", () => {
 			payload: { event: "change", value: true },
 			id: undefined,
 		});
-		expect(tree.getState().getIn(["p"])?.props.open).toBe(true);
+		expect(tree.getIn(["p"])?.props.open).toBe(true);
 	});
 
 	it("opens and closes from a server write without notifying, at its width", () => {
