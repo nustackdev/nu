@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Ordered ui lists keep their order by key, each change costing one place
 - The ui tree wakes only readers of the path that changed
 - Watches reshape each delivered key with a plain function, no tree overhead
 - Per-key reactions start the keys already there; one failing key never stops the rest
