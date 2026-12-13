@@ -19,6 +19,7 @@ Usage:
 
     ctx.get(Storage)                                # -> rocksdb
     ctx.get(View, Market, site=(5,), path=(...,))   # -> shard_a
+    ctx.unbind(Storage).has(Storage)                # -> False
 
 A parent hands values to its body only through mem: a binding pushes a frame
 holding a dict under a Shape, and the Shape's refs read it (``nu.lang.binding``).
@@ -90,12 +91,21 @@ class Context:
         """
         return self._push(fabric_type, tags, predicates, _Entry.deferred(factory))
 
+    def unbind(self, fabric_type: type) -> Context:
+        """A new Context where ``fabric_type`` reads as never bound.
+
+        Every binding of the type below the new frame is hidden, whatever its
+        tags or guards, so ``get`` raises and ``has`` is False. A binding
+        pushed on top of it is seen as usual.
+        """
+        return self._push(fabric_type, (), {}, None)
+
     def _push(
         self,
         fabric_type: object,
         tags: tuple[object, ...],
         predicates: dict[str, Callable],
-        entry: _Entry,
+        entry: _Entry | None,
     ) -> Context:
         ctx = Context.__new__(Context)
         ctx._top = _Frame(self._top, fabric_type, frozenset(tags), predicates, entry)

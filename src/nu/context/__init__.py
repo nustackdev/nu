@@ -15,7 +15,8 @@ handles, compute actors, the mem dicts Shapes read.
   ``FabricRef.exists()``, since a bound ``NULL`` reads like no binding.
 - ``provide`` - ``Provide`` / ``ProvideList`` / ``ProvideDict`` / ``With``,
   the Brackets that construct fabrics on entry, bind them on ctx for the
-  body's duration, and tear them down in reverse on exit.
+  body's duration, and tear them down in reverse on exit; ``Without``, the
+  Bracket that hides a binding from its body.
 
 Values a parent hands its body never go here by name: they go through mem
 (``nu.let`` and the bindings in ``nu.lang.binding``). Other concrete fabrics
@@ -27,7 +28,7 @@ Nothing in ``nu.core`` touches a fabric - core is the pure Python builtins.
 from __future__ import annotations
 
 from .fabric import Fabric
-from .provide import Provide, ProvideDict, ProvideList, With
+from .provide import Provide, ProvideDict, ProvideList, With, Without
 from .queries import FabricExists
 from .refs import FabricRef
 
@@ -40,4 +41,5 @@ __all__ = [
     "ProvideDict",
     "ProvideList",
     "With",
+    "Without",
 ]
