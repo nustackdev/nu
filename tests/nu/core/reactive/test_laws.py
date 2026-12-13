@@ -3,8 +3,9 @@
 Two laws live here:
 
 - An arm error propagates out of ``ReconcileLatestEach``, ``ReconcileLatest``,
-  ``ReactLatestEach``, ``ReactEach`` and ``ReconcileEach``: the running
-  siblings are cancelled and drained, then the subscription is let go.
+  ``ReactEach`` and ``ReconcileEach``: the running siblings are cancelled and
+  drained, then the subscription is let go. ``ReactLatestEach`` is the
+  exception: an error ends that key's run only (``event/test_latest_each.py``).
 - An arm runs once per appearance of its id: a finished arm of
   ``ReconcileLatestEach`` or ``ReconcileLatest`` is not started again while
   its id stays, and is born again after the id leaves and returns.
@@ -33,7 +34,6 @@ from _support.reactive import FEED, QUIET, Body, Feed, Read, settle_loop, start,
 
 from nu.core.reactive import (
     ReactEach,
-    ReactLatestEach,
     ReconcileEach,
     ReconcileLatest,
     ReconcileLatestEach,
@@ -119,12 +119,6 @@ _ERROR_CASES = [
         None,
         _fire_both,
         id="ReactEach",
-    ),
-    pytest.param(
-        lambda s, b: ReactLatestEach(FEED, b),
-        None,
-        _fire_both,
-        id="ReactLatestEach",
     ),
 ]
 
