@@ -30,7 +30,8 @@ order per key with keys side by side, ``ReactLatest`` restarts its one body
 on a newer key, ``ReactLatestEach`` restarts only that key's body.
 ``ReactOnce`` and ``ReactWhile`` end: after one change, or once a condition
 turns false. An error a body raises ends the flow after the other running
-bodies are cancelled and drained.
+bodies are cancelled and drained, except in ``ReactLatestEach``, where it
+ends that key's run only and the flow keeps following.
 
 One module per flow: ``once`` (``ReactOnce``), ``while_`` (``ReactWhile``),
 ``every`` (``ReactEvery``), ``latest`` (``ReactLatest``), ``each``

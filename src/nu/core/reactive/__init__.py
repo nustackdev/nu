@@ -31,9 +31,12 @@ per key or id::
     wait / end   ReactOnce      -                 WaitUntil         -
                  ReactWhile                       ReconcileWhile
 
-Every flow lets an unhandled error out: an arm that raises cancels and
-drains its siblings, closes the subscription and re-raises. Isolation and
-supervision are composed with ``TryCatch`` and ``Retry``.
+Every flow but ``ReactLatestEach`` lets an unhandled error out: an arm that
+raises cancels and drains its siblings, closes the subscription and
+re-raises. Isolation and supervision are composed with ``TryCatch`` and
+``Retry``. ``ReactLatestEach`` runs one arm per key, each its own thing: an
+arm that raises ends alone, its error goes to the event loop's exception
+handler, and the key's next notification starts it again.
 
 Layout: ``protocol`` (the contract), ``sources/`` (the ``On*`` queries),
 ``event/`` and ``level/`` (one module per flow), and the private ``_body``

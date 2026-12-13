@@ -1,11 +1,11 @@
 """The arm book: live arms kept by id, for the flows that run one body per id.
 
 A flow that runs a body per id (``ReconcileLatestEach``, ``ReconcileLatest``,
-``ReactLatestEach``) keeps an ``ArmBook``: a dict from id to the task running
-that id's arm. Ids are whatever the flow keys by, an element read from state
-or a notification key, as long as they are hashable. How an arm is started is
-the flow's business: the book is handed a ``spawn`` callable that starts one
-arm for one id and returns its task.
+and ``ReactEach`` through ``KeyedQueues``) keeps an ``ArmBook``: a dict from
+id to the task running that id's arm. Ids are whatever the flow keys by, an
+element read from state or a notification key, as long as they are hashable.
+How an arm is started is the flow's business: the book is handed a ``spawn``
+callable that starts one arm for one id and returns its task.
 
 Two ways to move the live set. ``align(ids)`` makes it match a read: an id
 with no arm gets one, an arm whose id is gone is cancelled and drained, every
@@ -54,7 +54,10 @@ class ArmBook:
         - Ids must be hashable: the book is a dict keyed by them. An id that
           is not raises ``TypeError`` naming the owner.
         - The first arm to raise is kept. ``wait``, ``align`` and ``restart``
-          raise it, and nothing is started after it.
+          raise it, and nothing is started after it. ``restart`` does not
+          sweep the other arms, so it only sees an error whose done callback
+          has run: a sibling that raised in the same tick is raised at the
+          next ``wait`` instead.
         - An arm cancelled by a death or a restart is not done and not an
           error; one that raises something else while it unwinds is an error
           like any other.
@@ -152,7 +155,9 @@ class ArmBook:
             The first arm error, if any arm has raised.
         """
         _unique(self._owner, (key,))
-        self.sweep()
+        # No sweep: a restart touches its own id only, so it costs the same
+        # however many arms run. An arm of this id that already ended is
+        # settled by the kill below.
         self._raise_failed()
         task = self.arms.pop(key, None)
         if task is not None:
