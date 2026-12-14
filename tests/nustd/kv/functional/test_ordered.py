@@ -6,6 +6,7 @@ Verifies:
 - insert_before / insert_after place next to an anchor, errors on bad ids.
 - move(before=/after=) relocates without touching the value.
 - first / last read the ends, raise when empty or missing, or give an explicit default.
+- keys(after=, limit=) / reversed_keys(before=, limit=) read a window from an anchor.
 - Whole-value set and read keep the order; the view is a MutableMapping.
 - Path export/import carries the view class; lazy/eager facets.
 """
@@ -326,6 +327,62 @@ async def test_first_last_default_async(ctx) -> None:
     _fill(ctx, ["a", "b"])
     assert (await arun(Plane.cells.first("none"), ctx))[0] == "a"
     assert (await arun(Plane.cells.last("none"), ctx))[0] == "b"
+
+
+# ============================================================================
+# WINDOW READS
+# ============================================================================
+
+
+def _page(ctx, term) -> list[str]:
+    return list(run(term, ctx)[0])
+
+
+def test_window_after_an_anchor(ctx) -> None:
+    _fill(ctx, ["a", "b", "c", "d", "e"])
+    assert _page(ctx, Plane.cells.keys(after="b", limit=2)) == ["c", "d"]
+    assert _page(ctx, Plane.cells.keys(after="d", limit=5)) == ["e"]
+    assert _page(ctx, Plane.cells.keys(after="e", limit=1)) == []
+
+
+def test_window_before_an_anchor_reads_backwards(ctx) -> None:
+    _fill(ctx, ["a", "b", "c", "d", "e"])
+    assert _page(ctx, Plane.cells.reversed_keys(before="d", limit=2)) == ["c", "b"]
+    assert _page(ctx, Plane.cells.reversed_keys(before="a", limit=1)) == []
+
+
+def test_window_from_an_end(ctx) -> None:
+    _fill(ctx, ["a", "b", "c"])
+    assert _page(ctx, Plane.cells.keys(limit=2)) == ["a", "b"]
+    assert _page(ctx, Plane.cells.reversed_keys(limit=2)) == ["c", "b"]
+
+
+def test_window_follows_placement_not_insertion(ctx) -> None:
+    _fill(ctx, ["a", "b", "c"])
+    run(Plane.cells.insert_after("a", "x"), ctx)
+    run(Plane.cells.move("c", before="a"), ctx)
+    assert _page(ctx, Plane.cells.keys(after="c", limit=3)) == ["a", "x", "b"]
+    assert _page(ctx, Plane.cells.reversed_keys(before="b", limit=3)) == ["x", "a", "c"]
+
+
+def test_window_anchor_is_a_term(ctx) -> None:
+    _fill(ctx, ["a", "b", "c"])
+    run(Plane.name.set("a"), ctx)
+    assert _page(ctx, Plane.cells.keys(after=Plane.name, limit=1)) == ["b"]
+
+
+def test_window_absent_anchor_raises(ctx) -> None:
+    _fill(ctx, ["a", "b"])
+    run(Plane.cells.del_item("a"), ctx)
+    with pytest.raises(KeyError):
+        run(Plane.cells.keys(after="a", limit=1), ctx)
+    with pytest.raises(KeyError):
+        run(Plane.cells.reversed_keys(before="a", limit=1), ctx)
+
+
+async def test_window_async(ctx) -> None:
+    _fill(ctx, ["a", "b", "c"])
+    assert list((await arun(Plane.cells.keys(after="a", limit=1), ctx))[0]) == ["b"]
 
 
 # ============================================================================

@@ -1,7 +1,8 @@
 """Tests for ReactLatestEach, driven end to end against a hand-fired subscription.
 
 Its whole contract is which run a notification restarts: that key's, and no
-other.
+other. Also: the initial read starts runs for the keys already there, after
+subscribing, and one key's error ends that key's run only.
 """
 
 from __future__ import annotations
@@ -10,7 +11,7 @@ import asyncio
 from typing import TYPE_CHECKING
 
 import pytest
-from _support.reactive import FEED, Body, Feed, settle_loop, start, stop, until
+from _support.reactive import FEED, Body, Feed, Read, settle_loop, start, stop, until
 
 import nu
 from nu.core.reactive.event import ReactLatest, ReactLatestEach
@@ -34,7 +35,8 @@ def test_react_latest_each_is_control():
 def test_react_latest_each_constructs():
     change = ItemRef("sub")
     body = ItemRef("body")
-    assert len(nu.tree.children(ReactLatestEach(change, body))) == 2
+    # [change, body, initial]: initial defaults to no keys.
+    assert len(nu.tree.children(ReactLatestEach(change, body))) == 3
 
 
 # ---------------------------------------------------------------------------
@@ -62,10 +64,8 @@ def test_react_latest_each_mirrors_react_latest_metadata():
     assert each.attr(each.root, Attr.REQUIRES_ASYNC) == latest.attr(
         latest.root, Attr.REQUIRES_ASYNC
     )
-    # ReactLatest's params also take its trailing ``initial`` child.
-    assert each.attr(each.root, Attr.PARAM_SLOTS) | {2} == latest.attr(
-        latest.root, Attr.PARAM_SLOTS
-    )
+    # Both take a trailing ``initial`` child as a param.
+    assert each.attr(each.root, Attr.PARAM_SLOTS) == latest.attr(latest.root, Attr.PARAM_SLOTS)
 
 
 def test_react_latest_each_sync_thunk_raises():
@@ -188,11 +188,13 @@ async def test_react_latest_each_collapses_a_burst_on_one_key_and_keeps_the_othe
     for key in ("a", "b", "a"):
         feed.fire(key)
     await asyncio.sleep(0.01)
-    gate.set()
+    # b did not wait for a's unwind.
     await until(lambda: ("start", "b") in log)
+    gate.set()
+    await until(lambda: log.count(("start", "a")) == 2)
     await asyncio.sleep(0.02)
     # One restart for a, one birth for b, nothing replayed.
-    assert log == [("start", "a"), ("end", "a"), ("start", "a"), ("start", "b")]
+    assert log == [("start", "a"), ("start", "b"), ("end", "a"), ("start", "a")]
     await stop(task)
 
 
@@ -220,14 +222,20 @@ async def test_react_latest_each_gives_each_run_a_fresh_frame():
     await stop(task)
 
 
-async def test_react_latest_each_body_error_propagates_and_cancels_the_others():
-    feed, log = Feed(), []
+def _caught(errors: list) -> None:
+    """Route the loop's exception handler into ``errors`` for this test."""
+    asyncio.get_running_loop().set_exception_handler(lambda loop, c: errors.append(c))
+
+
+async def test_react_latest_each_body_error_ends_that_key_only():
+    feed, log, errors = Feed(), [], []
+    _caught(errors)
 
     async def body(rt: Runtime, k: object) -> None:
         key = k
+        log.append(("start", key))
         if key == "boom":
             raise ValueError("boom")
-        log.append(("start", key))
         try:
             await asyncio.Event().wait()
         finally:
@@ -238,71 +246,221 @@ async def test_react_latest_each_body_error_propagates_and_cancels_the_others():
     feed.fire("a")
     await until(lambda: log == [("start", "a")])
     feed.fire("boom")
-    with pytest.raises(ValueError, match="boom"):
-        await asyncio.wait_for(task, 2)
-    # The sibling was cancelled and drained before the flow let go.
-    assert log == [("start", "a"), ("end", "a")]
-    assert feed.receivers == []
+    await until(lambda: errors)
+    # The error was reported, the flow and the sibling kept going.
+    assert isinstance(errors[0]["exception"], ValueError)
+    assert "'boom'" in errors[0]["message"]
+    assert not task.done()
+    assert ("end", "a") not in log
+    # The next notification for the failed key starts it fresh.
+    feed.fire("boom")
+    await until(lambda: len(errors) == 2)
+    assert log.count(("start", "boom")) == 2
+    await stop(task)
     assert feed.closed
 
 
-async def test_react_latest_each_error_while_unwinding_propagates_before_the_restart():
-    feed, starts = Feed(), []
+async def test_react_latest_each_error_while_unwinding_still_restarts_the_key():
+    feed, starts, errors = Feed(), [], []
+    _caught(errors)
 
     async def body(rt: Runtime, k: object) -> None:
         starts.append(k)
         try:
             await asyncio.Event().wait()
         finally:
-            raise ValueError("unwind")
+            if len(starts) == 1:
+                raise ValueError("unwind")
 
     task = start(_latest_each(body), feed=feed)
     await until(lambda: feed.receivers)
     feed.fire("a")
     await until(lambda: starts == ["a"])
     feed.fire("a")
-    with pytest.raises(ValueError, match="unwind"):
-        await asyncio.wait_for(task, 2)
-    # The error ended the flow before a fresh run for the key began.
-    assert starts == ["a"]
-    assert feed.receivers == []
-    assert feed.closed
+    await until(lambda: starts == ["a", "a"])
+    await until(lambda: errors)
+    # The stale run's unwind error was reported; the notification it was
+    # cancelled for still got its fresh run.
+    assert isinstance(errors[0]["exception"], ValueError)
+    assert not task.done()
+    await stop(task)
 
 
-async def test_react_latest_each_sibling_error_during_an_unwind_starts_no_fresh_run():
+async def test_react_latest_each_slow_unwind_does_not_hold_other_keys():
     feed, log = Feed(), []
-    unwinding, boom, release = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    unwinding, release = asyncio.Event(), asyncio.Event()
 
     async def body(rt: Runtime, k: object) -> None:
         key = k
         log.append(("start", key))
-        if key == "boom":
-            await boom.wait()
-            log.append(("raise", key))
-            raise ValueError("boom")
         try:
             await asyncio.Event().wait()
         finally:
-            unwinding.set()
-            await release.wait()  # a slow unwind, during which boom raises
+            if key == "a":
+                unwinding.set()
+                await release.wait()
             log.append(("end", key))
 
     task = start(_latest_each(body), feed=feed)
     await until(lambda: feed.receivers)
     feed.fire("a")
-    feed.fire("boom")
-    await until(lambda: len(log) == 2)
+    await until(lambda: log == [("start", "a")])
     feed.fire("a")
     await asyncio.wait_for(unwinding.wait(), 2)
-    boom.set()
-    await until(lambda: ("raise", "boom") in log)
-    await settle_loop()  # the error reaches the book before a's unwind ends
+    for key in ("b", "c", "a", "d"):
+        feed.fire(key)
+    await until(lambda: len(log) == 4)
+    # b, c and d started while a's stale run was still unwinding.
+    assert log == [("start", "a"), ("start", "b"), ("start", "c"), ("start", "d")]
     release.set()
-    with pytest.raises(ValueError, match="boom"):
+    await until(lambda: log[-1] == ("start", "a"))
+    assert log[-2:] == [("end", "a"), ("start", "a")]
+    await stop(task)
+
+
+async def test_react_latest_each_cancel_during_an_unwind_drains_the_stale_run():
+    feed, log = Feed(), []
+    unwinding, release = asyncio.Event(), asyncio.Event()
+
+    async def body(rt: Runtime, k: object) -> None:
+        log.append("start")
+        try:
+            await asyncio.Event().wait()
+        finally:
+            unwinding.set()
+            await release.wait()
+            log.append("end")
+
+    task = start(_latest_each(body), feed=feed)
+    await until(lambda: feed.receivers)
+    feed.fire("a")
+    await until(lambda: log == ["start"])
+    feed.fire("a")
+    await asyncio.wait_for(unwinding.wait(), 2)
+    task.cancel()
+    await settle_loop()
+    assert not task.done()  # still waiting on the stale run's unwind
+    release.set()
+    with pytest.raises(asyncio.CancelledError):
         await asyncio.wait_for(task, 2)
-    # The error cut in ahead of the restart: a's fresh run never began.
-    assert log == [("start", "a"), ("start", "boom"), ("raise", "boom"), ("end", "a")]
+    # The stale run unwound fully and no fresh run began.
+    assert log == ["start", "end"]
+    assert feed.closed
+
+
+# ---------------------------------------------------------------------------
+# initial: subscribe, then read, then follow
+# ---------------------------------------------------------------------------
+
+
+def _keys(log: list, keys: object) -> Read:
+    async def read(rt: Runtime) -> object:
+        log.append("read")
+        return keys
+
+    return Read(read)
+
+
+async def test_react_latest_each_initial_starts_a_run_per_key_after_subscribing():
+    log: list = []
+    feed = Feed(log)
+
+    async def body(rt: Runtime, k: object) -> None:
+        log.append(("start", k))
+        await asyncio.Event().wait()
+
+    task = start(
+        ReactLatestEach(FEED, lambda k: Body(body, k), initial=_keys(log, ["a", "b", "a"])),
+        feed=feed,
+    )
+    await until(lambda: len(log) == 4)
+    # Bound before the read; a repeat in the read is one run.
+    assert log == ["bind", "read", ("start", "a"), ("start", "b")]
+    feed.fire("c")
+    await until(lambda: ("start", "c") in log)
+    await stop(task)
+
+
+async def test_react_latest_each_initial_takes_a_literal_list():
+    feed, seen = Feed(), []
+
+    async def body(rt: Runtime, k: object) -> None:
+        seen.append(k)
+
+    task = start(ReactLatestEach(FEED, lambda k: Body(body, k), initial=["x", "y"]), feed=feed)
+    await until(lambda: sorted(seen) == ["x", "y"])
+    await stop(task)
+
+
+async def test_react_latest_each_initial_keeps_a_change_landing_during_the_read():
+    feed, log = Feed(), []
+    reading, release = asyncio.Event(), asyncio.Event()
+
+    async def read(rt: Runtime) -> object:
+        reading.set()
+        await release.wait()
+        return ["a"]
+
+    async def body(rt: Runtime, k: object) -> None:
+        log.append(("start", k))
+        await asyncio.Event().wait()
+
+    task = start(ReactLatestEach(FEED, lambda k: Body(body, k), initial=Read(read)), feed=feed)
+    await asyncio.wait_for(reading.wait(), 2)
+    feed.fire("b")  # lands after subscribing, before the read answers
+    release.set()
+    await until(lambda: ("start", "b") in log)
+    assert log[0] == ("start", "a")
+    await stop(task)
+
+
+async def test_react_latest_each_initial_repeat_after_a_quick_finish_is_one_run():
+    feed, runs = Feed(), []
+
+    async def keys():
+        yield "a"
+        await asyncio.sleep(0.01)  # a's run finishes before the repeat
+        yield "a"
+
+    async def read(rt: Runtime) -> object:
+        return keys()
+
+    async def body(rt: Runtime, k: object) -> None:
+        runs.append(k)
+
+    task = start(ReactLatestEach(FEED, lambda k: Body(body, k), initial=Read(read)), feed=feed)
+    await until(lambda: runs == ["a"])
+    await asyncio.sleep(0.03)
+    assert runs == ["a"]
+    await stop(task)
+
+
+async def test_react_latest_each_initial_read_error_ends_the_flow_and_closes():
+    feed = Feed()
+
+    async def read(rt: Runtime) -> object:
+        raise ValueError("read")
+
+    task = start(
+        ReactLatestEach(FEED, lambda k: Body(_parked([]), k), initial=Read(read)), feed=feed
+    )
+    with pytest.raises(ValueError, match="read"):
+        await asyncio.wait_for(task, 2)
     assert feed.receivers == []
+    assert feed.closed
+
+
+@pytest.mark.parametrize("where", ["initial", "notified"])
+async def test_react_latest_each_unhashable_key_ends_the_flow(where: str):
+    feed, log = Feed(), []
+    initial = [["x"]] if where == "initial" else []
+    task = start(ReactLatestEach(FEED, lambda k: Body(_parked(log), k), initial=initial), feed=feed)
+    if where == "notified":
+        await until(lambda: feed.receivers)
+        feed.fire(["x"])
+    with pytest.raises(TypeError, match="ReactLatestEach"):
+        await asyncio.wait_for(task, 2)
+    assert log == []
     assert feed.closed
 
 

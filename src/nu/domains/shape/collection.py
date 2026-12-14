@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from nu.lang.sentinels import UNSET, Unset
 from nu.lang.typeinfo import TypeInfo
 
 from .form import SlotSurface
@@ -32,6 +33,7 @@ if TYPE_CHECKING:
         SetCmd,
     )
     from nu.forms import Bool
+    from nu.forms import Callable as NuCallable
     from nu.lang import Form, ScalarQuery
 
 
@@ -149,26 +151,30 @@ class ReactiveCollectionSurface(MutableCollectionSurface):
     list slot, though its value never changes in place.
     """
 
-    def on_change(self) -> OnChange:
+    def on_change(self, *, emit: NuCallable | Unset = UNSET) -> OnChange:
         """Observe any write to this slot, whichever op made it."""
         from nu.core.reactive import OnChange
 
-        return OnChange(self)
+        return OnChange(self, emit=emit)
 
-    def on_child_change(self, address: object) -> OnChildChange:
-        """Observe writes at one child's own address; for its subtree use ``on_descendants_change``."""
+    def on_child_change(
+        self, address: object, *, emit: NuCallable | Unset = UNSET
+    ) -> OnChildChange:
+        """Observe one child: its own row and any write in its subtree."""
         from nu.core.reactive import OnChildChange
 
-        return OnChildChange(self, address)
+        return OnChildChange(self, address, emit=emit)
 
-    def on_children_change(self) -> OnChildrenChange:
-        """Observe writes at the direct children only; for subtrees use ``on_descendants_change``."""
+    def on_children_change(self, *, emit: NuCallable | Unset = UNSET) -> OnChildrenChange:
+        """Observe a child's entry row being put or deleted, not a field written under a child."""
         from nu.core.reactive import OnChildrenChange
 
-        return OnChildrenChange(self)
+        return OnChildrenChange(self, emit=emit)
 
-    def on_descendants_change(self, *pattern: object) -> OnDescendantsChange:
+    def on_descendants_change(
+        self, *pattern: object, emit: NuCallable | Unset = UNSET
+    ) -> OnDescendantsChange:
         """Observe changes across descendants matching ``pattern``."""
         from nu.core.reactive import OnDescendantsChange
 
-        return OnDescendantsChange(self, *pattern)
+        return OnDescendantsChange(self, *pattern, emit=emit)

@@ -22,6 +22,7 @@ from .containers import DictRef, _require_view
 
 if TYPE_CHECKING:
     from nu.core.reactive import OnOrderChange
+    from nu.forms import Callable as NuCallable
     from nu.forms import Object
     from nu.lang import Arg
 
@@ -55,6 +56,11 @@ class OrderedDictRef(DictRef[K, V], Generic[K, V]):
           size of the collection.
         - ``first`` and ``last`` are one seek each; nothing stored tracks
           the ends, so writers never contend on a shared head or tail.
+        - A window of the order is read with ``keys(after=anchor,
+          limit=n)`` and ``reversed_keys(before=anchor, limit=n)``: one
+          seek to the anchor, then ``n`` rows, whatever the size of the
+          collection. Leave the anchor out to read from an end. The anchor
+          is an id the collection holds; an absent one raises KeyError.
         - Two writers placing between the same neighbours never collide:
           their ids land in some stable order next to each other.
         - A value of ``True`` is the idiom for pure membership, where the
@@ -67,6 +73,7 @@ class OrderedDictRef(DictRef[K, V], Generic[K, V]):
         run(Plane.cells.insert_before("c1", "c0"), ctx)
         run(Plane.cells.move("c1", before="c0"), ctx)
         run(Plane.cells.first(), ctx)
+        run(Plane.cells.keys(after="c1", limit=20), ctx)
     """
 
     _default_view = FractionalIndexedDictView
@@ -204,11 +211,11 @@ class OrderedDictRef(DictRef[K, V], Generic[K, V]):
             return OrderedMoveBeforeCmd(self, id, before)
         return OrderedMoveAfterCmd(self, id, after)
 
-    def on_order_change(self) -> OnOrderChange:
+    def on_order_change(self, *, emit: NuCallable | Unset = UNSET) -> OnOrderChange:
         """Observe the order changing: a key added, removed or moved, not a value replaced."""
         from nu.core.reactive import OnOrderChange
 
-        return OnOrderChange(self)
+        return OnOrderChange(self, emit=emit)
 
     def first(self, default: object = UNSET) -> Object:
         """Read the first id in collection order.

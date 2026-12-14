@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from nu.lang import UNSET, Unset
+
 from .base import StructuredRef
 from .form import SlotSurface
 
@@ -21,6 +23,7 @@ if TYPE_CHECKING:
         SetCmd,
     )
     from nu.forms import Bool
+    from nu.forms import Callable as NuCallable
 
 
 __all__ = [
@@ -96,7 +99,7 @@ class MutableItemSurface(ItemSurface):
 class ReactiveItemSurface(MutableItemSurface):
     """Slot-level reactive surface. Adds ``on_change()``."""
 
-    def on_change(self) -> OnPrimitiveChange:
+    def on_change(self, *, emit: NuCallable | Unset = UNSET) -> OnPrimitiveChange:
         """Subscribe to changes on this leaf.
 
         A leaf yields a scalar, not a view, so the subscription happens on the
@@ -109,7 +112,7 @@ class ReactiveItemSurface(MutableItemSurface):
         """
         from nu.core.reactive import OnPrimitiveChange
 
-        return OnPrimitiveChange(self)
+        return OnPrimitiveChange(self, emit=emit)
 
 
 class ItemRef(ItemSurface, StructuredRef):

@@ -31,6 +31,7 @@ from .collection import CollectionSurface
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from nu.forms import Callable as NuCallable
     from nu.forms import Iterator, List
     from nu.lang import Arg, BoolArg, NoneArg, Nu
     from nu.lang.sentinels import Unset
@@ -410,7 +411,7 @@ class ReactiveMappingSurface(
           not here.
     """
 
-    def on_change(self) -> object:
+    def on_change(self, *, emit: NuCallable | Unset = UNSET) -> object:
         """Subscribe to any change on this mapping slot.
 
         Notes:
@@ -427,7 +428,7 @@ class ReactiveMappingSurface(
         """
         from nu.core.reactive import OnChange
 
-        return OnChange(self)
+        return OnChange(self, emit=emit)
 
 
 class OrderedMappingSurface(

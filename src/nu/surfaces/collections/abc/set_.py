@@ -26,12 +26,16 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Generic, TypeVar, cast
 
+from nu.lang.sentinels import UNSET
+
 from .collection import CollectionSurface
 
 
 if TYPE_CHECKING:
     from nu.forms import Bool
+    from nu.forms import Callable as NuCallable
     from nu.lang import Arg, BoolArg, Nu
+    from nu.lang.sentinels import Unset
 
 
 __all__ = [
@@ -509,7 +513,7 @@ class ReactiveSetSurface(
         my_set.on_change()
     """
 
-    def on_change(self) -> object:
+    def on_change(self, *, emit: NuCallable | Unset = UNSET) -> object:
         """Subscribe to any change on this set slot.
 
         Yields:
@@ -521,4 +525,4 @@ class ReactiveSetSurface(
         """
         from nu.core.reactive import OnChange
 
-        return OnChange(self)
+        return OnChange(self, emit=emit)
