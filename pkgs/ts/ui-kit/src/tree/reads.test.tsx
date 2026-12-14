@@ -4,11 +4,11 @@
 // A window or a count must not wake its reader for a change it cannot see,
 // or a long collection costs every reader the whole list again.
 
-import { KeyedOrder, type Path } from "@nustackdev/ui-core";
+import { KeyedOrder, type Path, type TreeNode } from "@nustackdev/ui-core";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { useChildCount, useChildWindow, useHasChild } from "./hooks";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useChildCount, useChildWindow, useHasChild, useNodeSelect } from "./hooks";
 import { tree } from "./store";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -165,5 +165,50 @@ describe("useHasChild", () => {
 		act(() => tree.setHidden([...LIST, "header"], false));
 		act(() => tree.remove([...LIST, "header"]));
 		expect(seen()).toBe("false");
+	});
+});
+
+describe("a selector that returns a live tree object", () => {
+	let warn: ReturnType<typeof vi.spyOn>;
+	beforeEach(() => {
+		warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+	});
+	afterEach(() => warn.mockRestore());
+
+	function Select({ select }: { select: (n: TreeNode | null) => unknown }) {
+		useNodeSelect(LIST, select, "children");
+		return null;
+	}
+
+	for (const [name, select] of [
+		["the node", (n: TreeNode | null) => n],
+		["its children", (n: TreeNode | null) => n?.children],
+		["its order", (n: TreeNode | null) => n?.order],
+		["a child", (n: TreeNode | null) => n?.children.get("a")],
+		["a child's children", (n: TreeNode | null) => n?.children.get("a")?.children],
+	] as const) {
+		it(`warns once in dev for ${name}`, () => {
+			list(["a", "b"]);
+			tree.write([
+				["list", "Box"],
+				["a", "Text"],
+				["x", "Text"],
+			]);
+			mount(<Select select={select} />);
+			act(() =>
+				tree.write([
+					["list", "Box"],
+					["c", "Text"],
+				]),
+			);
+			expect(warn).toHaveBeenCalledTimes(1);
+			expect(String(warn.mock.calls[0][0])).toContain("live tree object");
+		});
+	}
+
+	it("stays quiet for a value", () => {
+		list(["a", "b"]);
+		mount(<Select select={(n) => n?.children.size ?? 0} />);
+		expect(warn).not.toHaveBeenCalled();
 	});
 });

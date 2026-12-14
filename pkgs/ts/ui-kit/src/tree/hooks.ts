@@ -18,6 +18,7 @@ import {
 	drawCount,
 	drawOrder,
 	drawWindow,
+	KeyedOrder,
 	type Path,
 	type Props,
 	pathKey,
@@ -41,10 +42,23 @@ export function shallowEqual<T>(a: T, b: T): boolean {
 	return ka.every((k) => Object.hasOwn(b, k) && Object.is(a[k], b[k]));
 }
 
+const isTreeNode = (v: unknown): boolean =>
+	typeof v === "object" && v !== null && "props" in v && (v as TreeNode).children instanceof Map;
+
+// A node, a children map or a keyed order: live objects the store changes in
+// place, so their identity never changes and a reader holding one never wakes.
+function isLive(v: unknown, node: TreeNode | null): boolean {
+	if (v instanceof KeyedOrder || isTreeNode(v)) return true;
+	if (!(v instanceof Map)) return false;
+	return v === node?.children || isTreeNode(v.values().next().value);
+}
+
 /**
  * What `select` makes of the node at `path` (null when it is not there),
  * read again on each change in `scope` there. Re-renders only when the
- * result changes by `equal`.
+ * result changes by `equal`. Select a value, never the node itself, its
+ * `children` or its `order`: those are changed in place and never compare
+ * unequal, so the reader would never redraw (dev builds warn).
  */
 export function useNodeSelect<T>(
 	path: Path,
@@ -54,15 +68,25 @@ export function useNodeSelect<T>(
 ): T {
 	const key = pathKey(path);
 	const last = useRef<{ value: T } | null>(null);
+	const warned = useRef(false);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: path is compared by value.
 	const subscribe = useCallback(
 		(wake: () => void) => tree.subscribe(path, wake, scope),
 		[key, scope],
 	);
 	const read = () => {
-		const next = select(tree.getIn(path));
+		const node = tree.getIn(path);
+		const next = select(node);
 		const prev = last.current;
 		if (prev && equal(prev.value, next)) return prev.value;
+		if (import.meta.env.DEV && !warned.current && isLive(next, node)) {
+			warned.current = true;
+			console.warn(
+				`nu.ui [${path.join(" / ")}]: a selector returned a live tree object (a node, ` +
+					"its children or its order). It changes in place and never compares unequal, " +
+					"so this reader will not redraw. Select the values you need from it.",
+			);
+		}
 		last.current = { value: next };
 		return next;
 	};
