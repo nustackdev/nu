@@ -318,6 +318,13 @@ export {
 } from "./components/layout/scroll-area";
 export { Section, sectionVariants } from "./components/layout/section";
 export { Separator } from "./components/layout/separator";
+export {
+	Windowed,
+	WindowedItem,
+	WindowedList,
+	type WindowedListProps,
+	type WindowedProps,
+} from "./components/layout/windowed-list";
 
 // nav
 
@@ -624,6 +631,13 @@ export type {
 	TransferResult,
 } from "./lib/transfer";
 export { cn, ringClasses } from "./lib/utils";
+export {
+	type ListWindow,
+	useWindow,
+	type WindowOptions,
+	type WindowRange,
+	windowRange,
+} from "./lib/window";
 
 // nodes and the tree store
 

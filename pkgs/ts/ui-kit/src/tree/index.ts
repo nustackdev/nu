@@ -9,6 +9,7 @@
 //   outbox.ts   : enqueue / flushOutbox / unbatch, where an emitted event waits for its frame
 //   registry.ts : register(type, { component, handlers, reads, dispose, fill })
 //   NodeView.tsx: type lookup and recursion
+//   windowed.tsx: WindowedChildren, a long child list drawn by its window
 //   flow.tsx    : the flow a container hands its children, and `useFill`
 //   history.ts  : History, the one writer of browser history and the one
 //                 source of where the page is (useEntry, usePathname), the
@@ -95,3 +96,5 @@ export type { RouteBranch, RouteMatch, RouteParams } from "./router";
 export { matchRoute, useRoute } from "./router";
 export { inspectReaders, tree } from "./store";
 export { ANY, isWatched } from "./watch";
+export type { WindowedChildrenProps } from "./windowed";
+export { WindowedChildren } from "./windowed";
