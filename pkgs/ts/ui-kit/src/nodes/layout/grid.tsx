@@ -43,7 +43,7 @@
 // measures and stacks the board itself, since its cells need to know, so the
 // primitive's own stacking is off here.
 
-import { asOrder, keyedOrder, ORDER_PROP, orderHandlers } from "@nustackdev/ui-core";
+import { orderHandlers } from "@nustackdev/ui-core";
 import { type CSSProperties, createContext, useContext, useMemo, useState } from "react";
 import {
 	type GridAlign,
@@ -179,7 +179,6 @@ function GridView({ path }: NodeProps) {
 	const cols = readTemplate(useProp<unknown>(path, "cols", ""));
 	const rows = readTemplate(useProp<unknown>(path, "rows", ""));
 	const stackBelow = useNumberProp(path, "stack_below", STACK_WIDTH);
-	const order = asOrder(useProp<unknown>(path, ORDER_PROP, undefined));
 	const placed = cols !== "";
 	const spanning = Object.keys(maps.span).length > 0;
 	const [el, setEl] = useState<HTMLDivElement | null>(null);
@@ -196,11 +195,9 @@ function GridView({ path }: NodeProps) {
 	const tracks = placed ? templateTracks(cols) : flowTracks;
 
 	const cellValue = useMemo(() => ({ maps, tracks, mode }), [maps, tracks, mode]);
-	const written = useChildren(path);
-	const drawn = useMemo(
-		() => (placed ? readingOrder(written) : keyedOrder(order, written)),
-		[placed, written, order],
-	);
+	// A flowing grid draws its keyed order, or index order before it keeps one.
+	const written = useChildren(path, !placed);
+	const drawn = useMemo(() => (placed ? readingOrder(written) : written), [placed, written]);
 
 	return (
 		<GridPrimitive

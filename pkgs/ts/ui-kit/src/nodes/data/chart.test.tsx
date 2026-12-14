@@ -149,11 +149,11 @@ let root: Root;
 let sent: unknown[];
 
 function props(path: string[]) {
-	return tree.getState().getIn(path)?.props ?? {};
+	return tree.getIn(path)?.props ?? {};
 }
 
 function dispatch(op: string, ref: string[], payload: unknown) {
-	act(() => tree.getState().dispatch({ op, ref, payload }));
+	act(() => tree.dispatch({ op, ref, payload }));
 }
 
 async function draw(path: string[]) {
@@ -165,9 +165,9 @@ beforeEach(() => {
 	vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
 	fakes.length = 0;
 	sent = [];
-	tree.getState().setSender((f) => sent.push(f));
-	tree.getState().remove([]);
-	tree.getState().write([["c", "Chart", { option: LINE, max_points: 3 }]]);
+	tree.setSender((f) => sent.push(f));
+	tree.remove([]);
+	tree.write([["c", "Chart", { option: LINE, max_points: 3 }]]);
 	host = document.createElement("div");
 	document.body.appendChild(host);
 	root = createRoot(host);
@@ -176,8 +176,8 @@ beforeEach(() => {
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
-	tree.getState().setSender(null);
+	tree.remove([]);
+	tree.setSender(null);
 	vi.useRealTimers();
 });
 
@@ -258,7 +258,7 @@ describe("Chart node handlers", () => {
 
 	it("drops the rings when the node goes", () => {
 		dispatch("append", ["c"], { series: "cpu", points: [[1, 1]] });
-		act(() => tree.getState().remove(["c"]));
+		act(() => tree.remove(["c"]));
 		expect(peekStream(["c"])).toBeUndefined();
 	});
 });
@@ -314,7 +314,7 @@ describe("Chart node drawing", () => {
 	});
 
 	it("keeps each series' id across a set, so it moves rather than redraws", async () => {
-		tree.getState().write([
+		tree.write([
 			[
 				"n",
 				"Chart",
@@ -341,7 +341,7 @@ describe("Chart node drawing", () => {
 	});
 
 	it("ids a series by its name when the name is its own", async () => {
-		tree.getState().write([
+		tree.write([
 			[
 				"u",
 				"Chart",

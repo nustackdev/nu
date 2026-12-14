@@ -22,14 +22,14 @@ beforeEach(() => {
 	host = document.createElement("div");
 	document.body.appendChild(host);
 	root = createRoot(host);
-	tree.getState().setSender(() => {});
+	tree.setSender(() => {});
 });
 
 afterEach(async () => {
 	await act(async () => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
-	tree.getState().setSender(null);
+	tree.remove([]);
+	tree.setSender(null);
 });
 
 const NAME = "run_tests tests/nustd/ui";
@@ -41,7 +41,7 @@ function mount(seg: string, type: string, props: Record<string, unknown>, key: s
 		{ gap: 2, grow: { name: 1 } },
 	];
 	act(() => {
-		const s = tree.getState();
+		const s = tree;
 		s.write([[seg, type, props]]);
 		s.write([[seg, type], row, ["name", "Text", { value: NAME, lines: 1 }]]);
 		s.write([[seg, type], row, ["go", "Button", { label: "Stop" }]]);

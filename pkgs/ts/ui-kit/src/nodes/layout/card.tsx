@@ -53,8 +53,8 @@ import {
 	type NodeEntry,
 	type NodeProps,
 	SlotView,
-	useChildren,
 	useEnumProp,
+	useHasChild,
 	useStringProp,
 } from "../../tree";
 import {
@@ -87,13 +87,12 @@ function CardView({ path }: NodeProps) {
 	const size = useEnumProp(path, "size", SIZES, "md");
 	const href = useStringProp(path, "href");
 	const target = useStringProp(path, "target", "_self");
-	const children = useChildren(path);
 	const layout = useLayout(path, DEFAULTS);
 
-	const hasMedia = children.includes(MEDIA);
-	const hasHeader = children.includes(HEADER);
-	const hasActions = children.includes(ACTIONS_SLOT);
-	const hasFooter = children.includes(FOOTER);
+	const hasMedia = useHasChild(path, MEDIA);
+	const hasHeader = useHasChild(path, HEADER);
+	const hasActions = useHasChild(path, ACTIONS_SLOT);
+	const hasFooter = useHasChild(path, FOOTER);
 	const showHeader = title !== "" || subtitle !== "" || hasHeader || hasActions;
 	const showFooter = caption !== "" || hasFooter;
 

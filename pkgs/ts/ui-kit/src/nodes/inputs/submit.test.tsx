@@ -39,15 +39,15 @@ beforeEach(() => {
 	document.body.appendChild(host);
 	root = createRoot(host);
 	sent = [];
-	tree.getState().setSender((frame) => sent.push(frame));
+	tree.setSender((frame) => sent.push(frame));
 });
 
 afterEach(async () => {
 	flushOutbox();
 	await act(async () => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
-	tree.getState().setSender(null);
+	tree.remove([]);
+	tree.setSender(null);
 });
 
 type Kind = "TextArea" | "Code" | "Markdown";
@@ -149,7 +149,7 @@ const EDITABLE: Record<Kind, Record<string, unknown>> = {
 };
 
 function alone(kind: Kind, props: Record<string, unknown> = {}): Driver {
-	tree.getState().write([["in", kind, { value: "", ...EDITABLE[kind], ...props }]]);
+	tree.write([["in", kind, { value: "", ...EDITABLE[kind], ...props }]]);
 	act(() => root.render(<NodeView path={["in"]} />));
 	return driver(kind);
 }
@@ -159,7 +159,7 @@ function inForm(
 	form: Record<string, unknown> = {},
 	props: Record<string, unknown> = {},
 ): Driver {
-	tree.getState().write([
+	tree.write([
 		["f", "Form", form],
 		["in", kind, { value: "", ...EDITABLE[kind], ...props }],
 	]);
@@ -178,7 +178,7 @@ const submits = () =>
 	notifies()
 		.filter((f) => (f.payload as { event: string }).event === "submit")
 		.map((f) => ({ ref: f.ref, payload: f.payload }));
-const valueAt = (path: string[]) => tree.getState().getIn(path)?.props.value;
+const valueAt = (path: string[]) => tree.getIn(path)?.props.value;
 
 /** The markdown editor writes a trailing newline; the other two keep the text as typed. */
 const text = (kind: Kind, s: string) => (kind === "Markdown" ? `${s}\n` : s);
@@ -293,7 +293,7 @@ describe("send key, read-only", () => {
 			);
 		});
 		act(() => root.render(null));
-		tree.getState().write([["doc", "Markdown", { value: "a", readonly: true }]]);
+		tree.write([["doc", "Markdown", { value: "a", readonly: true }]]);
 		act(() => root.render(<NodeView path={["doc"]} />));
 		const pm = host.querySelector(".nu-prose-editor") as HTMLElement;
 		act(() => {

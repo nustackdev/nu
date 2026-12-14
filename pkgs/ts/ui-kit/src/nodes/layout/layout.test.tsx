@@ -38,15 +38,13 @@ let root: Root;
 
 function write(...chain: [string, string, Record<string, unknown>?][]) {
 	act(() => {
-		tree
-			.getState()
-			.write(chain.map(([seg, type, props]) => (props ? [seg, type, props] : [seg, type])));
+		tree.write(chain.map(([seg, type, props]) => (props ? [seg, type, props] : [seg, type])));
 	});
 }
 
 function dispatch(ref: string[], op: string, payload: unknown) {
 	act(() => {
-		tree.getState().dispatch({ op, ref, payload });
+		tree.dispatch({ op, ref, payload });
 	});
 }
 
@@ -54,7 +52,7 @@ function show(path: string[]) {
 	act(() => root.render(<NodeView path={path} />));
 }
 
-const props = (path: string[]) => tree.getState().getIn(path)?.props ?? {};
+const props = (path: string[]) => tree.getIn(path)?.props ?? {};
 
 /** Stub ResizeObserver and clientWidth; `set` changes the width and fires the observers. */
 function stubWidth(initial: number) {
@@ -97,7 +95,7 @@ beforeEach(() => {
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
+	tree.remove([]);
 });
 
 describe("lengths", () => {

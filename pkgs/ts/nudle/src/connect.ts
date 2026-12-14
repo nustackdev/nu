@@ -5,9 +5,9 @@
 // and dispatch; this module owns transport and the connection status, which
 // is the one piece of state that is about the socket and not about the app.
 
-import { useEffect, useState } from "react";
 import { decode, encode, type Frame } from "@nustackdev/ui-core";
 import { tree } from "@nustackdev/ui-kit";
+import { useEffect, useState } from "react";
 
 // Exponential backoff with full jitter, base 250ms, cap 10s.
 const BACKOFF_BASE_MS = 250;
@@ -50,7 +50,7 @@ export function useNudleConnection(): Status {
 			queue.push(f);
 			if (queue.length > SEND_QUEUE_MAX) queue.shift();
 		};
-		tree.getState().setSender(send);
+		tree.setSender(send);
 
 		const scheduleReconnect = () => {
 			if (intentionalClose) return;
@@ -73,7 +73,7 @@ export function useNudleConnection(): Status {
 				// A new socket is a new server session, which runs the program
 				// afresh and watches what it listens to again. Nothing the old
 				// one watched carries over.
-				tree.getState().unwatchAll();
+				tree.unwatchAll();
 				flushQueue();
 			});
 			ws.addEventListener("close", (ev) => {
@@ -85,7 +85,7 @@ export function useNudleConnection(): Status {
 				scheduleReconnect();
 			});
 			ws.addEventListener("message", (event) => {
-				tree.getState().dispatch(decode(event.data as ArrayBuffer));
+				tree.dispatch(decode(event.data as ArrayBuffer));
 			});
 		};
 
@@ -94,7 +94,7 @@ export function useNudleConnection(): Status {
 		return () => {
 			intentionalClose = true;
 			if (retryTimer !== null) clearTimeout(retryTimer);
-			tree.getState().setSender(null);
+			tree.setSender(null);
 			if (ws) ws.close(1000, "client teardown");
 		};
 	}, []);

@@ -135,7 +135,7 @@ export const ChartNode: NodeEntry = {
 		},
 		merge: (ctx, payload) => {
 			if (!isPlain(payload)) return;
-			const base = _option(ctx.store.getState().getIn(ctx.path)?.props.option);
+			const base = _option(ctx.store.getIn(ctx.path)?.props.option);
 			// A series the patch hands new data to is the option's again.
 			dropSeries(ctx.path, seriesWithData(base, payload));
 			ctx.update((props) => {
@@ -146,7 +146,7 @@ export const ChartNode: NodeEntry = {
 			const p = _map(payload);
 			const points = Array.isArray(p.points) ? p.points : [];
 			if (points.length === 0) return;
-			const props = ctx.store.getState().getIn(ctx.path)?.props ?? {};
+			const props = ctx.store.getIn(ctx.path)?.props ?? {};
 			const option = _option(props.option);
 			const key = p.series ?? 0;
 			let index = findSeries(option, key);
@@ -169,7 +169,7 @@ export const ChartNode: NodeEntry = {
 		},
 		clear: (ctx, payload) => {
 			const key = _map(payload).series;
-			const option = _option(ctx.store.getState().getIn(ctx.path)?.props.option);
+			const option = _option(ctx.store.getIn(ctx.path)?.props.option);
 			const list = seriesOf(option);
 			const which =
 				key == null ? list.map((_, i) => i) : [findSeries(option, key)].filter((i) => i >= 0);

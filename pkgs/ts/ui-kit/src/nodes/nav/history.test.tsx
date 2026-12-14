@@ -20,26 +20,26 @@ beforeEach(() => {
 	document.body.appendChild(host);
 	root = createRoot(host);
 	sent = [];
-	tree.getState().setSender((frame) => sent.push(frame));
+	tree.setSender((frame) => sent.push(frame));
 });
 
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
-	tree.getState().setSender(null);
+	tree.remove([]);
+	tree.setSender(null);
 });
 
 function mount(segment = "nav") {
 	act(() => {
-		tree.getState().write([[segment, "History", {}]]);
+		tree.write([[segment, "History", {}]]);
 		root.render(<NodeView path={[segment]} />);
 	});
 }
 
 function write(payload: unknown, segment = "nav") {
 	act(() => {
-		tree.getState().dispatch({ op: OPS.write, ref: [segment], payload });
+		tree.dispatch({ op: OPS.write, ref: [segment], payload });
 	});
 }
 
@@ -62,10 +62,9 @@ async function traversal(go: () => void): Promise<void> {
 	});
 }
 
-const dispatch = (payload: unknown) =>
-	tree.getState().dispatch({ op: OPS.write, ref: ["nav"], payload });
+const dispatch = (payload: unknown) => tree.dispatch({ op: OPS.write, ref: ["nav"], payload });
 
-const value = () => tree.getState().getIn(["nav"])?.props.value;
+const value = () => tree.getIn(["nav"])?.props.value;
 /** The uris reported, each from a `change` notify. */
 const notifies = () =>
 	sent
@@ -120,7 +119,7 @@ describe("History", () => {
 
 	it("reports another History's moves", () => {
 		mount();
-		act(() => tree.getState().write([["other", "History", {}]]));
+		act(() => tree.write([["other", "History", {}]]));
 		write("/from-other", "other");
 		expect(notifies()).toEqual(["/from-other"]);
 		expect(sent.find((f) => f.op === OPS.notify)?.ref).toEqual(["nav"]);
@@ -154,7 +153,7 @@ describe("History", () => {
 		mount();
 		window.history.replaceState({ s: 1 }, "", "/live?x=1&y=a+b#h");
 		act(() => {
-			tree.getState().dispatch({ op: OPS.read, ref: ["nav"], payload: null, id: "r1" });
+			tree.dispatch({ op: OPS.read, ref: ["nav"], payload: null, id: "r1" });
 		});
 		const read = sent.find((f) => f.op === OPS.read);
 		expect(read?.payload).toEqual({
@@ -171,12 +170,8 @@ describe("History", () => {
 		mount();
 		window.history.replaceState({ s: 2 }, "", "/one?x=1#h");
 		act(() => {
-			tree
-				.getState()
-				.dispatch({ op: OPS.read, ref: ["nav"], payload: { field: "path" }, id: "r2" });
-			tree
-				.getState()
-				.dispatch({ op: OPS.read, ref: ["nav"], payload: { field: "state" }, id: "r3" });
+			tree.dispatch({ op: OPS.read, ref: ["nav"], payload: { field: "path" }, id: "r2" });
+			tree.dispatch({ op: OPS.read, ref: ["nav"], payload: { field: "state" }, id: "r3" });
 		});
 		const reads = sent.filter((f) => f.op === OPS.read);
 		expect(reads.map((f) => [f.id, f.payload])).toEqual([

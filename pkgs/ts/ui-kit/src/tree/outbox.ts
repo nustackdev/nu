@@ -43,7 +43,7 @@ export function flushOutbox(): void {
 	if (queue.length === 0) return;
 	const out = queue;
 	queue = [];
-	const { send } = tree.getState();
+	const { send } = tree;
 	if (out.length === 1) {
 		const [ref, payload] = out[0];
 		send({ op: OPS.notify, ref, payload });

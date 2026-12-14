@@ -1,7 +1,8 @@
 // Barrel for the tree store bindings.
 //
-//   store.ts    : the store instance + useTree
-//   hooks.ts    : useNode / useChildren / useSend / ...
+//   store.ts    : the store instance, and inspectReaders (dev only)
+//   hooks.ts    : useNodeSelect / useNode / useChildren / useChildWindow / useChildCount /
+//                 useChildFold / useChildMax / useSend / ...
 //   events.ts   : EVENTS, the shared event names
 //   emit.ts     : useEmit / emit, how a node sends `{event, ...fields}`
 //   watch.ts    : isWatched, which events the server listens for
@@ -42,13 +43,20 @@ export { markOf } from "./history-model";
 export {
 	nodeAt,
 	pathKey,
+	shallowEqual,
 	useBoolProp,
+	useChildCount,
+	useChildFold,
+	useChildMax,
 	useChildren,
+	useChildWindow,
 	useEnumProp,
 	useExists,
+	useHasChild,
 	useHidden,
 	useListProp,
 	useNode,
+	useNodeSelect,
 	useNumberProp,
 	useProp,
 	useProps,
@@ -85,5 +93,5 @@ export {
 } from "./registry";
 export type { RouteBranch, RouteMatch, RouteParams } from "./router";
 export { matchRoute, useRoute } from "./router";
-export { tree, useTree } from "./store";
+export { inspectReaders, tree } from "./store";
 export { ANY, isWatched } from "./watch";

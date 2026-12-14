@@ -22,13 +22,13 @@ beforeEach(() => {
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
+	tree.remove([]);
 });
 
 type Level = [string, string, Record<string, unknown>?];
 
 function write(...chain: Level[]) {
-	act(() => tree.getState().write(chain.map(([s, t, p]) => [s, t, p ?? {}])));
+	act(() => tree.write(chain.map(([s, t, p]) => [s, t, p ?? {}])));
 }
 
 function draw() {
@@ -59,9 +59,7 @@ describe("Quote", () => {
 		write(["q", "Quote", { title: "Note" }], ["t", "Text", { value: "body" }]);
 		draw();
 		expect(slot("quote-header")?.textContent).toBe("Note");
-		act(() =>
-			tree.getState().dispatch({ op: OPS.write, ref: ["q"], payload: { title: "Source" } }),
-		);
+		act(() => tree.dispatch({ op: OPS.write, ref: ["q"], payload: { title: "Source" } }));
 		expect(slot("quote-header")?.textContent).toBe("Source");
 	});
 

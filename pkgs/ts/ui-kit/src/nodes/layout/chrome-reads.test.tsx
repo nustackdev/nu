@@ -21,23 +21,23 @@ beforeEach(() => {
 	document.body.appendChild(host);
 	root = createRoot(host);
 	sent = [];
-	tree.getState().setSender((frame) => sent.push(frame));
+	tree.setSender((frame) => sent.push(frame));
 });
 
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
-	tree.getState().setSender(null);
+	tree.remove([]);
+	tree.setSender(null);
 });
 
 function put(seg: string, type: string, props: Record<string, unknown>) {
-	act(() => tree.getState().write([[seg, type, props]]));
+	act(() => tree.write([[seg, type, props]]));
 }
 
 /** A server write onto a node that already exists. */
 function write(seg: string, payload: Record<string, unknown>) {
-	act(() => tree.getState().dispatch({ op: OPS.write, ref: [seg], payload }));
+	act(() => tree.dispatch({ op: OPS.write, ref: [seg], payload }));
 }
 
 function draw(seg: string) {
@@ -47,7 +47,7 @@ function draw(seg: string) {
 /** The main read of the node at `seg`, as the store answers a read frame. */
 function read(seg: string): unknown {
 	const before = sent.length;
-	act(() => tree.getState().dispatch({ op: OPS.read, ref: [seg], payload: null, id: "r" }));
+	act(() => tree.dispatch({ op: OPS.read, ref: [seg], payload: null, id: "r" }));
 	const answer = sent.slice(before).find((f) => f.op === OPS.read);
 	expect(answer).toBeDefined();
 	return answer?.payload;
@@ -66,14 +66,14 @@ describe("Tabs", () => {
 		expect(read("t")).toBe("b");
 		write("t", { active: "gone" });
 		expect(read("t")).toBe("a");
-		act(() => tree.getState().remove([]));
+		act(() => tree.remove([]));
 		put("t", "Tabs", { tabs: [] });
 		expect(read("t")).toBeNull();
 	});
 
 	it("reads what set_active pinned", () => {
 		put("t", "Tabs", { tabs: TABS });
-		act(() => tree.getState().dispatch({ op: "set_active", ref: ["t"], payload: "b" }));
+		act(() => tree.dispatch({ op: "set_active", ref: ["t"], payload: "b" }));
 		expect(read("t")).toBe("b");
 	});
 
@@ -96,7 +96,7 @@ describe("open state", () => {
 			expect(read("o")).toBe(true);
 			write("o", { open: false });
 			expect(read("o")).toBe(false);
-			act(() => tree.getState().remove([]));
+			act(() => tree.remove([]));
 			put("o", type, {});
 			expect(read("o")).toBe(false);
 		});
@@ -126,7 +126,7 @@ describe("Accordion", () => {
 		expect(read("a")).toEqual(["one", "two"]);
 		write("a", { multi: false });
 		expect(read("a")).toEqual(["one"]);
-		act(() => tree.getState().remove([]));
+		act(() => tree.remove([]));
 		put("a", "Accordion", { sections });
 		expect(read("a")).toEqual([]);
 	});

@@ -22,7 +22,7 @@ beforeEach(() => {
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
+	tree.remove([]);
 });
 
 function child(
@@ -31,7 +31,7 @@ function child(
 	type: string,
 	props = {},
 ) {
-	tree.getState().write([parent, [seg, type, props]]);
+	tree.write([parent, [seg, type, props]]);
 }
 
 function draw(seg: string) {
@@ -44,7 +44,7 @@ const cls = (el: Element | null) => el?.className.split(/\s+/) ?? [];
 
 describe("Card", () => {
 	it("takes the primitive's variant and size", () => {
-		tree.getState().write([["c", "Card", { title: "T", variant: "elevated", size: "lg" }]]);
+		tree.write([["c", "Card", { title: "T", variant: "elevated", size: "lg" }]]);
 		draw("c");
 		const card = slot("card");
 		expect(cls(card)).toContain("shadow-raised");
@@ -73,7 +73,7 @@ describe("Card", () => {
 	});
 
 	it("draws the caption, under a footer child when there is one", () => {
-		tree.getState().write([["c", "Card", { caption: "updated 2m ago" }]]);
+		tree.write([["c", "Card", { caption: "updated 2m ago" }]]);
 		draw("c");
 		expect(cls(slot("card-footer"))).toContain("border-t");
 		expect(slot("card-footer")?.textContent).toBe("updated 2m ago");
@@ -91,9 +91,7 @@ describe("Card", () => {
 	});
 
 	it("is one interactive link with an href", () => {
-		tree
-			.getState()
-			.write([["c", "Card", { title: "Docs", href: "https://example.com", target: "_blank" }]]);
+		tree.write([["c", "Card", { title: "Docs", href: "https://example.com", target: "_blank" }]]);
 		draw("c");
 		const card = slot("card");
 		expect(card?.tagName).toBe("A");
@@ -114,14 +112,14 @@ describe("Card surfaces", () => {
 			brand: "bg-accent-soft",
 		};
 		for (const [variant, look] of Object.entries(looks)) {
-			tree.getState().write([[variant, "Card", { variant }]]);
+			tree.write([[variant, "Card", { variant }]]);
 			draw(variant);
 			expect(cls(slot("card"))).toContain(look);
 		}
 	});
 
 	it("takes the size preset for its pad", () => {
-		tree.getState().write([["c", "Card", { size: "sm" }]]);
+		tree.write([["c", "Card", { size: "sm" }]]);
 		draw("c");
 		expect(cls(slot("card"))).toContain("[--card-pad:0.75rem]");
 	});
@@ -134,17 +132,17 @@ describe("Tabs", () => {
 	];
 
 	it("draws a line strip by default", () => {
-		tree.getState().write([["t", "Tabs", { tabs }]]);
+		tree.write([["t", "Tabs", { tabs }]]);
 		draw("t");
 		expect(slot("tabs-list")?.getAttribute("data-variant")).toBe("line");
 	});
 
 	it("takes pill and segmented, reading anything else as line", () => {
-		tree.getState().write([["t", "Tabs", { tabs, variant: "segmented" }]]);
+		tree.write([["t", "Tabs", { tabs, variant: "segmented" }]]);
 		draw("t");
 		expect(slot("tabs-list")?.getAttribute("data-variant")).toBe("segmented");
 		expect(cls(slot("tabs-list"))).toContain("self-start");
-		act(() => tree.getState().dispatch({ op: "write", ref: ["t"], payload: { variant: "zig" } }));
+		act(() => tree.dispatch({ op: "write", ref: ["t"], payload: { variant: "zig" } }));
 		expect(slot("tabs-list")?.getAttribute("data-variant")).toBe("line");
 	});
 });

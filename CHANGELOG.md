@@ -5,13 +5,24 @@
 - **nucore** (kernel) — 0.9.2
 - **nustd** (fabrics) — 0.9.2
 - **nudle** — 0.2.1
-- **ui-core** — 0.2.5
-- **ui-kit** — 0.5.1
+- **ui-core** — 0.3.0
+- **ui-kit** — 0.6.0
 
 Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Streaming table rows and slot checks no longer cost the whole child list
+- Ui frame rollback now covers order changes and survives a throwing error hook
+- Pin the ui tree readers under StrictMode, transitions, unmount and failing frames
+- Dev builds warn when a ui reader holds a live tree object that never redraws
+- Ui readers can follow a window or count of a long list, not all of it
+- See who reads each ui tree path, to explain a redraw or a leak
+- A ui frame that fails is reported and rolled back, never half applied
+- nudle follows the kit's per path tree reads, no behaviour change
+- The kit reads the tree per path, so a change redraws only its readers
+- Ordered ui lists keep their order by key, each change costing one place
+- The ui tree wakes only readers of the path that changed
 - Watches reshape each delivered key with a plain function, no tree overhead
 - Per-key reactions start the keys already there; one failing key never stops the rest
 - Ordered dicts read a window from an anchor, costing the same at any size

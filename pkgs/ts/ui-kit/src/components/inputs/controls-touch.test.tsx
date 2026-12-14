@@ -43,7 +43,7 @@ beforeEach(() => {
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
+	tree.remove([]);
 });
 
 const draw = (node: React.ReactNode, touch: boolean) =>
@@ -138,14 +138,14 @@ describe("InlineEdit", () => {
 	const pencil = () => host.querySelector('[data-slot="inline-edit-ref"] button svg');
 
 	it("shows the pencil without a hover in touch mode", () => {
-		tree.getState().write([["n", "InlineEdit", { value: "Notes" }]]);
+		tree.write([["n", "InlineEdit", { value: "Notes" }]]);
 		draw(<NodeView path={["n"]} />, true);
 		expect(pencil()?.classList.contains("opacity-100")).toBe(true);
 		expect(pencil()?.classList.contains("opacity-0")).toBe(false);
 	});
 
 	it("reveals the pencil on hover on desktop", () => {
-		tree.getState().write([["n", "InlineEdit", { value: "Notes" }]]);
+		tree.write([["n", "InlineEdit", { value: "Notes" }]]);
 		draw(<NodeView path={["n"]} />, false);
 		expect(pencil()?.classList.contains("opacity-0")).toBe(true);
 		expect(pencil()?.classList.contains("group-hover:opacity-100")).toBe(true);

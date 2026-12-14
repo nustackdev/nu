@@ -22,23 +22,23 @@ beforeEach(() => {
 	document.body.appendChild(host);
 	root = createRoot(host);
 	sent = [];
-	tree.getState().setSender((frame) => sent.push(frame));
+	tree.setSender((frame) => sent.push(frame));
 });
 
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
-	tree.getState().setSender(null);
+	tree.remove([]);
+	tree.setSender(null);
 });
 
 function mount(type: string, props: Record<string, unknown>) {
-	tree.getState().write([["n", type, props]]);
+	tree.write([["n", type, props]]);
 	act(() => root.render(<NodeView path={["n"]} />));
 }
 
 function dispatch(op: string, payload: unknown) {
-	act(() => tree.getState().dispatch({ op, ref: ["n"], payload }));
+	act(() => tree.dispatch({ op, ref: ["n"], payload }));
 }
 
 const slot = (name: string) => host.querySelector<HTMLElement>(`[data-slot=${name}]`);
@@ -98,11 +98,11 @@ describe("Text", () => {
 	});
 
 	it("is a bare run in a Line, carrying only what it sets", () => {
-		tree.getState().write([
+		tree.write([
 			["n", "Line", {}],
 			["t", "Text", { value: "run", tone: "muted" }],
 		]);
-		tree.getState().write([
+		tree.write([
 			["n", "Line", {}],
 			["u", "Text", { value: "plain" }],
 		]);
@@ -246,7 +246,7 @@ describe("Waterfall", () => {
 	];
 
 	function read(id: string): unknown {
-		act(() => tree.getState().dispatch({ op: OPS.read, ref: ["n"], payload: null, id }));
+		act(() => tree.dispatch({ op: OPS.read, ref: ["n"], payload: null, id }));
 		return sent.find((f) => f.op === OPS.read && f.id === id)?.payload;
 	}
 

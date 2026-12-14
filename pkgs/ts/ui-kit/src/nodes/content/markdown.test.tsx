@@ -33,21 +33,21 @@ beforeEach(() => {
 	document.body.appendChild(host);
 	root = createRoot(host);
 	sent = [];
-	tree.getState().setSender((frame) => sent.push(frame));
+	tree.setSender((frame) => sent.push(frame));
 });
 
 afterEach(async () => {
 	flushOutbox();
 	await act(async () => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
-	tree.getState().setSender(null);
+	tree.remove([]);
+	tree.setSender(null);
 });
 
 const PATH = ["n"];
 
 function mount(value: string, editable = true): MarkdownHandle {
-	tree.getState().write([["n", "Markdown", { value, readonly: !editable }]]);
+	tree.write([["n", "Markdown", { value, readonly: !editable }]]);
 	act(() => root.render(<NodeView path={PATH} />));
 	const doc = markdownAt(PATH)?.handle;
 	if (!doc) throw new Error("no editable markdown editor registered");
@@ -55,7 +55,7 @@ function mount(value: string, editable = true): MarkdownHandle {
 }
 
 function dispatch(op: string, payload: unknown, id?: string) {
-	act(() => tree.getState().dispatch({ op, ref: PATH, payload, id }));
+	act(() => tree.dispatch({ op, ref: PATH, payload, id }));
 }
 
 /** Type at the end and save now, the way a quiet moment would. */
@@ -67,7 +67,7 @@ function save(doc: MarkdownHandle, text: string): void {
 	});
 }
 
-const value = () => tree.getState().getIn(PATH)?.props.value;
+const value = () => tree.getIn(PATH)?.props.value;
 const answered = (id: string) => sent.find((f) => f.op === OPS.read && f.id === id)?.payload;
 const payloads = () =>
 	unbatch(sent)
@@ -178,7 +178,7 @@ describe("Markdown saves", () => {
 		save(doc, "c");
 		dispatch(OPS.write, { value: "ab\n", placeholder: "Write" });
 		expect(value()).toBe("abc\n");
-		expect(tree.getState().getIn(PATH)?.props.placeholder).toBe("Write");
+		expect(tree.getIn(PATH)?.props.placeholder).toBe("Write");
 		expect(doc.markdown()).toBe("abc\n");
 	});
 
@@ -193,7 +193,7 @@ describe("Markdown saves", () => {
 		save(doc, "b");
 		save(doc, "c");
 		await act(async () => root.unmount());
-		tree.getState().remove(PATH);
+		tree.remove(PATH);
 		root = createRoot(host);
 		mount("fresh\n");
 		dispatch(OPS.write, "ab\n");
@@ -203,7 +203,7 @@ describe("Markdown saves", () => {
 
 describe("Markdown registration", () => {
 	it("hands its handle only while editable: a read-only editor is there, and takes no commands", () => {
-		tree.getState().write([["n", "Markdown", { value: "a\n", readonly: true }]]);
+		tree.write([["n", "Markdown", { value: "a\n", readonly: true }]]);
 		act(() => root.render(<NodeView path={PATH} />));
 		expect(markdownAt(PATH)).toEqual({ handle: null });
 		dispatch(OPS.write, { readonly: false });
@@ -218,7 +218,7 @@ describe("Markdown registration", () => {
 			seen.push(e === null ? "left" : e.handle ? "editable" : "read-only"),
 		);
 		// `body.set(...)`, then `body.set_readonly(False)`: two frames, two renders.
-		tree.getState().write([["n", "Markdown", { value: "" }]]);
+		tree.write([["n", "Markdown", { value: "" }]]);
 		act(() => root.render(<NodeView path={PATH} />));
 		expect(markdownAt(PATH)).toEqual({ handle: null });
 		expect(seen).toEqual(["read-only"]);
@@ -237,7 +237,7 @@ describe("Markdown registration", () => {
 			if (e?.handle) seen.push(e.handle);
 		});
 		// The program's steps, in order: set the text, then open it for editing.
-		tree.getState().write([["n", "Markdown", { value: "" }]]);
+		tree.write([["n", "Markdown", { value: "" }]]);
 		act(() => root.render(<NodeView path={PATH} />));
 		expect(seen).toEqual([]);
 		dispatch(OPS.write, { readonly: false });
@@ -417,7 +417,7 @@ describe("Markdown saved", () => {
 // held back (a cut, a withdrawn cell) must be let go the other way.
 describe("Markdown saved, lost", () => {
 	/** The node goes from the tree, as a server-driven remove drops it. */
-	const drop = () => act(() => tree.getState().remove(PATH));
+	const drop = () => act(() => tree.remove(PATH));
 
 	it("fires lost, never fn, when the node is disposed before Nu's read comes back", () => {
 		const doc = mount("a\n");

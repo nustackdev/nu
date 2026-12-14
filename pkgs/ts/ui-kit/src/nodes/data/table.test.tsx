@@ -17,9 +17,7 @@ type Step = [string, string, Record<string, unknown>?];
 
 function write(...chain: Step[]) {
 	act(() => {
-		tree
-			.getState()
-			.write(chain.map(([seg, type, props]) => (props ? [seg, type, props] : [seg, type])));
+		tree.write(chain.map(([seg, type, props]) => (props ? [seg, type, props] : [seg, type])));
 	});
 }
 
@@ -42,7 +40,7 @@ beforeEach(() => {
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
+	tree.remove([]);
 });
 
 function mount(props: Record<string, unknown> = {}) {
@@ -173,7 +171,7 @@ describe("Table", () => {
 		mount();
 		for (const c of ["0", "1"]) put("0", c, "Text", { value: c });
 		act(() =>
-			tree.getState().dispatch({
+			tree.dispatch({
 				op: "set_child",
 				ref: ["t"],
 				payload: { key: "0,0", span: { cols: 2, rows: 1 } },
@@ -181,7 +179,7 @@ describe("Table", () => {
 		);
 		expect(bodyText()).toEqual([["0"]]);
 		act(() =>
-			tree.getState().dispatch({
+			tree.dispatch({
 				op: "set_child",
 				ref: ["t"],
 				payload: { key: "0,0", span: { cols: 1, rows: 1 } },
@@ -194,10 +192,10 @@ describe("Table", () => {
 		mount();
 		put("0", "0", "Text", { value: "a" });
 		put("1", "0", "Text", { value: "b" });
-		act(() => tree.getState().setHidden(["t", "0"], true));
+		act(() => tree.setHidden(["t", "0"], true));
 		expect(bodyText()).toEqual([["b"]]);
-		act(() => tree.getState().setHidden(["t", "0"], false));
-		act(() => tree.getState().remove(["t", "1", "0"]));
+		act(() => tree.setHidden(["t", "0"], false));
+		act(() => tree.remove(["t", "1", "0"]));
 		expect(bodyText()).toEqual([["a"], [""]]);
 	});
 

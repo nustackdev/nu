@@ -135,7 +135,7 @@ export function filesValue(path: Path): FileValue | FileValue[] | null {
 /** Put the handles' state in the value. Sends nothing: a pull state is not a change. */
 function land(path: Path): void {
 	if (!nodeAt(path)) return;
-	tree.getState().setProps(path, { value: filesValue(path) });
+	tree.setProps(path, { value: filesValue(path) });
 }
 
 /** The events an upload node answers with, besides `change`. */

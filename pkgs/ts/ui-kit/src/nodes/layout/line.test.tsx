@@ -22,12 +22,12 @@ beforeEach(() => {
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
-	tree.getState().remove([]);
+	tree.remove([]);
 });
 
 function draw(rootSegment: string, chains: [string, string, Record<string, unknown>?][][]) {
 	act(() => {
-		for (const chain of chains) tree.getState().write(chain);
+		for (const chain of chains) tree.write(chain);
 		root.render(<NodeView path={[rootSegment]} />);
 	});
 }

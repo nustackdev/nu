@@ -40,8 +40,8 @@ import {
 	type NodeProps,
 	SlotView,
 	useBoolProp,
-	useChildren,
 	useEmit,
+	useHasChild,
 	useSetProps,
 	useStringProp,
 } from "../../tree";
@@ -76,7 +76,7 @@ function CollapsibleView({ path }: NodeProps) {
 	const setProps = useSetProps(path);
 	const emit = useEmit(path);
 	const layout = useLayout(path, DEFAULTS);
-	const hasHeader = useChildren(path).includes(HEADER);
+	const hasHeader = useHasChild(path, HEADER);
 	const headerId = useId();
 
 	const onOpenChange = useCallback(

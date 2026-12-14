@@ -18,7 +18,7 @@
 
 import { QuoteContent, QuoteHeader, Quote as QuotePrimitive } from "../../components/content/quote";
 import { cn } from "../../lib/utils";
-import { type NodeEntry, type NodeProps, SlotView, useChildren, useStringProp } from "../../tree";
+import { type NodeEntry, type NodeProps, SlotView, useHasChild, useStringProp } from "../../tree";
 import {
 	childHandlers,
 	flowClasses,
@@ -34,9 +34,8 @@ const DEFAULTS: LayoutDefaults = { gap: 2, justify: "start", align: "stretch" };
 
 function QuoteView({ path }: NodeProps) {
 	const title = useStringProp(path, "title");
-	const children = useChildren(path);
 	const layout = useLayout(path, DEFAULTS);
-	const hasHeader = children.includes(HEADER);
+	const hasHeader = useHasChild(path, HEADER);
 	const body = { ...layout, size: undefined };
 
 	return (

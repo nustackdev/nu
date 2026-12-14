@@ -23,12 +23,12 @@ function add(type: string, entry: Parameters<typeof register>[1]) {
 
 beforeEach(() => {
 	sent = [];
-	tree.getState().setSender((f) => sent.push(f));
+	tree.setSender((f) => sent.push(f));
 });
 
 afterEach(() => {
-	tree.getState().setSender(null);
-	tree.getState().remove(["e"]);
+	tree.setSender(null);
+	tree.remove(["e"]);
 	for (const t of registered.splice(0)) delete registry[t];
 });
 
@@ -71,11 +71,9 @@ describe("reads", () => {
 
 	it("answers a read frame for a field through the store", () => {
 		add("EmitTabsRef", { reads: { "": (p) => p.active ?? null } });
-		tree.getState().write([["e"], ["t", "EmitTabsRef", { active: "two" }]]);
-		tree.getState().dispatch({ op: OPS.read, ref: ["e", "t"], payload: null, id: "r1" });
-		tree
-			.getState()
-			.dispatch({ op: OPS.read, ref: ["e", "t"], payload: { field: "nope" }, id: "r2" });
+		tree.write([["e"], ["t", "EmitTabsRef", { active: "two" }]]);
+		tree.dispatch({ op: OPS.read, ref: ["e", "t"], payload: null, id: "r1" });
+		tree.dispatch({ op: OPS.read, ref: ["e", "t"], payload: { field: "nope" }, id: "r2" });
 		expect(sent[0]).toEqual({ op: OPS.read, ref: ["e", "t"], payload: "two", id: "r1" });
 		expect(sent[1]).toMatchObject({ op: OP_ERROR, ref: ["e", "t"], id: "r2" });
 	});

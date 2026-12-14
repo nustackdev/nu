@@ -21,6 +21,7 @@
 // cap, no padding. A program frames its content itself, in a Container, and
 // a headless node at the root (Title, History) takes no space.
 
+import type { Path } from "@nustackdev/ui-core";
 import {
 	AnchorCatcher,
 	BareCell,
@@ -28,9 +29,8 @@ import {
 	NodeChildren,
 	Skeleton,
 	StatusPill,
-	useTree,
+	useNodeSelect,
 } from "@nustackdev/ui-kit";
-import type { Path } from "@nustackdev/ui-core";
 import { type Status, useNudleConnection } from "./connect";
 import nuMark from "./nu-mark.svg";
 import { ThemeToggle } from "./theme";
@@ -65,7 +65,7 @@ function Booting() {
 
 /** The shell around the tree, for a connection in `status`. */
 export function Shell({ status }: { status: Status }) {
-	const booted = useTree((s) => s.root.children.size > 0);
+	const booted = useNodeSelect(ROOT, (root) => (root?.children.size ?? 0) > 0, "children");
 	const { label, tone } = statusConfig[status];
 	return (
 		<AnchorCatcher>
@@ -90,11 +90,7 @@ export function Shell({ status }: { status: Status }) {
 					</Container>
 				</header>
 				<main data-slot="nudle-main" className="py-6">
-					{booted ? (
-						<NodeChildren path={ROOT} cell={BareCell} />
-					) : (
-						<Booting />
-					)}
+					{booted ? <NodeChildren path={ROOT} cell={BareCell} /> : <Booting />}
 				</main>
 			</div>
 		</AnchorCatcher>
