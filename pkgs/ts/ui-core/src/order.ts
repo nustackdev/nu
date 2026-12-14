@@ -299,6 +299,35 @@ export function drawOrder(node: Node | null, indexed = false): string[] {
 	return indexed ? indexedOrder(written) : written;
 }
 
+/**
+ * The children at draw positions `start` up to `end`: the same keys as
+ * `drawOrder(node, indexed).slice(start, end)`. With a keyed order this reads
+ * the window alone, O(W log n) for W keys; without one it has to walk every
+ * child to know the positions.
+ */
+export function drawWindow(
+	node: Node | null,
+	start: number,
+	end: number,
+	indexed = false,
+): string[] {
+	if (!node?.children.size || end <= start) return [];
+	if (node.order) return node.order.shownSlice(start, end);
+	return drawOrder(node, indexed).slice(Math.max(0, start), end);
+}
+
+/**
+ * How many children draw: `drawOrder(node).length`. O(1) with a keyed order,
+ * a walk of the children without one.
+ */
+export function drawCount(node: Node | null): number {
+	if (!node?.children.size) return 0;
+	if (node.order) return node.order.shownCount;
+	let count = 0;
+	for (const child of node.children.values()) if (!child.hidden) count++;
+	return count;
+}
+
 // ---- the ops ---------------------------------------------------------------
 
 /** Why an op could not apply: the frame is refused and nothing changes. */

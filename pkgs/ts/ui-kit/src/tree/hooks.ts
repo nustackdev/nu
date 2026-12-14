@@ -1,16 +1,23 @@
 // React bindings over the tree store.
 //
 // Every hook reads one path and wakes only on a change there: `useNode` and
-// the prop hooks on the node's own type, props and hidden flag, `useChildren`
-// on which children it has. The store replaces a node's `props` object when
-// its props change and nothing else, so props compare by identity.
+// the prop hooks on the node's own type, props and hidden flag, the child
+// hooks on which children it has. The store replaces a node's `props` object
+// when its props change and nothing else, so props compare by identity.
 // `useNodeSelect` is the one primitive under all of them, for a reader that
 // wants something else from a node. `useChildFold` is for a reader that
 // wants something from each child (a count, an extent): it reads each child
 // apart, so a change in one child costs that child.
+//
+// What a child hook costs per change of the children is what it reads:
+// `useChildCount` and `useHasChild` O(1), `useChildWindow` the window,
+// `useChildren` the whole list (copied and compared). A collection that can
+// grow without bound reads a window and a count, never the whole list.
 
 import {
+	drawCount,
 	drawOrder,
+	drawWindow,
 	type Path,
 	type Props,
 	pathKey,
@@ -144,6 +151,11 @@ export function useHidden(path: Path): boolean {
  * keyed order when it keeps one, else index order (`indexed`) or write
  * order. A hidden child is left out, so it takes no cell and leaves no gap;
  * it comes back in its place when shown.
+ *
+ * Costs the whole list on every change of the children: it is copied, then
+ * compared with the last one. Right for a container that draws all of its
+ * children and has a handful; a collection that can grow reads
+ * `useChildWindow` and `useChildCount` instead.
  */
 export function useChildren(path: Path, indexed = false): string[] {
 	return useNodeSelect(
@@ -158,11 +170,51 @@ export function useChildren(path: Path, indexed = false): string[] {
 }
 
 /**
+ * The children at draw positions `start` up to `end`, in the order they draw:
+ * `useChildren(path, indexed).slice(start, end)` without reading the rest.
+ * With a keyed order a change of the children costs the window, O(W log n);
+ * without one the store has to walk the children to know the positions.
+ */
+export function useChildWindow(path: Path, start: number, end: number, indexed = false): string[] {
+	return useNodeSelect(
+		path,
+		(n) => {
+			const out = drawWindow(n, start, end, indexed);
+			return out.length ? out : NO_CHILDREN;
+		},
+		"children",
+		shallowEqual,
+	);
+}
+
+/**
+ * How many children draw: `useChildren(path).length` without the list.
+ * O(1) per change with a keyed order.
+ */
+export function useChildCount(path: Path): number {
+	return useNodeSelect(path, drawCount, "children");
+}
+
+/** Whether `segment` is a child that draws (there and not hidden). O(1) per change. */
+export function useHasChild(path: Path, segment: string): boolean {
+	return useNodeSelect(
+		path,
+		(n) => {
+			const child = n?.children.get(segment);
+			return child !== undefined && !child.hidden;
+		},
+		"children",
+	);
+}
+
+/**
  * A fold over the children of the node at `path`: `each` reads one child
  * (re-read on a change in `scope` at that child, and when the child comes or
  * goes), `fold` combines what they read. A change in one child re-reads that
  * child alone, then folds. Re-renders only when the fold changes by `equal`.
  * `each` and `fold` are read once per path: pass module-level functions.
+ * A change of which children there are walks them all, to find who came
+ * and went: a fold is for a container's handful, not a long collection.
  */
 export function useChildFold<V, T>(
 	path: Path,

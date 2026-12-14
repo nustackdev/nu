@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Ui readers can follow a window or count of a long list, not all of it
 - See who reads each ui tree path, to explain a redraw or a leak
 - A ui frame that fails is reported and rolled back, never half applied
 - nudle follows the kit's per path tree reads, no behaviour change

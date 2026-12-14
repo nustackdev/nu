@@ -55,8 +55,8 @@ import {
 	type NodeProps,
 	SlotView,
 	useBoolProp,
-	useChildren,
 	useEmit,
+	useHasChild,
 	useSetProps,
 	useStringProp,
 } from "../../tree";
@@ -95,7 +95,7 @@ function DialogView({ path }: NodeProps) {
 	const layout = useLayout(path, DEFAULTS);
 	const title = useStringProp(path, "title");
 	const dismissible = useBoolProp(path, "dismissible", true);
-	const hasHeader = useChildren(path).includes(HEADER);
+	const hasHeader = useHasChild(path, HEADER);
 	const emit = useEmit(path);
 	const setProps = useSetProps(path);
 	const touch = useTouch();

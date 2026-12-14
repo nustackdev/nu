@@ -37,9 +37,9 @@ import {
 	type NodeProps,
 	SlotView,
 	useBoolProp,
-	useChildren,
 	useEmit,
 	useEnumProp,
+	useHasChild,
 	useSetProps,
 	useStringProp,
 } from "../../tree";
@@ -64,7 +64,7 @@ function DrawerView({ path }: NodeProps) {
 	const side = useEnumProp(path, "side", SIDES, "right");
 	const layout = useLayout(path, DEFAULTS);
 	const dismissible = useBoolProp(path, "dismissible", true);
-	const hasHeader = useChildren(path).includes(HEADER);
+	const hasHeader = useHasChild(path, HEADER);
 	const emit = useEmit(path);
 	const setProps = useSetProps(path);
 

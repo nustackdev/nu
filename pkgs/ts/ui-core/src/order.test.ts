@@ -3,7 +3,9 @@
 import { describe, expect, it } from "vitest";
 import {
 	applyOrderOp,
+	drawCount,
 	drawOrder,
+	drawWindow,
 	indexedOrder,
 	KeyedOrder,
 	ORDER_OPS,
@@ -331,5 +333,48 @@ describe("handlers over a store", () => {
 		expect(store.getIn(["l"])?.order).toBeUndefined();
 		expect(sent[0]).toMatchObject({ op: "error", ref: ["l"], id: "9" });
 		expect((sent[0].payload as { message: string }).message).toContain("placed grid");
+	});
+});
+
+describe("draw window", () => {
+	function box(ordered: boolean) {
+		const store = createTreeStore();
+		for (const s of ["c", "1", "a", "0", "b", "2"])
+			store.write([
+				["box", "Box"],
+				[s, "Text"],
+			]);
+		if (ordered) store.setOrder(["box"], new KeyedOrder(["b", "c", "a", "0", "1", "2"]));
+		store.setHidden(["box", "a"], true);
+		store.remove(["box", "1"]);
+		store.write([
+			["box", "Box"],
+			["d", "Text"],
+		]);
+		return store.getIn(["box"]);
+	}
+
+	for (const ordered of [true, false]) {
+		for (const indexed of [false, true]) {
+			it(`reads the slice the draw order would (ordered ${ordered}, indexed ${indexed})`, () => {
+				const node = box(ordered);
+				const all = drawOrder(node, indexed);
+				expect(drawCount(node)).toBe(all.length);
+				for (const [start, end] of [
+					[0, 2],
+					[1, 4],
+					[3, 99],
+					[-1, 1],
+					[2, 2],
+				]) {
+					expect(drawWindow(node, start, end, indexed)).toEqual(all.slice(Math.max(0, start), end));
+				}
+			});
+		}
+	}
+
+	it("reads nothing for a node that is not there", () => {
+		expect(drawWindow(null, 0, 5)).toEqual([]);
+		expect(drawCount(null)).toBe(0);
 	});
 });

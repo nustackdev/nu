@@ -1,7 +1,8 @@
 // Barrel for the tree store bindings.
 //
 //   store.ts    : the store instance, and inspectReaders (dev only)
-//   hooks.ts    : useNodeSelect / useNode / useChildren / useChildFold / useSend / ...
+//   hooks.ts    : useNodeSelect / useNode / useChildren / useChildWindow / useChildCount /
+//                 useChildFold / useSend / ...
 //   events.ts   : EVENTS, the shared event names
 //   emit.ts     : useEmit / emit, how a node sends `{event, ...fields}`
 //   watch.ts    : isWatched, which events the server listens for
@@ -44,10 +45,13 @@ export {
 	pathKey,
 	shallowEqual,
 	useBoolProp,
+	useChildCount,
 	useChildFold,
 	useChildren,
+	useChildWindow,
 	useEnumProp,
 	useExists,
+	useHasChild,
 	useHidden,
 	useListProp,
 	useNode,
