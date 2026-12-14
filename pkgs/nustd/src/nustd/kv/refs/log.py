@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Generic
 from typing_extensions import TypeVar
 
 from nu.domains.shape import Slot
-from nu.lang.sentinels import UNSET
+from nu.lang.sentinels import UNSET, Unset
 from nu.lang.typeinfo import TypeInfo
 from virtuals.views import LogIndexedDictView, LogIndexedDictViewBase
 
@@ -22,11 +22,9 @@ from .containers import DictRef, _require_view
 
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
     from nu.core.reactive import OnOrderChange
+    from nu.forms import Callable as NuCallable
     from nu.forms import Object
-    from nu.lang import Nu
 
 
 __all__ = [
@@ -105,7 +103,7 @@ class LogDictRef(DictRef[K, V], Generic[K, V]):
         declared = TypeInfo.from_annotation(cls[key, value])  # type: ignore[index]
         return Slot(cls, type_info=declared, view_type=view)  # type: ignore[return-value]
 
-    def on_order_change(self, *, emit: Callable[..., Nu] | Nu | None = None) -> OnOrderChange:
+    def on_order_change(self, *, emit: NuCallable | Unset = UNSET) -> OnOrderChange:
         """Observe the order changing: a key added, removed or moved, not a value replaced."""
         from nu.core.reactive import OnOrderChange
 

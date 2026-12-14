@@ -21,11 +21,10 @@ from .containers import _MappingDescent, _require_view
 
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
     from nu.core.reactive import OnLenChange
+    from nu.forms import Callable as NuCallable
     from nu.forms import Object
-    from nu.lang import IntArg, NoneArg, Nu
+    from nu.lang import IntArg, NoneArg
 
 
 __all__ = [
@@ -86,7 +85,7 @@ class Kh57Ref(_MappingDescent[int, V], ReactiveMappingRef, ViewRef[dict[int, V]]
         declared = TypeInfo.from_annotation(cls[value])  # type: ignore[index]
         return Slot(cls, type_info=declared, view_type=view)  # type: ignore[return-value]
 
-    def on_len_change(self, *, emit: Callable[..., Nu] | Nu | None = None) -> OnLenChange:
+    def on_len_change(self, *, emit: NuCallable | Unset = UNSET) -> OnLenChange:
         """Observe the length changing; replacing an element in place does not fire it."""
         from nu.core.reactive import OnLenChange
 

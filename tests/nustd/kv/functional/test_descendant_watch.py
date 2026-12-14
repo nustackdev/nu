@@ -18,6 +18,7 @@ Verifies:
 - A children watch and a ``("*", field)`` watch emitting the child's key, the
   one ``keys()`` reads: ``ReactLatestEach`` over both, started from
   ``keys()``, keeps one run per child.
+- ``emit`` is a plain function given the real key tuple; a term is refused.
 - An ``emit`` that raises drops that notice and reports to the loop's
   exception handler; the watch keeps delivering.
 """
@@ -252,8 +253,18 @@ async def test_a_leaf_watch_emits() -> None:
     assert await _heard(change, P.title.set("u")) == ["title"]
 
 
-@nu.host(base=nu.lang.ScalarQuery)
-def _refuse_bad(key: object) -> object:
+def test_emit_refuses_a_term() -> None:
+    with pytest.raises(TypeError, match="plain Python callable"):
+        P.ordered.on_children_change(emit=nu.Str("k"))
+
+
+@pytest.mark.asyncio
+async def test_emit_gets_the_real_key_tuple() -> None:
+    change = P.ordered.on_children_change(emit=lambda k: (type(k).__name__, k[-1]))
+    assert await _heard(change, P.ordered.set_item("d", ROW)) == [("tuple", "d")]
+
+
+def _refuse_bad(key: tuple) -> object:
     if key[-1] == "bad":
         raise ValueError("bad key")
     return key[-1]
@@ -278,7 +289,7 @@ async def test_an_emit_that_raises_drops_the_notice_and_keeps_the_watch() -> Non
                     return
                 await asyncio.sleep(0.01)
 
-        change = P.ordered.on_children_change(emit=lambda k: _refuse_bad(k))
+        change = P.ordered.on_children_change(emit=_refuse_bad)
         follow = Snapshot(nu.ReactEvery(change, lambda key: keep(key)))
         writes = (
             nu.DelayedDo(0.02, Transaction(P.ordered.set_item("bad", ROW)))

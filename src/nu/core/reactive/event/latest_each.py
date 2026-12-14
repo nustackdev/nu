@@ -59,6 +59,9 @@ class ReactLatestEach(Control):
           initial read runs may restart a run the read just started; the
           body re-reads the current state, so that costs one extra start.
           A key the read repeats is started once.
+        - Rarely a key is delivered twice: a write landing in the startup
+          window, or a redis publish retry. That key's run restarts once and
+          re-reads, so the result is the same.
         - Keys must be hashable: the runs are kept by key. A key that is not
           raises ``TypeError`` and ends the flow.
         - Notifications for a key that land while its cancelled run is

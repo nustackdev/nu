@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Watches reshape each delivered key with a plain function, no tree overhead
 - Every watch delivers the full stored path; an emit argument picks what it hands on
 - nudle follows the kit's per path tree reads, no behaviour change
 - Add kit primitives that draw only the visible window of a long list
