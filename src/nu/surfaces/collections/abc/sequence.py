@@ -35,9 +35,8 @@ from .sliceable import SliceableSurface
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from nu.forms import Callable as NuCallable
     from nu.forms import Int, Iterator
-    from nu.lang import Arg, BoolArg, IntArg
+    from nu.lang import Arg, BoolArg, CallableArg, IntArg
     from nu.lang.sentinels import Unset
 
 
@@ -407,7 +406,7 @@ class ReactiveSequenceSurface(
           here.
     """
 
-    def on_change(self, *, emit: NuCallable | Unset = UNSET) -> object:
+    def on_change(self, *, emit: CallableArg | Unset = UNSET) -> object:
         """Subscribe to any change on this sequence slot.
 
         Yields:

@@ -24,12 +24,14 @@ sufficient: mypy sees the name, runtime never does.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, TypeAlias, TypeVar
+from typing import TYPE_CHECKING, Any, TypeAlias, TypeVar
 
 from typing_extensions import TypeAliasType, TypeVarTuple
 
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from nu.forms.primitives import Object
 
     from .nu import Nu
@@ -40,6 +42,7 @@ __all__ = [
     "Arg",
     "BoolArg",
     "BytesArg",
+    "CallableArg",
     "DictArg",
     "FloatArg",
     "FrozenSetArg",
@@ -66,6 +69,7 @@ StrArg: TypeAlias = "str | Nu[str] | Object | Null"
 BoolArg: TypeAlias = "bool | Nu[bool] | Object | Null"
 BytesArg: TypeAlias = "bytes | Nu[bytes] | Object | Null"
 NoneArg: TypeAlias = "Nu[None] | Object | Null | None"
+CallableArg: TypeAlias = "Callable[..., Any] | Nu[Callable[..., Any]] | Object | Null"
 
 ListArg = TypeAliasType("ListArg", "list[_V] | Nu[list[_V]] | Object | Null", type_params=(_V,))
 DictArg = TypeAliasType(

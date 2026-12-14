@@ -126,6 +126,7 @@ from .lang import (
     BoolArg,
     Bracket,
     BytesArg,
+    CallableArg,
     Command,
     CommandReduction,
     Context,

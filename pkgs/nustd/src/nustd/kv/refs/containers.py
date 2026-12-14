@@ -45,9 +45,8 @@ from .items import BoolRef, BytesRef, FloatRef, IntRef, ItemRef, ObjectRef, StrR
 if TYPE_CHECKING:
     from nu.core.reactive import OnLenChange
     from nu.domains.shape import StructuredRef
-    from nu.forms import Callable as NuCallable
     from nu.forms import Iterator, List
-    from nu.lang import IntArg
+    from nu.lang import CallableArg, IntArg
     from virtuals.collections import MutableMappingBase, MutableSequenceBase, MutableSetBase
 
 
@@ -268,7 +267,7 @@ class ListRef(ReactiveListRef[T], ViewRef[list[T]], Generic[T]):
         declared = TypeInfo.from_annotation(cls[value])  # type: ignore[index]
         return Slot(cls, type_info=declared, view_type=view)  # type: ignore[return-value]
 
-    def on_len_change(self, *, emit: NuCallable | Unset = UNSET) -> OnLenChange:
+    def on_len_change(self, *, emit: CallableArg | Unset = UNSET) -> OnLenChange:
         """Observe the length changing; replacing an element in place does not fire it."""
         from nu.core.reactive import OnLenChange
 
@@ -351,7 +350,7 @@ class SetRef(ReactiveSetRef[T], ViewRef[set[T]], Generic[T]):
         declared = TypeInfo.from_annotation(cls[value])  # type: ignore[index]
         return Slot(cls, type_info=declared, view_type=view)  # type: ignore[return-value]
 
-    def on_len_change(self, *, emit: NuCallable | Unset = UNSET) -> OnLenChange:
+    def on_len_change(self, *, emit: CallableArg | Unset = UNSET) -> OnLenChange:
         """Observe the length changing; replacing an element in place does not fire it."""
         from nu.core.reactive import OnLenChange
 

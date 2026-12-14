@@ -33,8 +33,7 @@ from .collection import CollectionSurface
 
 if TYPE_CHECKING:
     from nu.forms import Bool
-    from nu.forms import Callable as NuCallable
-    from nu.lang import Arg, BoolArg, Nu
+    from nu.lang import Arg, BoolArg, CallableArg, Nu
     from nu.lang.sentinels import Unset
 
 
@@ -513,7 +512,7 @@ class ReactiveSetSurface(
         my_set.on_change()
     """
 
-    def on_change(self, *, emit: NuCallable | Unset = UNSET) -> object:
+    def on_change(self, *, emit: CallableArg | Unset = UNSET) -> object:
         """Subscribe to any change on this set slot.
 
         Yields:

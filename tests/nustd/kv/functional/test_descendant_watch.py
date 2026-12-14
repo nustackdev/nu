@@ -18,7 +18,10 @@ Verifies:
 - A children watch and a ``("*", field)`` watch emitting the child's key, the
   one ``keys()`` reads: ``ReactLatestEach`` over both, started from
   ``keys()``, keeps one run per child.
-- ``emit`` is a plain function given the real key tuple; a term is refused.
+- ``emit`` is a function given the real key tuple: a plain callable, or a
+  term yielding one (a let slot, a picked value), evaluated when the watch
+  opens. A term yielding something else is refused there; a plain
+  non-callable at build.
 - An ``emit`` that raises drops that notice and reports to the loop's
   exception handler; the watch keeps delivering.
 """
@@ -63,7 +66,7 @@ ROW = {"name": "a", "size": 1}
 P = Space.entries["p"]
 
 
-async def _heard(change: object, write: object) -> list[tuple]:
+async def _heard(change: object, write: object, around: object = None) -> list[tuple]:
     """The keys ``change`` hears for ``write``, made after the rows are in place.
 
     The watch opens a while after the seed commits, so the seed's own
@@ -90,11 +93,10 @@ async def _heard(change: object, write: object) -> list[tuple]:
         >> P.plain.set_item("c", ROW)
     )
     follow = Snapshot(nu.ReactEvery(change, lambda key: keep(key)))
-    tree = nu.With(
-        memory_navigator(),
-        body=seed
-        >> nu.DelayedDo(0.05, nu.Race(follow, nu.DelayedDo(0.02, Transaction(write)) >> settle())),
-    )
+    race = nu.Race(follow, nu.DelayedDo(0.02, Transaction(write)) >> settle())
+    if around is not None:
+        race = around(race)
+    tree = nu.With(memory_navigator(), body=seed >> nu.DelayedDo(0.05, race))
     await asyncio.wait_for(arun(tree), 5.0)
     return [tuple(key) if isinstance(key, list) else key for key in heard]
 
@@ -253,9 +255,56 @@ async def test_a_leaf_watch_emits() -> None:
     assert await _heard(change, P.title.set("u")) == ["title"]
 
 
-def test_emit_refuses_a_term() -> None:
-    with pytest.raises(TypeError, match="plain Python callable"):
-        P.ordered.on_children_change(emit=nu.Str("k"))
+def _last(key: tuple) -> object:
+    return key[-1]
+
+
+def _second_last(key: tuple) -> object:
+    return key[-2]
+
+
+class Pick(Shape):
+    emit = nu.ObjectRef.slot()
+
+
+@pytest.mark.asyncio
+async def test_emit_takes_a_plain_callable_as_no_tree_child() -> None:
+    change = P.ordered.on_children_change(emit=_last)
+    assert len(change._children) == 1
+    assert await _heard(change, P.ordered.set_item("d", ROW)) == ["d"]
+
+
+@pytest.mark.asyncio
+async def test_emit_takes_a_let_slot_holding_a_callable() -> None:
+    change = P.ordered.on_children_change(emit=Pick.emit)
+    assert len(change._children) == 2
+    around = lambda body: nu.let(Pick, body, emit=_last)  # noqa: E731
+    assert await _heard(change, P.ordered.set_item("d", ROW), around) == ["d"]
+
+
+@pytest.mark.asyncio
+async def test_a_leaf_watch_emits_through_a_let_slot() -> None:
+    around = lambda body: nu.let(Pick, body, emit=_last)  # noqa: E731
+    assert await _heard(P.title.on_change(emit=Pick.emit), P.title.set("u"), around) == ["title"]
+
+
+@pytest.mark.asyncio
+async def test_emit_takes_a_term_picking_a_callable() -> None:
+    pick = nu.Callable(nu.Dict({"last": _last, "row": _second_last}).get_item("row"))
+    change = P.ordered.on_descendants_change("*", "name", emit=pick)
+    assert await _heard(change, P.ordered["c"].name.set("b")) == ["c"]
+
+
+@pytest.mark.asyncio
+async def test_emit_refuses_a_term_yielding_no_callable_at_open() -> None:
+    change = P.ordered.on_children_change(emit=nu.Str("k"))
+    with pytest.raises(TypeError, match="OnChildrenChange: emit must yield a callable"):
+        await _heard(change, P.ordered.set_item("d", ROW))
+
+
+def test_emit_refuses_a_plain_non_callable() -> None:
+    with pytest.raises(TypeError, match="emit takes a callable"):
+        P.ordered.on_children_change(emit="k")
 
 
 @pytest.mark.asyncio

@@ -25,9 +25,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from nu.core.reactive import OnChange
-    from nu.forms import Callable as NuCallable
     from nu.forms import Iterator, List, Object
-    from nu.lang import Arg, IntArg, Nu
+    from nu.lang import Arg, CallableArg, IntArg, Nu
 
 
 __all__ = [
@@ -172,7 +171,7 @@ class RingRef(SequenceRef, MutableCollectionSurface, ViewRef[list[T]], Generic[T
 
         return Clear(self)
 
-    def on_change(self, *, emit: NuCallable | Unset = UNSET) -> OnChange:
+    def on_change(self, *, emit: CallableArg | Unset = UNSET) -> OnChange:
         """Observe any entry appended or dropped."""
         from nu.core.reactive import OnChange
 

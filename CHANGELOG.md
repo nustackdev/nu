@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A watch can take its key function from a let slot or other term
 - A node's long child list can draw by window, never reading the whole list
 - Add kit primitives that draw only the visible window of a long list
 - Streaming table rows and slot checks no longer cost the whole child list

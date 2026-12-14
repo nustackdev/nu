@@ -33,8 +33,7 @@ if TYPE_CHECKING:
         SetCmd,
     )
     from nu.forms import Bool
-    from nu.forms import Callable as NuCallable
-    from nu.lang import Form, ScalarQuery
+    from nu.lang import CallableArg, Form, ScalarQuery
 
 
 __all__ = [
@@ -151,28 +150,28 @@ class ReactiveCollectionSurface(MutableCollectionSurface):
     list slot, though its value never changes in place.
     """
 
-    def on_change(self, *, emit: NuCallable | Unset = UNSET) -> OnChange:
+    def on_change(self, *, emit: CallableArg | Unset = UNSET) -> OnChange:
         """Observe any write to this slot, whichever op made it."""
         from nu.core.reactive import OnChange
 
         return OnChange(self, emit=emit)
 
     def on_child_change(
-        self, address: object, *, emit: NuCallable | Unset = UNSET
+        self, address: object, *, emit: CallableArg | Unset = UNSET
     ) -> OnChildChange:
         """Observe one child: its own row and any write in its subtree."""
         from nu.core.reactive import OnChildChange
 
         return OnChildChange(self, address, emit=emit)
 
-    def on_children_change(self, *, emit: NuCallable | Unset = UNSET) -> OnChildrenChange:
+    def on_children_change(self, *, emit: CallableArg | Unset = UNSET) -> OnChildrenChange:
         """Observe a child's entry row being put or deleted, not a field written under a child."""
         from nu.core.reactive import OnChildrenChange
 
         return OnChildrenChange(self, emit=emit)
 
     def on_descendants_change(
-        self, *pattern: object, emit: NuCallable | Unset = UNSET
+        self, *pattern: object, emit: CallableArg | Unset = UNSET
     ) -> OnDescendantsChange:
         """Observe changes across descendants matching ``pattern``."""
         from nu.core.reactive import OnDescendantsChange
