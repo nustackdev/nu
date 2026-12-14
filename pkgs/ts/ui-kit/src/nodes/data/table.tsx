@@ -67,7 +67,7 @@ import {
 	type NodeProps,
 	NodeView,
 	shallowEqual,
-	useChildFold,
+	useChildMax,
 	useEnumProp,
 	useExists,
 	useHidden,
@@ -126,10 +126,11 @@ const PLAIN: Column = { label: "", align: "start" };
 /**
  * How many body rows and columns there are: one past the largest position
  * written, hidden ones included so a hidden row keeps its number. Read row by
- * row from which cells each has, so a write inside a cell wakes nothing here.
+ * row from which cells each has, so a write inside a cell wakes nothing here,
+ * and kept in step as rows come and go, so a streamed row costs that row.
  */
-function useExtent(path: Path): [number, number] {
-	return useChildFold(path, rowExtent, foldExtent, "children", shallowEqual);
+function useExtent(path: Path): readonly [number, number] {
+	return useChildMax(path, 2, rowExtent, "children") as readonly [number, number];
 }
 
 // A row's [rows, cols]: one past its own number (0 for the header), and one
@@ -141,17 +142,6 @@ function rowExtent(segment: string, row: TreeNode): [number, number] | null {
 		if (isIndex(cell)) cols = Math.max(cols, Number(cell) + 1);
 	}
 	return [isIndex(segment) ? Number(segment) + 1 : 0, cols];
-}
-
-function foldExtent(rows: ReadonlyMap<string, [number, number] | null>): [number, number] {
-	let r = 0;
-	let c = 0;
-	for (const extent of rows.values()) {
-		if (!extent) continue;
-		r = Math.max(r, extent[0]);
-		c = Math.max(c, extent[1]);
-	}
-	return [r, c];
 }
 
 /**

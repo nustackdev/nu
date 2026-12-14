@@ -15,5 +15,7 @@ export const tree = createTreeStore({ resolve });
  */
 export function inspectReaders(): ReaderCount[] {
 	if (!import.meta.env.DEV) return [];
-	return tree.readers().sort((a, b) => b.node + b.children - (a.node + a.children));
+	return tree
+		.readers()
+		.sort((a, b) => b.node + b.children + b.each - (a.node + a.children + a.each));
 }

@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Streaming table rows and slot checks no longer cost the whole child list
 - Ui frame rollback now covers order changes and survives a throwing error hook
 - Pin the ui tree readers under StrictMode, transitions, unmount and failing frames
 - Dev builds warn when a ui reader holds a live tree object that never redraws

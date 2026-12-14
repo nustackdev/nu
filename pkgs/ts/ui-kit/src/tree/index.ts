@@ -2,7 +2,7 @@
 //
 //   store.ts    : the store instance, and inspectReaders (dev only)
 //   hooks.ts    : useNodeSelect / useNode / useChildren / useChildWindow / useChildCount /
-//                 useChildFold / useSend / ...
+//                 useChildFold / useChildMax / useSend / ...
 //   events.ts   : EVENTS, the shared event names
 //   emit.ts     : useEmit / emit, how a node sends `{event, ...fields}`
 //   watch.ts    : isWatched, which events the server listens for
@@ -47,6 +47,7 @@ export {
 	useBoolProp,
 	useChildCount,
 	useChildFold,
+	useChildMax,
 	useChildren,
 	useChildWindow,
 	useEnumProp,

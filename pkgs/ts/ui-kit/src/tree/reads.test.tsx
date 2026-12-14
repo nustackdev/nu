@@ -5,12 +5,14 @@
 // or a long collection costs every reader the whole list again.
 
 import { KeyedOrder, type Path, type TreeNode } from "@nustackdev/ui-core";
-import { act, StrictMode, startTransition, useState } from "react";
+import { act, StrictMode, startTransition, use, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+	shallowEqual,
 	useChildCount,
 	useChildFold,
+	useChildMax,
 	useChildWindow,
 	useHasChild,
 	useNodeSelect,
@@ -106,6 +108,16 @@ describe("useChildWindow", () => {
 		expect(seen()).toBe("c,d");
 	});
 
+	it("clamps a window that runs past either end of a keyed order", () => {
+		list(["a", "b", "c"]);
+		mount(<Window start={-2} end={9} />);
+		expect(seen()).toBe("a,b,c");
+		mount(<Window start={2} end={9} />);
+		expect(seen()).toBe("c");
+		mount(<Window start={5} end={9} />);
+		expect(seen()).toBe("");
+	});
+
 	it("reads a window of an unordered node in draw order", () => {
 		for (const key of ["x", "y", "z"])
 			tree.write([
@@ -114,6 +126,53 @@ describe("useChildWindow", () => {
 			]);
 		mount(<Window start={1} end={5} />);
 		expect(seen()).toBe("y,z");
+	});
+});
+
+describe("useChildMax", () => {
+	let reads = 0;
+	const extent = (_: string, row: TreeNode) => {
+		reads++;
+		return [row.children.size, Number(row.props.n) || 0];
+	};
+	function Max() {
+		return <span data-testid="out">{useChildMax(LIST, 2, extent, "children").join(",")}</span>;
+	}
+	const row = (key: string, cells: number, n = 0) => {
+		for (let c = 0; c < cells; c++)
+			tree.write(
+				[
+					["list", "Box"],
+					[key, "Box", { n }],
+					[String(c), "Text"],
+				],
+				{},
+			);
+	};
+
+	it("reads only the row that came, as rows stream in", () => {
+		row("0", 2);
+		mount(<Max />);
+		for (let r = 1; r < 50; r++) {
+			const before = reads;
+			act(() => row(String(r), 1 + (r % 3)));
+			expect(reads - before).toBeLessThanOrEqual(3);
+		}
+		expect(seen()).toBe("3,0");
+	});
+
+	it("finds the next max once the row that held it goes", () => {
+		row("0", 2);
+		row("1", 4);
+		row("2", 4);
+		mount(<Max />);
+		expect(seen()).toBe("4,0");
+		act(() => tree.remove([...LIST, "1"]));
+		expect(seen()).toBe("4,0");
+		act(() => tree.remove([...LIST, "2"]));
+		expect(seen()).toBe("2,0");
+		act(() => tree.remove(LIST));
+		expect(seen()).toBe("0,0");
 	});
 });
 
@@ -185,7 +244,8 @@ describe("a selector that returns a live tree object", () => {
 	afterEach(() => warn.mockRestore());
 
 	function Select({ select }: { select: (n: TreeNode | null) => unknown }) {
-		useNodeSelect(LIST, select, "children");
+		// Compared item by item, as a selector that builds a list would be.
+		useNodeSelect(LIST, select, "children", shallowEqual);
 		return null;
 	}
 
@@ -195,6 +255,8 @@ describe("a selector that returns a live tree object", () => {
 		["its order", (n: TreeNode | null) => n?.order],
 		["a child", (n: TreeNode | null) => n?.children.get("a")],
 		["a child's children", (n: TreeNode | null) => n?.children.get("a")?.children],
+		["a list of children", (n: TreeNode | null) => [...(n?.children.values() ?? [])]],
+		["an object holding a child", (n: TreeNode | null) => ({ first: n?.children.get("a") })],
 	] as const) {
 		it(`warns once in dev for ${name}`, () => {
 			list(["a", "b"]);
@@ -337,16 +399,24 @@ describe("under React's harder modes", () => {
 		expect(leaf("a")).toBe("again");
 	});
 
-	it("never tears when the store changes during a transition render", () => {
+	it("never tears when the store changes while a transition render waits", async () => {
 		tree.write([["v", "Leaf"]], { value: "before" });
-		const during = { write: false };
+		// What each reader drew with, render by render.
+		const drawn: string[] = [];
 		function Reader({ id }: { id: string }) {
 			const value = useStringProp(["v"], "value");
-			if (id === "first" && during.write) {
-				during.write = false;
-				tree.setProps(["v"], { value: "after" });
-			}
+			drawn.push(`${id}:${value}`);
 			return <span data-reader={id}>{value}</span>;
+		}
+		let release: () => void = () => {};
+		const gate = new Promise<void>((done) => {
+			release = done;
+		});
+		// Holds the render up between the two readers: the first has read
+		// the store, the second (below it, so not drawn ahead) has not.
+		function Wait({ on, children }: { on: boolean; children: React.ReactNode }) {
+			if (on) use(gate);
+			return children;
 		}
 		let show: (n: number) => void = () => {};
 		function Readers() {
@@ -355,18 +425,31 @@ describe("under React's harder modes", () => {
 			return (
 				<>
 					<Reader key={`first${n}`} id="first" />
-					<Reader key={`second${n}`} id="second" />
+					<Wait on={n > 0}>
+						<Reader key={`second${n}`} id="second" />
+					</Wait>
 				</>
 			);
 		}
 		mount(<Readers />);
-		const warn = vi.spyOn(console, "error").mockImplementation(() => {});
-		during.write = true;
-		act(() => startTransition(() => show(1)));
-		warn.mockRestore();
+		const error = vi.spyOn(console, "error");
+		drawn.length = 0;
+		await act(async () => {
+			startTransition(() => show(1));
+			await Promise.resolve();
+		});
+		// The render is waiting, first drawn with what was there.
+		expect(drawn).toEqual(["first:before"]);
+		await act(async () => {
+			tree.setProps(["v"], { value: "after" });
+			release();
+			await gate;
+		});
 		const read = (id: string) => host.querySelector(`[data-reader=${id}]`)?.textContent;
-		expect(read("first")).toBe(read("second"));
 		expect(read("first")).toBe("after");
+		expect(read("second")).toBe("after");
+		expect(error.mock.calls.filter(([m]) => String(m).includes("while rendering"))).toEqual([]);
+		error.mockRestore();
 	});
 
 	it("keeps drawing when another reader throws", () => {

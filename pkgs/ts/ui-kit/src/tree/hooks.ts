@@ -5,9 +5,10 @@
 // hooks on which children it has. The store replaces a node's `props` object
 // when its props change and nothing else, so props compare by identity.
 // `useNodeSelect` is the one primitive under all of them, for a reader that
-// wants something else from a node. `useChildFold` is for a reader that
-// wants something from each child (a count, an extent): it reads each child
-// apart, so a change in one child costs that child.
+// wants something else from a node. `useChildFold` and `useChildMax` are for
+// a reader that wants something from each child (a count, an extent): they
+// read each child apart and hear which children came and went by name, so a
+// change in one child costs that child.
 //
 // What a child hook costs per change of the children is what it reads:
 // `useChildCount` and `useHasChild` O(1), `useChildWindow` the window,
@@ -47,10 +48,20 @@ const isTreeNode = (v: unknown): boolean =>
 
 // A node, a children map or a keyed order: live objects the store changes in
 // place, so their identity never changes and a reader holding one never wakes.
+const isLiveObject = (v: unknown): boolean =>
+	v instanceof KeyedOrder ||
+	isTreeNode(v) ||
+	(v instanceof Map && isTreeNode(v.values().next().value));
+
+// The same, or a list or plain object that holds one (one level deep, as
+// `shallowEqual` compares): it compares its items by identity, so it never
+// wakes either.
 function isLive(v: unknown, node: TreeNode | null): boolean {
-	if (v instanceof KeyedOrder || isTreeNode(v)) return true;
-	if (!(v instanceof Map)) return false;
-	return v === node?.children || isTreeNode(v.values().next().value);
+	if (isLiveObject(v) || (node !== null && v === node.children)) return true;
+	if (Array.isArray(v)) return v.length > 0 && isLiveObject(v[0]);
+	if (typeof v !== "object" || v === null || Object.getPrototypeOf(v) !== Object.prototype)
+		return false;
+	return Object.values(v).some(isLiveObject);
 }
 
 /**
@@ -233,12 +244,12 @@ export function useHasChild(path: Path, segment: string): boolean {
 
 /**
  * A fold over the children of the node at `path`: `each` reads one child
- * (re-read on a change in `scope` at that child, and when the child comes or
- * goes), `fold` combines what they read. A change in one child re-reads that
- * child alone, then folds. Re-renders only when the fold changes by `equal`.
- * `each` and `fold` are read once per path: pass module-level functions.
- * A change of which children there are walks them all, to find who came
- * and went: a fold is for a container's handful, not a long collection.
+ * (re-read on a change in `scope` at that child, and when the child comes,
+ * goes, or is hidden or shown), `fold` combines what they read. A change in
+ * one child re-reads that child alone, then folds them all, so a fold is for
+ * a container's handful; a collection that can grow reads `useChildMax`.
+ * Re-renders only when the fold changes by `equal`. `each` and `fold` are
+ * read once per path: pass module-level functions.
  */
 export function useChildFold<V, T>(
 	path: Path,
@@ -249,80 +260,166 @@ export function useChildFold<V, T>(
 ): T {
 	const key = pathKey(path);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: path is compared by value; each, fold and equal are fixed.
-	const folder = useMemo(() => childFold(path, each, fold, scope, equal), [key, scope]);
+	const folder = useMemo(
+		() => childReader(path, each, () => foldTally(fold), scope, equal),
+		[key, scope],
+	);
 	return useSyncExternalStore(folder.subscribe, folder.get, folder.get);
 }
 
-// What `useChildFold` keeps: one reader on the parent's children, one per
-// child in `scope`, and the last value each child read.
-function childFold<V, T>(
+/**
+ * The largest of what `each` reads from the children, place by place: `each`
+ * gives `size` numbers for a child (null for one that counts for nothing),
+ * and this is the max at each place over the children, 0 with none. Kept in
+ * step as children come, go and change: a change costs that child, and a
+ * walk of the rest only when the last child holding a max lets it go. What
+ * a table reads its extent with. `each` is read once per path.
+ */
+export function useChildMax(
+	path: Path,
+	size: number,
+	each: (segment: string, child: TreeNode) => readonly number[] | null,
+	scope: Scope = "node",
+): readonly number[] {
+	const key = pathKey(path);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: path is compared by value; each is fixed.
+	const folder = useMemo(
+		() => childReader(path, each, () => maxTally(size), scope, shallowEqual),
+		[key, size, scope],
+	);
+	return useSyncExternalStore(folder.subscribe, folder.get, folder.get);
+}
+
+// What a child reader keeps of what each child read.
+type Tally<V, T> = {
+	set: (segment: string, value: V) => void;
+	drop: (segment: string) => void;
+	get: () => T;
+};
+
+function foldTally<V, T>(fold: (values: ReadonlyMap<string, V>) => T): Tally<V, T> {
+	const values = new Map<string, V>();
+	return {
+		set: (segment, value) => {
+			values.set(segment, value);
+		},
+		drop: (segment) => {
+			values.delete(segment);
+		},
+		get: () => fold(values),
+	};
+}
+
+// The max at each place, with how many children hold it. A place whose last
+// holder lets go is stale until read, and only then walks the values.
+function maxTally(size: number): Tally<readonly number[] | null, readonly number[]> {
+	const values = new Map<string, readonly number[]>();
+	const max: number[] = new Array(size).fill(0);
+	const holders: number[] = new Array(size).fill(0);
+	const stale: boolean[] = new Array(size).fill(false);
+	const drop = (segment: string) => {
+		const old = values.get(segment);
+		if (!old) return;
+		values.delete(segment);
+		for (let i = 0; i < size; i++) {
+			if (stale[i] || (old[i] ?? 0) !== max[i]) continue;
+			holders[i]--;
+			if (holders[i] === 0) stale[i] = true;
+		}
+	};
+	return {
+		drop,
+		set: (segment, value) => {
+			drop(segment);
+			if (!value) return;
+			values.set(segment, value);
+			for (let i = 0; i < size; i++) {
+				if (stale[i]) continue;
+				const v = value[i] ?? 0;
+				if (v > max[i]) {
+					max[i] = v;
+					holders[i] = 1;
+				} else if (v === max[i]) holders[i]++;
+			}
+		},
+		get: () => {
+			for (let i = 0; i < size; i++) {
+				if (!stale[i]) continue;
+				max[i] = 0;
+				holders[i] = 0;
+				for (const value of values.values()) {
+					const v = value[i] ?? 0;
+					if (v > max[i]) {
+						max[i] = v;
+						holders[i] = 1;
+					} else if (v === max[i]) holders[i]++;
+				}
+				stale[i] = false;
+			}
+			return [...max];
+		},
+	};
+}
+
+// What `useChildFold` and `useChildMax` keep: a reader of which children of
+// the parent changed, one reader per child in `scope`, and the tally of what
+// each child read. A change names the children it touched, so it costs
+// those; only the first read and the subscribe walk them all.
+function childReader<V, T>(
 	path: Path,
 	each: (segment: string, child: TreeNode) => V,
-	fold: (values: ReadonlyMap<string, V>) => T,
+	makeTally: () => Tally<V, T>,
 	scope: Scope,
 	equal: (a: T, b: T) => boolean,
 ) {
-	type Entry = { node: TreeNode; value: V; off: () => void };
-	const entries = new Map<string, Entry>();
-	const values = new Map<string, V>();
+	const offs = new Map<string, () => void>();
+	let tally = makeTally();
 	let wake: (() => void) | null = null;
 	let offParent: (() => void) | null = null;
 	let current: { value: T } | null = null;
 
 	const publish = () => {
-		const next = fold(values);
+		const next = tally.get();
 		if (current && equal(current.value, next)) return;
 		current = { value: next };
 		wake?.();
 	};
-	const readChild = (segment: string) => {
-		const entry = entries.get(segment);
+	// Read the child at `segment` again: it came, changed, was replaced, or
+	// went. A new one gets a reader, one gone loses it.
+	const touch = (segment: string) => {
 		const child = tree.getIn([...path, segment]);
-		if (!entry || !child) return;
-		entry.node = child;
-		entry.value = each(segment, child);
-		values.set(segment, entry.value);
-		publish();
+		if (!child) {
+			const off = offs.get(segment);
+			if (!off) return;
+			off();
+			offs.delete(segment);
+			tally.drop(segment);
+			return;
+		}
+		if (!offs.has(segment)) {
+			const off = tree.subscribe([...path, segment], () => changed(segment), scope);
+			offs.set(segment, off);
+		}
+		tally.set(segment, each(segment, child));
 	};
-	// The children that came or went: a new child gets a reader, one gone
-	// loses it, one replaced under the same segment is read again.
-	const syncChildren = () => {
-		const parent = tree.getIn(path);
-		const live = parent?.children ?? new Map<string, TreeNode>();
-		for (const [segment, entry] of entries) {
-			if (live.has(segment)) continue;
-			entry.off();
-			entries.delete(segment);
-			values.delete(segment);
-		}
-		for (const [segment, child] of live) {
-			const entry = entries.get(segment);
-			if (entry?.node === child) continue;
-			const value = each(segment, child);
-			values.set(segment, value);
-			if (entry) {
-				entry.node = child;
-				entry.value = value;
-			} else {
-				const off = tree.subscribe([...path, segment], () => readChild(segment), scope);
-				entries.set(segment, { node: child, value, off });
-			}
-		}
+	const changed = (segment: string) => {
+		touch(segment);
 		publish();
 	};
 	const dispose = () => {
 		offParent?.();
 		offParent = null;
-		for (const entry of entries.values()) entry.off();
-		entries.clear();
-		values.clear();
+		for (const off of offs.values()) off();
+		offs.clear();
 		current = null;
 	};
 	return {
 		subscribe: (fn: () => void) => {
 			wake = fn;
-			offParent = tree.subscribe(path, syncChildren, "children");
-			syncChildren();
+			tally = makeTally();
+			offParent = tree.subscribeEach(path, changed);
+			for (const segment of tree.getIn(path)?.children.keys() ?? []) touch(segment);
+			publish();
 			return () => {
 				wake = null;
 				dispose();
@@ -331,11 +428,11 @@ function childFold<V, T>(
 		get: (): T => {
 			if (!current) {
 				// Not subscribed yet (the first render): read every child once.
-				const all = new Map<string, V>();
+				const once = makeTally();
 				for (const [segment, child] of tree.getIn(path)?.children ?? []) {
-					all.set(segment, each(segment, child));
+					once.set(segment, each(segment, child));
 				}
-				current = { value: fold(all) };
+				current = { value: once.get() };
 			}
 			return current.value;
 		},

@@ -54,9 +54,9 @@ import {
 	type NodeProps,
 	SlotView,
 	useBoolProp,
-	useChildren,
 	useEmit,
 	useEnumProp,
+	useHasChild,
 	useSetProps,
 	useStringProp,
 } from "../../tree";
@@ -85,9 +85,8 @@ function PopoverView({ path }: NodeProps) {
 	const scoped = useDisabledScope();
 	const disabled = useBoolProp(path, "disabled") || scoped;
 	const layout = useLayout(path, DEFAULTS);
-	const segments = useChildren(path);
-	const hasHeader = segments.includes(HEADER);
-	const hasTrigger = segments.includes(TRIGGER);
+	const hasHeader = useHasChild(path, HEADER);
+	const hasTrigger = useHasChild(path, TRIGGER);
 	const headerId = useId();
 	const setProps = useSetProps(path);
 	const emit = useEmit(path);

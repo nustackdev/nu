@@ -25,8 +25,9 @@ import {
 	type NodeEntry,
 	type NodeProps,
 	SlotView,
-	useChildren,
+	useChildCount,
 	useEnumProp,
+	useHasChild,
 	useStringProp,
 } from "../../tree";
 import { childHandlers, type LayoutDefaults, Stack, useLayout } from "../layout-model";
@@ -41,10 +42,9 @@ function SectionView({ path }: NodeProps) {
 	const description = useStringProp(path, "description");
 	const size = useEnumProp(path, "size", SIZES, "md");
 	const layout = useLayout(path, DEFAULTS);
-	const segments = useChildren(path);
-	const hasHeader = segments.includes(HEADER);
-	const hasActions = segments.includes(ACTIONS_SLOT);
-	const hasBody = segments.some((s) => !SLOTS.has(s));
+	const hasHeader = useHasChild(path, HEADER);
+	const hasActions = useHasChild(path, ACTIONS_SLOT);
+	const hasBody = useChildCount(path) > Number(hasHeader) + Number(hasActions);
 
 	return (
 		<SectionPrimitive
