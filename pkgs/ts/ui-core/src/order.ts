@@ -368,6 +368,52 @@ function slotOf(order: KeyedOrder, key: string, payload: Payload): () => number 
 	return () => order.size;
 }
 
+const asPayload = (raw: unknown): Payload =>
+	typeof raw === "object" && raw !== null && !Array.isArray(raw) ? (raw as Payload) : {};
+
+/**
+ * How to put `order` back as it is now once `op` changed it, read before the
+ * op runs. Costs what the op does: one key's place, the tail a truncate
+ * drops, or the whole order for keep and order. Throws `OrderError` for a
+ * key it cannot read, as the op would.
+ */
+export function orderInverse(op: string, rawPayload: unknown, order: KeyedOrder): () => void {
+	const payload = asPayload(rawPayload);
+	const placesFrom = (start: number) =>
+		order.slice(start).map((key) => [key, order.shows(key)] as const);
+	switch (op) {
+		case ORDER_OPS.insert:
+		case ORDER_OPS.move:
+		case ORDER_OPS.remove: {
+			const key = keyOf(payload);
+			const at = order.indexOf(key);
+			const shows = order.shows(key);
+			return () => {
+				if (at < 0) order.delete(key);
+				else order.insert(key, at, shows);
+			};
+		}
+		case ORDER_OPS.truncate: {
+			const count = Number(payload.count);
+			if (!Number.isInteger(count) || count < 0) return () => {};
+			const tail = placesFrom(count);
+			return () => {
+				for (const [key, shows] of tail) order.insert(key, order.size, shows);
+			};
+		}
+		case ORDER_OPS.keep:
+		case ORDER_OPS.order: {
+			const all = placesFrom(0);
+			return () => {
+				order.truncate(0);
+				for (const [key, shows] of all) order.insert(key, order.size, shows);
+			};
+		}
+		default:
+			return () => {};
+	}
+}
+
 /**
  * Apply one op to `order` in place, and return the keys of the children to
  * drop (`present` says which keys have one, `shown` which of those show, all
@@ -382,10 +428,7 @@ export function applyOrderOp(
 	present: (key: string) => boolean,
 	shown: (key: string) => boolean = present,
 ): string[] | null {
-	const payload: Payload =
-		typeof rawPayload === "object" && rawPayload !== null && !Array.isArray(rawPayload)
-			? (rawPayload as Payload)
-			: {};
+	const payload = asPayload(rawPayload);
 	switch (op) {
 		case ORDER_OPS.insert:
 		case ORDER_OPS.move: {
@@ -449,7 +492,9 @@ export function orderHandlers(refuse?: OrderRefusal): Record<string, NodeHandler
 }
 
 // The order changes in place, which the store's undo log cannot see, so
-// everything that can refuse the op runs before the order is touched.
+// everything that can refuse the op runs before the order is touched, and
+// the op logs its own inverse: a frame that fails later puts the order back
+// as it was, places and all, with the children it dropped.
 function applyTo(ctx: NodeCtx, op: string, payload: unknown, refuse?: OrderRefusal): void {
 	const store = ctx.store;
 	const node = store.getIn(ctx.path) ?? ctx.node;
@@ -463,7 +508,10 @@ function applyTo(ctx: NodeCtx, op: string, payload: unknown, refuse?: OrderRefus
 	try {
 		const why = refuse?.(node.props);
 		if (why) throw new OrderError(why);
+		// A new order goes with the frame on its own when the frame fails.
+		const inverse = node.order ? orderInverse(op, payload, order) : null;
 		drop = applyOrderOp(op, payload, order, (key) => node.children.has(key), shown);
+		if (inverse && drop) store.record(inverse);
 	} catch (err) {
 		if (!(err instanceof OrderError)) throw err;
 		store.send({

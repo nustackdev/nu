@@ -764,14 +764,81 @@ describe("readers", () => {
 			store.subscribe(["a"], () => {}),
 			store.subscribe(["a"], () => {}, "children"),
 			store.subscribe(["a", "b"], () => {}),
+			store.subscribeEach(["a"], () => {}),
 		];
 		expect(store.readers()).toEqual([
-			{ path: ["a"], node: 2, children: 1 },
-			{ path: ["a", "b"], node: 1, children: 0 },
+			{ path: ["a"], node: 2, children: 1, each: 1 },
+			{ path: ["a", "b"], node: 1, children: 0, each: 0 },
 		]);
 		for (const off of offs) off();
 		offs[0]();
 		expect(store.readers()).toEqual([]);
+	});
+});
+
+describe("onError that throws", () => {
+	it("still wakes every reader and never leaves dispatch", () => {
+		const log = vi.spyOn(console, "error").mockImplementation(() => {});
+		const store = createTreeStore({
+			resolve: () => ({
+				handlers: {
+					boom: () => {
+						throw new Error("no");
+					},
+				},
+			}),
+			onError: () => {
+				throw new Error("host");
+			},
+		});
+		store.write([step("a", "A")]);
+		const seen: string[] = [];
+		store.subscribe(["a"], () => {
+			throw new Error("reader");
+		});
+		store.subscribe(["a"], () => seen.push("second"));
+		store.setProps(["a"], { v: 1 });
+		expect(seen).toEqual(["second"]);
+		expect(() => store.dispatch(frame("boom", ["a"], null))).not.toThrow();
+		expect(log).toHaveBeenCalledWith("nu.ui: onError threw", expect.any(Error));
+		log.mockRestore();
+	});
+
+	it("reports a reader that throws at the path it reads", () => {
+		const errors: string[][] = [];
+		const store = createTreeStore({ onError: (_m, p) => errors.push(p) });
+		store.subscribe(["a"], () => {
+			throw new Error("reader");
+		});
+		store.write([step("a"), step("b"), step("c")]);
+		expect(errors).toEqual([["a"]]);
+	});
+});
+
+describe("subscribeEach", () => {
+	it("names each child that came, went, or was hidden, once per wake", () => {
+		const store = createTreeStore();
+		const seen: string[][] = [];
+		let wake: string[] = [];
+		store.subscribeEach(["l"], (s) => wake.push(s));
+		const drain = () => {
+			seen.push(wake.sort());
+			wake = [];
+		};
+		store.batch(() => {
+			for (const s of ["0", "1", "1"]) store.write([step("l"), step(s, "T")]);
+		});
+		drain();
+		store.setProps(["l", "0"], { v: 1 });
+		store.write([step("l"), step("0", "T"), step("x", "T")]);
+		drain();
+		store.setHidden(["l", "1"], true);
+		drain();
+		store.remove(["l", "0"]);
+		drain();
+		store.remove(["l"]);
+		drain();
+		expect(seen).toEqual([["0", "1"], [], ["1"], ["0"], ["1"]]);
 	});
 });
 
@@ -901,6 +968,78 @@ describe("a frame that fails", () => {
 		const root = store.root;
 		store.dispatch(frame("boom", ["box"], null));
 		expect(store.root).toBe(root);
+	});
+
+	it("runs an old node's teardown before a node written again at its path", () => {
+		const held = new Map<string, string>();
+		const behaviours: Record<string, Behaviour> = {
+			Box: {
+				handlers: {
+					redo: (ctx) => {
+						ctx.store.remove(["box", "s"]);
+						ctx.store.write([step("box", "Box"), step("s", "Stream")]);
+						held.set("box/s", "new");
+					},
+				},
+			},
+			Stream: { dispose: ({ path }) => held.delete(path.join("/")) },
+		};
+		const store = createTreeStore({ resolve: (t) => behaviours[t] });
+		store.write([step("box", "Box"), step("s", "Stream")]);
+		held.set("box/s", "old");
+		store.dispatch(frame("redo", ["box"], null));
+		expect(held.get("box/s")).toBe("new");
+		expect(store.getIn(["box", "s"])?.type).toBe("Stream");
+	});
+
+	it("keeps the rest of a rollback going when one step throws", () => {
+		const errors: string[] = [];
+		const behaviours: Record<string, Behaviour> = {
+			Box: {
+				handlers: {
+					boom: (ctx) => {
+						ctx.update((p) => {
+							p.count = 2;
+						});
+						ctx.store.record(() => {
+							throw new Error("step");
+						});
+						throw new Error("no");
+					},
+				},
+			},
+			Text: { dispose: () => {} },
+		};
+		const store = createTreeStore({
+			resolve: (t) => behaviours[t],
+			onError: (m) => errors.push(m),
+		});
+		store.write([step("box", "Box", { count: 1 })]);
+		store.dispatch(frame("boom", ["box"], null));
+		expect(store.getIn(["box"])?.props.count).toBe(1);
+		expect(errors).toEqual(["taking a frame back threw: step", "boom failed: no"]);
+		// The log is closed: a write after the frame logs nothing and a
+		// remove tears down at once.
+		store.write([step("box", "Box"), step("t", "Text")]);
+		const dispose = vi.fn();
+		behaviours.Text.dispose = dispose;
+		store.remove(["box", "t"]);
+		expect(dispose).toHaveBeenCalledTimes(1);
+	});
+
+	it("puts removed children back in their place, however many went", () => {
+		const { store } = failing((ctx) => {
+			for (const s of ["b", "d", "a"]) ctx.store.remove(["box", s]);
+			ctx.store.write([step("box", "Box"), step("e", "Text")]);
+			ctx.store.write([step("box", "Box"), step("b", "Text")]);
+			throw new Error("no");
+		});
+		for (const s of ["a", "b", "c", "d"]) store.write([step("box", "Box"), step(s, "Text")]);
+		const box = store.getIn(["box"]);
+		const kids = segments(box).map((s) => box?.children.get(s));
+		store.dispatch(frame("boom", ["box"], null));
+		expect(segments(box)).toEqual(["a", "b", "c", "d"]);
+		expect(segments(box).map((s) => box?.children.get(s))).toEqual(kids);
 	});
 
 	it("takes back a nested frame that held when the outer one fails", () => {

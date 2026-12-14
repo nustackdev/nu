@@ -318,6 +318,44 @@ describe("handlers over a store", () => {
 		expect((sent[0].payload as { code: string }).code).toBe("payload_invalid");
 	});
 
+	it("puts the order back when an outer frame fails after inner ops held", () => {
+		const disposed: string[] = [];
+		const behaviours: Record<string, Behaviour> = {
+			L: {
+				handlers: {
+					...orderHandlers(),
+					boom: (ctx) => {
+						ctx.store.dispatch(frame(ORDER_OPS.move, { key: "0", at: 2 }));
+						ctx.store.dispatch(frame(ORDER_OPS.truncate, { count: 1 }));
+						ctx.store.dispatch(frame(ORDER_OPS.insert, { key: "n", at: 0 }));
+						ctx.store.dispatch(frame(ORDER_OPS.keep, { keys: ["n"] }));
+						throw new Error("outer");
+					},
+				},
+			},
+			T: { dispose: ({ path }) => disposed.push(path.join("/")) },
+		};
+		const store = createTreeStore({ resolve: (t) => behaviours[t], onError: () => {} });
+		store.write([["l", "L", {}]]);
+		for (const k of ["0", "1", "2"])
+			store.write([
+				["l", "L", {}],
+				[k, "T", {}],
+			]);
+		store.dispatch(frame(ORDER_OPS.move, { key: "2", at: 0 }));
+		store.setHidden(["l", "1"], true);
+		const node = store.getIn(["l"]);
+		const kept = node?.order;
+		store.dispatch(frame("boom", null));
+		expect(node?.order).toBe(kept);
+		expect([...(kept ?? [])]).toEqual(["2", "0", "1"]);
+		expect([...(node?.children.keys() ?? [])].sort()).toEqual(["0", "1", "2"]);
+		expect(drawOrder(node ?? null)).toEqual(["2", "0"]);
+		expect(drawCount(node ?? null)).toBe(2);
+		expect(drawWindow(node ?? null, 0, 5)).toEqual(["2", "0"]);
+		expect(disposed).toEqual([]);
+	});
+
 	it("turns an op down when the node refuses it, changing nothing", () => {
 		const sent: TreeFrame[] = [];
 		const behaviours: Record<string, Behaviour> = {
