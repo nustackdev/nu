@@ -243,7 +243,16 @@ export type TreeStore = {
 	send: (frame: TreeFrame) => void;
 	setSender: (send: ((frame: TreeFrame) => void) | null) => void;
 	setResolve: (resolve: Resolve) => void;
+	/**
+	 * Who reads where: the listener count per path and scope, paths with none
+	 * left out. A debugging aid (and what a leak test counts); it walks every
+	 * path that has a reader, so keep it out of hot code.
+	 */
+	readers: () => ReaderCount[];
 };
+
+/** One row of `TreeStore.readers`. */
+export type ReaderCount = { path: Path; node: number; children: number };
 
 export type TreeStoreOptions = {
 	/** Behaviour lookup by type name. The kit registry supplies this. */
@@ -698,6 +707,18 @@ export function createTreeStore(options: TreeStoreOptions = {}): TreeStore {
 
 		setResolve: (next) => {
 			resolve = next;
+		},
+
+		readers: () => {
+			const out: ReaderCount[] = [];
+			for (const [key, own] of readers) {
+				out.push({
+					path: JSON.parse(key) as Path,
+					node: own.node?.size ?? 0,
+					children: own.children?.size ?? 0,
+				});
+			}
+			return out;
 		},
 
 		// One frame, one wake: every change it makes lands before a reader

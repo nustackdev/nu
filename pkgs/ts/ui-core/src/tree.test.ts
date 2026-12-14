@@ -756,6 +756,25 @@ describe("subscription", () => {
 	});
 });
 
+describe("readers", () => {
+	it("counts listeners per path and scope, and forgets a path with none", () => {
+		const store = createTreeStore();
+		const offs = [
+			store.subscribe(["a"], () => {}),
+			store.subscribe(["a"], () => {}),
+			store.subscribe(["a"], () => {}, "children"),
+			store.subscribe(["a", "b"], () => {}),
+		];
+		expect(store.readers()).toEqual([
+			{ path: ["a"], node: 2, children: 1 },
+			{ path: ["a", "b"], node: 1, children: 0 },
+		]);
+		for (const off of offs) off();
+		offs[0]();
+		expect(store.readers()).toEqual([]);
+	});
+});
+
 describe("a frame that fails", () => {
 	function failing(fail: (ctx: NodeCtx) => void) {
 		const errors: [string, string[]][] = [];

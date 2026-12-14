@@ -1,6 +1,6 @@
 // Barrel for the tree store bindings.
 //
-//   store.ts    : the store instance
+//   store.ts    : the store instance, and inspectReaders (dev only)
 //   hooks.ts    : useNodeSelect / useNode / useChildren / useChildFold / useSend / ...
 //   events.ts   : EVENTS, the shared event names
 //   emit.ts     : useEmit / emit, how a node sends `{event, ...fields}`
@@ -88,5 +88,5 @@ export {
 } from "./registry";
 export type { RouteBranch, RouteMatch, RouteParams } from "./router";
 export { matchRoute, useRoute } from "./router";
-export { tree } from "./store";
+export { inspectReaders, tree } from "./store";
 export { ANY, isWatched } from "./watch";
