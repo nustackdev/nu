@@ -49,15 +49,19 @@ class ReactLatestEach(Control):
             before any notification, so nothing that changes while the flow
             starts is lost. Leave it out to start on notifications only.
             A key read here and the same key notified later are one run
-            only when they are equal. ``view.keys()`` reads the keys
-            ``on_children_change()`` and ``on_descendants_change("*", ...)``
-            notify with, so those pair as they are.
+            only when they are equal. Watches notify with the full stored
+            path, so pair them with ``view.keys()`` through ``emit=``:
+            ``on_children_change(emit=lambda k: k[-1])`` hands on the key
+            ``keys()`` reads.
 
     Notes:
         - Subscribe, then read, then follow. A change that lands while the
           initial read runs may restart a run the read just started; the
           body re-reads the current state, so that costs one extra start.
           A key the read repeats is started once.
+        - Rarely a key is delivered twice: a write landing in the startup
+          window, or a redis publish retry. That key's run restarts once and
+          re-reads, so the result is the same.
         - Keys must be hashable: the runs are kept by key. A key that is not
           raises ``TypeError`` and ends the flow.
         - Notifications for a key that land while its cancelled run is
@@ -96,7 +100,10 @@ class ReactLatestEach(Control):
         the subscription, so it cannot run standalone::
 
             ReactLatestEach(
-                nu.OnAny(Rows.on_children_change(), Rows.on_descendants_change("*", "removed_at")),
+                nu.OnAny(
+                    Rows.on_children_change(emit=lambda k: k[-1]),
+                    Rows.on_descendants_change("*", "removed_at", emit=lambda k: k[-2]),
+                ),
                 lambda row: draw(row),
                 initial=Rows.keys(),
             )

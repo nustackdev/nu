@@ -9,8 +9,8 @@ lives here so callers reach for one namespace regardless of what they hold.
                                   view-tier Refs; the Ref must yield an
                                   observable view).
 - ``OnChildChange``:       ``view.on_child_change(address)``. Subscribe
-                                  to changes on one specific child of the
-                                  slot-0 Ref's view. Slot 1 is the address.
+                                  to one child of the slot-0 Ref's view and
+                                  its whole subtree. Slot 1 is the address.
 - ``OnChildrenChange``:    ``view.on_children_change()``. Subscribe to
                                   changes on all immediate children.
 - ``OnDescendantsChange``: ``view.on_descendants_change(*pattern)``.
@@ -35,6 +35,21 @@ no observer coupling. Each query resolves the ``ObserverProtocol`` from ctx
 under the root Shape of the Ref it was built from (the same tag that Ref's
 Navigator and storage resolve under) and calls ``observer.subscribe(options)``.
 
+Keys. Every source hands its receivers the key the backend delivers: the
+full stored path of the write, the same for every source. Each takes
+``emit=``, a plain Python function over that key (``nu.Callable``: a
+callable held as data, run by its host, here the watch), to hand on
+something else instead: the child, ``emit=lambda k: k[-1]``, or a capture,
+``emit=lambda k: k[-2]``. It is not a term and not a tree child; a source
+without it subscribes as is and costs nothing extra. A term is refused at
+build: the function must be known when the tree is built. ``emit`` runs
+synchronously on the thread the backend dispatches on, once per
+notification, with the real key tuple, so it must be pure and fast: no
+store reads, no effects. An ``emit`` that raises drops that one
+notification and reports the error to the exception handler of the event
+loop the watch opened on; the subscription stays open and the backend
+never sees the error.
+
 NULL: no special handling. A subscription on an address nothing was written to
 yet works; it is the fabric's job.
 
@@ -46,15 +61,19 @@ loud rather than silently returning stale options.
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING
 
 from nu.core.reactive.protocol import ObserverProtocol
-from nu.lang import ScalarQuery
+from nu.lang import UNSET, ScalarQuery
 
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from nu.core.reactive.protocol import Subscription
+    from nu.forms import Callable as NuCallable
+    from nu.lang import Unset
     from nu.lang.runtime import Runtime
 
 
@@ -91,12 +110,95 @@ def _resolve_observer(rt: Runtime, scope: type | None) -> ObserverProtocol:
     return rt.ctx.get(ObserverProtocol, *tags)
 
 
+def _emit_of(emit: NuCallable | Unset) -> NuCallable | Unset:
+    """``emit`` as given, checked at build: a plain Python callable, or UNSET.
+
+    A term is refused: ``emit`` runs on the backend's notification thread,
+    outside any tree, so it is a plain function of the key.
+    """
+    if emit is not UNSET and not callable(emit):
+        msg = f"emit takes a plain Python callable over the key, not {type(emit).__name__}"
+        raise TypeError(msg)
+    return emit
+
+
+class _Emitted:
+    """A ``Subscription`` handing its receivers ``emit(key)`` in place of the key.
+
+    ``emit`` is the caller's plain function, run on the key on whatever
+    thread the backend dispatches from. An
+    error it raises drops that notification and goes to ``loop``'s exception
+    handler, never to the backend: a backend may evict a receiver that
+    raises, and one bad key must not end the watch.
+    """
+
+    def __init__(
+        self,
+        sub: Subscription,
+        emit: Callable[[object], object],
+        loop: asyncio.AbstractEventLoop,
+        owner: str,
+    ) -> None:
+        self._sub = sub
+        self._emit = emit
+        self._loop = loop
+        self._owner = owner
+        self._bound: dict[Callable, Callable] = {}
+
+    def _report(self, key: object, exc: Exception) -> None:
+        context = {"message": f"{self._owner}: emit raised on key {key!r}", "exception": exc}
+        loop = self._loop
+        # The loop may be gone by the time a late write lands; then there is
+        # no one left to tell.
+        if not loop.is_closed():
+            loop.call_soon_threadsafe(loop.call_exception_handler, context)
+
+    def bind(self, receiver: Callable[[object], None]) -> None:
+        """Bind ``receiver``; it hears ``emit(key)`` for every key the backend delivers."""
+        if receiver in self._bound:
+            return
+        emit = self._emit
+
+        def emitted(key: object) -> None:
+            try:
+                value = emit(key)
+            except Exception as exc:  # reported, never raised into the backend
+                self._report(key, exc)
+                return
+            receiver(value)
+
+        self._sub.bind(emitted)
+        self._bound[receiver] = emitted
+
+    def unbind(self, receiver: Callable[[object], None]) -> None:
+        """Unbind ``receiver``; one never bound is refused by the backend as is."""
+        self._sub.unbind(self._bound.pop(receiver, receiver))
+
+    def close(self) -> None:
+        """Close the subscription underneath."""
+        self._bound.clear()
+        self._sub.close()
+
+
+def _open(
+    rt: Runtime, scope: type | None, options: object, emit: NuCallable | Unset, owner: str
+) -> Subscription:
+    """Subscribe ``options``; with ``emit``, wrap the handle so receivers get its value."""
+    sub = _resolve_observer(rt, scope).subscribe(options)
+    if emit is UNSET:
+        return sub
+    return _Emitted(sub, emit, asyncio.get_running_loop(), owner)
+
+
 class OnChange(ScalarQuery):
     """Opens a subscription to any change on a Ref's view.
 
     Args:
         ref: a collection- or view-tier Ref. Must yield an observable view,
             i.e. one that answers ``on_change()``.
+        emit: what receivers get in place of the stored path: a plain
+            Python function of the key, pure and fast (no store reads).
+            Left out, the full path.
 
     Notes:
         - Async only. The sync path raises ``RuntimeError`` rather than
@@ -111,6 +213,8 @@ class OnChange(ScalarQuery):
           ``ReactLatest`` are what bind them and run a body.
         - Fires on any mutation reaching that view, with no distinction of
           which mutation it was.
+        - Receivers get the full stored path of the write, or ``emit(key)``
+          when ``emit`` is given (see the module docstring).
         - Each evaluation opens a fresh subscription; whoever binds a receiver
           is responsible for closing it.
 
@@ -120,6 +224,10 @@ class OnChange(ScalarQuery):
     Example:
         nu.arun(nu.ReactEvery(users.on_change(), body))
     """
+
+    def __init__(self, ref: object, *, emit: NuCallable | Unset = UNSET) -> None:
+        self._emit = _emit_of(emit)
+        super().__init__(ref)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         del nid, children
@@ -131,15 +239,14 @@ class OnChange(ScalarQuery):
         return thunk
 
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        del nid
         view_thunk = children[0]
         scope = _scope_of(self._children[0])
+        emit = self._emit
 
         async def athunk(rt: Runtime) -> object:
             view = await view_thunk(rt)
             options = view.on_change()
-            observer = _resolve_observer(rt, scope)
-            return observer.subscribe(options)
+            return _open(rt, scope, options, emit, "OnChange")
 
         return athunk
 
@@ -151,12 +258,19 @@ class OnChildChange(ScalarQuery):
         ref: a structured Ref. Must yield a view that answers
             ``on_child_change(address)``.
         address: the child to watch, as a key or index the view understands.
+        emit: what receivers get in place of the stored path: a plain
+            Python function of the key, pure and fast (no store reads).
+            Left out, the full path.
 
     Notes:
         - Async only. The sync path raises ``RuntimeError``; use ``nu.arun``.
-        - Watches that one child slot, not the subtree under it. A compound
-          child (a dict or shape value, stored as a subtree) changing deeper
-          does not fire it; use ``OnDescendantsChange`` for that.
+        - Covers the child's whole subtree: its own row, and for a compound
+          child (a dict or shape value, stored as a subtree) any write under
+          it, however deep. The watch needs no knowledge of what is stored
+          there. Moving the child within an ordered dict writes the view's
+          order rows, not the child, and does not fire it.
+        - Receivers get the full stored path of the write, or ``emit(key)``
+          when ``emit`` is given (see the module docstring).
         - The atom resolves the ``ObserverProtocol`` from ctx under the Ref's
           root shape, then passes the view's opaque options through to
           ``subscribe`` unread.
@@ -169,6 +283,10 @@ class OnChildChange(ScalarQuery):
         nu.arun(nu.ReactOnce(users.on_child_change("alice"), body))
     """
 
+    def __init__(self, ref: object, address: object, *, emit: NuCallable | Unset = UNSET) -> None:
+        self._emit = _emit_of(emit)
+        super().__init__(ref, address)
+
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         del nid, children
 
@@ -179,16 +297,15 @@ class OnChildChange(ScalarQuery):
         return thunk
 
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        del nid
         view_thunk, address_thunk = children[0], children[1]
         scope = _scope_of(self._children[0])
+        emit = self._emit
 
         async def athunk(rt: Runtime) -> object:
             view = await view_thunk(rt)
             address = await address_thunk(rt)
             options = view.on_child_change(address)
-            observer = _resolve_observer(rt, scope)
-            return observer.subscribe(options)
+            return _open(rt, scope, options, emit, "OnChildChange")
 
         return athunk
 
@@ -199,13 +316,23 @@ class OnChildrenChange(ScalarQuery):
     Args:
         ref: a structured Ref. Must yield a view that answers
             ``on_children_change()``.
+        emit: what receivers get in place of the stored path: a plain
+            Python function of the key, pure and fast (no store reads).
+            Left out, the full path.
 
     Notes:
         - Async only. The sync path raises ``RuntimeError``; use ``nu.arun``.
-        - Covers the immediate children only. A compound child (a dict or
-          shape value, stored as a subtree) changing one of its fields is a
-          deeper write and does not fire it. Anything deeper needs
+        - Fires when a child's entry row is put or deleted: a child added,
+          removed, or a primitive child's value replaced. A write to a field
+          under a compound child (a dict or shape value, stored as a
+          subtree) does not fire it. Watch one child's subtree with
+          ``OnChildChange``, a field across children with
           ``OnDescendantsChange``.
+        - The view's own bookkeeping rows (a list's length, an ordered
+          dict's order) are not children and do not fire it.
+        - Receivers get the full stored path of the write; ``emit=lambda k:
+          k[-1]`` hands on the child's key instead, the key ``view.keys()``
+          reads.
         - The atom resolves the ``ObserverProtocol`` from ctx under the Ref's
           root shape, then passes the view's opaque options through to
           ``subscribe`` unread.
@@ -218,6 +345,10 @@ class OnChildrenChange(ScalarQuery):
         nu.arun(nu.ReactEvery(users.on_children_change(), body))
     """
 
+    def __init__(self, ref: object, *, emit: NuCallable | Unset = UNSET) -> None:
+        self._emit = _emit_of(emit)
+        super().__init__(ref)
+
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         del nid, children
 
@@ -228,15 +359,14 @@ class OnChildrenChange(ScalarQuery):
         return thunk
 
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        del nid
         view_thunk = children[0]
         scope = _scope_of(self._children[0])
+        emit = self._emit
 
         async def athunk(rt: Runtime) -> object:
             view = await view_thunk(rt)
             options = view.on_children_change()
-            observer = _resolve_observer(rt, scope)
-            return observer.subscribe(options)
+            return _open(rt, scope, options, emit, "OnChildrenChange")
 
         return athunk
 
@@ -249,6 +379,9 @@ class OnDescendantsChange(ScalarQuery):
             ``on_descendants_change(p0, p1, ...)``.
         *pattern: the path segments to match descendants against, in order.
             Their meaning (wildcards and all) belongs to the backend.
+        emit: what receivers get in place of the stored path: a plain
+            Python function of the key, pure and fast (no store reads).
+            Left out, the full path.
 
     Notes:
         - Async only. The sync path raises ``RuntimeError``; use ``nu.arun``.
@@ -256,6 +389,9 @@ class OnDescendantsChange(ScalarQuery):
           evaluation, not at construction: an empty pattern raises
           ``ValueError`` from the running thunk.
         - Segments are evaluated in order, after the view.
+        - Receivers get the full stored path of the write, or ``emit(key)``
+          when ``emit`` is given: ``on_descendants_change("*", "email",
+          emit=lambda k: k[-2])`` hands on what the ``*`` matched.
         - The atom resolves the ``ObserverProtocol`` from ctx under the Ref's
           root shape, then passes the view's opaque options through to
           ``subscribe`` unread.
@@ -268,6 +404,10 @@ class OnDescendantsChange(ScalarQuery):
         nu.arun(nu.ReactEvery(users.on_descendants_change("*", "email"), body))
     """
 
+    def __init__(self, ref: object, *pattern: object, emit: NuCallable | Unset = UNSET) -> None:
+        self._emit = _emit_of(emit)
+        super().__init__(ref, *pattern)
+
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         del nid, children
 
@@ -278,9 +418,9 @@ class OnDescendantsChange(ScalarQuery):
         return thunk
 
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        del nid
         view_thunk = children[0]
         pattern_thunks = children[1:]
+        emit = self._emit
         scope = _scope_of(self._children[0])
 
         async def athunk(rt: Runtime) -> object:
@@ -292,8 +432,7 @@ class OnDescendantsChange(ScalarQuery):
                 p = await pt(rt)
                 pattern.append(p)
             options = view.on_descendants_change(pattern[0], *pattern[1:])
-            observer = _resolve_observer(rt, scope)
-            return observer.subscribe(options)
+            return _open(rt, scope, options, emit, "OnDescendantsChange")
 
         return athunk
 
@@ -308,6 +447,10 @@ class _ItemChange(ScalarQuery):
 
     _WATCH: str
 
+    def __init__(self, ref: object, *, emit: NuCallable | Unset = UNSET) -> None:
+        self._emit = _emit_of(emit)
+        super().__init__(ref)
+
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         del nid, children
 
@@ -318,16 +461,15 @@ class _ItemChange(ScalarQuery):
         return thunk
 
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        del nid
         view_thunk = children[0]
         scope = _scope_of(self._children[0])
         watch = self._WATCH
+        emit, owner = self._emit, type(self).__name__
 
         async def athunk(rt: Runtime) -> object:
             view = await view_thunk(rt)
             options = getattr(view, watch)()
-            observer = _resolve_observer(rt, scope)
-            return observer.subscribe(options)
+            return _open(rt, scope, options, emit, owner)
 
         return athunk
 
@@ -339,6 +481,8 @@ class OnLenChange(_ItemChange):
         ref: a structured Ref. Must yield a view that answers
             ``on_len_change()`` (a view keeping its length as state: list,
             set, kh57 dict).
+        emit: what receivers get in place of the stored path: a plain
+            Python function of the key (see the module docstring).
 
     Notes:
         - Async only. The sync path raises ``RuntimeError``; use ``nu.arun``.
@@ -362,6 +506,8 @@ class OnOrderChange(_ItemChange):
     Args:
         ref: a structured Ref. Must yield a view that answers
             ``on_order_change()`` (an ordered dict view).
+        emit: what receivers get in place of the stored path: a plain
+            Python function of the key (see the module docstring).
 
     Notes:
         - Async only. The sync path raises ``RuntimeError``; use ``nu.arun``.
@@ -392,6 +538,8 @@ class OnPrimitiveChange(ScalarQuery):
 
     Args:
         ref: the leaf Ref to watch.
+        emit: what receivers get in place of the stored path: a plain
+            Python function of the key (see the module docstring).
 
     Notes:
         - Async only. The sync path raises ``RuntimeError``; use ``nu.arun``.
@@ -410,10 +558,11 @@ class OnPrimitiveChange(ScalarQuery):
         nu.arun(nu.ReactOnce(user["email"].on_change(), body))
     """
 
-    def __init__(self, ref: object) -> None:
+    def __init__(self, ref: object, *, emit: NuCallable | Unset = UNSET) -> None:
         # Slot 0 holds the leaf Ref directly; its own compiled thunk is not
         # driven: we read path knowledge off the Ref instance and its child
         # nid.
+        self._emit = _emit_of(emit)
         super().__init__(ref)
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
@@ -428,13 +577,13 @@ class OnPrimitiveChange(ScalarQuery):
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
         ref = self._children[0]
         scope = _scope_of(ref)
+        emit = self._emit
 
         async def athunk(rt: Runtime) -> object:
             ref_nid = rt.program.children[nid][0]
             parent = await ref._afetch_parent(rt, ref_nid)
             address = await ref._aaddress(rt, ref_nid)
             options = parent.on_child_change(address)
-            observer = _resolve_observer(rt, scope)
-            return observer.subscribe(options)
+            return _open(rt, scope, options, emit, "OnPrimitiveChange")
 
         return athunk

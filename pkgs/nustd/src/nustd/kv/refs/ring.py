@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Generic, cast, overload
 from typing_extensions import TypeVar
 
 from nu.domains.shape import MutableCollectionSurface, SequenceRef, Slot
+from nu.lang.sentinels import UNSET, Unset
 from nu.lang.typeinfo import TypeInfo
 from virtuals.views import RingView
 
@@ -24,6 +25,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from nu.core.reactive import OnChange
+    from nu.forms import Callable as NuCallable
     from nu.forms import Iterator, List, Object
     from nu.lang import Arg, IntArg, Nu
 
@@ -170,8 +172,8 @@ class RingRef(SequenceRef, MutableCollectionSurface, ViewRef[list[T]], Generic[T
 
         return Clear(self)
 
-    def on_change(self) -> OnChange:
+    def on_change(self, *, emit: NuCallable | Unset = UNSET) -> OnChange:
         """Observe any entry appended or dropped."""
         from nu.core.reactive import OnChange
 
-        return OnChange(self)
+        return OnChange(self, emit=emit)

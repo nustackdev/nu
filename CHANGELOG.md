@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Watches reshape each delivered key with a plain function, no tree overhead
 - Per-key reactions start the keys already there; one failing key never stops the rest
 - Ordered dicts read a window from an anchor, costing the same at any size
 - Context brackets become one family, bind and unbind; unbind can hide one tagged binding
