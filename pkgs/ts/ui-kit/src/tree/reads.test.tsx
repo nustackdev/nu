@@ -5,11 +5,20 @@
 // or a long collection costs every reader the whole list again.
 
 import { KeyedOrder, type Path, type TreeNode } from "@nustackdev/ui-core";
-import { act } from "react";
+import { act, StrictMode, startTransition, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useChildCount, useChildWindow, useHasChild, useNodeSelect } from "./hooks";
-import { tree } from "./store";
+import {
+	useChildCount,
+	useChildFold,
+	useChildWindow,
+	useHasChild,
+	useNodeSelect,
+	useStringProp,
+} from "./hooks";
+import { NodeChildren, NodeView } from "./NodeView";
+import { type NodeProps, register, registry } from "./registry";
+import { inspectReaders, tree } from "./store";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -210,5 +219,214 @@ describe("a selector that returns a live tree object", () => {
 		list(["a", "b"]);
 		mount(<Select select={(n) => n?.children.size ?? 0} />);
 		expect(warn).not.toHaveBeenCalled();
+	});
+});
+
+describe("under React's harder modes", () => {
+	const registered: string[] = [];
+	function add(type: string, entry: Parameters<typeof register>[1]) {
+		register(type, entry);
+		registered.push(type);
+	}
+	afterEach(() => {
+		for (const type of registered.splice(0)) delete registry[type];
+	});
+
+	function Leaf({ path }: NodeProps) {
+		return <span data-leaf={path.join("/")}>{useStringProp(path, "value")}</span>;
+	}
+	function Box({ path }: NodeProps) {
+		const count = useChildCount(path);
+		const head = useChildWindow(path, 0, 2);
+		const extent = useChildFold(path, childValue, sum);
+		return (
+			<div data-testid="box" data-count={count} data-head={head.join(",")} data-sum={extent}>
+				<NodeChildren path={path} />
+			</div>
+		);
+	}
+	const childValue = (_: string, child: TreeNode) => Number(child.props.value) || 0;
+	const sum = (values: ReadonlyMap<string, number>) => {
+		let total = 0;
+		for (const v of values.values()) total += v;
+		return total;
+	};
+
+	function boxOf(keys: string[]) {
+		add("Leaf", { component: Leaf });
+		add("Box", { component: Box });
+		for (const [i, key] of keys.entries()) {
+			tree.write(
+				[
+					["box", "Box"],
+					[key, "Leaf"],
+				],
+				{ value: String(i + 1) },
+			);
+		}
+	}
+	const attr = (name: string) => host.querySelector("[data-testid=box]")?.getAttribute(name);
+	const leaf = (key: string) => host.querySelector(`[data-leaf="box/${key}"]`)?.textContent;
+
+	it("subscribes once and follows writes under StrictMode", () => {
+		boxOf(["a", "b"]);
+		mount(<NodeView path={["box"]} />);
+		const plain = inspectReaders();
+		act(() => root.unmount());
+		root = createRoot(host);
+		// StrictMode mounts, unmounts and mounts again: what stays is one
+		// reader per hook, the same as a plain mount.
+		mount(
+			<StrictMode>
+				<NodeView path={["box"]} />
+			</StrictMode>,
+		);
+		expect(inspectReaders()).toEqual(plain);
+		act(() =>
+			tree.write(
+				[
+					["box", "Box"],
+					["c", "Leaf"],
+				],
+				{ value: "3" },
+			),
+		);
+		act(() => tree.setProps(["box", "a"], { value: "10" }));
+		expect([attr("data-count"), attr("data-head"), attr("data-sum")]).toEqual(["3", "a,b", "15"]);
+		expect(leaf("a")).toBe("10");
+	});
+
+	it("leaves no reader behind once unmounted", () => {
+		boxOf(["a", "b", "c"]);
+		mount(
+			<StrictMode>
+				<NodeView path={["box"]} />
+			</StrictMode>,
+		);
+		expect(inspectReaders().length).toBeGreaterThan(0);
+		act(() => tree.remove(["box", "b"]));
+		act(() =>
+			tree.write(
+				[
+					["box", "Box"],
+					["b", "Leaf"],
+				],
+				{ value: "2" },
+			),
+		);
+		expect(leaf("b")).toBe("2");
+		act(() => root.unmount());
+		expect(inspectReaders()).toEqual([]);
+		root = createRoot(host);
+	});
+
+	it("follows a remove and a rewrite at the same path while mounted", () => {
+		boxOf(["a"]);
+		mount(<NodeView path={["box"]} />);
+		act(() => tree.remove(["box"]));
+		expect(host.querySelector("[data-testid=box]")).toBeNull();
+		act(() =>
+			tree.write(
+				[
+					["box", "Box"],
+					["a", "Leaf"],
+				],
+				{ value: "again" },
+			),
+		);
+		expect(leaf("a")).toBe("again");
+	});
+
+	it("never tears when the store changes during a transition render", () => {
+		tree.write([["v", "Leaf"]], { value: "before" });
+		const during = { write: false };
+		function Reader({ id }: { id: string }) {
+			const value = useStringProp(["v"], "value");
+			if (id === "first" && during.write) {
+				during.write = false;
+				tree.setProps(["v"], { value: "after" });
+			}
+			return <span data-reader={id}>{value}</span>;
+		}
+		let show: (n: number) => void = () => {};
+		function Readers() {
+			const [n, setN] = useState(0);
+			show = setN;
+			return (
+				<>
+					<Reader key={`first${n}`} id="first" />
+					<Reader key={`second${n}`} id="second" />
+				</>
+			);
+		}
+		mount(<Readers />);
+		const warn = vi.spyOn(console, "error").mockImplementation(() => {});
+		during.write = true;
+		act(() => startTransition(() => show(1)));
+		warn.mockRestore();
+		const read = (id: string) => host.querySelector(`[data-reader=${id}]`)?.textContent;
+		expect(read("first")).toBe(read("second"));
+		expect(read("first")).toBe("after");
+	});
+
+	it("keeps drawing when another reader throws", () => {
+		boxOf(["a"]);
+		mount(<NodeView path={["box"]} />);
+		const error = vi.spyOn(console, "error").mockImplementation(() => {});
+		const off = tree.subscribe(["box", "a"], () => {
+			throw new Error("third party");
+		});
+		expect(() =>
+			act(() => tree.dispatch({ op: "write", ref: ["box", "a"], payload: { value: "next" } })),
+		).not.toThrow();
+		off();
+		expect(leaf("a")).toBe("next");
+		expect(String(error.mock.calls[0][0])).toContain("a reader threw: third party");
+		error.mockRestore();
+	});
+
+	it("draws nothing of a frame whose handler throws", () => {
+		let renders = 0;
+		function Counted({ path }: NodeProps) {
+			renders++;
+			return <span data-leaf={path.join("/")}>{useStringProp(path, "value")}</span>;
+		}
+		add("Counted", {
+			component: Counted,
+			handlers: {
+				half: (ctx) => {
+					ctx.update((p) => {
+						p.value = "half";
+					});
+					throw new Error("halfway");
+				},
+			},
+		});
+		add("Box", { component: Box });
+		tree.write(
+			[
+				["box", "Box"],
+				["a", "Counted"],
+			],
+			{ value: "whole" },
+		);
+		mount(<NodeView path={["box"]} />);
+		const before = renders;
+		const sent: unknown[] = [];
+		tree.setSender((f) => sent.push(f));
+		const error = vi.spyOn(console, "error").mockImplementation(() => {});
+		act(() => tree.dispatch({ op: "half", ref: ["box", "a"], payload: null, id: "9" }));
+		error.mockRestore();
+		tree.setSender(null);
+		expect(leaf("a")).toBe("whole");
+		expect(renders).toBe(before);
+		expect(sent).toEqual([
+			{
+				op: "error",
+				ref: ["box", "a"],
+				payload: { code: "internal", message: "half failed: halfway" },
+				id: "9",
+			},
+		]);
 	});
 });

@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Pin the ui tree readers under StrictMode, transitions, unmount and failing frames
 - Dev builds warn when a ui reader holds a live tree object that never redraws
 - Ui readers can follow a window or count of a long list, not all of it
 - See who reads each ui tree path, to explain a redraw or a leak
