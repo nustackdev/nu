@@ -419,6 +419,8 @@ export function orderHandlers(refuse?: OrderRefusal): Record<string, NodeHandler
 	);
 }
 
+// The order changes in place, which the store's undo log cannot see, so
+// everything that can refuse the op runs before the order is touched.
 function applyTo(ctx: NodeCtx, op: string, payload: unknown, refuse?: OrderRefusal): void {
 	const store = ctx.store;
 	const node = store.getIn(ctx.path) ?? ctx.node;

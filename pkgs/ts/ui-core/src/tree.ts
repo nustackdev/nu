@@ -26,6 +26,17 @@
 // replaced when its props change, so a reader can compare props by identity.
 // No write copies anything but the one props object it changes.
 //
+// Errors never leave `dispatch`. A frame is applied whole or not at all: the
+// generic ops check before they change anything (type fixity, order payloads),
+// and an op that runs a type's handler is applied under an undo log, so a
+// handler that throws halfway leaves the tree as it was before the frame.
+// `onError` has the throw and the server gets an `internal` error frame. The
+// log covers every store write (`write`, `setProps`, `setHidden`, `setOrder`,
+// `remove`, whose teardown waits for the frame to hold); it cannot take back
+// a frame already sent, or a live node or order a handler changed by hand.
+// A reader that throws is reported the same way, and the rest still wake:
+// its bug is its own, never the writer's, and never the connection's.
+//
 // React-free on purpose, so core stays usable from a worker, a test, or
 // anywhere else with no DOM. The React bindings and the component registry
 // live in the kit.
@@ -223,7 +234,10 @@ export type TreeStore = {
 	 * server sends no watches, and for tests that drive nodes with no server.
 	 */
 	setWatchAll: (on: boolean) => void;
-	/** Route an inbound frame to its node, by node type and frame op. */
+	/**
+	 * Route an inbound frame to its node, by node type and frame op. Never
+	 * throws: a frame that fails is reported and leaves the tree untouched.
+	 */
 	dispatch: (frame: TreeFrame) => void;
 	/** Outbound. No-op until a sender is set. */
 	send: (frame: TreeFrame) => void;
@@ -235,8 +249,17 @@ export type TreeStoreOptions = {
 	/** Behaviour lookup by type name. The kit registry supplies this. */
 	resolve?: Resolve;
 	send?: (frame: TreeFrame) => void;
-	onError?: (message: string, path: Path) => void;
+	/**
+	 * Where a refused write, a failed frame, an inbound error frame and a
+	 * reader that threw are reported. `cause` is the thrown value, when there
+	 * is one. Default: `console.error`.
+	 */
+	onError?: (message: string, path: Path, cause?: unknown) => void;
 };
+
+function describe(err: unknown): string {
+	return err instanceof Error ? err.message : String(err);
+}
 
 export function emptyNode(type: string | null = null): Node {
 	return { type, props: {}, children: new Map() };
@@ -317,7 +340,10 @@ export function createTreeStore(options: TreeStoreOptions = {}): TreeStore {
 	let outbound = options.send ?? null;
 	const onError =
 		options.onError ??
-		((message: string, path: Path) => console.error(`nu.ui [${path.join(" / ")}]: ${message}`));
+		((message: string, path: Path, cause?: unknown) =>
+			cause === undefined
+				? console.error(`nu.ui [${path.join(" / ")}]: ${message}`)
+				: console.error(`nu.ui [${path.join(" / ")}]: ${message}`, cause));
 
 	let root = emptyNode();
 
@@ -334,46 +360,77 @@ export function createTreeStore(options: TreeStoreOptions = {}): TreeStore {
 	// Readers by path key.
 	const readers = new Map<string, Readers>();
 
-	// Listeners due, woken once the outermost change returns.
+	// Listeners due, each with the path it reads (for the report when one
+	// throws), woken once the outermost change returns.
 	let depth = 0;
-	const due = new Set<Listener>();
+	const due = new Map<Listener, Path>();
 
-	const wakeSet = (set: Set<Listener> | undefined) => {
-		if (set) for (const fn of set) due.add(fn);
+	const wakeSet = (set: Set<Listener> | undefined, path: Path) => {
+		if (set) for (const fn of set) due.set(fn, path);
 	};
 	// The node at `path` changed itself.
-	const changedNode = (path: Path) => wakeSet(readers.get(pathKey(path))?.node);
+	const changedNode = (path: Path) => wakeSet(readers.get(pathKey(path))?.node, path);
 	// The children of the node at `path` changed.
-	const changedChildren = (path: Path) => wakeSet(readers.get(pathKey(path))?.children);
+	const changedChildren = (path: Path) => wakeSet(readers.get(pathKey(path))?.children, path);
 
-	// Wake every reader due, even when one before it throws; the first error
-	// comes back once they all ran.
-	const flush = (): { err: unknown } | null => {
-		const fns = [...due];
+	// Wake every reader due. One that throws is reported and the rest still
+	// run; nothing comes back out to the writer.
+	const flush = () => {
+		const woken = [...due];
 		due.clear();
-		let failed: { err: unknown } | null = null;
-		for (const listener of fns) {
+		for (const [listener, path] of woken) {
 			try {
 				listener();
 			} catch (err) {
-				failed ??= { err };
+				onError(`a reader threw: ${describe(err)}`, path, err);
 			}
 		}
-		return failed;
 	};
 
 	const batch = <T>(fn: () => T): T => {
 		depth++;
-		let out: T;
-		let failed: { err: unknown } | null = null;
 		try {
-			out = fn();
+			return fn();
 		} finally {
 			depth--;
-			if (depth === 0 && due.size) failed = flush();
+			if (depth === 0 && due.size) flush();
 		}
-		if (failed) throw failed.err;
-		return out;
+	};
+
+	// The undo log of the frame being applied under `atomically`, and the
+	// nodes it removed, whose teardown waits for the frame to hold. Null
+	// outside one, so a write that is not part of a frame logs nothing.
+	let undo: (() => void)[] | null = null;
+	let held: DisposeCtx[] | null = null;
+	const record = (fn: () => void) => {
+		undo?.push(fn);
+	};
+
+	// Run `fn` whole or not at all. Every store write in it logs how to take
+	// itself back; when `fn` throws, the log runs backwards and the throw goes
+	// on. Readers already due still wake and read the tree as it was, which
+	// compares equal, so nothing redraws. Nested: an inner one that holds
+	// hands its log to the outer one, which can still take it back.
+	const atomically = (fn: () => void) => {
+		const outer = { undo, held };
+		const log: (() => void)[] = [];
+		const removed: DisposeCtx[] = [];
+		undo = log;
+		held = removed;
+		try {
+			fn();
+		} catch (err) {
+			for (let i = log.length - 1; i >= 0; i--) log[i]();
+			undo = outer.undo;
+			held = outer.held;
+			throw err;
+		}
+		undo = outer.undo;
+		held = outer.held;
+		if (undo && held) {
+			for (const fn of log) undo.push(fn);
+			for (const ctx of removed) held.push(ctx);
+		} else runDispose(removed);
 	};
 
 	const runDispose = (removed: DisposeCtx[]) => {
@@ -392,7 +449,11 @@ export function createTreeStore(options: TreeStoreOptions = {}): TreeStore {
 		const node = getNode(root, path);
 		if (!node) return;
 		batch(() => {
+			const before = node.props;
 			node.props = { ...node.props, ...props };
+			record(() => {
+				node.props = before;
+			});
 			changedNode(path);
 		});
 	};
@@ -421,21 +482,38 @@ export function createTreeStore(options: TreeStoreOptions = {}): TreeStore {
 					node.children.set(segment, child);
 					// A child written with no place in its parent's keyed order
 					// takes the last one; one written into its place shows there.
-					if (node.order) {
-						if (node.order.has(segment)) node.order.setShown(segment, true);
-						else node.order.insert(segment, node.order.size, true);
+					const parent = node;
+					const order = node.order;
+					const placed = order?.has(segment) ?? false;
+					const shown = order?.shows(segment) ?? false;
+					if (order) {
+						if (placed) order.setShown(segment, true);
+						else order.insert(segment, order.size, true);
 					}
+					record(() => {
+						parent.children.delete(segment);
+						if (order && placed) order.setShown(segment, shown);
+						else order?.delete(segment);
+					});
 					changedChildren(parentPath);
 					changedNode(here);
 				} else if (child.type === null && type !== null) {
 					// Autovivified earlier by something below it, so it never
 					// got its declared props. This write names its type, which
 					// is when it really comes into being.
+					const named = child;
+					const { props: before, seed } = child;
 					child.type = type;
 					if (stepProps) {
 						child.props = { ...child.props, ...stepProps };
 						child.seed = { ...stepProps };
 					}
+					record(() => {
+						named.type = null;
+						named.props = before;
+						if (seed) named.seed = seed;
+						else delete named.seed;
+					});
 					changedChildren(parentPath);
 					changedNode(here);
 				}
@@ -444,7 +522,12 @@ export function createTreeStore(options: TreeStoreOptions = {}): TreeStore {
 				node = child;
 			}
 			if (props && Object.keys(props).length) {
+				const leaf = node;
+				const before = node.props;
 				node.props = { ...node.props, ...props };
+				record(() => {
+					leaf.props = before;
+				});
 				changedNode(path);
 			}
 		});
@@ -456,27 +539,51 @@ export function createTreeStore(options: TreeStoreOptions = {}): TreeStore {
 		batch(() => {
 			if (!path.length) {
 				walkRemoved(root, [], removed);
+				const before = root;
 				root = emptyNode();
+				record(() => {
+					root = before;
+				});
 			} else {
 				const parent = getNode(root, path.slice(0, -1));
 				const segment = path[path.length - 1];
 				const node = parent?.children.get(segment);
 				if (!parent || !node) return;
 				walkRemoved(node, path, removed);
+				const order = parent.order;
+				const shown = order?.shows(segment) ?? false;
+				// Taking it back puts it where it was. With a keyed order the
+				// map's own order draws nothing; without one it is the draw
+				// order, so the keys are kept, which costs the siblings once
+				// (and only for a remove inside a frame's handler).
+				const keys = undo && !order ? [...parent.children.keys()] : null;
 				parent.children.delete(segment);
 				// The place stays, empty, so a child written back lands there.
-				parent.order?.setShown(segment, false);
+				order?.setShown(segment, false);
+				record(() => {
+					if (keys) {
+						const now = new Map(parent.children);
+						parent.children.clear();
+						for (const key of keys) {
+							const child = key === segment ? node : now.get(key);
+							if (child) parent.children.set(key, child);
+						}
+					} else parent.children.set(segment, node);
+					order?.setShown(segment, shown);
+				});
 				changedChildren(path.slice(0, -1));
 			}
 			// Everyone reading something that went away hears it.
 			for (const { path: at } of removed) {
 				const own = readers.get(pathKey(at));
 				if (!own) continue;
-				wakeSet(own.node);
-				wakeSet(own.children);
+				wakeSet(own.node, at);
+				wakeSet(own.children, at);
 			}
 		});
-		runDispose(removed.filter((ctx) => ctx.node.type !== null));
+		const typed = removed.filter((ctx) => ctx.node.type !== null);
+		if (held) for (const ctx of typed) held.push(ctx);
+		else runDispose(typed);
 	};
 
 	const store: TreeStore = {
@@ -495,11 +602,19 @@ export function createTreeStore(options: TreeStoreOptions = {}): TreeStore {
 			const node = getNode(root, path);
 			if (!node || Boolean(node.hidden) === hidden) return;
 			batch(() => {
+				const segment = path[path.length - 1];
+				const order = path.length ? getNode(root, path.slice(0, -1))?.order : undefined;
+				const shown = order?.shows(segment) ?? false;
 				if (hidden) node.hidden = true;
 				else delete node.hidden;
+				record(() => {
+					if (hidden) delete node.hidden;
+					else node.hidden = true;
+					order?.setShown(segment, shown);
+				});
 				changedNode(path);
 				if (path.length) {
-					getNode(root, path.slice(0, -1))?.order?.setShown(path[path.length - 1], !hidden);
+					order?.setShown(segment, !hidden);
 					changedChildren(path.slice(0, -1));
 				}
 			});
@@ -509,7 +624,12 @@ export function createTreeStore(options: TreeStoreOptions = {}): TreeStore {
 			const node = getNode(root, path);
 			if (!node) return;
 			batch(() => {
+				const before = node.order;
 				node.order = order;
+				record(() => {
+					if (before) node.order = before;
+					else delete node.order;
+				});
 				changedChildren(path);
 			});
 		},
@@ -580,8 +700,24 @@ export function createTreeStore(options: TreeStoreOptions = {}): TreeStore {
 			resolve = next;
 		},
 
-		// One frame, one wake: every change it makes lands before a reader runs.
-		dispatch: (frame) => batch(() => dispatchFrame(frame)),
+		// One frame, one wake: every change it makes lands before a reader
+		// runs. A frame that throws is reported here and goes no further, so
+		// the connection that delivered it carries on with the next.
+		dispatch: (frame) =>
+			batch(() => {
+				try {
+					dispatchFrame(frame);
+				} catch (err) {
+					const message = `${frame.op} failed: ${describe(err)}`;
+					onError(message, frame.ref, err);
+					store.send({
+						op: OP_ERROR,
+						ref: frame.ref,
+						payload: { code: "internal", message } satisfies ErrorPayload,
+						id: frame.id,
+					});
+				}
+			}),
 	};
 
 	const dispatchFrame = (frame: TreeFrame) => {
@@ -637,6 +773,13 @@ export function createTreeStore(options: TreeStoreOptions = {}): TreeStore {
 			store.setHidden(frame.ref, frame.op === OPS.hide);
 			return;
 		}
+		// From here on a type's handler may run: applied whole or not at all.
+		atomically(() => applyOp(frame, chain, refuse));
+	};
+
+	// An op that may reach a type's handler: a write, a read, or any op of
+	// the type's own. Runs under `atomically`.
+	const applyOp = (frame: TreeFrame, chain: ChainStep[], refuse: () => void) => {
 		const handlerFor = (node: Node | null) => {
 			const behaviour = node?.type ? resolve(node.type) : undefined;
 			return behaviour?.handlers?.[frame.op];

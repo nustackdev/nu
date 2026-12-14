@@ -8,6 +8,7 @@ import {
 	type Behaviour,
 	type ChainStep,
 	createTreeStore,
+	type NodeCtx,
 	OPS,
 	type Scope,
 	type TreeFrame,
@@ -682,16 +683,32 @@ describe("subscription", () => {
 		expect([self.n, kids.n, top.n]).toEqual([0, 0, 0]);
 	});
 
-	it("runs every reader due when one throws, then throws", () => {
-		const store = createTreeStore();
+	it("reports a reader that throws and still runs every reader due", () => {
+		const errors: [string, string[], unknown][] = [];
+		const store = createTreeStore({ onError: (m, p, c) => errors.push([m, p, c]) });
 		store.write([step("a", "Text")]);
 		let later = 0;
+		const boom = new Error("boom");
+		store.subscribe(["a"], () => {
+			throw boom;
+		});
+		store.subscribe(["a"], () => later++);
+		expect(() => store.setProps(["a"], { value: 1 })).not.toThrow();
+		expect(later).toBe(1);
+		expect(errors).toEqual([["a reader threw: boom", ["a"], boom]]);
+	});
+
+	it("keeps a reader's throw out of dispatch", () => {
+		const errors: string[] = [];
+		const store = createTreeStore({ onError: (m) => errors.push(m) });
 		store.subscribe(["a"], () => {
 			throw new Error("boom");
 		});
-		store.subscribe(["a"], () => later++);
-		expect(() => store.setProps(["a"], { value: 1 })).toThrow("boom");
-		expect(later).toBe(1);
+		expect(() =>
+			store.dispatch(frame(OPS.write, ["a"], { value: 1 }, [step("a", "Text")])),
+		).not.toThrow();
+		expect(store.getIn(["a"])?.props.value).toBe(1);
+		expect(errors).toEqual(["a reader threw: boom"]);
 	});
 
 	it("keeps an ordered collection's shown count in step", () => {
@@ -736,5 +753,150 @@ describe("subscription", () => {
 		hits.off();
 		store.setProps(["a"], { value: 1 });
 		expect(hits.n).toBe(0);
+	});
+});
+
+describe("a frame that fails", () => {
+	function failing(fail: (ctx: NodeCtx) => void) {
+		const errors: [string, string[]][] = [];
+		const sent: TreeFrame[] = [];
+		const disposed: string[][] = [];
+		const behaviours: Record<string, Behaviour> = {
+			Box: { handlers: { boom: (ctx) => fail(ctx) } },
+			Text: { dispose: (ctx) => disposed.push(ctx.path) },
+		};
+		const store = createTreeStore({
+			resolve: (t) => behaviours[t],
+			send: (f) => sent.push(f),
+			onError: (m, p) => errors.push([m, p]),
+		});
+		return { store, errors, sent, disposed };
+	}
+
+	it("is reported and answered, never thrown into the connection", () => {
+		const { store, errors, sent } = failing(() => {
+			throw new Error("bad payload");
+		});
+		store.write([step("box", "Box")]);
+		expect(() => store.dispatch({ ...frame("boom", ["box"], null), id: "7" })).not.toThrow();
+		expect(errors).toEqual([["boom failed: bad payload", ["box"]]]);
+		expect(sent).toEqual([
+			{
+				op: OP_ERROR,
+				ref: ["box"],
+				payload: { code: "internal", message: "boom failed: bad payload" },
+				id: "7",
+			},
+		]);
+	});
+
+	it("leaves the tree as it was before the frame", () => {
+		const { store, disposed } = failing((ctx) => {
+			ctx.update((p) => {
+				p.count = 2;
+			});
+			ctx.store.write([step("box", "Box"), step("new", "Text")], { value: "n" });
+			ctx.store.write([step("box", "Box"), step("t", "Text")], { value: "changed" });
+			ctx.store.setHidden(["box", "u"], true);
+			ctx.store.remove(["box", "v"]);
+			ctx.store.setOrder(["box"], new KeyedOrder(["v", "u", "t"]));
+			throw new Error("halfway");
+		});
+		store.write([step("box", "Box", { count: 1 })]);
+		for (const s of ["t", "u", "v", "w"]) store.write([step("box", "Box"), step(s, "Text")]);
+		store.setProps(["box", "t"], { value: "was" });
+		const box = store.getIn(["box"]);
+		const props = box?.props;
+		const tProps = store.getIn(["box", "t"])?.props;
+		// A frame with a chain that creates the level it is for, too.
+		store.dispatch(frame("boom", ["box"], null, [step("box", "Box")]));
+		expect(store.getIn(["box"])).toBe(box);
+		expect(box?.props).toBe(props);
+		expect(store.getIn(["box", "t"])?.props).toBe(tProps);
+		expect(segments(box ?? null)).toEqual(["t", "u", "v", "w"]);
+		expect(store.getIn(["box", "u"])?.hidden).toBeUndefined();
+		expect(box?.order).toBeUndefined();
+		expect(disposed).toEqual([]);
+	});
+
+	it("takes back the structure its own chain made", () => {
+		const { store } = failing(() => {
+			throw new Error("no");
+		});
+		store.dispatch(frame("boom", ["a", "box"], null, [step("a", "Card"), step("box", "Box")]));
+		expect(store.getIn(["a"])).toBeNull();
+	});
+
+	it("takes back changes to a keyed order's shown places", () => {
+		const { store } = failing((ctx) => {
+			ctx.store.remove(["box", "a"]);
+			ctx.store.setHidden(["box", "b"], true);
+			ctx.store.write([step("box", "Box"), step("c", "Text")]);
+			throw new Error("no");
+		});
+		store.write([step("box", "Box")]);
+		for (const s of ["a", "b"]) store.write([step("box", "Box"), step(s, "Text")]);
+		store.setOrder(["box"], new KeyedOrder(["b", "a"]));
+		const order = store.getIn(["box"])?.order as KeyedOrder;
+		store.dispatch(frame("boom", ["box"], null));
+		expect([...order]).toEqual(["b", "a"]);
+		expect(order.shownSlice(0)).toEqual(["b", "a"]);
+		expect(store.getIn(["box", "a"])?.type).toBe("Text");
+		expect(store.getIn(["box", "c"])).toBeNull();
+	});
+
+	it("runs a removed node's teardown only once the frame holds", () => {
+		const { store, disposed } = failing((ctx) => {
+			ctx.store.remove(["box", "t"]);
+			if (ctx.frame.payload === "fail") throw new Error("no");
+		});
+		store.write([step("box", "Box"), step("t", "Text")]);
+		store.dispatch(frame("boom", ["box"], "fail"));
+		expect(disposed).toEqual([]);
+		expect(store.getIn(["box", "t"])).not.toBeNull();
+		store.dispatch(frame("boom", ["box"], "ok"));
+		expect(disposed).toEqual([["box", "t"]]);
+		expect(store.getIn(["box", "t"])).toBeNull();
+	});
+
+	it("wakes readers that then read the tree as it was", () => {
+		const { store } = failing((ctx) => {
+			ctx.update((p) => {
+				p.value = "half";
+			});
+			throw new Error("no");
+		});
+		store.write([step("box", "Box")], { value: "whole" });
+		const seen: unknown[] = [];
+		store.subscribe(["box"], () => seen.push(store.getIn(["box"])?.props.value));
+		store.dispatch(frame("boom", ["box"], null));
+		expect(seen).toEqual(["whole"]);
+	});
+
+	it("takes back a removed root", () => {
+		const { store } = failing((ctx) => {
+			ctx.store.remove([]);
+			throw new Error("no");
+		});
+		store.write([step("box", "Box")]);
+		const root = store.root;
+		store.dispatch(frame("boom", ["box"], null));
+		expect(store.root).toBe(root);
+	});
+
+	it("takes back a nested frame that held when the outer one fails", () => {
+		const { store } = failing((ctx) => {
+			if (ctx.frame.payload === "inner") {
+				ctx.update((p) => {
+					p.inner = true;
+				});
+				return;
+			}
+			ctx.store.dispatch(frame("boom", ["box"], "inner"));
+			throw new Error("outer");
+		});
+		store.write([step("box", "Box")]);
+		store.dispatch(frame("boom", ["box"], "outer"));
+		expect(store.getIn(["box"])?.props.inner).toBeUndefined();
 	});
 });

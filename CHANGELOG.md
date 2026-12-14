@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A ui frame that fails is reported and rolled back, never half applied
 - nudle follows the kit's per path tree reads, no behaviour change
 - The kit reads the tree per path, so a change redraws only its readers
 - Ordered ui lists keep their order by key, each change costing one place
