@@ -6,17 +6,20 @@ dict does, so a pattern crosses them as it crosses a plain dict.
 
 Verifies:
 - A pattern through an ordered dict and a log dict hears a row's field write,
-  as one through a plain dict does, and the key heard is what its ``"*"``
-  matched.
+  as one through a plain dict does, and the key heard is the stored path.
 - ``"*"`` over a shape's fields reaches a nested ordered dict among them.
 - A pattern on the ordered dict itself, and a pattern that stops above it,
   still hear what they name.
 - A pattern names an exact depth: a write deeper than it is not heard.
 - A child watch hears the child's whole subtree but not its move; a children
   watch hears an entry put or deleted but not a field under one, nor a move.
-- A children watch and a ``("*", field)`` watch both notify with the child's
-  key, the one ``keys()`` reads: ``ReactLatestEach`` over both, started from
+- Every watch kind notifies with the full stored path by default; ``emit=``
+  hands on what it makes of the path instead.
+- A children watch and a ``("*", field)`` watch emitting the child's key, the
+  one ``keys()`` reads: ``ReactLatestEach`` over both, started from
   ``keys()``, keeps one run per child.
+- An ``emit`` that raises drops that notice and reports to the loop's
+  exception handler; the watch keeps delivering.
 """
 
 from __future__ import annotations
@@ -92,7 +95,7 @@ async def _heard(change: object, write: object) -> list[tuple]:
         >> nu.DelayedDo(0.05, nu.Race(follow, nu.DelayedDo(0.02, Transaction(write)) >> settle())),
     )
     await asyncio.wait_for(arun(tree), 5.0)
-    return heard
+    return [tuple(key) if isinstance(key, list) else key for key in heard]
 
 
 async def _hears(change: object, write: object) -> bool:
@@ -105,7 +108,7 @@ async def _hears(change: object, write: object) -> bool:
 async def test_a_pattern_through_a_nested_dict_hears_a_row_field(field) -> None:
     change = Space.entries.on_descendants_change("*", field, "*", "name")
     heard = await _heard(change, P[field]["c"].name.set("b"))
-    assert heard[:1] == [("p", "c")]
+    assert heard[:1] == [("/", "entries", "p", field, "c", "name")]
 
 
 @pytest.mark.asyncio
@@ -141,7 +144,7 @@ async def test_a_new_row_is_heard_at_its_own_depth() -> None:
 async def test_a_pattern_ending_at_the_rows_hears_one_being_added() -> None:
     change = Space.entries.on_descendants_change("*", "ordered", "*")
     heard = await _heard(change, P.ordered.set_item("d", ROW))
-    assert heard[:1] == [("p", "d")]
+    assert heard[:1] == [("/", "entries", "p", "ordered", "d")]
 
 
 @pytest.mark.asyncio
@@ -166,9 +169,16 @@ async def test_a_child_watch_does_not_hear_the_child_moving() -> None:
 
 
 @pytest.mark.asyncio
-async def test_a_literal_pattern_notifies_with_no_captures() -> None:
+async def test_a_child_watch_notifies_with_the_full_path() -> None:
+    heard = await _heard(P.ordered.on_child_change("c"), P.ordered["c"].name.set("b"))
+    assert heard == [("/", "entries", "p", "ordered", "c", "name")]
+
+
+@pytest.mark.asyncio
+async def test_a_literal_pattern_notifies_with_the_full_path() -> None:
     change = Space.entries.on_descendants_change("p", "ordered", "c", "name")
-    assert await _heard(change, P.ordered["c"].name.set("b")) == [()]
+    heard = await _heard(change, P.ordered["c"].name.set("b"))
+    assert heard == [("/", "entries", "p", "ordered", "c", "name")]
 
 
 @pytest.mark.asyncio
@@ -189,14 +199,104 @@ async def test_a_children_watch_does_not_hear_a_move() -> None:
 
 
 @pytest.mark.asyncio
-async def test_a_children_watch_notifies_with_the_child_key() -> None:
-    assert await _heard(P.ordered.on_children_change(), P.ordered.set_item("d", ROW)) == ["d"]
+async def test_a_children_watch_notifies_with_the_full_path() -> None:
+    heard = await _heard(P.ordered.on_children_change(), P.ordered.set_item("d", ROW))
+    assert heard == [("/", "entries", "p", "ordered", "d")]
 
 
 @pytest.mark.asyncio
-async def test_a_field_watch_notifies_with_the_child_key() -> None:
+async def test_a_field_watch_notifies_with_the_full_path() -> None:
     change = P.ordered.on_descendants_change("*", "name")
+    heard = await _heard(change, P.ordered["c"].name.set("b"))
+    assert heard == [("/", "entries", "p", "ordered", "c", "name")]
+
+
+@pytest.mark.asyncio
+async def test_a_view_watch_notifies_with_full_paths() -> None:
+    heard = await _heard(P.plain.on_change(), P.plain["c"].name.set("b"))
+    assert heard == [("/", "entries", "p", "plain", "c", "name")]
+
+
+# ---------------------------------------------------------------------------
+# emit: what a watch hands on in place of the path
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_a_children_watch_emits_the_child_key() -> None:
+    change = P.ordered.on_children_change(emit=lambda k: k[-1])
+    assert await _heard(change, P.ordered.set_item("d", ROW)) == ["d"]
+
+
+@pytest.mark.asyncio
+async def test_a_field_watch_emits_what_the_star_matched() -> None:
+    change = P.ordered.on_descendants_change("*", "name", emit=lambda k: k[-2])
     assert await _heard(change, P.ordered["c"].name.set("b")) == ["c"]
+
+
+@pytest.mark.asyncio
+async def test_a_child_watch_emits() -> None:
+    change = P.ordered.on_child_change("c", emit=lambda k: k[-1])
+    assert await _heard(change, P.ordered["c"].name.set("b")) == ["name"]
+
+
+@pytest.mark.asyncio
+async def test_a_view_watch_emits() -> None:
+    change = P.plain.on_change(emit=lambda k: k[-2])
+    assert await _heard(change, P.plain["c"].name.set("b")) == ["c"]
+
+
+@pytest.mark.asyncio
+async def test_a_leaf_watch_emits() -> None:
+    change = P.title.on_change(emit=lambda k: k[-1])
+    assert await _heard(change, P.title.set("u")) == ["title"]
+
+
+@nu.host(base=nu.lang.ScalarQuery)
+def _refuse_bad(key: object) -> object:
+    if key[-1] == "bad":
+        raise ValueError("bad key")
+    return key[-1]
+
+
+@pytest.mark.asyncio
+async def test_an_emit_that_raises_drops_the_notice_and_keeps_the_watch() -> None:
+    reported: list[dict] = []
+    loop = asyncio.get_running_loop()
+    loop.set_exception_handler(lambda _loop, context: reported.append(context))
+    try:
+        heard: list = []
+
+        @nu.host(base=nu.lang.ScalarAction, mutates=frozenset({0}))
+        def keep(value: object) -> None:
+            heard.append(value)
+
+        @nu.host(base=nu.lang.ScalarAction, mutates=frozenset({0}))
+        async def settle() -> None:
+            for _ in range(50):
+                if heard:
+                    return
+                await asyncio.sleep(0.01)
+
+        change = P.ordered.on_children_change(emit=lambda k: _refuse_bad(k))
+        follow = Snapshot(nu.ReactEvery(change, lambda key: keep(key)))
+        writes = (
+            nu.DelayedDo(0.02, Transaction(P.ordered.set_item("bad", ROW)))
+            >> nu.DelayedDo(0.02, Transaction(P.ordered.set_item("d", ROW)))
+            >> settle()
+        )
+        tree = nu.With(
+            memory_navigator(),
+            body=Transaction(P.title.set("t")) >> nu.DelayedDo(0.05, nu.Race(follow, writes)),
+        )
+        await asyncio.wait_for(arun(tree), 5.0)
+        await asyncio.sleep(0)
+    finally:
+        loop.set_exception_handler(None)
+    assert heard == ["d"]
+    assert len(reported) == 1
+    assert isinstance(reported[0]["exception"], ValueError)
+    assert "OnChildrenChange" in reported[0]["message"]
 
 
 # ---------------------------------------------------------------------------
@@ -228,7 +328,10 @@ async def test_react_latest_each_keeps_one_run_per_child_from_keys_and_both_watc
             await asyncio.sleep(0.01)
 
     rows = P.ordered
-    change = nu.OnAny(rows.on_children_change(), rows.on_descendants_change("*", "name"))
+    change = nu.OnAny(
+        rows.on_children_change(emit=lambda k: k[-1]),
+        rows.on_descendants_change("*", "name", emit=lambda k: k[-2]),
+    )
     follow = Snapshot(nu.ReactLatestEach(change, lambda key: hold(key), initial=rows.keys()))
     writes = (
         nu.DelayedDo(0.05, Transaction(rows["c"].name.set("b")))
@@ -240,7 +343,7 @@ async def test_react_latest_each_keeps_one_run_per_child_from_keys_and_both_watc
     tree = nu.With(memory_navigator(), body=seed >> nu.DelayedDo(0.05, nu.Race(follow, writes)))
     await asyncio.wait_for(arun(tree), 5.0)
     # Started from keys(), then restarted by a field write and an entry put:
-    # always the bare child key, never two runs of one child at once.
+    # always the emitted child key, never two runs of one child at once.
     assert set(starts) == {"c", "e", "d"}
     assert starts.count("c") >= 3
     assert all(n == 1 for n in most.values())

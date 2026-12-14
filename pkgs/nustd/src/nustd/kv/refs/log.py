@@ -22,8 +22,11 @@ from .containers import DictRef, _require_view
 
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from nu.core.reactive import OnOrderChange
     from nu.forms import Object
+    from nu.lang import Nu
 
 
 __all__ = [
@@ -102,11 +105,11 @@ class LogDictRef(DictRef[K, V], Generic[K, V]):
         declared = TypeInfo.from_annotation(cls[key, value])  # type: ignore[index]
         return Slot(cls, type_info=declared, view_type=view)  # type: ignore[return-value]
 
-    def on_order_change(self) -> OnOrderChange:
+    def on_order_change(self, *, emit: Callable[..., Nu] | Nu | None = None) -> OnOrderChange:
         """Observe the order changing: a key added, removed or moved, not a value replaced."""
         from nu.core.reactive import OnOrderChange
 
-        return OnOrderChange(self)
+        return OnOrderChange(self, emit=emit)
 
     def first(self, default: object = UNSET) -> Object:
         """Read the oldest id.

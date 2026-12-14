@@ -49,9 +49,10 @@ class ReactLatestEach(Control):
             before any notification, so nothing that changes while the flow
             starts is lost. Leave it out to start on notifications only.
             A key read here and the same key notified later are one run
-            only when they are equal. ``view.keys()`` reads the keys
-            ``on_children_change()`` and ``on_descendants_change("*", ...)``
-            notify with, so those pair as they are.
+            only when they are equal. Watches notify with the full stored
+            path, so pair them with ``view.keys()`` through ``emit=``:
+            ``on_children_change(emit=lambda k: k[-1])`` hands on the key
+            ``keys()`` reads.
 
     Notes:
         - Subscribe, then read, then follow. A change that lands while the
@@ -96,7 +97,10 @@ class ReactLatestEach(Control):
         the subscription, so it cannot run standalone::
 
             ReactLatestEach(
-                nu.OnAny(Rows.on_children_change(), Rows.on_descendants_change("*", "removed_at")),
+                nu.OnAny(
+                    Rows.on_children_change(emit=lambda k: k[-1]),
+                    Rows.on_descendants_change("*", "removed_at", emit=lambda k: k[-2]),
+                ),
                 lambda row: draw(row),
                 initial=Rows.keys(),
             )

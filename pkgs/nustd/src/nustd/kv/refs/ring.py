@@ -21,7 +21,7 @@ from .base import ViewRef, _refuse_container_value
 
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Callable, Iterable
 
     from nu.core.reactive import OnChange
     from nu.forms import Iterator, List, Object
@@ -170,8 +170,8 @@ class RingRef(SequenceRef, MutableCollectionSurface, ViewRef[list[T]], Generic[T
 
         return Clear(self)
 
-    def on_change(self) -> OnChange:
+    def on_change(self, *, emit: Callable[..., Nu] | Nu | None = None) -> OnChange:
         """Observe any entry appended or dropped."""
         from nu.core.reactive import OnChange
 
-        return OnChange(self)
+        return OnChange(self, emit=emit)

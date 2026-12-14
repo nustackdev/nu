@@ -12,12 +12,12 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Every watch delivers the full stored path; an emit argument picks what it hands on
 - nudle follows the kit's per path tree reads, no behaviour change
 - Add kit primitives that draw only the visible window of a long list
 - The kit reads the tree per path, so a change redraws only its readers
 - Ordered ui lists keep their order by key, each change costing one place
 - The ui tree wakes only readers of the path that changed
-- Children and pattern watches notify with the child key, not the stored path
 - Per-key reactions start the keys already there; one failing key never stops the rest
 - Ordered dicts read a window from an anchor, costing the same at any size
 - Context brackets become one family, bind and unbind; unbind can hide one tagged binding
