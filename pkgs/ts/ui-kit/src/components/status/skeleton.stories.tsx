@@ -41,8 +41,8 @@ export const Matrix: StoryObj = {
 	),
 };
 
-// A load of a chosen length. The delayed skeleton keeps its room unseen
-// for the kit's wait (300ms), so the quick load never flashes it.
+// A load of a chosen length. The skeleton keeps its room unseen for the
+// kit's wait (300ms), so the quick load never flashes it.
 function DelayDemo() {
 	const [loading, setLoading] = useState<number | null>(null);
 	const load = (ms: number) => {
@@ -62,8 +62,8 @@ function DelayDemo() {
 			<div className="rounded-md border border-border-subtle bg-bg-surface p-4 space-y-2">
 				{loading !== null ? (
 					<>
-						<Skeleton delay className="h-4 w-3/4" />
-						<Skeleton delay className="h-3 w-1/2" />
+						<Skeleton className="h-4 w-3/4" />
+						<Skeleton className="h-3 w-1/2" />
 					</>
 				) : (
 					<>

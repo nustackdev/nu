@@ -3,7 +3,7 @@
 
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Skeleton } from "../components/status/skeleton";
 import { HANDOFF_MS, isHandoff, SKELETON_DELAY_MS } from "./delay";
 
@@ -18,10 +18,15 @@ describe("isHandoff", () => {
 });
 
 describe("Skeleton delay", () => {
-	beforeEach(() => {
+	// One fake clock for the file, so it only goes forward: each test starts
+	// well clear of any skeleton an earlier one left.
+	beforeAll(() => {
 		vi.useFakeTimers();
 	});
-	afterEach(() => {
+	beforeEach(() => {
+		vi.advanceTimersByTime(HANDOFF_MS * 10);
+	});
+	afterAll(() => {
 		vi.useRealTimers();
 	});
 
@@ -33,8 +38,18 @@ describe("Skeleton delay", () => {
 		return { root, waiting };
 	};
 
-	it("shows at once without a delay", () => {
+	it("shows at once with its delay off", () => {
+		const { root, waiting } = mount(<Skeleton delay={false} />);
+		expect(waiting()).toBe(false);
+		act(() => root.unmount());
+	});
+
+	it("waits the kit's delay by default", () => {
 		const { root, waiting } = mount(<Skeleton />);
+		expect(waiting()).toBe(true);
+		act(() => vi.advanceTimersByTime(SKELETON_DELAY_MS - 1));
+		expect(waiting()).toBe(true);
+		act(() => vi.advanceTimersByTime(1));
 		expect(waiting()).toBe(false);
 		act(() => root.unmount());
 	});

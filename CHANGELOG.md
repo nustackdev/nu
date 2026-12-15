@@ -12,6 +12,16 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Resizing the window no longer crashes the app through the floating windows layer
+- Skeletons wait a short moment by default, so quick loads never flash them
+- Scroll stories show each kit piece on its own and all three together
+- A windowed list test no longer drifts when the suite runs under load
+- Long child lists draw through the keyed window; the index based window is gone
+- A windowed list and scroll anchor used together keep the view steady
+- Long kit lists window by key, measuring each item's own height
+- Kit lists keep their place when content changes and can pin to the bottom
+- Kit lists load more at either edge, one request in flight per edge
+- Lay out the kit interfaces for keyed windowing, anchoring and edge loading
 - A watch can take its key function from a let slot or other term
 - A node's long child list can draw by window, never reading the whole list
 - Add kit primitives that draw only the visible window of a long list
