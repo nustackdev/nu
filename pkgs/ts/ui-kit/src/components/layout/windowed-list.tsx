@@ -14,11 +14,16 @@
 // knows nothing about loading or anchoring, and never moves the scroll on
 // its own: compose `useScrollAnchor` and `useEdgeLoader` on the same
 // scroller, and hand the anchor's `correct` to `onLayout` so a range change
-// gets its pass in the same frame. Only `scrollToKey` scrolls.
+// or a height measured gets its pass in the same frame. A change of `keys`
+// keeps the items mounted before mounted, by key, until the view is read
+// again, so an anchor still finds its item after a prepend. Only
+// `scrollToKey` scrolls.
 //
 // With no `scroller` the list is its own scroll box and needs a height from
-// its parent or `className`; with one it sits inside it and follows its
-// scrolling. `null`: the page scrolls.
+// its parent or `className`; its element (`ref`) is then the scroller and
+// the content an anchor takes. With one it sits inside it and follows its
+// scrolling. `null`: the page scrolls, so an owner holding its scroller in
+// state draws the list once that is set.
 //
 // Opt in where a list is long: an item scrolled out is unmounted, and what
 // its DOM held (focus, a selection, an input's text) goes with it.
@@ -60,7 +65,7 @@ export interface WindowedListProps<K extends React.Key = React.Key>
 	scroller?: HTMLElement | null;
 	/** Filled with the list's handle. */
 	handle?: React.Ref<WindowedListHandle>;
-	/** Called in a layout effect after a commit that moved the mounted range or a spacer. */
+	/** Called in a layout effect after a commit that moved the mounted range or a spacer, or measured a height. */
 	onLayout?: () => void;
 }
 
@@ -140,10 +145,21 @@ export function WindowedList<K extends React.Key>({
 	handle,
 	onLayout,
 	className,
+	ref,
 	...rest
 }: WindowedListProps<K>) {
 	const own = scroller === undefined;
-	const list = useRef<HTMLDivElement>(null);
+	const list = useRef<HTMLDivElement | null>(null);
+	// The list's element, for the owner too: with no `scroller` it is the
+	// scroll box the anchor and the loader take.
+	const setList = useCallback(
+		(node: HTMLDivElement | null) => {
+			list.current = node;
+			if (typeof ref === "function") ref(node);
+			else if (ref) ref.current = node;
+		},
+		[ref],
+	);
 	const head = useRef<HTMLDivElement>(null);
 	const [heights] = useState(() => new Heights(estimate));
 	const [state, setState] = useState<{ view: View; version: number }>({
@@ -155,6 +171,11 @@ export function WindowedList<K extends React.Key>({
 	// height changed since the last ones.
 	const cache = useRef<{ keys: readonly K[]; estimate: number; sums: Float64Array } | null>(null);
 	const dirty = useRef(0);
+	// How far the items mounted moved down the list as `keys` changed since
+	// `view` was read: the range follows them by key until the view is read
+	// again, so an item mounted before a prepend is still mounted after it.
+	const moved = useRef<{ view: View; px: number }>({ view: state.view, px: 0 });
+	const mountedRange = useRef<Range | null>(null);
 	const index = useMemo(() => new Map(keys.map((k, i) => [String(k), i])), [keys]);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `version` marks heights measured since.
 	const sums = useMemo(() => {
@@ -164,13 +185,23 @@ export function WindowedList<K extends React.Key>({
 		const from =
 			prev && prev.estimate === estimate ? Math.min(dirty.current, firstDiff(prev.keys, keys)) : 0;
 		const next = tops(keys, heights, prev?.sums, from);
+		const was = mountedRange.current?.start ?? 0;
+		if (prev && prev.keys !== keys && was < prev.keys.length) {
+			const at = index.get(String(prev.keys[was]));
+			if (at !== undefined) {
+				const px = moved.current.view === state.view ? moved.current.px : 0;
+				moved.current = { view: state.view, px: px + next[at] - prev.sums[was] };
+			}
+		}
 		cache.current = { keys, estimate, sums: next };
 		dirty.current = Number.POSITIVE_INFINITY;
 		return next;
 	}, [keys, estimate, heights, state.version]);
 
-	const { view } = state;
-	const shown = range(sums, view.offset, view.viewport, Math.max(0, overscan) * view.viewport);
+	const view = state.view;
+	const offset = view.offset + (moved.current.view === view ? moved.current.px : 0);
+	const shown = range(sums, offset, view.viewport, Math.max(0, overscan) * view.viewport);
+	mountedRange.current = shown;
 
 	// What the handlers outside React read: the latest render's.
 	const live = useRef({ index, sums, shown, overscan, onLayout });
@@ -402,14 +433,15 @@ export function WindowedList<K extends React.Key>({
 		[],
 	);
 
-	// After every commit: tell the owner when the range or a spacer moved,
-	// then measure what just mounted and read the view again. A change from
-	// either renders once more before paint.
-	const laid = useRef<Range | null>(null);
+	// After every commit: tell the owner when the range, a spacer or a
+	// height moved, then measure what just mounted and read the view again.
+	// A change from either renders once more before paint.
+	const laid = useRef<{ range: Range; version: number } | null>(null);
 	useLayoutEffect(() => {
 		const was = laid.current;
-		laid.current = shown;
-		if (!was || !sameRange(was, shown)) live.current.onLayout?.();
+		laid.current = { range: shown, version: state.version };
+		if (!was || was.version !== state.version || !sameRange(was.range, shown))
+			live.current.onLayout?.();
 		const changed = fresh.size > 0 && measure(fresh);
 		fresh.clear();
 		refresh(changed, false);
@@ -417,7 +449,7 @@ export function WindowedList<K extends React.Key>({
 
 	return (
 		<div
-			ref={list}
+			ref={setList}
 			data-slot="windowed-list"
 			className={cn(own && "min-h-0 overflow-y-auto", className)}
 			{...rest}

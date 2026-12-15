@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useScrollAnchor } from "../../lib/scroll/anchor";
+import { useEdgeLoader } from "../../lib/scroll/edge-loader";
 import { Button } from "../actions/button";
 import { WindowedList, type WindowedListHandle } from "./windowed-list";
 
@@ -97,6 +99,56 @@ export const InScroller: StoryObj = {
 						</WindowedList>
 					)}
 				</div>
+			</div>
+		);
+	},
+};
+
+/**
+ * With `useScrollAnchor` and `useEdgeLoader` on its scroller: starts at the
+ * end and holds it as rows append; scroll up and older rows land a batch at
+ * a time above, the view held where it is.
+ */
+export const Anchored: StoryObj = {
+	render: function Render() {
+		const [box, setBox] = useState<HTMLDivElement | null>(null);
+		const [first, setFirst] = useState(KEYS.length - 200);
+		const [last, setLast] = useState(KEYS.length - 100);
+		const keys = useMemo(() => KEYS.slice(first, last), [first, last]);
+		const anchor = useScrollAnchor(box, { bottom: true });
+		const { pending } = useEdgeLoader(box, {
+			startKey: keys[0] ?? null,
+			endKey: keys[keys.length - 1] ?? null,
+			exhausted: { start: first === 0, end: true },
+			// A reply from a server, a little later.
+			onNearEdge: () => setTimeout(() => setFirst((f) => Math.max(0, f - 100)), 300),
+		});
+		useLayoutEffect(() => {
+			if (box) anchor.pin();
+		}, [box, anchor.pin]);
+		useEffect(() => {
+			const id = setInterval(() => setLast((l) => Math.min(KEYS.length, l + 1)), 1500);
+			return () => clearInterval(id);
+		}, []);
+		return (
+			<div className="flex flex-col gap-3 p-8">
+				<div className="text-sm text-text-secondary">
+					{keys.length} rows held{pending.start ? ", loading older" : ""}
+					{anchor.pinned ? ", at the end" : ""}
+				</div>
+				<div
+					ref={setBox}
+					className="h-96 w-96 overflow-y-auto rounded-md border border-border-default bg-bg-base"
+				>
+					{box && (
+						<WindowedList keys={keys} estimate={60} scroller={box} onLayout={anchor.correct}>
+							{(key) => <Row index={Number(key.slice(4))} />}
+						</WindowedList>
+					)}
+				</div>
+				<Button variant="outline" onClick={anchor.pin}>
+					To the end
+				</Button>
 			</div>
 		);
 	},

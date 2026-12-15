@@ -238,6 +238,34 @@ describe("WindowedList", () => {
 		expect(onLayout.mock.calls.length).toBeGreaterThan(moved);
 	});
 
+	it("keeps the items mounted by key through a prepend, for onLayout to find", async () => {
+		const seen: (string | undefined)[][] = [];
+		let fix = 0;
+		const onLayout = () => {
+			seen.push(mounted());
+			// What an anchor does: the view down by what came in above.
+			if (fix) list().scrollTop += fix;
+			fix = 0;
+		};
+		await draw({ keys: ks(100, 1100), estimate: 50, onLayout });
+		await scroll(list(), 5010);
+		const before = mounted();
+		seen.length = 0;
+		fix = 100 * 50;
+		await draw({ keys: ks(0, 1100), estimate: 50, onLayout });
+		expect(seen[0]).toEqual(before);
+		expect(list().scrollTop).toBe(5010 + 5000);
+		expect(mounted()).toEqual(before);
+	});
+
+	it("mounts what the view shows once read again after a prepend nobody corrects", async () => {
+		await draw({ keys: ks(100, 1100), estimate: 50 });
+		await scroll(list(), 5010);
+		await draw({ keys: ks(0, 1100), estimate: 50 });
+		// 4710..5610 at 50 each, in the new keys.
+		expect(mounted()).toEqual(ks(94, 113));
+	});
+
 	it("calls onLayout when only a spacer moved", async () => {
 		const onLayout = vi.fn();
 		await draw({ keys: ks(0, 1000), estimate: 50, onLayout, overscan: 0 });

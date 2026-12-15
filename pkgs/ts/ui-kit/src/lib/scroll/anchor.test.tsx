@@ -313,6 +313,24 @@ describe("correct", () => {
 		expect(itemOf("k5").getBoundingClientRect().top).toBe(-30);
 	});
 
+	it("takes in a scroll whose event is still to come, never undoing it", async () => {
+		fill(20);
+		await mount();
+		scroll(500); // k5 at 0
+		// the view moves 200 up and the list asks for a correction before the
+		// anchor hears the scroll event (its listener ran first)
+		scroller.scrollTop = 300;
+		anchor.correct();
+		expect(top).toBe(300);
+		// an item above grows afterwards: k3, now first in view, is held
+		grow("k0", 150);
+		anchor.correct();
+		expect(top).toBe(350);
+		// the late event changes nothing
+		scroller.dispatchEvent(new Event("scroll"));
+		expect(top).toBe(350);
+	});
+
 	it("corrects on a resize of the content or of the scroller", async () => {
 		fill(20);
 		await mount();
@@ -531,6 +549,19 @@ describe("bottom", () => {
 			scroll(maxTop() - 50);
 		});
 		expect(anchor.pinned).toBe(false);
+	});
+
+	it("lets go on a person's scroll up taken in by a correction before its event", async () => {
+		fill(20);
+		scroller.scrollTop = maxTop();
+		await mount({ bottom: true });
+		act(() => {
+			wheel();
+			scroller.scrollTop = maxTop() - 200;
+			anchor.correct();
+		});
+		expect(anchor.pinned).toBe(false);
+		expect(top).toBe(maxTop() - 200);
 	});
 
 	it("does not let go on a wheel then a scroll down or no move", async () => {

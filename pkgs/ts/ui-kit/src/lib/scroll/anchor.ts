@@ -4,8 +4,9 @@
 // below the viewport's top, and its offset from there. An item cut by the
 // top edge is passed over: it growing must not move what is read below it.
 // On any layout change in the box (one ResizeObserver on the content and the
-// scroller, and the content's children put in or taken out) the anchor element is found again and `scrollTop` is corrected by
-// how far it moved, in the same frame, before paint. It works from the DOM,
+// scroller, and the content's children put in or taken out) the anchor
+// element is found again and `scrollTop` is corrected by how far it moved,
+// in the same frame, before paint. It works from the DOM,
 // so it needs no windowing and works under it. The scroller gets
 // `overflow-anchor: none` while the hook holds it: one mechanism, the same in
 // every browser.
@@ -179,9 +180,15 @@ class Keeper {
 			prev && prev.key === key && Math.abs(prev.offset - offset) < 1 ? prev : { key, offset };
 	}
 
-	/** The end while pinned, else the anchor back to its offset; then noted afresh. */
+	/**
+	 * The end while pinned, else the anchor back to its offset; then noted
+	 * afresh. A scroll whose event is still to come (another listener on the
+	 * box ran first and asked for this) is taken in first, as that event
+	 * would, so it is never undone.
+	 */
 	correct(): void {
 		if (!this.scroller) return;
+		this.seen();
 		if (this.bottom && this.pinned) {
 			if (this.maxTop() - this.scroller.scrollTop > EPSILON_PX) this.setTop(this.maxTop());
 			this.note();
@@ -196,11 +203,12 @@ class Keeper {
 		this.note(el ? was : null);
 	}
 
-	/** One scroll event: the anchor shifted by the move, the pin taken or let go. */
-	scrolled(): void {
+	/** A scroll since the last read or write: the anchor shifted by the move, the pin taken or let go. */
+	seen(): void {
 		const el = this.scroller;
 		if (!el) return;
 		const top = el.scrollTop;
+		if (top === this.lastTop) return;
 		const up = top < this.lastTop;
 		if (this.anchor)
 			this.anchor = { ...this.anchor, offset: this.anchor.offset - (top - this.lastTop) };
@@ -209,6 +217,11 @@ class Keeper {
 			if (this.atEnd()) this.setPinned(true);
 			else if (up && this.person()) this.setPinned(false);
 		}
+	}
+
+	/** One scroll event. */
+	scrolled(): void {
+		this.seen();
 		this.correct();
 	}
 
