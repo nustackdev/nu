@@ -568,7 +568,7 @@ export { copyText } from "./lib/clipboard";
 export { loadLanguage } from "./lib/code/languages";
 export { kitHighlight, kitTheme } from "./lib/code/theme";
 export { formatBytes, formatCount, formatFullCount } from "./lib/count";
-export { useAfter, useSkeletonDelay } from "./lib/delay";
+export { SKELETON_DELAY_MS, useAfter, useSkeletonDelay } from "./lib/delay";
 export { acceptHint, accepts, mimeGlyph, mimeLabel, srcFileName } from "./lib/file";
 export {
 	type LongPressOptions,

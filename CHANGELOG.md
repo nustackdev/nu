@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Skeletons wait a short moment by default, so quick loads never flash them
 - Scroll stories show each kit piece on its own and all three together
 - A windowed list test no longer drifts when the suite runs under load
 - Long child lists draw through the keyed window; the index based window is gone
