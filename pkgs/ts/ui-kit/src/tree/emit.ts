@@ -8,7 +8,7 @@
 import type { Path } from "@nustackdev/ui-core";
 import { useCallback } from "react";
 import { pathKey } from "./hooks";
-import { enqueue } from "./outbox";
+import { enqueue, enqueueAll } from "./outbox";
 import { isWatched } from "./watch";
 
 /** Extra payload fields an event carries next to its name (`value`, `values`, ...). */
@@ -21,6 +21,19 @@ export type Emit = (event: string, fields?: EventFields) => void;
 export function emit(path: Path, event: string, fields?: EventFields): void {
 	if (!isWatched(path, event)) return;
 	enqueue(path, { ...fields, event }, event);
+}
+
+/**
+ * Emit `event` once per entry of `each` from the node at `path`, in order,
+ * all in one frame: many small events that belong together (a burst of
+ * watches) cost one frame, not one each.
+ */
+export function emitEach(path: Path, event: string, each: readonly EventFields[]): void {
+	if (!each.length || !isWatched(path, event)) return;
+	enqueueAll(
+		path,
+		each.map((fields) => ({ ...fields, event })),
+	);
 }
 
 /** `emit` bound to one node, stable across renders. */

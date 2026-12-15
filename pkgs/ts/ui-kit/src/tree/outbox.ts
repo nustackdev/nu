@@ -31,6 +31,15 @@ export function enqueue(path: Path, payload: Record<string, unknown>, event: str
 }
 
 /**
+ * Queue several notifies from the node at `path` and send them now, in
+ * order, as one frame with whatever waited before them.
+ */
+export function enqueueAll(path: Path, payloads: readonly Record<string, unknown>[]): void {
+	for (const payload of payloads) queue.push([[...path], payload]);
+	flushOutbox();
+}
+
+/**
  * Send what is queued now, as one frame. The window runs it on its own;
  * call it where waiting is wrong (a test asserting a sent `input`, a page
  * going away).
