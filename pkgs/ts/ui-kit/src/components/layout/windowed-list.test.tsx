@@ -212,6 +212,10 @@ describe("WindowedList", () => {
 	});
 
 	it("aligns scrollToKey at the end and just into view", async () => {
+		// The first aim only, by the sums. Every stubbed box sits at top 0, so a
+		// settling frame would read a mounted key at the scroll's own top and
+		// re-aim from there; the settling is the browser test's.
+		vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
 		const handle = createRef<WindowedListHandle>();
 		await draw({ keys: ks(0, 1000), estimate: 40, height: () => 40, handle });
 		await act(async () => handle.current?.scrollToKey("k500", { align: "end" }));
