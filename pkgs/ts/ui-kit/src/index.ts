@@ -319,11 +319,10 @@ export {
 export { Section, sectionVariants } from "./components/layout/section";
 export { Separator } from "./components/layout/separator";
 export {
-	Windowed,
-	WindowedItem,
+	type ScrollToKeyOptions,
 	WindowedList,
+	type WindowedListHandle,
 	type WindowedListProps,
-	type WindowedProps,
 } from "./components/layout/windowed-list";
 
 // nav
@@ -621,6 +620,19 @@ export {
 	useRovingFocus,
 } from "./lib/roving";
 export { SAVE_DELAY, useLeaveGuard } from "./lib/save";
+export {
+	type ScrollAnchor,
+	type ScrollAnchorOptions,
+	useScrollAnchor,
+} from "./lib/scroll/anchor";
+export {
+	type Edge,
+	type EdgeLoader,
+	type EdgeLoaderOptions,
+	edgeDistances,
+	useEdgeLoader,
+} from "./lib/scroll/edge-loader";
+export { ITEM_KEY_ATTR, itemKeyProps } from "./lib/scroll/item";
 export { formatShortcut, isMac, keyLabel, keySpoken, type Platform } from "./lib/shortcut";
 export { useStacked } from "./lib/stack";
 export { TouchProvider, touchDevice, useTouch } from "./lib/touch";

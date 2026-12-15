@@ -14,7 +14,7 @@
 
 import type { Path } from "@nustackdev/ui-core";
 import type { ComponentType } from "react";
-import { Windowed, WindowedItem, type WindowedProps } from "../components/layout/windowed-list";
+import { Windowed, WindowedItem, type WindowedProps } from "../components/layout/windowed";
 import type { ListWindow } from "../lib/window";
 import { useChildCount, useChildWindow } from "./hooks";
 import { type CellProps, NodeView } from "./NodeView";

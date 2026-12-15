@@ -1,112 +1,99 @@
-// WindowedList primitive: a long list that draws only what is on screen.
+// WindowedList primitive: a long list that mounts only what is near the view.
 //
-// Give it how many items there are and how to draw item `i`; it draws the
-// ones in view (plus `overscan` on each side) between two spacers that stand
-// in for the rest. The cost of a scroll or a render is the window, not the
-// list (see lib/window.ts). Knows nothing about what the items are: the
-// caller maps an index to a key and a drawing. `Windowed` is the box alone,
-// for a caller that reads the window's items itself (the tree's
-// `WindowedChildren` reads only the children in the window).
+// Give it the keys, in order, and how to draw the item of a key. Heights are
+// kept per key: measured while an item is mounted (every change of its
+// size), kept after it leaves, `estimate` for a key never mounted. Where an
+// item sits is the sum of the heights before it. Mounted are the items
+// overlapping the viewport plus `overscan` viewports on each side, in
+// normal flow between two spacers that stand in for the rest. A gap between
+// items goes inside each item (padding), so a measured height holds it.
+//
+// Each item sits in a box marked with its key (`data-key`,
+// ../../lib/scroll/item.ts), which is how `useScrollAnchor` finds it. It
+// knows nothing about loading or anchoring: compose `useScrollAnchor` and
+// `useEdgeLoader` on the same scroller, and hand the anchor's `correct` to
+// `onLayout` so a range change gets its pass in the same frame.
 //
 // With no `scroller` the list is its own scroll box and needs a height from
-// its parent or `className`; with one (a ScrollArea's viewport, a page
-// region) it sits inside it and follows its scrolling. `null` follows the
-// page.
+// its parent or `className`; with one it sits inside it and follows its
+// scrolling. `null`: the page scrolls.
+//
+// STUB: draws every key plainly; the types are the contract.
 
 import type * as React from "react";
-import { useState } from "react";
+import { useImperativeHandle, useRef } from "react";
+import { itemKeyProps } from "../../lib/scroll/item";
 import { cn } from "../../lib/utils";
-import { type ListWindow, useWindow } from "../../lib/window";
 
-/** The box a window draws in: how many items, and where it scrolls. */
-export interface WindowedProps extends Omit<React.ComponentProps<"div">, "children"> {
-	/** How many items there are. */
-	count: number;
+/** Where `scrollToKey` puts the item: at the viewport's top, its bottom, or just into view. */
+export type ScrollToKeyOptions = { align?: "start" | "end" | "nearest"; smooth?: boolean };
+
+/** What a WindowedList hands its owner through `handle`. */
+export interface WindowedListHandle {
+	/** Bring `key` into view, mounted or not. False when the list holds no such key. */
+	scrollToKey: (key: React.Key, options?: ScrollToKeyOptions) => boolean;
+}
+
+export interface WindowedListProps<K extends React.Key = React.Key>
+	extends Omit<React.ComponentProps<"div">, "children"> {
+	/** The items, in order, by key. */
+	keys: readonly K[];
+	/** Draws the item of `key`, at `index` in `keys`. */
+	children: (key: K, index: number) => React.ReactNode;
+	/** The height in px of an item never mounted. Default 40. */
+	estimate?: number;
+	/** How much past the viewport is mounted, in viewports, on each side. Default 1. */
+	overscan?: number;
 	/** The element that scrolls. Unset: the list scrolls itself. `null`: the page scrolls. */
 	scroller?: HTMLElement | null;
-	/** A first guess at an item's height in px, until some are measured. */
-	estimateSize?: number;
-	/** Items drawn past each edge of the viewport. */
-	overscan?: number;
+	/** Filled with the list's handle. */
+	handle?: React.Ref<WindowedListHandle>;
+	/** Called in a layout effect after a commit that moved the mounted range or a spacer. */
+	onLayout?: () => void;
 }
 
-/**
- * The scroll box and spacers of a windowed list, drawing what `children`
- * makes of the window between them. Each drawn item puts `measure` on its
- * outer element. A component that reads its items from a store renders
- * one inside `children`, so it reads the window and nothing past it.
- */
-export function Windowed({
-	count,
-	scroller,
-	estimateSize,
-	overscan,
-	className,
+/** A list of items by key that mounts only those near the view. */
+export function WindowedList<K extends React.Key>({
+	keys,
 	children,
+	estimate: _estimate,
+	overscan: _overscan,
+	scroller,
+	handle,
+	onLayout: _onLayout,
+	className,
 	...rest
-}: WindowedProps & { children: (win: ListWindow) => React.ReactNode }) {
-	const [list, setList] = useState<HTMLDivElement | null>(null);
-	const own = scroller === undefined;
-	const win = useWindow({
-		count,
-		list,
-		scroller: own ? list : scroller,
-		estimateSize,
-		overscan,
-	});
+}: WindowedListProps<K>) {
+	const box = useRef<HTMLDivElement | null>(null);
+	useImperativeHandle(
+		handle,
+		() => ({
+			scrollToKey: (key, options = {}) => {
+				const el = box.current?.querySelector<HTMLElement>(
+					`[data-key="${CSS.escape(String(key))}"]`,
+				);
+				if (!el) return false;
+				el.scrollIntoView?.({
+					block: options.align ?? "nearest",
+					behavior: options.smooth ? "smooth" : "auto",
+				});
+				return true;
+			},
+		}),
+		[],
+	);
 	return (
 		<div
-			ref={setList}
+			ref={box}
 			data-slot="windowed-list"
-			className={cn(own && "min-h-0 overflow-y-auto", className)}
+			className={cn(scroller === undefined && "min-h-0 overflow-y-auto", className)}
 			{...rest}
 		>
-			<div aria-hidden style={{ height: win.before }} />
-			{children(win)}
-			<div aria-hidden style={{ height: win.after }} />
+			{keys.map((key, i) => (
+				<div key={key} data-slot="windowed-item" {...itemKeyProps(key)}>
+					{children(key, i)}
+				</div>
+			))}
 		</div>
-	);
-}
-
-/** One drawn item's box: measured, and marked with its place in the list. */
-export function WindowedItem({
-	index,
-	measure,
-	children,
-}: {
-	index: number;
-	measure: ListWindow["measure"];
-	children: React.ReactNode;
-}) {
-	return (
-		<div ref={measure} data-index={index} data-slot="windowed-item">
-			{children}
-		</div>
-	);
-}
-
-export interface WindowedListProps extends WindowedProps {
-	/** A stable key for item `index`, so an item keeps its state as the window moves. */
-	itemKey: (index: number) => React.Key;
-	/** Draws item `index`. */
-	renderItem: (index: number) => React.ReactNode;
-}
-
-/** A windowed list of items by index: the caller maps an index to a key and a drawing. */
-export function WindowedList({ itemKey, renderItem, ...rest }: WindowedListProps) {
-	return (
-		<Windowed {...rest}>
-			{(win) => {
-				const items: React.ReactNode[] = [];
-				for (let i = win.start; i < win.end; i++) {
-					items.push(
-						<WindowedItem key={itemKey(i)} index={i} measure={win.measure}>
-							{renderItem(i)}
-						</WindowedItem>,
-					);
-				}
-				return items;
-			}}
-		</Windowed>
 	);
 }
