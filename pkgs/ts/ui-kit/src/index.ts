@@ -643,13 +643,6 @@ export type {
 	TransferResult,
 } from "./lib/transfer";
 export { cn, ringClasses } from "./lib/utils";
-export {
-	type ListWindow,
-	useWindow,
-	type WindowOptions,
-	type WindowRange,
-	windowRange,
-} from "./lib/window";
 
 // nodes and the tree store
 
