@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Scroll stories show each kit piece on its own and all three together
 - A windowed list test no longer drifts when the suite runs under load
 - Long child lists draw through the keyed window; the index based window is gone
 - A windowed list and scroll anchor used together keep the view steady
