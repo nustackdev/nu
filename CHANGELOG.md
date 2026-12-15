@@ -12,6 +12,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Resizing the window no longer crashes the app through the floating windows layer
 - Skeletons wait a short moment by default, so quick loads never flash them
 - Scroll stories show each kit piece on its own and all three together
 - A windowed list test no longer drifts when the suite runs under load

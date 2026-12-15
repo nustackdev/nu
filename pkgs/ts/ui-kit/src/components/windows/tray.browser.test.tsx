@@ -4,7 +4,7 @@
 // without the Tailwind build, so the few classes the layout rests on are
 // given here.
 
-import { act } from "react";
+import { act, useRef } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { TooltipProvider } from "../overlays/tooltip";
@@ -85,5 +85,54 @@ describe("TrayStack free windows in a browser", () => {
 		expect(doc.scrollHeight).toBe(before.h);
 		expect(doc.scrollWidth).toBe(before.w);
 		expect(doc.scrollHeight).toBeLessThanOrEqual(window.innerHeight);
+	});
+});
+
+describe("TrayStack docked box in a browser", () => {
+	// A stage starting at a fractional x and ending flush with the stack's
+	// right edge, as a sidebar sized in % leaves it mid resize.
+	function Docked({ width }: { width: string }) {
+		const [state, setState] = useTrayStack({ initial: { mode: "bottom" } });
+		const stage = useRef<HTMLDivElement>(null);
+		return (
+			<TooltipProvider>
+				<div data-testid="box" style={{ position: "relative", width, height: 200.4 }}>
+					<div
+						ref={stage}
+						style={{ position: "absolute", top: 0.6, bottom: 0, left: 100.6, right: 0 }}
+					/>
+					<TrayStack state={state} onStateChange={setState} bounds={{ docked: stage }} />
+				</div>
+			</TooltipProvider>
+		);
+	}
+
+	it("draws the docked frame inside the stack at fractional edges, settling as it resizes", async () => {
+		host.style.cssText = "position:fixed;inset:0;overflow:auto";
+		act(() => root.render(<Docked width="360.2px" />));
+		await frames(3);
+		const layer = host.querySelector<HTMLElement>("[data-slot=tray-stack]");
+		const frame = host.querySelector<HTMLElement>("[data-slot=tray-frame]");
+		// Each change of the frame's box is a measure the stack took again.
+		let moves = 0;
+		const seen = new MutationObserver(() => moves++);
+		if (frame) seen.observe(frame, { attributes: true, attributeFilter: ["style"] });
+		for (const width of ["300.2px", "255.4px", "380.8px", "360.2px"]) {
+			act(() => root.render(<Docked width={width} />));
+			await frames(3);
+			const l = layer?.getBoundingClientRect();
+			const f = frame?.getBoundingClientRect();
+			// The frame ends on the stack's edges as the stack measures itself
+			// (to the pixel), never a pixel past them ...
+			expect(f && l && f.right <= Math.round(l.right) && f.bottom <= Math.round(l.bottom)).toBe(
+				true,
+			);
+			// ... so nothing around it scrolls.
+			expect(host.scrollWidth).toBe(host.clientWidth);
+			expect(host.scrollHeight).toBe(host.clientHeight);
+		}
+		seen.disconnect();
+		// One measure per resize, not one per frame.
+		expect(moves).toBeLessThanOrEqual(4);
 	});
 });

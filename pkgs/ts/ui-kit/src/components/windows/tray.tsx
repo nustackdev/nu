@@ -957,11 +957,17 @@ function TrayStack({
 		const rectOfBox = (b: TrayBounds | undefined): TrayRect => {
 			const r = viewportBox(b);
 			if (!r || r.width <= 0 || r.height <= 0) return own;
+			// The edges rounded, not the size: a box flush with the stack's
+			// edge then ends on it. Rounded apart, a fractional left and width
+			// can both round up, run a pixel past the stack and scroll the
+			// page, whose scrollbar shrinks the stack, which measures again.
+			const x = Math.round(r.left - box.left);
+			const y = Math.round(r.top - box.top);
 			return {
-				x: Math.round(r.left - box.left),
-				y: Math.round(r.top - box.top),
-				width: Math.round(r.width),
-				height: Math.round(r.height),
+				x,
+				y,
+				width: Math.round(r.left + r.width - box.left) - x,
+				height: Math.round(r.top + r.height - box.top) - y,
 			};
 		};
 		const { bounds: b, snapTo: snaps } = given.current;
