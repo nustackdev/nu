@@ -1,0 +1,5666 @@
+{
+	"source": "design-next/08-research/03-experiments/26-color-primitives",
+	"modes": [
+		"light-1",
+		"dark-1"
+	],
+	"domains": {
+		"surface": {
+			"groups": {
+				"light-1": [
+					{
+						"sub": "slate",
+						"name": "levels",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "sunken",
+								"hex": "#e9eef5"
+							},
+							{
+								"idx": "canvas",
+								"hex": "#eef2f7"
+							},
+							{
+								"idx": "base",
+								"hex": "#f3f6fa"
+							},
+							{
+								"idx": "raised",
+								"hex": "#f8f9fc"
+							},
+							{
+								"idx": "overlay",
+								"hex": "#fcfdff"
+							}
+						]
+					}
+				],
+				"dark-1": [
+					{
+						"sub": "slate",
+						"name": "levels",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "sunken",
+								"hex": "#0b1421"
+							},
+							{
+								"idx": "canvas",
+								"hex": "#0f1826"
+							},
+							{
+								"idx": "base",
+								"hex": "#141c2b"
+							},
+							{
+								"idx": "raised",
+								"hex": "#192231"
+							},
+							{
+								"idx": "overlay",
+								"hex": "#212a39"
+							}
+						]
+					}
+				]
+			},
+			"rules": [
+				{
+					"text": "each level at least 0.01 L above the one below",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "min ΔL 0.010"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "min ΔL 0.018"
+						}
+					}
+				},
+				{
+					"text": "each level at least ΔE 1.0 from its neighbour",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "min ΔE 1.05"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "min ΔE 1.82"
+						}
+					}
+				},
+				{
+					"text": "higher is lighter, in both modes",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "holds"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "holds"
+						}
+					}
+				},
+				{
+					"text": "dark steps grow upward; light steps are equal",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "0.012 0.010 0.012"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "0.019 0.024 0.033"
+						}
+					}
+				},
+				{
+					"text": "every level carries the slate tint (chroma at least 0.002 below the white top)",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "min C 0.003"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "min C 0.030"
+						}
+					}
+				}
+			],
+			"roles": [
+				{
+					"role": "bg-sunken",
+					"ref": [
+						"surface",
+						"slate",
+						"sunken"
+					]
+				},
+				{
+					"role": "bg-canvas",
+					"ref": [
+						"surface",
+						"slate",
+						"canvas"
+					]
+				},
+				{
+					"role": "bg-base",
+					"ref": [
+						"surface",
+						"slate",
+						"base"
+					]
+				},
+				{
+					"role": "bg-surface-raised",
+					"ref": [
+						"surface",
+						"slate",
+						"raised"
+					]
+				},
+				{
+					"role": "bg-input",
+					"ref": [
+						"surface",
+						"slate",
+						"raised"
+					]
+				},
+				{
+					"role": "bg-surface-overlay",
+					"ref": [
+						"surface",
+						"slate",
+						"overlay"
+					]
+				},
+				{
+					"role": "bg-tooltip",
+					"ref": [
+						"surface",
+						"slate",
+						"overlay"
+					]
+				}
+			]
+		},
+		"content": {
+			"groups": {
+				"light-1": [
+					{
+						"sub": "slate",
+						"name": "ink",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "primary",
+								"hex": "#060f22"
+							},
+							{
+								"idx": "secondary",
+								"hex": "#2d3a50"
+							},
+							{
+								"idx": "tertiary",
+								"hex": "#536078"
+							},
+							{
+								"idx": "disabled",
+								"hex": "#7b89a3"
+							},
+							{
+								"idx": "on-solid",
+								"hex": "#ffffff"
+							},
+							{
+								"idx": "on-bright",
+								"hex": "#0e1623"
+							}
+						]
+					}
+				],
+				"dark-1": [
+					{
+						"sub": "slate",
+						"name": "ink",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "primary",
+								"hex": "#e6ebf3"
+							},
+							{
+								"idx": "secondary",
+								"hex": "#cdd2d9"
+							},
+							{
+								"idx": "tertiary",
+								"hex": "#bbc0c8"
+							},
+							{
+								"idx": "disabled",
+								"hex": "#989da4"
+							},
+							{
+								"idx": "on-solid",
+								"hex": "#ffffff"
+							},
+							{
+								"idx": "on-bright",
+								"hex": "#0e1623"
+							}
+						]
+					}
+				]
+			},
+			"rules": [
+				{
+					"text": "primary at least 12:1 on canvas",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "16.99:1"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "14.88:1"
+						}
+					}
+				},
+				{
+					"text": "primary at least 7:1 and Lc 90 on every level",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "16.39:1, Lc 95"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "12.06:1, Lc 91"
+						}
+					}
+				},
+				{
+					"text": "secondary at least 7:1 and Lc 75 on every level",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "9.83:1, Lc 86"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "9.50:1, Lc 75"
+						}
+					}
+				},
+				{
+					"text": "tertiary at least 4.5:1 and Lc 60 on every level",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "5.44:1, Lc 71"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "7.90:1, Lc 65"
+						}
+					}
+				},
+				{
+					"text": "disabled at least 3:1 and Lc 45 on every level",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "3.03:1, Lc 52"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "5.29:1, Lc 45"
+						}
+					}
+				},
+				{
+					"text": "primary keeps 7:1 and Lc 75 on hover and press over every level",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "13.74:1, Lc 84"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "9.30:1, Lc 86"
+						}
+					}
+				},
+				{
+					"text": "secondary and tertiary keep 4.5:1 and Lc 60 on hover and press over every level",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "sec 8.24:1, Lc 75; ter 4.56:1, Lc 60"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "sec 7.33:1, Lc 71; ter 6.09:1, Lc 60"
+						}
+					}
+				},
+				{
+					"text": "adjacent positions at least ΔE 5 apart",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "ΔE 17.52 / 14.06 / 14.06"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "ΔE 7.66 / 5.57 / 11.21"
+						}
+					}
+				},
+				{
+					"text": "on-solid at least 4.5:1 and Lc 60 on azure, red, green, violet 9",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "4.60:1, Lc 76"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "5.31:1, Lc 80"
+						}
+					}
+				},
+				{
+					"text": "on-bright at least 4.5:1 and Lc 60 on amber, yellow, goldenrod, lime 9 and 10",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "8.61:1, Lc 62"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "10.01:1, Lc 69"
+						}
+					}
+				}
+			],
+			"roles": [
+				{
+					"role": "text-primary",
+					"ref": [
+						"content",
+						"slate",
+						"primary"
+					]
+				},
+				{
+					"role": "text-secondary",
+					"ref": [
+						"content",
+						"slate",
+						"secondary"
+					]
+				},
+				{
+					"role": "text-tertiary",
+					"ref": [
+						"content",
+						"slate",
+						"tertiary"
+					]
+				},
+				{
+					"role": "text-disabled",
+					"ref": [
+						"content",
+						"slate",
+						"disabled"
+					]
+				},
+				{
+					"role": "icon-default",
+					"ref": [
+						"content",
+						"slate",
+						"secondary"
+					]
+				},
+				{
+					"role": "icon-muted",
+					"ref": [
+						"content",
+						"slate",
+						"tertiary"
+					]
+				},
+				{
+					"role": "text-on-solid",
+					"ref": [
+						"content",
+						"slate",
+						"on-solid"
+					]
+				},
+				{
+					"role": "text-on-bright",
+					"ref": [
+						"content",
+						"slate",
+						"on-bright"
+					]
+				}
+			]
+		},
+		"line": {
+			"groups": {
+				"light-1": [
+					{
+						"sub": "slate",
+						"name": "lines",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "subtle",
+								"hex": "#d9e1ee"
+							},
+							{
+								"idx": "default",
+								"hex": "#c7cedc"
+							},
+							{
+								"idx": "strong",
+								"hex": "#a7afbb"
+							},
+							{
+								"idx": "control",
+								"hex": "#828996"
+							}
+						]
+					}
+				],
+				"dark-1": [
+					{
+						"sub": "slate",
+						"name": "lines",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "subtle",
+								"hex": "#2a3341"
+							},
+							{
+								"idx": "default",
+								"hex": "#363f4d"
+							},
+							{
+								"idx": "strong",
+								"hex": "#4b5564"
+							},
+							{
+								"idx": "control",
+								"hex": "#747f8f"
+							}
+						]
+					}
+				]
+			},
+			"rules": [
+				{
+					"text": "control at least 3:1 on raised",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "3.34:1"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "3.94:1"
+						}
+					}
+				},
+				{
+					"text": "control at least 3:1 and Lc 30 on every level",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "3.02:1, Lc 52"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "3.56:1, Lc 30"
+						}
+					}
+				},
+				{
+					"text": "subtle, default, strong, control rise in contrast on every level",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "holds"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "holds"
+						}
+					}
+				},
+				{
+					"text": "subtle at least ΔE 3 from every level",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "min ΔE 4.08"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "min ΔE 3.54"
+						}
+					}
+				},
+				{
+					"text": "subtle, default and strong carry no contrast minimum",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "1.25 / 1.50 / 2.10 on raised"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "1.25 / 1.50 / 2.12 on raised"
+						}
+					}
+				}
+			],
+			"roles": [
+				{
+					"role": "border-subtle",
+					"ref": [
+						"line",
+						"slate",
+						"subtle"
+					]
+				},
+				{
+					"role": "border-default",
+					"ref": [
+						"line",
+						"slate",
+						"default"
+					]
+				},
+				{
+					"role": "border-strong",
+					"ref": [
+						"line",
+						"slate",
+						"strong"
+					]
+				},
+				{
+					"role": "border-control",
+					"ref": [
+						"line",
+						"slate",
+						"control"
+					]
+				},
+				{
+					"role": "divider",
+					"ref": [
+						"line",
+						"slate",
+						"subtle"
+					]
+				},
+				{
+					"role": "scrollbar-thumb",
+					"ref": [
+						"line",
+						"slate",
+						"strong"
+					]
+				},
+				{
+					"role": "scrollbar-thumb-hover",
+					"ref": [
+						"line",
+						"slate",
+						"control"
+					]
+				}
+			]
+		},
+		"state": {
+			"groups": {
+				"light-1": [
+					{
+						"sub": "slate",
+						"name": "washes",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "hover",
+								"alpha": [
+									"#060f22",
+									0.044
+								]
+							},
+							{
+								"idx": "press",
+								"alpha": [
+									"#060f22",
+									0.084
+								]
+							},
+							{
+								"idx": "press-strong",
+								"alpha": [
+									"#060f22",
+									0.123
+								]
+							}
+						]
+					},
+					{
+						"sub": "azure",
+						"name": "selection",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "selection",
+								"hex": "#bfdefe"
+							}
+						]
+					}
+				],
+				"dark-1": [
+					{
+						"sub": "slate",
+						"name": "washes",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "hover",
+								"alpha": [
+									"#e6ebf3",
+									0.055
+								]
+							},
+							{
+								"idx": "press",
+								"alpha": [
+									"#e6ebf3",
+									0.093
+								]
+							},
+							{
+								"idx": "press-strong",
+								"alpha": [
+									"#e6ebf3",
+									0.133
+								]
+							}
+						]
+					},
+					{
+						"sub": "azure",
+						"name": "selection",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "selection",
+								"hex": "#043768"
+							}
+						]
+					}
+				]
+			},
+			"rules": [
+				{
+					"text": "washes step evenly: press and press-strong each one equal step past hover",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "ΔL 0.030 / 0.058 / 0.085"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "ΔL 0.047 / 0.079 / 0.113"
+						}
+					}
+				},
+				{
+					"text": "hover moves every level by at least 0.025 L",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "min ΔL 0.030"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "min ΔL 0.043"
+						}
+					}
+				},
+				{
+					"text": "press reads apart from hover on every level (ΔE at least 2.5)",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "min ΔE 2.74"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "min ΔE 2.71"
+						}
+					}
+				},
+				{
+					"text": "primary text at least 7:1 and Lc 75 on selection",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "13.73:1, Lc 84"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "10.02:1, Lc 87"
+						}
+					}
+				},
+				{
+					"text": "secondary and tertiary at least 4.5:1 and Lc 60 on selection",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "sec 8.24:1, Lc 75; ter 4.56:1, Lc 60"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "sec 7.89:1, Lc 72; ter 6.56:1, Lc 61"
+						}
+					}
+				},
+				{
+					"text": "selection at least ΔE 5 from canvas and from every level",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "canvas 8.54, min 7.38"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "canvas 14.53, min 8.68"
+						}
+					}
+				},
+				{
+					"text": "selection at least ΔE 5 from press over base",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "ΔE 5.38"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "ΔE 7.76"
+						}
+					}
+				}
+			],
+			"roles": [
+				{
+					"role": "bg-hover",
+					"ref": [
+						"state",
+						"slate",
+						"hover"
+					]
+				},
+				{
+					"role": "bg-press",
+					"ref": [
+						"state",
+						"slate",
+						"press"
+					]
+				},
+				{
+					"role": "bg-press-strong",
+					"ref": [
+						"state",
+						"slate",
+						"press-strong"
+					]
+				},
+				{
+					"role": "bg-soft-hover",
+					"ref": [
+						"state",
+						"slate",
+						"press"
+					]
+				},
+				{
+					"role": "bg-soft-press",
+					"ref": [
+						"state",
+						"slate",
+						"press-strong"
+					]
+				},
+				{
+					"role": "bg-selection",
+					"ref": [
+						"state",
+						"azure",
+						"selection"
+					]
+				},
+				{
+					"role": "bg-selection-row",
+					"ref": [
+						"state",
+						"azure",
+						"selection"
+					]
+				}
+			]
+		},
+		"overlay": {
+			"groups": {
+				"light-1": [
+					{
+						"sub": "slate",
+						"name": "cover",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "scrim",
+								"alpha": [
+									"#000418",
+									0.41
+								]
+							},
+							{
+								"idx": "shadow",
+								"alpha": [
+									"#000418",
+									0.15
+								]
+							}
+						]
+					},
+					{
+						"sub": "slate",
+						"name": "media",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "media-scrim",
+								"alpha": [
+									"#000418",
+									0.55
+								]
+							},
+							{
+								"idx": "media-chip",
+								"hex": "#212a39"
+							},
+							{
+								"idx": "media-fg",
+								"hex": "#ffffff"
+							}
+						]
+					}
+				],
+				"dark-1": [
+					{
+						"sub": "slate",
+						"name": "cover",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "scrim",
+								"alpha": [
+									"#000418",
+									0.38
+								]
+							},
+							{
+								"idx": "shadow",
+								"alpha": [
+									"#000418",
+									0.63
+								]
+							}
+						]
+					},
+					{
+						"sub": "slate",
+						"name": "media",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "media-scrim",
+								"alpha": [
+									"#000418",
+									0.55
+								]
+							},
+							{
+								"idx": "media-chip",
+								"hex": "#212a39"
+							},
+							{
+								"idx": "media-fg",
+								"hex": "#ffffff"
+							}
+						]
+					}
+				]
+			},
+			"rules": [
+				{
+					"text": "primary text behind the scrim drops to Lc 45 or less",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "Lc 45 at 0.41"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "Lc 44 at 0.38"
+						}
+					}
+				},
+				{
+					"text": "a dialog on the overlay level sits at least 0.05 L above the scrimmed canvas",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "ΔL 0.340"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "ΔL 0.107"
+						}
+					}
+				},
+				{
+					"text": "media-fg at least 4.5:1 and Lc 60 on media-scrim over a white picture",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "4.58:1, Lc 77"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "4.58:1, Lc 77"
+						}
+					}
+				},
+				{
+					"text": "media-fg at least 7:1 and Lc 75 on media-chip",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "14.43:1, Lc 104"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "14.43:1, Lc 104"
+						}
+					}
+				},
+				{
+					"text": "media values identical in both modes",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "holds"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "holds"
+						}
+					}
+				},
+				{
+					"text": "scrim and shadow color is tinted slate (inside the tube, chroma at least 0.02)",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "#000418 C 0.050"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "#000418 C 0.050"
+						}
+					}
+				}
+			],
+			"roles": [
+				{
+					"role": "scrim",
+					"ref": [
+						"overlay",
+						"slate",
+						"scrim"
+					]
+				},
+				{
+					"role": "shadow-color",
+					"ref": [
+						"overlay",
+						"slate",
+						"shadow"
+					]
+				},
+				{
+					"role": "media-scrim",
+					"ref": [
+						"overlay",
+						"slate",
+						"media-scrim"
+					]
+				},
+				{
+					"role": "media-chip",
+					"ref": [
+						"overlay",
+						"slate",
+						"media-chip"
+					]
+				},
+				{
+					"role": "media-fg",
+					"ref": [
+						"overlay",
+						"slate",
+						"media-fg"
+					]
+				},
+				{
+					"role": "bg-modal-backdrop",
+					"ref": [
+						"overlay",
+						"slate",
+						"scrim"
+					]
+				}
+			]
+		},
+		"brand": {
+			"groups": {
+				"light-1": [
+					{
+						"sub": "violet",
+						"name": "violet",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "1",
+								"hex": "#faf8fc"
+							},
+							{
+								"idx": "2",
+								"hex": "#f5f3fb"
+							},
+							{
+								"idx": "3",
+								"hex": "#ece6f8"
+							},
+							{
+								"idx": "4",
+								"hex": "#e8e0f9"
+							},
+							{
+								"idx": "5",
+								"hex": "#ded1f8"
+							},
+							{
+								"idx": "6",
+								"hex": "#d1bdf8"
+							},
+							{
+								"idx": "7",
+								"hex": "#c1a1f8"
+							},
+							{
+								"idx": "8",
+								"hex": "#b283f8"
+							},
+							{
+								"idx": "9",
+								"hex": "#8d40e1"
+							},
+							{
+								"idx": "10",
+								"hex": "#8333d2"
+							},
+							{
+								"idx": "11",
+								"hex": "#7a32c3"
+							},
+							{
+								"idx": "12",
+								"hex": "#29153f"
+							}
+						]
+					},
+					{
+						"sub": "azure",
+						"name": "azure",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "1",
+								"hex": "#f7f9fc"
+							},
+							{
+								"idx": "2",
+								"hex": "#eff4fa"
+							},
+							{
+								"idx": "3",
+								"hex": "#ddebf8"
+							},
+							{
+								"idx": "4",
+								"hex": "#d4e6f9"
+							},
+							{
+								"idx": "5",
+								"hex": "#bddaf8"
+							},
+							{
+								"idx": "6",
+								"hex": "#9ecbf8"
+							},
+							{
+								"idx": "7",
+								"hex": "#75b5f7"
+							},
+							{
+								"idx": "8",
+								"hex": "#429ef7"
+							},
+							{
+								"idx": "9",
+								"hex": "#0d77cf"
+							},
+							{
+								"idx": "10",
+								"hex": "#0b6bbe"
+							},
+							{
+								"idx": "11",
+								"hex": "#135ca2"
+							},
+							{
+								"idx": "12",
+								"hex": "#0e2139"
+							}
+						]
+					},
+					{
+						"sub": "slate",
+						"name": "grounds",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "ground-dark",
+								"hex": "#0f1826"
+							},
+							{
+								"idx": "ground-light",
+								"hex": "#eef2f7"
+							},
+							{
+								"idx": "ink-on-dark",
+								"hex": "#e6ebf3"
+							},
+							{
+								"idx": "ink-on-light",
+								"hex": "#060f22"
+							}
+						]
+					},
+					{
+						"sub": "violet",
+						"name": "on the grounds",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "mark-on-light",
+								"hex": "#8d40e1"
+							},
+							{
+								"idx": "mark-on-dark",
+								"hex": "#984fed"
+							},
+							{
+								"idx": "text-on-light",
+								"hex": "#7a32c3"
+							},
+							{
+								"idx": "text-on-dark",
+								"hex": "#ceb8f8"
+							}
+						]
+					},
+					{
+						"sub": "azure",
+						"name": "on the grounds",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "text-on-light",
+								"hex": "#135ca2"
+							},
+							{
+								"idx": "text-on-dark",
+								"hex": "#97c7f8"
+							}
+						]
+					}
+				],
+				"dark-1": [
+					{
+						"sub": "violet",
+						"name": "violet",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "1",
+								"hex": "#1e1030"
+							},
+							{
+								"idx": "2",
+								"hex": "#28143f"
+							},
+							{
+								"idx": "3",
+								"hex": "#331a50"
+							},
+							{
+								"idx": "4",
+								"hex": "#3f1f64"
+							},
+							{
+								"idx": "5",
+								"hex": "#4c2477"
+							},
+							{
+								"idx": "6",
+								"hex": "#5b2a8e"
+							},
+							{
+								"idx": "7",
+								"hex": "#6a2ea8"
+							},
+							{
+								"idx": "8",
+								"hex": "#7a32c3"
+							},
+							{
+								"idx": "9",
+								"hex": "#8d40e1"
+							},
+							{
+								"idx": "10",
+								"hex": "#974cec"
+							},
+							{
+								"idx": "11",
+								"hex": "#ceb8f8"
+							},
+							{
+								"idx": "12",
+								"hex": "#ece7fa"
+							}
+						]
+					},
+					{
+						"sub": "azure",
+						"name": "azure",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "1",
+								"hex": "#0c1826"
+							},
+							{
+								"idx": "2",
+								"hex": "#0f1f32"
+							},
+							{
+								"idx": "3",
+								"hex": "#102843"
+							},
+							{
+								"idx": "4",
+								"hex": "#113154"
+							},
+							{
+								"idx": "5",
+								"hex": "#113a66"
+							},
+							{
+								"idx": "6",
+								"hex": "#164677"
+							},
+							{
+								"idx": "7",
+								"hex": "#16508c"
+							},
+							{
+								"idx": "8",
+								"hex": "#135ca1"
+							},
+							{
+								"idx": "9",
+								"hex": "#0b6cc0"
+							},
+							{
+								"idx": "10",
+								"hex": "#0d77cf"
+							},
+							{
+								"idx": "11",
+								"hex": "#97c7f8"
+							},
+							{
+								"idx": "12",
+								"hex": "#ddecfa"
+							}
+						]
+					},
+					{
+						"sub": "slate",
+						"name": "grounds",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "ground-dark",
+								"hex": "#0f1826"
+							},
+							{
+								"idx": "ground-light",
+								"hex": "#eef2f7"
+							},
+							{
+								"idx": "ink-on-dark",
+								"hex": "#e6ebf3"
+							},
+							{
+								"idx": "ink-on-light",
+								"hex": "#060f22"
+							}
+						]
+					},
+					{
+						"sub": "violet",
+						"name": "on the grounds",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "mark-on-light",
+								"hex": "#8d40e1"
+							},
+							{
+								"idx": "mark-on-dark",
+								"hex": "#984fed"
+							},
+							{
+								"idx": "text-on-light",
+								"hex": "#7a32c3"
+							},
+							{
+								"idx": "text-on-dark",
+								"hex": "#ceb8f8"
+							}
+						]
+					},
+					{
+						"sub": "azure",
+						"name": "on the grounds",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "text-on-light",
+								"hex": "#135ca2"
+							},
+							{
+								"idx": "text-on-dark",
+								"hex": "#97c7f8"
+							}
+						]
+					}
+				]
+			},
+			"rules": [
+				{
+					"text": "white on violet 9 and 10 at least 4.5:1 and Lc 60",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "5.31:1, Lc 81"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "4.60:1, Lc 77"
+						}
+					}
+				},
+				{
+					"text": "violet 9 is the same in both modes and within ΔE 2 of afterglow #8946db",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "#8d40e1, ΔE 1.46"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "#8d40e1, ΔE 1.46"
+						}
+					}
+				},
+				{
+					"text": "violet 11 at least 4.5:1 and Lc 60 on every level and on violet 1 to 3",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "5.61:1, Lc 69"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "8.14:1, Lc 66"
+						}
+					}
+				},
+				{
+					"text": "violet 12 at least 7:1 and Lc 90 on every level",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "14.15:1, Lc 93"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "11.94:1, Lc 90"
+						}
+					}
+				},
+				{
+					"text": "azure 11 at least 4.5:1 and Lc 60 on every level and on azure 1 to 3",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "5.62:1, Lc 70"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "8.14:1, Lc 66"
+						}
+					}
+				},
+				{
+					"text": "white on azure 9 at least 4.5:1 and Lc 60",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "4.61:1, Lc 77"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "5.36:1, Lc 81"
+						}
+					}
+				},
+				{
+					"text": "violet 11 and azure 11 at least 3:1 and Lc 30 on every surface level, as outlines",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "violet 5.86:1, Lc 72; azure 5.85:1, Lc 73"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "violet 8.14:1, Lc 66; azure 8.14:1, Lc 66"
+						}
+					}
+				},
+				{
+					"text": "steps 1 to 8 rise in contrast against the ground end (light: overlay, dark: sunken), each at least ΔE 1 from the last",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "min ΔE 1.48"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "min ΔE 3.17"
+						}
+					}
+				},
+				{
+					"text": "violet 9 and azure 9 at least ΔE 8 apart (deuteranopia reported, not gated)",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "ΔE 17.56, deutan 3.16"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "ΔE 17.52, deutan 5.03"
+						}
+					}
+				},
+				{
+					"text": "grounds, inks, marks and words on the grounds are identical in both modes",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "holds"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "holds"
+						}
+					}
+				},
+				{
+					"text": "each ground matches its product canvas and carries the slate tint (chroma at least 0.002)",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "C 0.031 / 0.008"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "C 0.031 / 0.008"
+						}
+					}
+				},
+				{
+					"text": "ink on each ground at least 12:1 and Lc 90",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "dark 14.88:1, Lc 93; light 16.99:1, Lc 97"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "dark 14.88:1, Lc 93; light 16.99:1, Lc 97"
+						}
+					}
+				},
+				{
+					"text": "the mark at least 3:1 and Lc 30 on its ground, and within ΔE 5 of violet 9",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "dark 3.97:1, Lc 30; light 4.73:1, Lc 68; lift ΔE 3.88"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "dark 3.97:1, Lc 30; light 4.73:1, Lc 68; lift ΔE 3.88"
+						}
+					}
+				},
+				{
+					"text": "violet and azure words on each ground at least 4.5:1 and Lc 60",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "min 6.06:1, Lc 69"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "min 6.06:1, Lc 69"
+						}
+					}
+				}
+			],
+			"roles": [
+				{
+					"role": "bg-brand",
+					"ref": [
+						"brand",
+						"violet",
+						"9"
+					]
+				},
+				{
+					"role": "text-brand",
+					"ref": [
+						"brand",
+						"violet",
+						"11"
+					]
+				},
+				{
+					"role": "bg-brand-soft",
+					"ref": [
+						"brand",
+						"violet",
+						"3"
+					]
+				},
+				{
+					"role": "border-brand-subtle",
+					"ref": [
+						"brand",
+						"violet",
+						"6"
+					]
+				},
+				{
+					"role": "border-brand",
+					"ref": [
+						"brand",
+						"violet",
+						"11"
+					]
+				},
+				{
+					"role": "text-accent",
+					"ref": [
+						"brand",
+						"azure",
+						"11"
+					]
+				},
+				{
+					"role": "bg-accent-soft",
+					"ref": [
+						"brand",
+						"azure",
+						"3"
+					]
+				},
+				{
+					"role": "bg-brand-ground-dark",
+					"ref": [
+						"brand",
+						"slate",
+						"ground-dark"
+					]
+				},
+				{
+					"role": "bg-brand-ground-light",
+					"ref": [
+						"brand",
+						"slate",
+						"ground-light"
+					]
+				},
+				{
+					"role": "text-on-brand-ground-dark",
+					"ref": [
+						"brand",
+						"slate",
+						"ink-on-dark"
+					]
+				},
+				{
+					"role": "fill-mark-on-dark",
+					"ref": [
+						"brand",
+						"violet",
+						"mark-on-dark"
+					]
+				},
+				{
+					"role": "fill-mark-on-light",
+					"ref": [
+						"brand",
+						"violet",
+						"mark-on-light"
+					]
+				}
+			]
+		},
+		"action": {
+			"groups": {
+				"light-1": [
+					{
+						"sub": "violet",
+						"name": "primary",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "primary",
+								"hex": "#8f41e2"
+							},
+							{
+								"idx": "primary-hover",
+								"hex": "#8535d5"
+							},
+							{
+								"idx": "primary-press",
+								"hex": "#7a2cc6"
+							},
+							{
+								"idx": "primary-ring",
+								"hex": "#6b23b0"
+							}
+						]
+					},
+					{
+						"sub": "violet",
+						"name": "link",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "link",
+								"hex": "#7832c1"
+							},
+							{
+								"idx": "link-hover",
+								"hex": "#562888"
+							}
+						]
+					},
+					{
+						"sub": "violet",
+						"name": "focus",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "focus",
+								"hex": "#9d55f2"
+							}
+						]
+					},
+					{
+						"sub": "slate",
+						"name": "secondary",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "secondary",
+								"hex": "#dce1ea"
+							},
+							{
+								"idx": "secondary-hover",
+								"hex": "#d0d8e5"
+							},
+							{
+								"idx": "secondary-press",
+								"hex": "#c6cedb"
+							}
+						]
+					},
+					{
+						"sub": "red",
+						"name": "destructive",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "destructive",
+								"hex": "#cf1e2a"
+							},
+							{
+								"idx": "destructive-hover",
+								"hex": "#c11022"
+							},
+							{
+								"idx": "destructive-press",
+								"hex": "#af0c1e"
+							}
+						]
+					},
+					{
+						"sub": "slate",
+						"name": "disabled",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "disabled",
+								"hex": "#e3e8f1"
+							},
+							{
+								"idx": "disabled-label",
+								"hex": "#7e8592"
+							}
+						]
+					}
+				],
+				"dark-1": [
+					{
+						"sub": "violet",
+						"name": "primary",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "primary",
+								"hex": "#8f41e2"
+							},
+							{
+								"idx": "primary-hover",
+								"hex": "#8535d5"
+							},
+							{
+								"idx": "primary-press",
+								"hex": "#7a2cc6"
+							},
+							{
+								"idx": "primary-ring",
+								"hex": "#6b23b0"
+							}
+						]
+					},
+					{
+						"sub": "violet",
+						"name": "link",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "link",
+								"hex": "#d7c5fc"
+							},
+							{
+								"idx": "link-hover",
+								"hex": "#e4d9fa"
+							}
+						]
+					},
+					{
+						"sub": "violet",
+						"name": "focus",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "focus",
+								"hex": "#ba90fd"
+							}
+						]
+					},
+					{
+						"sub": "slate",
+						"name": "secondary",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "secondary",
+								"hex": "#293342"
+							},
+							{
+								"idx": "secondary-hover",
+								"hex": "#313a49"
+							},
+							{
+								"idx": "secondary-press",
+								"hex": "#394251"
+							}
+						]
+					},
+					{
+						"sub": "red",
+						"name": "destructive",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "destructive",
+								"hex": "#cf1e2a"
+							},
+							{
+								"idx": "destructive-hover",
+								"hex": "#c11022"
+							},
+							{
+								"idx": "destructive-press",
+								"hex": "#af0c1e"
+							}
+						]
+					},
+					{
+						"sub": "slate",
+						"name": "disabled",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "disabled",
+								"hex": "#242e3d"
+							},
+							{
+								"idx": "disabled-label",
+								"hex": "#9a9ea5"
+							}
+						]
+					}
+				]
+			},
+			"rules": [
+				{
+					"text": "white label at least 4.5:1 on primary and destructive, at rest, hover and press",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "5.22:1 min"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "5.22:1 min"
+						}
+					}
+				},
+				{
+					"text": "white label at least Lc 75 (APCA target for text on a fill) on every primary and destructive state",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "Lc 80 min"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "Lc 80 min"
+						}
+					}
+				},
+				{
+					"text": "primary ink at least 7:1 and Lc 75 on secondary, at rest, hover and press",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "12.06:1, Lc 77"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "8.47:1, Lc 84"
+						}
+					}
+				},
+				{
+					"text": "rest, hover and press move one way, each at least 0.02 L apart (primary, destructive darker; secondary away from the grounds)",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "min ΔL 0.029"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "min ΔL 0.028"
+						}
+					}
+				},
+				{
+					"text": "primary and destructive at least ΔE 8 apart in every state pair",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "ΔE 27.35"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "ΔE 27.35"
+						}
+					}
+				},
+				{
+					"text": "primary and destructive at least ΔE 8 apart under deuteranopia and protanopia",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "deutan 27.23, protan 25.61"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "deutan 27.23, protan 25.61"
+						}
+					}
+				},
+				{
+					"text": "link at least 4.5:1 and Lc 75 on canvas and base, 4.5:1 and Lc 60 on every level and wash",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "body 6.18:1, Lc 75; any 4.99:1, Lc 62"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "body 10.79:1, Lc 75; any 7.04:1, Lc 68"
+						}
+					}
+				},
+				{
+					"text": "link hover reads stronger than link on every level, and at least 7:1",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "8.77:1 min, ΔE to link 11.36"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "10.73:1 min, ΔE to link 5.73"
+						}
+					}
+				},
+				{
+					"text": "link at least ΔE 8 from primary ink, and also underlined or otherwise marked",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "ΔE 36.59; underline by component"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "ΔE 10.72; underline by component"
+						}
+					}
+				},
+				{
+					"text": "focus ring at least 3:1 and Lc 30 on every surface level and every hover and press wash (Lc 45 targeted)",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "3.01:1, Lc 47"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "4.50:1, Lc 45"
+						}
+					}
+				},
+				{
+					"text": "focus gap on a violet or red button: the gap is the surface, so the ring holds 3:1 against it on every level, and the gap stands at least ΔE 15 off every fill state",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "ring 3.59:1, gap ΔE 44.63"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "ring 5.84:1, gap ΔE 28.50"
+						}
+					}
+				},
+				{
+					"text": "secondary stands at least ΔE 3 off every surface level",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "min ΔE 3.89"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "min ΔE 3.50"
+						}
+					}
+				},
+				{
+					"text": "disabled label at least 3:1 and Lc 45 on the disabled fill",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "3.02:1, Lc 51"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "5.09:1, Lc 45"
+						}
+					}
+				},
+				{
+					"text": "disabled is quieter than every live button: its fill sits nearer every level than secondary, its label under the secondary label's contrast, its fill ΔE 15+ from primary and destructive",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "nearer yes, ΔE to fills 42.99, min ΔE to levels 1.77"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "nearer yes, ΔE to fills 27.56, min ΔE to levels 1.53"
+						}
+					}
+				},
+				{
+					"text": "primary ring at least 1.2:1 against every primary state",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "1.20:1 min"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "1.20:1 min"
+						}
+					}
+				}
+			],
+			"roles": [
+				{
+					"role": "bg-primary",
+					"ref": [
+						"action",
+						"violet",
+						"primary"
+					]
+				},
+				{
+					"role": "bg-primary-hover",
+					"ref": [
+						"action",
+						"violet",
+						"primary-hover"
+					]
+				},
+				{
+					"role": "border-primary",
+					"ref": [
+						"action",
+						"violet",
+						"primary-ring"
+					]
+				},
+				{
+					"role": "text-on-primary",
+					"ref": [
+						"content",
+						"slate",
+						"on-solid"
+					]
+				},
+				{
+					"role": "bg-secondary",
+					"ref": [
+						"action",
+						"slate",
+						"secondary"
+					]
+				},
+				{
+					"role": "text-on-secondary",
+					"ref": [
+						"content",
+						"slate",
+						"primary"
+					]
+				},
+				{
+					"role": "bg-destructive",
+					"ref": [
+						"action",
+						"red",
+						"destructive"
+					]
+				},
+				{
+					"role": "bg-destructive-press",
+					"ref": [
+						"action",
+						"red",
+						"destructive-press"
+					]
+				},
+				{
+					"role": "bg-ghost-hover",
+					"ref": [
+						"state",
+						"slate",
+						"hover"
+					]
+				},
+				{
+					"role": "text-link",
+					"ref": [
+						"action",
+						"violet",
+						"link"
+					]
+				},
+				{
+					"role": "text-link-hover",
+					"ref": [
+						"action",
+						"violet",
+						"link-hover"
+					]
+				},
+				{
+					"role": "ring-focus",
+					"ref": [
+						"action",
+						"violet",
+						"focus"
+					]
+				},
+				{
+					"role": "bg-disabled",
+					"ref": [
+						"action",
+						"slate",
+						"disabled"
+					]
+				},
+				{
+					"role": "text-on-disabled",
+					"ref": [
+						"action",
+						"slate",
+						"disabled-label"
+					]
+				}
+			]
+		},
+		"status": {
+			"groups": {
+				"light-1": [
+					{
+						"sub": "green",
+						"name": "success",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "1",
+								"hex": "#f0fcf3"
+							},
+							{
+								"idx": "2",
+								"hex": "#e9f8ec"
+							},
+							{
+								"idx": "3",
+								"hex": "#d2f1da"
+							},
+							{
+								"idx": "4",
+								"hex": "#cfebd5"
+							},
+							{
+								"idx": "5",
+								"hex": "#b9e1c3"
+							},
+							{
+								"idx": "6",
+								"hex": "#97d4a7"
+							},
+							{
+								"idx": "7",
+								"hex": "#68c384"
+							},
+							{
+								"idx": "8",
+								"hex": "#31af63"
+							},
+							{
+								"idx": "9",
+								"hex": "#0f8646"
+							},
+							{
+								"idx": "10",
+								"hex": "#0c7a3f"
+							},
+							{
+								"idx": "11",
+								"hex": "#146837"
+							},
+							{
+								"idx": "12",
+								"hex": "#112617"
+							}
+						]
+					},
+					{
+						"sub": "amber",
+						"name": "warning",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "1",
+								"hex": "#fcf8f3"
+							},
+							{
+								"idx": "2",
+								"hex": "#faf3e8"
+							},
+							{
+								"idx": "3",
+								"hex": "#fee6bf"
+							},
+							{
+								"idx": "4",
+								"hex": "#f9e1b9"
+							},
+							{
+								"idx": "5",
+								"hex": "#f0d3a6"
+							},
+							{
+								"idx": "6",
+								"hex": "#eacda0"
+							},
+							{
+								"idx": "7",
+								"hex": "#e4b876"
+							},
+							{
+								"idx": "8",
+								"hex": "#d3a563"
+							},
+							{
+								"idx": "9",
+								"hex": "#fec15a"
+							},
+							{
+								"idx": "10",
+								"hex": "#f9af1b"
+							},
+							{
+								"idx": "11",
+								"hex": "#7e5112"
+							},
+							{
+								"idx": "12",
+								"hex": "#2d1d0f"
+							}
+						]
+					},
+					{
+						"sub": "red",
+						"name": "danger",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "1",
+								"hex": "#fcf8f8"
+							},
+							{
+								"idx": "2",
+								"hex": "#fbf2f1"
+							},
+							{
+								"idx": "3",
+								"hex": "#fee3e0"
+							},
+							{
+								"idx": "4",
+								"hex": "#f9dedb"
+							},
+							{
+								"idx": "5",
+								"hex": "#f9cdc8"
+							},
+							{
+								"idx": "6",
+								"hex": "#f8b6af"
+							},
+							{
+								"idx": "7",
+								"hex": "#f6978d"
+							},
+							{
+								"idx": "8",
+								"hex": "#f47369"
+							},
+							{
+								"idx": "9",
+								"hex": "#de2f30"
+							},
+							{
+								"idx": "10",
+								"hex": "#cf1f25"
+							},
+							{
+								"idx": "11",
+								"hex": "#b21b1f"
+							},
+							{
+								"idx": "12",
+								"hex": "#39120f"
+							}
+						]
+					},
+					{
+						"sub": "azure",
+						"name": "info",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "1",
+								"hex": "#f7f9fc"
+							},
+							{
+								"idx": "2",
+								"hex": "#eff4fa"
+							},
+							{
+								"idx": "3",
+								"hex": "#d9ebff"
+							},
+							{
+								"idx": "4",
+								"hex": "#d4e6f9"
+							},
+							{
+								"idx": "5",
+								"hex": "#bddaf8"
+							},
+							{
+								"idx": "6",
+								"hex": "#9ecbf8"
+							},
+							{
+								"idx": "7",
+								"hex": "#75b5f7"
+							},
+							{
+								"idx": "8",
+								"hex": "#429ef7"
+							},
+							{
+								"idx": "9",
+								"hex": "#0d77cf"
+							},
+							{
+								"idx": "10",
+								"hex": "#0b6bbe"
+							},
+							{
+								"idx": "11",
+								"hex": "#135ca2"
+							},
+							{
+								"idx": "12",
+								"hex": "#0e2137"
+							}
+						]
+					},
+					{
+						"sub": "green",
+						"name": "dot · running",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "dot",
+								"hex": "#0f8646"
+							}
+						]
+					},
+					{
+						"sub": "azure",
+						"name": "dot · starting",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "dot",
+								"hex": "#0d77cf"
+							}
+						]
+					},
+					{
+						"sub": "amber",
+						"name": "dot · invalid",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "dot",
+								"hex": "#bb7c10"
+							}
+						]
+					},
+					{
+						"sub": "red",
+						"name": "dot · failed",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "dot",
+								"hex": "#de2f30"
+							}
+						]
+					},
+					{
+						"sub": "slate",
+						"name": "dot · idle, stopped",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "dot",
+								"hex": "#828996"
+							}
+						]
+					}
+				],
+				"dark-1": [
+					{
+						"sub": "green",
+						"name": "success",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "1",
+								"hex": "#0f1a12"
+							},
+							{
+								"idx": "2",
+								"hex": "#122216"
+							},
+							{
+								"idx": "3",
+								"hex": "#152c1b"
+							},
+							{
+								"idx": "4",
+								"hex": "#163720"
+							},
+							{
+								"idx": "5",
+								"hex": "#164225"
+							},
+							{
+								"idx": "6",
+								"hex": "#174e2b"
+							},
+							{
+								"idx": "7",
+								"hex": "#175b31"
+							},
+							{
+								"idx": "8",
+								"hex": "#146937"
+							},
+							{
+								"idx": "9",
+								"hex": "#0c7b40"
+							},
+							{
+								"idx": "10",
+								"hex": "#0f8646"
+							},
+							{
+								"idx": "11",
+								"hex": "#8ed1a0"
+							},
+							{
+								"idx": "12",
+								"hex": "#d7f0dc"
+							}
+						]
+					},
+					{
+						"sub": "amber",
+						"name": "warning",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "1",
+								"hex": "#1e160e"
+							},
+							{
+								"idx": "2",
+								"hex": "#271c13"
+							},
+							{
+								"idx": "3",
+								"hex": "#322416"
+							},
+							{
+								"idx": "4",
+								"hex": "#402c19"
+							},
+							{
+								"idx": "5",
+								"hex": "#4d341b"
+							},
+							{
+								"idx": "6",
+								"hex": "#5d3e1a"
+							},
+							{
+								"idx": "7",
+								"hex": "#6e4715"
+							},
+							{
+								"idx": "8",
+								"hex": "#7e5112"
+							},
+							{
+								"idx": "9",
+								"hex": "#fec15a"
+							},
+							{
+								"idx": "10",
+								"hex": "#fed48e"
+							},
+							{
+								"idx": "11",
+								"hex": "#f8b640"
+							},
+							{
+								"idx": "12",
+								"hex": "#fae8c8"
+							}
+						]
+					},
+					{
+						"sub": "red",
+						"name": "danger",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "1",
+								"hex": "#2b0e0c"
+							},
+							{
+								"idx": "2",
+								"hex": "#38120f"
+							},
+							{
+								"idx": "3",
+								"hex": "#481613"
+							},
+							{
+								"idx": "4",
+								"hex": "#5b1917"
+							},
+							{
+								"idx": "5",
+								"hex": "#6c1c1a"
+							},
+							{
+								"idx": "6",
+								"hex": "#821f1d"
+							},
+							{
+								"idx": "7",
+								"hex": "#991e1e"
+							},
+							{
+								"idx": "8",
+								"hex": "#b21b1f"
+							},
+							{
+								"idx": "9",
+								"hex": "#d12126"
+							},
+							{
+								"idx": "10",
+								"hex": "#de2f30"
+							},
+							{
+								"idx": "11",
+								"hex": "#f7b1a8"
+							},
+							{
+								"idx": "12",
+								"hex": "#fae5e2"
+							}
+						]
+					},
+					{
+						"sub": "azure",
+						"name": "info",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "1",
+								"hex": "#0c1826"
+							},
+							{
+								"idx": "2",
+								"hex": "#0f1f32"
+							},
+							{
+								"idx": "3",
+								"hex": "#102843"
+							},
+							{
+								"idx": "4",
+								"hex": "#113154"
+							},
+							{
+								"idx": "5",
+								"hex": "#113a66"
+							},
+							{
+								"idx": "6",
+								"hex": "#164677"
+							},
+							{
+								"idx": "7",
+								"hex": "#16508c"
+							},
+							{
+								"idx": "8",
+								"hex": "#135ca1"
+							},
+							{
+								"idx": "9",
+								"hex": "#0b6cc0"
+							},
+							{
+								"idx": "10",
+								"hex": "#0d77cf"
+							},
+							{
+								"idx": "11",
+								"hex": "#97c7f8"
+							},
+							{
+								"idx": "12",
+								"hex": "#ddecfa"
+							}
+						]
+					},
+					{
+						"sub": "green",
+						"name": "dot · running",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "dot",
+								"hex": "#26b261"
+							}
+						]
+					},
+					{
+						"sub": "azure",
+						"name": "dot · starting",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "dot",
+								"hex": "#3da0fc"
+							}
+						]
+					},
+					{
+						"sub": "amber",
+						"name": "dot · invalid",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "dot",
+								"hex": "#fec15a"
+							}
+						]
+					},
+					{
+						"sub": "red",
+						"name": "dot · failed",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "dot",
+								"hex": "#fa8277"
+							}
+						]
+					},
+					{
+						"sub": "slate",
+						"name": "dot · idle, stopped",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "dot",
+								"hex": "#989da4"
+							}
+						]
+					}
+				]
+			},
+			"rules": [
+				{
+					"text": "every 11 at least 4.5:1 and Lc 60 on every surface level",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "min 5.85:1, Lc 71; canvas 6.06:1"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "min 8.08:1, Lc 66; canvas 9.97:1"
+						}
+					}
+				},
+				{
+					"text": "every 11 at least 4.5:1 and Lc 60 on its own soft 3",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "min 5.61:1, Lc 69"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "min 8.37:1, Lc 66"
+						}
+					}
+				},
+				{
+					"text": "every label on its 9 at least 4.5:1 and Lc 75: white, or the dark label on amber",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "min 4.61:1, Lc 75"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "min 5.31:1, Lc 75"
+						}
+					}
+				},
+				{
+					"text": "every label on its 10 (hover) at least 4.5:1 and Lc 60",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "min 5.42:1, Lc 67"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "min 4.61:1, Lc 76"
+						}
+					}
+				},
+				{
+					"text": "equal steps weigh equally: green, red, azure 9 within 0.15:1 against white; all four 11 within 0.15:1 on canvas",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "9 spread 0.04, 11 spread 0.03"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "9 spread 0.05, 11 spread 0.07"
+						}
+					}
+				},
+				{
+					"text": "green 9 and red 9 at least ΔE 8 apart",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "ΔE 31.5"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "ΔE 30.6"
+						}
+					}
+				},
+				{
+					"text": "green 9 and red 9 at least ΔE 8 apart under deuteranopia and protanopia",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "deutan 8.1, protan 10.1"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "deutan 8.3, protan 10.2"
+						}
+					}
+				},
+				{
+					"text": "running and failed dots at least ΔE 6 apart under deuteranopia and protanopia",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "deutan 8.1, protan 10.1"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "deutan 7.8, protan 6.4"
+						}
+					}
+				},
+				{
+					"text": "every dot at least 3:1 and Lc 45 on every surface level; failed at least Lc 50",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "min 3.00:1, Lc 52; failed Lc 60"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "min 5.24:1, Lc 45; failed Lc 50"
+						}
+					}
+				},
+				{
+					"text": "every soft 3 at least ΔE 2 (one noticeable step) from every surface level",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "min ΔE 2.68, canvas 3.69"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "min ΔE 3.06, canvas 7.09"
+						}
+					}
+				},
+				{
+					"text": "never color alone: each intent has its own glyph, each runtime state its own shape",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "4 glyphs for 4 intents, 6 shape and motion pairs for 6 states"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "4 glyphs for 4 intents, 6 shape and motion pairs for 6 states"
+						}
+					}
+				}
+			],
+			"roles": [
+				{
+					"role": "bg-success-soft",
+					"ref": [
+						"status",
+						"green",
+						"3"
+					]
+				},
+				{
+					"role": "text-success",
+					"ref": [
+						"status",
+						"green",
+						"11"
+					]
+				},
+				{
+					"role": "text-warning",
+					"ref": [
+						"status",
+						"amber",
+						"11"
+					]
+				},
+				{
+					"role": "bg-warning-solid",
+					"ref": [
+						"status",
+						"amber",
+						"9"
+					]
+				},
+				{
+					"role": "text-on-warning-solid",
+					"ref": [
+						"content",
+						"slate",
+						"on-bright"
+					]
+				},
+				{
+					"role": "bg-danger-soft",
+					"ref": [
+						"status",
+						"red",
+						"3"
+					]
+				},
+				{
+					"role": "border-danger",
+					"ref": [
+						"status",
+						"red",
+						"7"
+					]
+				},
+				{
+					"role": "bg-danger-solid",
+					"ref": [
+						"status",
+						"red",
+						"9"
+					]
+				},
+				{
+					"role": "text-on-danger-solid",
+					"ref": [
+						"content",
+						"slate",
+						"on-solid"
+					]
+				},
+				{
+					"role": "text-danger",
+					"ref": [
+						"status",
+						"red",
+						"11"
+					]
+				},
+				{
+					"role": "text-info",
+					"ref": [
+						"status",
+						"azure",
+						"11"
+					]
+				},
+				{
+					"role": "dot-running",
+					"ref": [
+						"status",
+						"green",
+						"dot"
+					]
+				},
+				{
+					"role": "dot-starting",
+					"ref": [
+						"status",
+						"azure",
+						"dot"
+					]
+				},
+				{
+					"role": "dot-idle",
+					"ref": [
+						"status",
+						"slate",
+						"dot"
+					]
+				},
+				{
+					"role": "dot-invalid",
+					"ref": [
+						"status",
+						"amber",
+						"dot"
+					]
+				},
+				{
+					"role": "dot-failed",
+					"ref": [
+						"status",
+						"red",
+						"dot"
+					]
+				}
+			]
+		},
+		"identity": {
+			"groups": {
+				"light-1": [
+					{
+						"sub": "red",
+						"name": "red",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "subtlest",
+								"hex": "#feedec"
+							},
+							{
+								"idx": "subtler",
+								"hex": "#fdd6d3"
+							},
+							{
+								"idx": "subtle",
+								"hex": "#f9988f"
+							},
+							{
+								"idx": "bold",
+								"hex": "#c9372c"
+							},
+							{
+								"idx": "text",
+								"hex": "#af2c22"
+							},
+							{
+								"idx": "text-bold",
+								"hex": "#330c09"
+							}
+						]
+					},
+					{
+						"sub": "goldenrod",
+						"name": "goldenrod",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "subtlest",
+								"hex": "#fef5dc"
+							},
+							{
+								"idx": "subtler",
+								"hex": "#fce2a3"
+							},
+							{
+								"idx": "subtle",
+								"hex": "#d8ac3f"
+							},
+							{
+								"idx": "bold",
+								"hex": "#8e6d1e"
+							},
+							{
+								"idx": "text",
+								"hex": "#795d1e"
+							},
+							{
+								"idx": "text-bold",
+								"hex": "#241904"
+							}
+						]
+					},
+					{
+						"sub": "lime",
+						"name": "lime",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "subtlest",
+								"hex": "#efffd8"
+							},
+							{
+								"idx": "subtler",
+								"hex": "#c7f970"
+							},
+							{
+								"idx": "subtle",
+								"hex": "#93c745"
+							},
+							{
+								"idx": "bold",
+								"hex": "#5b7f24"
+							},
+							{
+								"idx": "text",
+								"hex": "#4c6b1f"
+							},
+							{
+								"idx": "text-bold",
+								"hex": "#222c13"
+							}
+						]
+					},
+					{
+						"sub": "emerald",
+						"name": "emerald",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "subtlest",
+								"hex": "#e0fef2"
+							},
+							{
+								"idx": "subtler",
+								"hex": "#c2f0dd"
+							},
+							{
+								"idx": "subtle",
+								"hex": "#5fcb9a"
+							},
+							{
+								"idx": "bold",
+								"hex": "#1f845a"
+							},
+							{
+								"idx": "text",
+								"hex": "#216e4e"
+							},
+							{
+								"idx": "text-bold",
+								"hex": "#142e22"
+							}
+						]
+					},
+					{
+						"sub": "sky",
+						"name": "sky",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "subtlest",
+								"hex": "#e8f9fe"
+							},
+							{
+								"idx": "subtler",
+								"hex": "#c6edfb"
+							},
+							{
+								"idx": "subtle",
+								"hex": "#63c4e3"
+							},
+							{
+								"idx": "bold",
+								"hex": "#227d9b"
+							},
+							{
+								"idx": "text",
+								"hex": "#206a83"
+							},
+							{
+								"idx": "text-bold",
+								"hex": "#132d37"
+							}
+						]
+					},
+					{
+						"sub": "cobalt",
+						"name": "cobalt",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "subtlest",
+								"hex": "#e9f2fe"
+							},
+							{
+								"idx": "subtler",
+								"hex": "#d0e2f7"
+							},
+							{
+								"idx": "subtle",
+								"hex": "#82b4f3"
+							},
+							{
+								"idx": "bold",
+								"hex": "#0e6bd4"
+							},
+							{
+								"idx": "text",
+								"hex": "#0a5ab8"
+							},
+							{
+								"idx": "text-bold",
+								"hex": "#05152f"
+							}
+						]
+					},
+					{
+						"sub": "iris",
+						"name": "iris",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "subtlest",
+								"hex": "#f4f4fe"
+							},
+							{
+								"idx": "subtler",
+								"hex": "#e1e2fb"
+							},
+							{
+								"idx": "subtle",
+								"hex": "#adabf3"
+							},
+							{
+								"idx": "bold",
+								"hex": "#6f53e4"
+							},
+							{
+								"idx": "text",
+								"hex": "#6042cb"
+							},
+							{
+								"idx": "text-bold",
+								"hex": "#1a133a"
+							}
+						]
+					},
+					{
+						"sub": "purple",
+						"name": "purple",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "subtlest",
+								"hex": "#f8eefe"
+							},
+							{
+								"idx": "subtler",
+								"hex": "#edd8fa"
+							},
+							{
+								"idx": "subtle",
+								"hex": "#d39bf4"
+							},
+							{
+								"idx": "bold",
+								"hex": "#9846c4"
+							},
+							{
+								"idx": "text",
+								"hex": "#8437ad"
+							},
+							{
+								"idx": "text-bold",
+								"hex": "#200d2b"
+							}
+						]
+					},
+					{
+						"sub": "pink",
+						"name": "pink",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "subtlest",
+								"hex": "#fef1f5"
+							},
+							{
+								"idx": "subtler",
+								"hex": "#fcd9e5"
+							},
+							{
+								"idx": "subtle",
+								"hex": "#f594bb"
+							},
+							{
+								"idx": "bold",
+								"hex": "#c13078"
+							},
+							{
+								"idx": "text",
+								"hex": "#a62767"
+							},
+							{
+								"idx": "text-bold",
+								"hex": "#2a111b"
+							}
+						]
+					},
+					{
+						"sub": "slate",
+						"name": "slate",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "subtlest",
+								"hex": "#eaf2ff"
+							},
+							{
+								"idx": "subtler",
+								"hex": "#d7dfec"
+							},
+							{
+								"idx": "subtle",
+								"hex": "#abb2bf"
+							},
+							{
+								"idx": "bold",
+								"hex": "#686f7a"
+							},
+							{
+								"idx": "text",
+								"hex": "#4c535e"
+							},
+							{
+								"idx": "text-bold",
+								"hex": "#131922"
+							}
+						]
+					},
+					{
+						"sub": "slate",
+						"name": "labels on bold",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "on-bold-red",
+								"hex": "#ffffff"
+							},
+							{
+								"idx": "on-bold-goldenrod",
+								"hex": "#ffffff"
+							},
+							{
+								"idx": "on-bold-lime",
+								"hex": "#ffffff"
+							},
+							{
+								"idx": "on-bold-emerald",
+								"hex": "#ffffff"
+							},
+							{
+								"idx": "on-bold-sky",
+								"hex": "#ffffff"
+							},
+							{
+								"idx": "on-bold-cobalt",
+								"hex": "#ffffff"
+							},
+							{
+								"idx": "on-bold-iris",
+								"hex": "#ffffff"
+							},
+							{
+								"idx": "on-bold-purple",
+								"hex": "#ffffff"
+							},
+							{
+								"idx": "on-bold-pink",
+								"hex": "#ffffff"
+							},
+							{
+								"idx": "on-bold-slate",
+								"hex": "#ffffff"
+							}
+						]
+					}
+				],
+				"dark-1": [
+					{
+						"sub": "red",
+						"name": "red",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "subtlest",
+								"hex": "#4f1614"
+							},
+							{
+								"idx": "subtler",
+								"hex": "#611a15"
+							},
+							{
+								"idx": "subtle",
+								"hex": "#af2c22"
+							},
+							{
+								"idx": "bold",
+								"hex": "#f8968d"
+							},
+							{
+								"idx": "text",
+								"hex": "#fba8a1"
+							},
+							{
+								"idx": "text-bold",
+								"hex": "#fdd6d3"
+							}
+						]
+					},
+					{
+						"sub": "goldenrod",
+						"name": "goldenrod",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "subtlest",
+								"hex": "#392b0d"
+							},
+							{
+								"idx": "subtler",
+								"hex": "#4f3b12"
+							},
+							{
+								"idx": "subtle",
+								"hex": "#795d1e"
+							},
+							{
+								"idx": "bold",
+								"hex": "#d8ac3f"
+							},
+							{
+								"idx": "text",
+								"hex": "#f4c443"
+							},
+							{
+								"idx": "text-bold",
+								"hex": "#fce2a3"
+							}
+						]
+					},
+					{
+						"sub": "lime",
+						"name": "lime",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "subtlest",
+								"hex": "#28311a"
+							},
+							{
+								"idx": "subtler",
+								"hex": "#37471f"
+							},
+							{
+								"idx": "subtle",
+								"hex": "#4c6b1f"
+							},
+							{
+								"idx": "bold",
+								"hex": "#93c745"
+							},
+							{
+								"idx": "text",
+								"hex": "#ace350"
+							},
+							{
+								"idx": "text-bold",
+								"hex": "#c7f970"
+							}
+						]
+					},
+					{
+						"sub": "emerald",
+						"name": "emerald",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "subtlest",
+								"hex": "#1a3329"
+							},
+							{
+								"idx": "subtler",
+								"hex": "#164b35"
+							},
+							{
+								"idx": "subtle",
+								"hex": "#216e4e"
+							},
+							{
+								"idx": "bold",
+								"hex": "#5fcb9a"
+							},
+							{
+								"idx": "text",
+								"hex": "#91debc"
+							},
+							{
+								"idx": "text-bold",
+								"hex": "#c2f0dd"
+							}
+						]
+					},
+					{
+						"sub": "sky",
+						"name": "sky",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "subtlest",
+								"hex": "#1a3139"
+							},
+							{
+								"idx": "subtler",
+								"hex": "#164555"
+							},
+							{
+								"idx": "subtle",
+								"hex": "#206a83"
+							},
+							{
+								"idx": "bold",
+								"hex": "#63c4e3"
+							},
+							{
+								"idx": "text",
+								"hex": "#98daf1"
+							},
+							{
+								"idx": "text-bold",
+								"hex": "#c6edfb"
+							}
+						]
+					},
+					{
+						"sub": "cobalt",
+						"name": "cobalt",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "subtlest",
+								"hex": "#0d2953"
+							},
+							{
+								"idx": "subtler",
+								"hex": "#0e3265"
+							},
+							{
+								"idx": "subtle",
+								"hex": "#0a5ab8"
+							},
+							{
+								"idx": "bold",
+								"hex": "#82b4f3"
+							},
+							{
+								"idx": "text",
+								"hex": "#97c0f4"
+							},
+							{
+								"idx": "text-bold",
+								"hex": "#d0e2f7"
+							}
+						]
+					},
+					{
+						"sub": "iris",
+						"name": "iris",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "subtlest",
+								"hex": "#2c225a"
+							},
+							{
+								"idx": "subtler",
+								"hex": "#3e2986"
+							},
+							{
+								"idx": "subtle",
+								"hex": "#6042cb"
+							},
+							{
+								"idx": "bold",
+								"hex": "#adabf3"
+							},
+							{
+								"idx": "text",
+								"hex": "#c5c5f7"
+							},
+							{
+								"idx": "text-bold",
+								"hex": "#e1e2fb"
+							}
+						]
+					},
+					{
+						"sub": "purple",
+						"name": "purple",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "subtlest",
+								"hex": "#3c1b4d"
+							},
+							{
+								"idx": "subtler",
+								"hex": "#4a2062"
+							},
+							{
+								"idx": "subtle",
+								"hex": "#8437ad"
+							},
+							{
+								"idx": "bold",
+								"hex": "#d39bf4"
+							},
+							{
+								"idx": "text",
+								"hex": "#daadf4"
+							},
+							{
+								"idx": "text-bold",
+								"hex": "#edd8fa"
+							}
+						]
+					},
+					{
+						"sub": "pink",
+						"name": "pink",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "subtlest",
+								"hex": "#461d2f"
+							},
+							{
+								"idx": "subtler",
+								"hex": "#682042"
+							},
+							{
+								"idx": "subtle",
+								"hex": "#a62767"
+							},
+							{
+								"idx": "bold",
+								"hex": "#f594bb"
+							},
+							{
+								"idx": "text",
+								"hex": "#f9b3cd"
+							},
+							{
+								"idx": "text-bold",
+								"hex": "#fcd9e5"
+							}
+						]
+					},
+					{
+						"sub": "slate",
+						"name": "slate",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "subtlest",
+								"hex": "#293240"
+							},
+							{
+								"idx": "subtler",
+								"hex": "#444e5d"
+							},
+							{
+								"idx": "subtle",
+								"hex": "#5d6676"
+							},
+							{
+								"idx": "bold",
+								"hex": "#a8b3c4"
+							},
+							{
+								"idx": "text",
+								"hex": "#c0ccde"
+							},
+							{
+								"idx": "text-bold",
+								"hex": "#d8e4f6"
+							}
+						]
+					},
+					{
+						"sub": "slate",
+						"name": "labels on bold",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "on-bold-red",
+								"hex": "#0e1623"
+							},
+							{
+								"idx": "on-bold-goldenrod",
+								"hex": "#0e1623"
+							},
+							{
+								"idx": "on-bold-lime",
+								"hex": "#0e1623"
+							},
+							{
+								"idx": "on-bold-emerald",
+								"hex": "#0e1623"
+							},
+							{
+								"idx": "on-bold-sky",
+								"hex": "#0e1623"
+							},
+							{
+								"idx": "on-bold-cobalt",
+								"hex": "#0e1623"
+							},
+							{
+								"idx": "on-bold-iris",
+								"hex": "#0e1623"
+							},
+							{
+								"idx": "on-bold-purple",
+								"hex": "#0e1623"
+							},
+							{
+								"idx": "on-bold-pink",
+								"hex": "#0e1623"
+							},
+							{
+								"idx": "on-bold-slate",
+								"hex": "#0e1623"
+							}
+						]
+					}
+				]
+			},
+			"rules": [
+				{
+					"text": "tag text at least 4.5:1 and Lc 60 on subtlest and subtler",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "4.87:1 (goldenrod on subtler), Lc 62"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "5.19:1 (slate on subtler), Lc 61"
+						}
+					}
+				},
+				{
+					"text": "bold text at least 4.5:1 and Lc 60 on subtle",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "7.23:1 (sky), Lc 61"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "4.51:1 (slate), Lc 66"
+						}
+					}
+				},
+				{
+					"text": "the label at least 4.5:1 and Lc 60 on bold",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "4.66:1 (emerald), Lc 77"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "8.41:1 (red), Lc 61"
+						}
+					}
+				},
+				{
+					"text": "colored text at least 4.5:1 on every surface level",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "5.22:1 (sky on sunken), Lc 70"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "7.67:1 (cobalt on overlay), Lc 63"
+						}
+					}
+				},
+				{
+					"text": "bold at least 3:1 on every surface level",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "4.00:1 (emerald on sunken), Lc 62"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "6.69:1 (red on overlay), Lc 56"
+						}
+					}
+				},
+				{
+					"text": "closest pair of bold hues at least ΔE 5 (deuteranopia reported, not gated)",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "ΔE 6.6 (lime / emerald); deutan 1.2 (goldenrod / lime)"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "ΔE 5.6 (cobalt / iris); deutan 0.7 (iris / purple)"
+						}
+					}
+				},
+				{
+					"text": "every step moves one way from subtlest to bold",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "holds"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "holds"
+						}
+					}
+				}
+			],
+			"roles": [
+				{
+					"role": "bg-tag-{hue}",
+					"ref": [
+						"identity",
+						"cobalt",
+						"subtler"
+					]
+				},
+				{
+					"role": "bg-tag-{hue}-hover",
+					"ref": [
+						"identity",
+						"cobalt",
+						"subtle"
+					]
+				},
+				{
+					"role": "border-tag-{hue}",
+					"ref": [
+						"identity",
+						"cobalt",
+						"subtle"
+					]
+				},
+				{
+					"role": "text-tag-{hue}",
+					"ref": [
+						"identity",
+						"cobalt",
+						"text"
+					]
+				},
+				{
+					"role": "bg-tag-{hue}-bold",
+					"ref": [
+						"identity",
+						"cobalt",
+						"bold"
+					]
+				},
+				{
+					"role": "text-on-tag-bold-{hue}",
+					"ref": [
+						"identity",
+						"slate",
+						"on-bold-cobalt"
+					]
+				},
+				{
+					"role": "bg-avatar-{hue}",
+					"ref": [
+						"identity",
+						"pink",
+						"bold"
+					]
+				},
+				{
+					"role": "icon-identity-{hue}",
+					"ref": [
+						"identity",
+						"emerald",
+						"bold"
+					]
+				},
+				{
+					"role": "bg-event-{hue}",
+					"ref": [
+						"identity",
+						"sky",
+						"subtlest"
+					]
+				},
+				{
+					"role": "bg-tag-neutral",
+					"ref": [
+						"identity",
+						"slate",
+						"subtler"
+					]
+				},
+				{
+					"role": "text-tag-neutral",
+					"ref": [
+						"identity",
+						"slate",
+						"text"
+					]
+				}
+			]
+		},
+		"data": {
+			"groups": {
+				"light-1": [
+					{
+						"sub": "cobalt",
+						"name": "categorical c1 blue",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "c1",
+								"hex": "#3a6bd0"
+							}
+						]
+					},
+					{
+						"sub": "goldenrod",
+						"name": "categorical c2 yellow",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "c2",
+								"hex": "#ae8210"
+							}
+						]
+					},
+					{
+						"sub": "tomato",
+						"name": "categorical c3 red",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "c3",
+								"hex": "#e25f4c"
+							}
+						]
+					},
+					{
+						"sub": "teal",
+						"name": "categorical c4 cyan",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "c4",
+								"hex": "#389885"
+							}
+						]
+					},
+					{
+						"sub": "green",
+						"name": "categorical c5 green",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "c5",
+								"hex": "#2d9c45"
+							}
+						]
+					},
+					{
+						"sub": "pink",
+						"name": "categorical c6 pink",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "c6",
+								"hex": "#dc5c91"
+							}
+						]
+					},
+					{
+						"sub": "violet",
+						"name": "categorical c7 purple",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "c7",
+								"hex": "#a463f2"
+							}
+						]
+					},
+					{
+						"sub": "cobalt",
+						"name": "categorical c8 light blue",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "c8",
+								"hex": "#5387e4"
+							}
+						]
+					},
+					{
+						"sub": "copper",
+						"name": "categorical c9 brown",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "c9",
+								"hex": "#9a6d4a"
+							}
+						]
+					},
+					{
+						"sub": "slate",
+						"name": "categorical c10 gray",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "c10",
+								"hex": "#858991"
+							}
+						]
+					},
+					{
+						"sub": "cobalt",
+						"name": "sequential",
+						"kind": "spectrum",
+						"items": [
+							{
+								"idx": "s1",
+								"hex": "#e5f0ff"
+							},
+							{
+								"idx": "s2",
+								"hex": "#c1d7f6"
+							},
+							{
+								"idx": "s3",
+								"hex": "#98bef5"
+							},
+							{
+								"idx": "s4",
+								"hex": "#6da5f7"
+							},
+							{
+								"idx": "s5",
+								"hex": "#4489f4"
+							},
+							{
+								"idx": "s6",
+								"hex": "#246fe2"
+							},
+							{
+								"idx": "s7",
+								"hex": "#1257c2"
+							},
+							{
+								"idx": "s8",
+								"hex": "#0e439b"
+							},
+							{
+								"idx": "s9",
+								"hex": "#0e3170"
+							}
+						],
+						"samples": [
+							"#e5f0ff",
+							"#c8dcf7",
+							"#a9c8f5",
+							"#87b4f6",
+							"#649ff7",
+							"#4489f4",
+							"#2974e7",
+							"#1760d0",
+							"#0f4fb3",
+							"#0e3f92",
+							"#0e3170"
+						]
+					},
+					{
+						"sub": "azure",
+						"name": "diverging, below",
+						"kind": "spectrum",
+						"items": [
+							{
+								"idx": "below-4",
+								"hex": "#1e5791"
+							},
+							{
+								"idx": "below-3",
+								"hex": "#2c7ac6"
+							},
+							{
+								"idx": "below-2",
+								"hex": "#3d9ffc"
+							},
+							{
+								"idx": "below-1",
+								"hex": "#90c6fd"
+							}
+						],
+						"samples": [
+							"#1e5791",
+							"#2464a6",
+							"#2a73bb",
+							"#2f81d1",
+							"#3490e8",
+							"#3d9ffc",
+							"#62affd",
+							"#81bffd",
+							"#9fcefd",
+							"#bbdcfe",
+							"#d7eafe"
+						]
+					},
+					{
+						"sub": "slate",
+						"name": "diverging, center",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "center",
+								"hex": "#e3e8f1"
+							}
+						]
+					},
+					{
+						"sub": "orange",
+						"name": "diverging, above",
+						"kind": "spectrum",
+						"items": [
+							{
+								"idx": "above-1",
+								"hex": "#f3b083"
+							},
+							{
+								"idx": "above-2",
+								"hex": "#e77a1d"
+							},
+							{
+								"idx": "above-3",
+								"hex": "#b55c0c"
+							},
+							{
+								"idx": "above-4",
+								"hex": "#834006"
+							}
+						],
+						"samples": [
+							"#fbe2d3",
+							"#f8cfb4",
+							"#f5ba93",
+							"#f1a673",
+							"#ec9050",
+							"#e77a1d",
+							"#d46d11",
+							"#bf610e",
+							"#ab560b",
+							"#974b08",
+							"#834006"
+						]
+					}
+				],
+				"dark-1": [
+					{
+						"sub": "cobalt",
+						"name": "categorical c1 blue",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "c1",
+								"hex": "#467ae0"
+							}
+						]
+					},
+					{
+						"sub": "goldenrod",
+						"name": "categorical c2 yellow",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "c2",
+								"hex": "#ebb31b"
+							}
+						]
+					},
+					{
+						"sub": "tomato",
+						"name": "categorical c3 red",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "c3",
+								"hex": "#fb7661"
+							}
+						]
+					},
+					{
+						"sub": "teal",
+						"name": "categorical c4 cyan",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "c4",
+								"hex": "#6cc5b0"
+							}
+						]
+					},
+					{
+						"sub": "green",
+						"name": "categorical c5 green",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "c5",
+								"hex": "#3ca951"
+							}
+						]
+					},
+					{
+						"sub": "pink",
+						"name": "categorical c6 pink",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "c6",
+								"hex": "#fd8cb7"
+							}
+						]
+					},
+					{
+						"sub": "violet",
+						"name": "categorical c7 purple",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "c7",
+								"hex": "#a463f2"
+							}
+						]
+					},
+					{
+						"sub": "cobalt",
+						"name": "categorical c8 light blue",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "c8",
+								"hex": "#97bbf5"
+							}
+						]
+					},
+					{
+						"sub": "copper",
+						"name": "categorical c9 brown",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "c9",
+								"hex": "#a27451"
+							}
+						]
+					},
+					{
+						"sub": "slate",
+						"name": "categorical c10 gray",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "c10",
+								"hex": "#9498a0"
+							}
+						]
+					},
+					{
+						"sub": "cobalt",
+						"name": "sequential",
+						"kind": "spectrum",
+						"items": [
+							{
+								"idx": "s1",
+								"hex": "#0d2a60"
+							},
+							{
+								"idx": "s2",
+								"hex": "#0e3c8a"
+							},
+							{
+								"idx": "s3",
+								"hex": "#0f4fb4"
+							},
+							{
+								"idx": "s4",
+								"hex": "#1b65d7"
+							},
+							{
+								"idx": "s5",
+								"hex": "#367fef"
+							},
+							{
+								"idx": "s6",
+								"hex": "#5c9af7"
+							},
+							{
+								"idx": "s7",
+								"hex": "#87b5f6"
+							},
+							{
+								"idx": "s8",
+								"hex": "#b1cdf5"
+							},
+							{
+								"idx": "s9",
+								"hex": "#d7e6fa"
+							}
+						],
+						"samples": [
+							"#0d2a60",
+							"#0e3882",
+							"#0e47a4",
+							"#1258c3",
+							"#1f6add",
+							"#367fef",
+							"#5495f6",
+							"#76aaf7",
+							"#99bff5",
+							"#b9d2f6",
+							"#d7e6fa"
+						]
+					},
+					{
+						"sub": "azure",
+						"name": "diverging, below",
+						"kind": "spectrum",
+						"items": [
+							{
+								"idx": "below-4",
+								"hex": "#8ac3fd"
+							},
+							{
+								"idx": "below-3",
+								"hex": "#389cfa"
+							},
+							{
+								"idx": "below-2",
+								"hex": "#2b77c2"
+							},
+							{
+								"idx": "below-1",
+								"hex": "#1d548d"
+							}
+						],
+						"samples": [
+							"#8ac3fd",
+							"#6bb4fd",
+							"#49a4fc",
+							"#3594ee",
+							"#3085d8",
+							"#2b77c2",
+							"#2669ac",
+							"#205b97",
+							"#1a4d83",
+							"#14406f",
+							"#10335a"
+						]
+					},
+					{
+						"sub": "slate",
+						"name": "diverging, center",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "center",
+								"hex": "#2a3343"
+							}
+						]
+					},
+					{
+						"sub": "orange",
+						"name": "diverging, above",
+						"kind": "spectrum",
+						"items": [
+							{
+								"idx": "above-1",
+								"hex": "#7f3e06"
+							},
+							{
+								"idx": "above-2",
+								"hex": "#b0590c"
+							},
+							{
+								"idx": "above-3",
+								"hex": "#e47613"
+							},
+							{
+								"idx": "above-4",
+								"hex": "#f2ac7d"
+							}
+						],
+						"samples": [
+							"#512502",
+							"#632f03",
+							"#763905",
+							"#894307",
+							"#9d4e09",
+							"#b0590c",
+							"#c5650e",
+							"#da7011",
+							"#e88130",
+							"#ed975b",
+							"#f2ac7d"
+						]
+					}
+				]
+			},
+			"rules": [
+				{
+					"text": "every categorical slot at least 3:1 and Lc 30 on every surface level",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "min 3.00:1 (c2), min Lc 52"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "min 3.52:1 (c1), min Lc 30"
+						}
+					}
+				},
+				{
+					"text": "closest categorical pair at least ΔE 8.4",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "ΔE 8.43 (c1 / c8)"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "ΔE 10.84 (c3 / c6)"
+						}
+					}
+				},
+				{
+					"text": "first two slots at least ΔE 20 apart, also under deuteranopia and protanopia",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "normal 30.33, deutan 31.68, protan 28.10"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "normal 38.06, deutan 39.95, protan 34.21"
+						}
+					}
+				},
+				{
+					"text": "reported, not gated: closest pair of the first three and of all ten under deuteranopia and protanopia. Series that matter apart also differ by marker, dash or direct label",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "first 3 deutan 3.55 (c2 / c3); first 3 protan 7.16 (c2 / c3); all 10 deutan 1.68 (c4 / c10); all 10 protan 2.23 (c3 / c9)"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "first 3 deutan 9.68 (c2 / c3); first 3 protan 15.42 (c2 / c3); all 10 deutan 2.04 (c4 / c6); all 10 protan 4.00 (c1 / c7)"
+						}
+					}
+				},
+				{
+					"text": "light-1 and dark-1 slots keep the same hue (within 4°)",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "max Δh 1.36°"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "max Δh 1.36°"
+						}
+					}
+				},
+				{
+					"text": "sequential lightness monotonic, steps even (ΔL spread under 0.01)",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "ΔL 0.076 to 0.079"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "ΔL 0.076 to 0.079"
+						}
+					}
+				},
+				{
+					"text": "sequential steps perceptually even (ΔE between neighbors, max over min under 1.6)",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "ΔE 7.80 to 8.87"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "ΔE 7.85 to 9.11"
+						}
+					}
+				},
+				{
+					"text": "sequential high end at least 3:1 on canvas",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "11.04:1"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "14.07:1"
+						}
+					}
+				},
+				{
+					"text": "diverging arms symmetric: same lightness at every step (ΔL under 0.01), chroma within 0.012",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "ΔL 0.001, ΔC 0.002"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "ΔL 0.002, ΔC 0.002"
+						}
+					}
+				},
+				{
+					"text": "diverging ends stay apart under deuteranopia and protanopia (ΔE at least 15)",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "normal / deutan / protan 21.94 / 20.60 / 19.32"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "normal / deutan / protan 20.33 / 19.04 / 17.49"
+						}
+					}
+				},
+				{
+					"text": "diverging center at least ΔE 3 from canvas",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "ΔE 3.03"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "ΔE 11.20"
+						}
+					}
+				},
+				{
+					"text": "neutral delta text (diverging ends) at least 4.5:1 and Lc 60 on every level",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "6.37:1, Lc 75"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "7.54:1, Lc 62"
+						}
+					}
+				}
+			],
+			"roles": [
+				{
+					"role": "fill-chart-1",
+					"ref": [
+						"data",
+						"cobalt",
+						"c1"
+					]
+				},
+				{
+					"role": "stroke-chart-1",
+					"ref": [
+						"data",
+						"cobalt",
+						"c1"
+					]
+				},
+				{
+					"role": "fill-chart-2",
+					"ref": [
+						"data",
+						"goldenrod",
+						"c2"
+					]
+				},
+				{
+					"role": "fill-chart-3",
+					"ref": [
+						"data",
+						"tomato",
+						"c3"
+					]
+				},
+				{
+					"role": "fill-chart-10",
+					"ref": [
+						"data",
+						"slate",
+						"c10"
+					]
+				},
+				{
+					"role": "fill-sequential-1",
+					"ref": [
+						"data",
+						"cobalt",
+						"s1"
+					]
+				},
+				{
+					"role": "fill-sequential-9",
+					"ref": [
+						"data",
+						"cobalt",
+						"s9"
+					]
+				},
+				{
+					"role": "fill-diverging-below-4",
+					"ref": [
+						"data",
+						"azure",
+						"below-4"
+					]
+				},
+				{
+					"role": "fill-diverging-center",
+					"ref": [
+						"data",
+						"slate",
+						"center"
+					]
+				},
+				{
+					"role": "fill-diverging-above-4",
+					"ref": [
+						"data",
+						"orange",
+						"above-4"
+					]
+				},
+				{
+					"role": "text-delta-up",
+					"ref": [
+						"data",
+						"orange",
+						"above-4"
+					]
+				},
+				{
+					"role": "text-delta-down",
+					"ref": [
+						"data",
+						"azure",
+						"below-4"
+					]
+				},
+				{
+					"role": "text-delta-good",
+					"ref": [
+						"status",
+						"green",
+						"11"
+					]
+				},
+				{
+					"role": "text-delta-bad",
+					"ref": [
+						"status",
+						"red",
+						"11"
+					]
+				},
+				{
+					"role": "stroke-chart-grid",
+					"ref": [
+						"line",
+						"slate",
+						"subtle"
+					]
+				},
+				{
+					"role": "stroke-chart-axis",
+					"ref": [
+						"line",
+						"slate",
+						"strong"
+					]
+				},
+				{
+					"role": "text-chart-label",
+					"ref": [
+						"content",
+						"slate",
+						"tertiary"
+					]
+				}
+			]
+		},
+		"code": {
+			"groups": {
+				"light-1": [
+					{
+						"sub": "slate",
+						"name": "ground and text",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "ground",
+								"hex": "#fcfdff"
+							},
+							{
+								"idx": "text",
+								"hex": "#1d283d"
+							},
+							{
+								"idx": "comment",
+								"hex": "#606d86"
+							}
+						]
+					},
+					{
+						"sub": "red",
+						"name": "syntax",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "keyword",
+								"hex": "#cf222e"
+							},
+							{
+								"idx": "invalid",
+								"hex": "#82071e"
+							}
+						]
+					},
+					{
+						"sub": "azure",
+						"name": "syntax string",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "string",
+								"hex": "#123162"
+							}
+						]
+					},
+					{
+						"sub": "azure",
+						"name": "syntax constant",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "constant",
+								"hex": "#1051a9"
+							}
+						]
+					},
+					{
+						"sub": "violet",
+						"name": "syntax function",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "function",
+								"hex": "#814edd"
+							}
+						]
+					},
+					{
+						"sub": "orange",
+						"name": "syntax variable",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "variable",
+								"hex": "#8f3e07"
+							}
+						]
+					},
+					{
+						"sub": "green",
+						"name": "syntax tag",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "tag",
+								"hex": "#116329"
+							}
+						]
+					},
+					{
+						"sub": "cobalt",
+						"name": "syntax heading",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "heading",
+								"hex": "#0550ae"
+							}
+						]
+					},
+					{
+						"sub": "goldenrod",
+						"name": "syntax list",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "list",
+								"hex": "#372503"
+							}
+						]
+					},
+					{
+						"sub": "green",
+						"name": "diff added",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "added-line",
+								"hex": "#e9feee"
+							},
+							{
+								"idx": "added-word",
+								"hex": "#c3eacb"
+							},
+							{
+								"idx": "added-gutter",
+								"hex": "#dff8e4"
+							},
+							{
+								"idx": "added-marker",
+								"hex": "#116329"
+							}
+						]
+					},
+					{
+						"sub": "red",
+						"name": "diff removed",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "removed-line",
+								"hex": "#ffebe9"
+							},
+							{
+								"idx": "removed-word",
+								"hex": "#ffcecb"
+							},
+							{
+								"idx": "removed-gutter",
+								"hex": "#ffd7d5"
+							},
+							{
+								"idx": "removed-marker",
+								"hex": "#82071e"
+							}
+						]
+					},
+					{
+						"sub": "red",
+						"name": "ansi red",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "ansi-red",
+								"hex": "#a40e26"
+							},
+							{
+								"idx": "ansi-bright-red",
+								"hex": "#cf222e"
+							}
+						]
+					},
+					{
+						"sub": "green",
+						"name": "ansi green",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "ansi-green",
+								"hex": "#116329"
+							},
+							{
+								"idx": "ansi-bright-green",
+								"hex": "#1a7f37"
+							}
+						]
+					},
+					{
+						"sub": "goldenrod",
+						"name": "ansi yellow",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "ansi-yellow",
+								"hex": "#473102"
+							},
+							{
+								"idx": "ansi-bright-yellow",
+								"hex": "#5b4104"
+							}
+						]
+					},
+					{
+						"sub": "azure",
+						"name": "ansi blue",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "ansi-blue",
+								"hex": "#0f63cc"
+							},
+							{
+								"idx": "ansi-bright-blue",
+								"hex": "#0d74de"
+							}
+						]
+					},
+					{
+						"sub": "violet",
+						"name": "ansi magenta",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "ansi-magenta",
+								"hex": "#7b47d5"
+							},
+							{
+								"idx": "ansi-bright-magenta",
+								"hex": "#8b59de"
+							}
+						]
+					},
+					{
+						"sub": "cyan",
+						"name": "ansi cyan",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "ansi-cyan",
+								"hex": "#0c727b"
+							},
+							{
+								"idx": "ansi-bright-cyan",
+								"hex": "#0f8190"
+							}
+						]
+					},
+					{
+						"sub": "slate",
+						"name": "ansi grays",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "ansi-black",
+								"hex": "#1d283d"
+							},
+							{
+								"idx": "ansi-bright-black",
+								"hex": "#525f77"
+							},
+							{
+								"idx": "ansi-white",
+								"hex": "#68768f"
+							},
+							{
+								"idx": "ansi-bright-white",
+								"hex": "#8d94a1"
+							}
+						]
+					}
+				],
+				"dark-1": [
+					{
+						"sub": "slate",
+						"name": "ground and text",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "ground",
+								"hex": "#0b1421"
+							},
+							{
+								"idx": "text",
+								"hex": "#ccd1d8"
+							},
+							{
+								"idx": "comment",
+								"hex": "#aeb3ba"
+							}
+						]
+					},
+					{
+						"sub": "red",
+						"name": "syntax",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "keyword",
+								"hex": "#fb978d"
+							},
+							{
+								"idx": "invalid",
+								"hex": "#fcb1a7"
+							}
+						]
+					},
+					{
+						"sub": "azure",
+						"name": "syntax string",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "string",
+								"hex": "#a5d6ff"
+							}
+						]
+					},
+					{
+						"sub": "azure",
+						"name": "syntax constant",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "constant",
+								"hex": "#79c0ff"
+							}
+						]
+					},
+					{
+						"sub": "violet",
+						"name": "syntax function",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "function",
+								"hex": "#d2a8ff"
+							}
+						]
+					},
+					{
+						"sub": "orange",
+						"name": "syntax variable",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "variable",
+								"hex": "#f7aa68"
+							}
+						]
+					},
+					{
+						"sub": "green",
+						"name": "syntax tag",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "tag",
+								"hex": "#a7dba9"
+							}
+						]
+					},
+					{
+						"sub": "cobalt",
+						"name": "syntax heading",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "heading",
+								"hex": "#8ab4f7"
+							}
+						]
+					},
+					{
+						"sub": "goldenrod",
+						"name": "syntax list",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "list",
+								"hex": "#f3cc60"
+							}
+						]
+					},
+					{
+						"sub": "green",
+						"name": "diff added",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "added-line",
+								"alpha": [
+									"#2ea043",
+									0.15
+								]
+							},
+							{
+								"idx": "added-word",
+								"alpha": [
+									"#2ea043",
+									0.4
+								]
+							},
+							{
+								"idx": "added-gutter",
+								"alpha": [
+									"#52b65d",
+									0.3
+								]
+							},
+							{
+								"idx": "added-marker",
+								"hex": "#7fca83"
+							}
+						]
+					},
+					{
+						"sub": "red",
+						"name": "diff removed",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "removed-line",
+								"alpha": [
+									"#f2594f",
+									0.1
+								]
+							},
+							{
+								"idx": "removed-word",
+								"alpha": [
+									"#f2594f",
+									0.4
+								]
+							},
+							{
+								"idx": "removed-gutter",
+								"alpha": [
+									"#f2594f",
+									0.3
+								]
+							},
+							{
+								"idx": "removed-marker",
+								"hex": "#fca39a"
+							}
+						]
+					},
+					{
+						"sub": "red",
+						"name": "ansi red",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "ansi-red",
+								"hex": "#fb978d"
+							},
+							{
+								"idx": "ansi-bright-red",
+								"hex": "#fcada4"
+							}
+						]
+					},
+					{
+						"sub": "green",
+						"name": "ansi green",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "ansi-green",
+								"hex": "#72c478"
+							},
+							{
+								"idx": "ansi-bright-green",
+								"hex": "#8ccf90"
+							}
+						]
+					},
+					{
+						"sub": "goldenrod",
+						"name": "ansi yellow",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "ansi-yellow",
+								"hex": "#dbab34"
+							},
+							{
+								"idx": "ansi-bright-yellow",
+								"hex": "#ebbc4b"
+							}
+						]
+					},
+					{
+						"sub": "azure",
+						"name": "ansi blue",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "ansi-blue",
+								"hex": "#79b6fd"
+							},
+							{
+								"idx": "ansi-bright-blue",
+								"hex": "#8ac7fd"
+							}
+						]
+					},
+					{
+						"sub": "violet",
+						"name": "ansi magenta",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "ansi-magenta",
+								"hex": "#c6a1fd"
+							},
+							{
+								"idx": "ansi-bright-magenta",
+								"hex": "#d5b2fd"
+							}
+						]
+					},
+					{
+						"sub": "cyan",
+						"name": "ansi cyan",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "ansi-cyan",
+								"hex": "#39c5cf"
+							},
+							{
+								"idx": "ansi-bright-cyan",
+								"hex": "#69d2da"
+							}
+						]
+					},
+					{
+						"sub": "slate",
+						"name": "ansi grays",
+						"kind": "set",
+						"items": [
+							{
+								"idx": "ansi-black",
+								"hex": "#454f5e"
+							},
+							{
+								"idx": "ansi-bright-black",
+								"hex": "#92979e"
+							},
+							{
+								"idx": "ansi-white",
+								"hex": "#b5b9c1"
+							},
+							{
+								"idx": "ansi-bright-white",
+								"hex": "#ffffff"
+							}
+						]
+					}
+				]
+			},
+			"rules": [
+				{
+					"text": "every syntax color at least 4.5:1 and Lc 60 on the code ground",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "weakest function 5.07:1, Lc 74"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "weakest keyword 8.72:1, Lc 60"
+						}
+					}
+				},
+				{
+					"text": "code text at least 7:1 and Lc 75 on the code ground",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "14.50:1, Lc 100"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "12.04:1, Lc 78"
+						}
+					}
+				},
+				{
+					"text": "syntax colors pairwise at least ΔE 6 apart",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "closest string / text ΔE 6.8"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "closest keyword / invalid ΔE 6.1"
+						}
+					}
+				},
+				{
+					"text": "invalid sits further from the ground than keyword",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "10.33 vs 5.26:1"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "10.55 vs 8.72:1"
+						}
+					}
+				},
+				{
+					"text": "every ANSI color at least 4.5:1 and Lc 60, except black in dark and bright white in light (exempt) and bright black in dark (4.5:1, Lc 45)",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "weakest ansi-bright-blue 4.51:1, Lc 70"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "weakest ansi-green 8.70:1, Lc 60; bright black 6.29:1, Lc 45"
+						}
+					}
+				},
+				{
+					"text": "exempt grays still show: at least 2:1 on the code ground",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "bright-white 3.00:1"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "black 2.23:1"
+						}
+					}
+				},
+				{
+					"text": "each ANSI bright is lighter than its normal and at least ΔE 5 from it",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "closest magenta ΔE 5.0"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "closest green ΔE 5.0"
+						}
+					}
+				},
+				{
+					"text": "ANSI blue and cyan at least ΔE 6 apart, in both normal and bright",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "14.6 / 13.6"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "10.2 / 7.4"
+						}
+					}
+				},
+				{
+					"text": "code text at least 7:1 and Lc 75 on line washes, 4.5:1 and Lc 60 on word and gutter washes",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "weakest on removed-line 12.87:1, Lc 92"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "weakest on added-line 10.01:1, Lc 75"
+						}
+					}
+				},
+				{
+					"text": "every syntax color at least 4.5:1 on the diff line washes",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "weakest function 4.50:1"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "weakest keyword 7.25:1"
+						}
+					}
+				},
+				{
+					"text": "markers (+, -) at least 4.5:1 and Lc 60 on their line wash",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "7.00:1 Lc 81 / 9.16:1 Lc 83"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "7.81:1 Lc 62 / 8.66:1 Lc 64"
+						}
+					}
+				},
+				{
+					"text": "word wash at least ΔE 3 from its line wash",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "8.1 / 7.1"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "12.4 / 16.5"
+						}
+					}
+				},
+				{
+					"text": "added vs removed is carried by the +/- sign; under deuteranopia the markers stay at least ΔE 3 apart",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "markers ΔE 4.2; washes word 0.7, line 2.1"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "markers ΔE 3.6; washes word 1.6, line 2.7"
+						}
+					}
+				}
+			],
+			"roles": [
+				{
+					"role": "bg-code",
+					"ref": [
+						"code",
+						"slate",
+						"ground"
+					]
+				},
+				{
+					"role": "syntax-text",
+					"ref": [
+						"code",
+						"slate",
+						"text"
+					]
+				},
+				{
+					"role": "syntax-comment",
+					"ref": [
+						"code",
+						"slate",
+						"comment"
+					]
+				},
+				{
+					"role": "syntax-keyword",
+					"ref": [
+						"code",
+						"red",
+						"keyword"
+					]
+				},
+				{
+					"role": "syntax-string",
+					"ref": [
+						"code",
+						"azure",
+						"string"
+					]
+				},
+				{
+					"role": "syntax-constant",
+					"ref": [
+						"code",
+						"azure",
+						"constant"
+					]
+				},
+				{
+					"role": "syntax-function",
+					"ref": [
+						"code",
+						"violet",
+						"function"
+					]
+				},
+				{
+					"role": "syntax-variable",
+					"ref": [
+						"code",
+						"orange",
+						"variable"
+					]
+				},
+				{
+					"role": "syntax-tag",
+					"ref": [
+						"code",
+						"green",
+						"tag"
+					]
+				},
+				{
+					"role": "syntax-regexp",
+					"ref": [
+						"code",
+						"green",
+						"tag"
+					]
+				},
+				{
+					"role": "syntax-invalid",
+					"ref": [
+						"code",
+						"red",
+						"invalid"
+					]
+				},
+				{
+					"role": "bg-diff-added-line",
+					"ref": [
+						"code",
+						"green",
+						"added-line"
+					]
+				},
+				{
+					"role": "bg-diff-removed-word",
+					"ref": [
+						"code",
+						"red",
+						"removed-word"
+					]
+				},
+				{
+					"role": "text-diff-added-marker",
+					"ref": [
+						"code",
+						"green",
+						"added-marker"
+					]
+				},
+				{
+					"role": "ansi-red",
+					"ref": [
+						"code",
+						"red",
+						"ansi-red"
+					]
+				},
+				{
+					"role": "ansi-bright-red",
+					"ref": [
+						"code",
+						"red",
+						"ansi-bright-red"
+					]
+				}
+			]
+		}
+	}
+}
