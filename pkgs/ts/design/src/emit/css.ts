@@ -35,22 +35,18 @@ export function redeclared(doc: TokenDocument): Record<ScopeName, FlatToken[]> {
 	return out;
 }
 
-function render(b: Block, space: "srgb" | "oklch"): string {
+function render(b: Block): string {
 	const lines: string[] = [];
-	if (space === "srgb" && b.scheme) lines.push(`\tcolor-scheme: ${b.scheme};`);
+	if (b.scheme) lines.push(`\tcolor-scheme: ${b.scheme};`);
 	for (const s of b.sections) {
-		const decls = s.decls.filter((d) => space === "srgb" || d.oklch);
+		const decls = s.decls;
 		if (!decls.length) continue;
 		if (lines.length) lines.push("");
 		lines.push(`\t/* ${s.comment} */`);
-		for (const d of decls) lines.push(`\t${d.name}: ${space === "srgb" ? d.srgb : d.oklch};`);
+		for (const d of decls) lines.push(`\t${d.name}: ${d.srgb};`);
 	}
 	if (!lines.length) return "";
-	const body = `${b.selector} {\n${lines.join("\n")}\n}\n`;
-	// OKLCH only where the browser parses it; a custom property cannot fall back by itself.
-	return space === "srgb"
-		? body
-		: `@supports (color: oklch(0 0 0)) {\n${body.replace(/^(?=.)/gm, "\t")}}\n`;
+	return `${b.selector} {\n${lines.join("\n")}\n}\n`;
 }
 
 const decls = (tokens: FlatToken[]) => tokens.flatMap(declarations);
@@ -84,7 +80,9 @@ export function emitCss(doc: TokenDocument): string {
 			sections,
 		});
 	}
-	// Each block's OKLCH overrides follow it directly, so a later scope block still wins over an earlier one.
-	const body = blocks.map((b) => render(b, "srgb") + render(b, "oklch")).join("\n");
+	// sRGB only. Every Nu color is an sRGB hex the generator chose; an oklch() copy rounded from it makes the
+	// browser convert back to 8 bits and can paint a neighbour hex (near white, one step moved a ground's hue
+	// by 6 degrees). OKLCH stays canonical in the DTCG and TS outputs; CSS paints exactly the generated hex.
+	const body = blocks.map((b) => render(b)).join("\n");
 	return `${CSS_HEADER("custom properties for every token")}\n${body}`;
 }

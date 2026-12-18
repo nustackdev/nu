@@ -55,7 +55,7 @@ A value can depend on scopes. Two exist:
 | File | For |
 |---|---|
 | `generated/tokens/*.tokens.json` + `generated/tokens/nu.resolver.json` | the contract: DTCG sets per scope value, and the resolver that combines them |
-| `generated/tokens.css` | custom properties. Defaults on `:root`, each scope value on its attribute selector. Hex first, OKLCH inside `@supports (color: oklch(0 0 0))` |
+| `generated/tokens.css` | custom properties. Defaults on `:root`, each scope value on its attribute selector. Colors as the generated hex (or rgb() with alpha), never oklch() |
 | `generated/tailwind.css` | a Tailwind v4 theme that maps roles and foundations into Tailwind's namespaces, next to Tailwind's defaults. Each role goes into the namespace of its property only, so the class is the role name: `bg-*` background, `text-*` text and caret, `border-*` border, outline and ring, `ring-*` ring and outline, `fill-*`, `stroke-*`; `syntax-*` and `ansi-*` are utilities that set the text color |
 | `generated/tailwind.strict.css` | the same theme with Tailwind's defaults cleared in every namespace Nu owns (`bg-red-500`, `shadow-md`, `rounded-3xl`, `@md` stop compiling). Meant for the kit, where an off-system value should fail to compile |
 | `src/generated/tokens.ts` | typed names and per-scope values for JS consumers (canvas charts, ECharts), plus the data ramps as samples |
@@ -66,7 +66,7 @@ CSS names: a token path joined by `-`, without the `color.` head: `--status-red-
 CSS rules the emitter keeps:
 
 - A custom property that aliases a scoped value is declared again in every scope block, so it resolves inside the subtree. A role declared once on `:root` would freeze to the root's mode
-- The OKLCH value overrides the hex only inside `@supports`; a custom property cannot fall back by itself
+- CSS paints the generated hex exactly. Every Nu color is an sRGB value, so an oklch() copy adds nothing, and the browser's conversion of a rounded oklch() back to 8 bits can land on a neighbour hex: near white that moves a ground's hue by several degrees
 - Container widths go to `--container-*` as literals: `@container (width < var(--x))` is not valid CSS, and the literal turns on `@stack:` and `@max-stack:`. Nu's `prose` width is `max-w-reading` / `@reading:`, because Tailwind's static `max-w-prose` (65ch) always wins over the theme. `full` (100%) is not a token: DTCG dimensions hold px or rem only, and `w-full` / `max-w-full` already say it
 - Text roles are `text-{role}` with size, line height, tracking and weight. Tailwind's `--text-*` has no font family, so roles in the code face (`text-code`, `text-kbd`) get an `@utility` of the same name that adds it
 - A Tailwind `@theme` name never references a custom property of the same name. Where the names match (`--radius-md`), a plain `@theme` block carries the value; only scope-free tokens may match, since Tailwind inlines some theme values (shadows), which is why shadows live at `elevation.*` and map to `--shadow-*`

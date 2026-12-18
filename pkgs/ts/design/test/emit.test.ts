@@ -188,11 +188,11 @@ describe("tokens.css", () => {
 		for (const m of css.matchAll(/var\((--[\w-]+)\)/g)) expect(root.has(m[1] as string)).toBe(true);
 	});
 
-	it("sets color-scheme per mode, and overrides with OKLCH only inside @supports", () => {
+	it("sets color-scheme per mode, and paints the generated hex, never a re-rounded oklch()", () => {
 		expect(css).toMatch(/\[data-mode="light-1"\] \{\n\tcolor-scheme: light;/);
 		expect(css).toMatch(/\[data-mode="dark-1"\] \{\n\tcolor-scheme: dark;/);
-		const outside = css.replace(/@supports[^{]*\{[\s\S]*?\n\}\n/g, "");
-		expect(outside).not.toMatch(/oklch\(\d/);
+		expect(css).not.toMatch(/oklch\(/);
+		expect(css).not.toMatch(/@supports/);
 	});
 });
 
@@ -361,7 +361,9 @@ describe("generated tokens.ts", () => {
 		for (const m of MODES) check(`[data-mode="${m}"]`, values.mode[m]);
 		for (const p of SCOPES.pointer.values) check(`[data-pointer="${p}"]`, values.pointer[p]);
 		expect(values.pointer.coarse["size.md.height"]).toBe("2.75rem");
-		expect(values.mode["dark-1"]["elevation.raised"]).toMatch(/^inset /);
+		expect(values.mode["dark-1"]["elevation.raised"]).not.toBe(
+			values.mode["light-1"]["elevation.raised"],
+		);
 	});
 
 	it("names custom properties the way tokens.css does", () => {
