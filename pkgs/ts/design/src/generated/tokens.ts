@@ -10553,14 +10553,14 @@ export const values: {
 	},
 	"mode": {
 		"light-1": {
-			"elevation.raised": "0px 1px 1px 0px rgb(0 4 24 / 0.0375), 0px 1px 3px 0px rgb(0 4 24 / 0.06)",
-			"elevation.floating": "0px 2px 4px 0px rgb(0 4 24 / 0.0525), 0px 6px 16px 0px rgb(0 4 24 / 0.0825)",
-			"elevation.modal": "0px 4px 8px 0px rgb(0 4 24 / 0.0525), 0px 20px 48px 0px rgb(0 4 24 / 0.12)"
+			"elevation.raised": "0px 1px 1px 0px rgb(0 4 24 / 0.04), 0px 1px 3px 0px rgb(0 4 24 / 0.06)",
+			"elevation.floating": "0px 2px 4px 0px rgb(0 4 24 / 0.05), 0px 6px 16px 0px rgb(0 4 24 / 0.08)",
+			"elevation.modal": "0px 3px 6px 0px rgb(0 4 24 / 0.05), 0px 12px 32px 0px rgb(0 4 24 / 0.09)"
 		},
 		"dark-1": {
-			"elevation.raised": "inset 0px 1px 0px 0px rgb(230 235 243 / 0.03), 0px 1px 1px 0px rgb(0 4 24 / 0.1575), 0px 1px 3px 0px rgb(0 4 24 / 0.252)",
-			"elevation.floating": "inset 0px 1px 0px 0px rgb(230 235 243 / 0.05), 0px 2px 4px 0px rgb(0 4 24 / 0.2205), 0px 6px 16px 0px rgb(0 4 24 / 0.3465)",
-			"elevation.modal": "inset 0px 1px 0px 0px rgb(230 235 243 / 0.05), 0px 4px 8px 0px rgb(0 4 24 / 0.2205), 0px 20px 48px 0px rgb(0 4 24 / 0.504)"
+			"elevation.raised": "0px 1px 2px 0px rgb(0 4 24 / 0.3)",
+			"elevation.floating": "0px 2px 4px 0px rgb(0 4 24 / 0.24), 0px 8px 20px 0px rgb(0 4 24 / 0.3)",
+			"elevation.modal": "0px 4px 8px 0px rgb(0 4 24 / 0.24), 0px 16px 36px 0px rgb(0 4 24 / 0.28)"
 		}
 	},
 	"pointer": {

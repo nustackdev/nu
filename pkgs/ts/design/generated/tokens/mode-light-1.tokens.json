@@ -4827,7 +4827,7 @@
 							0.0503,
 							260.82
 						],
-						"alpha": 0.0375,
+						"alpha": 0.04,
 						"hex": "#000418"
 					},
 					"offsetX": {
@@ -4876,11 +4876,11 @@
 					}
 				}
 			],
-			"$description": "Overlay slate shadow (full strength 0.15 in light-1). Contact 0 1 1 at 0.25 of full strength, ambient 0 1 3 at 0.4. Geometry and shares from the kit's light shadows normalized by light's full strength; one recipe in both modes, the alpha makes dark heavier.",
+			"$description": "Overlay slate shadow, 0 1 1 at 0.04, 0 1 3 at 0.06.",
 			"$extensions": {
 				"dev.nustack": {
-					"status": "proposed",
-					"source": "02-foundations/05-elevation/01-levels.md"
+					"status": "locked",
+					"source": "07-decisions/ddr-006-elevation.md"
 				}
 			}
 		},
@@ -4894,7 +4894,7 @@
 							0.0503,
 							260.82
 						],
-						"alpha": 0.0525,
+						"alpha": 0.05,
 						"hex": "#000418"
 					},
 					"offsetX": {
@@ -4922,7 +4922,7 @@
 							0.0503,
 							260.82
 						],
-						"alpha": 0.0825,
+						"alpha": 0.08,
 						"hex": "#000418"
 					},
 					"offsetX": {
@@ -4943,11 +4943,11 @@
 					}
 				}
 			],
-			"$description": "Overlay slate shadow (full strength 0.15 in light-1). Contact 0 2 4 at 0.35 of full strength, ambient 0 6 16 at 0.55. Geometry and shares from the kit's light shadows normalized by light's full strength; one recipe in both modes, the alpha makes dark heavier.",
+			"$description": "Overlay slate shadow, 0 2 4 at 0.05, 0 6 16 at 0.08.",
 			"$extensions": {
 				"dev.nustack": {
-					"status": "proposed",
-					"source": "02-foundations/05-elevation/01-levels.md"
+					"status": "locked",
+					"source": "07-decisions/ddr-006-elevation.md"
 				}
 			}
 		},
@@ -4961,7 +4961,7 @@
 							0.0503,
 							260.82
 						],
-						"alpha": 0.0525,
+						"alpha": 0.05,
 						"hex": "#000418"
 					},
 					"offsetX": {
@@ -4969,11 +4969,11 @@
 						"unit": "px"
 					},
 					"offsetY": {
-						"value": 4,
+						"value": 3,
 						"unit": "px"
 					},
 					"blur": {
-						"value": 8,
+						"value": 6,
 						"unit": "px"
 					},
 					"spread": {
@@ -4989,7 +4989,7 @@
 							0.0503,
 							260.82
 						],
-						"alpha": 0.12,
+						"alpha": 0.09,
 						"hex": "#000418"
 					},
 					"offsetX": {
@@ -4997,11 +4997,11 @@
 						"unit": "px"
 					},
 					"offsetY": {
-						"value": 20,
+						"value": 12,
 						"unit": "px"
 					},
 					"blur": {
-						"value": 48,
+						"value": 32,
 						"unit": "px"
 					},
 					"spread": {
@@ -5010,11 +5010,11 @@
 					}
 				}
 			],
-			"$description": "Overlay slate shadow (full strength 0.15 in light-1). Contact 0 4 8 at 0.35 of full strength, ambient 0 20 48 at 0.8. Geometry and shares from the kit's light shadows normalized by light's full strength; one recipe in both modes, the alpha makes dark heavier.",
+			"$description": "Overlay slate shadow, 0 3 6 at 0.05, 0 12 32 at 0.09.",
 			"$extensions": {
 				"dev.nustack": {
-					"status": "proposed",
-					"source": "02-foundations/05-elevation/01-levels.md"
+					"status": "locked",
+					"source": "07-decisions/ddr-006-elevation.md"
 				}
 			}
 		}

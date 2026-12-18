@@ -318,9 +318,7 @@ describe("elevation", () => {
 		for (const mode of MODES) {
 			const [hex, full] = goldenShadow(mode);
 			for (const layers of Object.values(shadowOf(mode))) {
-				const outer = layers.filter((l) => !l.inset);
-				expect(outer).toHaveLength(2);
-				for (const l of outer) {
+				for (const l of layers) {
 					const c = l.color as { hex: string; alpha: number };
 					expect(c.hex).toBe(hex);
 					expect(c.alpha).toBeGreaterThan(0);
@@ -330,29 +328,31 @@ describe("elevation", () => {
 		}
 	});
 
-	it("grows with height and is heavier in dark", () => {
-		const alphas = (mode: ModeId) =>
-			["raised", "floating", "modal"].map((n) =>
-				(shadowOf(mode)[n] ?? [])
-					.filter((l) => !l.inset)
-					.map((l) => (l.color as { alpha: number }).alpha),
-			);
+	it("reaches further with height, and is heavier in dark", () => {
+		const widest = (mode: ModeId) =>
+			["raised", "floating", "modal"].map((n) => {
+				const layers = shadowOf(mode)[n] ?? [];
+				const l = layers[layers.length - 1] ?? {};
+				return {
+					blur: (l.blur as { value: number }).value,
+					alpha: (l.color as { alpha: number }).alpha,
+				};
+			});
 		for (const mode of MODES) {
-			const [r, f, m] = alphas(mode);
-			expect(f?.[1]).toBeGreaterThan(r?.[1] ?? 1);
-			expect(m?.[1]).toBeGreaterThan(f?.[1] ?? 1);
+			const [r, f, m] = widest(mode);
+			expect(f?.blur).toBeGreaterThan(r?.blur ?? Infinity);
+			expect(m?.blur).toBeGreaterThan(f?.blur ?? Infinity);
 		}
-		const light = alphas("light-1").flat();
-		const dark = alphas("dark-1").flat();
-		for (const [i, a] of light.entries()) expect(dark[i]).toBeGreaterThan(a);
+		const light = widest("light-1");
+		const dark = widest("dark-1");
+		for (const [i, l] of light.entries()) expect(dark[i]?.alpha).toBeGreaterThan(l.alpha);
 	});
 
-	it("draws the lit top edge in dark only", () => {
-		for (const layers of Object.values(shadowOf("dark-1"))) {
-			expect(layers.filter((l) => l.inset)).toHaveLength(1);
-		}
-		for (const layers of Object.values(shadowOf("light-1"))) {
-			expect(layers.filter((l) => l.inset)).toHaveLength(0);
+	it("has no inset layer: no lit top edge", () => {
+		for (const mode of MODES) {
+			for (const layers of Object.values(shadowOf(mode))) {
+				expect(layers.filter((l) => l.inset)).toHaveLength(0);
+			}
 		}
 	});
 });

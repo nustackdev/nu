@@ -950,9 +950,9 @@ Values per data-mode; default dark-1.
 
 | token | CSS | light-1 | dark-1 | status |
 | --- | --- | --- | --- | --- |
-| elevation.raised | `--elevation-raised` | `0px 1px 1px 0px rgb(0 4 24 / 0.0375), 0px 1px 3px 0px rgb(0 4 24 / 0.06)` | `inset 0px 1px 0px 0px rgb(230 235 243 / 0.03), 0px 1px 1px 0px rgb(0 4 24 / 0.1575), 0px 1px 3px 0px rgb(0 4 24 / 0.252)` | proposed |
-| elevation.floating | `--elevation-floating` | `0px 2px 4px 0px rgb(0 4 24 / 0.0525), 0px 6px 16px 0px rgb(0 4 24 / 0.0825)` | `inset 0px 1px 0px 0px rgb(230 235 243 / 0.05), 0px 2px 4px 0px rgb(0 4 24 / 0.2205), 0px 6px 16px 0px rgb(0 4 24 / 0.3465)` | proposed |
-| elevation.modal | `--elevation-modal` | `0px 4px 8px 0px rgb(0 4 24 / 0.0525), 0px 20px 48px 0px rgb(0 4 24 / 0.12)` | `inset 0px 1px 0px 0px rgb(230 235 243 / 0.05), 0px 4px 8px 0px rgb(0 4 24 / 0.2205), 0px 20px 48px 0px rgb(0 4 24 / 0.504)` | proposed |
+| elevation.raised | `--elevation-raised` | `0px 1px 1px 0px rgb(0 4 24 / 0.04), 0px 1px 3px 0px rgb(0 4 24 / 0.06)` | `0px 1px 2px 0px rgb(0 4 24 / 0.3)` | locked |
+| elevation.floating | `--elevation-floating` | `0px 2px 4px 0px rgb(0 4 24 / 0.05), 0px 6px 16px 0px rgb(0 4 24 / 0.08)` | `0px 2px 4px 0px rgb(0 4 24 / 0.24), 0px 8px 20px 0px rgb(0 4 24 / 0.3)` | locked |
+| elevation.modal | `--elevation-modal` | `0px 3px 6px 0px rgb(0 4 24 / 0.05), 0px 12px 32px 0px rgb(0 4 24 / 0.09)` | `0px 4px 8px 0px rgb(0 4 24 / 0.24), 0px 16px 36px 0px rgb(0 4 24 / 0.28)` | locked |
 
 ## pointer
 
