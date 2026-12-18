@@ -1,0 +1,3626 @@
+{
+	"role": {
+		"$type": "color",
+		"bg-sunken": {
+			"$value": "{color.surface.slate.sunken}",
+			"$description": "sidebars, wells, disabled inputs, inset code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"bg-canvas": {
+			"$value": "{color.surface.slate.canvas}",
+			"$description": "the page",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"bg-base": {
+			"$value": "{color.surface.slate.base}",
+			"$description": "the app main beside a sidebar",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"bg-surface-raised": {
+			"$value": "{color.surface.slate.raised}",
+			"$description": "cards, panels",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"bg-input": {
+			"$value": "{color.surface.slate.raised}",
+			"$description": "text fields, selects",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"bg-surface-overlay": {
+			"$value": "{color.surface.slate.overlay}",
+			"$description": "menus, popovers, dialogs",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"bg-tooltip": {
+			"$value": "{color.surface.slate.overlay}",
+			"$description": "tooltips (same level as menus)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"text-primary": {
+			"$value": "{color.content.slate.primary}",
+			"$description": "body, headings",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"text-secondary": {
+			"$value": "{color.content.slate.secondary}",
+			"$description": "supporting text, metadata",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"text-tertiary": {
+			"$value": "{color.content.slate.tertiary}",
+			"$description": "labels, hints, timestamps, placeholders",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"text-disabled": {
+			"$value": "{color.content.slate.disabled}",
+			"$description": "disabled controls",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"icon-default": {
+			"$value": "{color.content.slate.secondary}",
+			"$description": "icons beside text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"icon-muted": {
+			"$value": "{color.content.slate.tertiary}",
+			"$description": "decorative and trailing icons",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"text-on-solid": {
+			"$value": "{color.content.slate.on-solid}",
+			"$description": "labels on violet, red, green, azure solids",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"text-on-bright": {
+			"$value": "{color.content.slate.on-bright}",
+			"$description": "labels on amber and yellow solids",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"border-subtle": {
+			"$value": "{color.line.slate.subtle}",
+			"$description": "hairlines inside a surface, table rows",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"border-default": {
+			"$value": "{color.line.slate.default}",
+			"$description": "cards, panels, dividers between regions",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"border-strong": {
+			"$value": "{color.line.slate.strong}",
+			"$description": "emphasis dividers, table headers",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"border-control": {
+			"$value": "{color.line.slate.control}",
+			"$description": "inputs, checkboxes, radios, outline buttons",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"divider": {
+			"$value": "{color.line.slate.subtle}",
+			"$description": "menu separators, list dividers",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"scrollbar-thumb": {
+			"$value": "{color.line.slate.strong}",
+			"$description": "thin scrollbars at rest",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"scrollbar-thumb-hover": {
+			"$value": "{color.line.slate.control}",
+			"$description": "thin scrollbars under the pointer",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"bg-hover": {
+			"$value": "{color.state.slate.hover}",
+			"$description": "every hover; a row holding keyboard focus",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"bg-press": {
+			"$value": "{color.state.slate.press}",
+			"$description": "pressed, active tab, current nav, toggles on, selected rows in lists",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"bg-press-strong": {
+			"$value": "{color.state.slate.press-strong}",
+			"$description": "press on something already washed at rest",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"bg-soft-hover": {
+			"$value": "{color.state.slate.press}",
+			"$description": "soft controls: rest on hover, hover on press",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"bg-soft-press": {
+			"$value": "{color.state.slate.press-strong}",
+			"$description": "soft controls pressed",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"bg-selection": {
+			"$value": "{color.state.azure.selection}",
+			"$description": "selected text, selected table cells",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"bg-selection-row": {
+			"$value": "{color.state.azure.selection}",
+			"$description": "multi-select rows in tables and trees",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"scrim": {
+			"$value": "{color.overlay.slate.scrim}",
+			"$description": "behind modals and drawers",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"shadow-color": {
+			"$value": "{color.overlay.slate.shadow}",
+			"$description": "base color for elevation shadows",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"media-scrim": {
+			"$value": "{color.overlay.slate.media-scrim}",
+			"$description": "legibility layer under video controls and captions",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"media-chip": {
+			"$value": "{color.overlay.slate.media-chip}",
+			"$description": "chips and menus on a picture",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"media-fg": {
+			"$value": "{color.overlay.slate.media-fg}",
+			"$description": "text and icons on a picture",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"bg-modal-backdrop": {
+			"$value": "{color.overlay.slate.scrim}",
+			"$description": "command palette and dialog backdrop",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/04-grounds.md"
+				}
+			}
+		},
+		"bg-brand": {
+			"$value": "{color.brand.violet.9}",
+			"$description": "brand fills: a brand badge, the hero chip, a highlighted plan",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/05-brand.md"
+				}
+			}
+		},
+		"text-brand": {
+			"$value": "{color.brand.violet.11}",
+			"$description": "brand words on any surface: product name, an emphasized term",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/05-brand.md"
+				}
+			}
+		},
+		"bg-brand-soft": {
+			"$value": "{color.brand.violet.3}",
+			"$description": "a quiet brand tint behind a callout or a \"new\" badge",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/05-brand.md"
+				}
+			}
+		},
+		"border-brand-subtle": {
+			"$value": "{color.brand.violet.6}",
+			"$description": "the edge of a brand-soft callout",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/05-brand.md"
+				}
+			}
+		},
+		"border-brand": {
+			"$value": "{color.brand.violet.11}",
+			"$description": "a brand outline that must be found: a featured card (the text position: it clears 3:1 on every level in both modes; 8 is a strong border, under 3:1 by the step law)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/05-brand.md"
+				}
+			}
+		},
+		"text-accent": {
+			"$value": "{color.brand.azure.11}",
+			"$description": "the system speaking: an inline note, a \"from nu\" tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/05-brand.md"
+				}
+			}
+		},
+		"bg-accent-soft": {
+			"$value": "{color.brand.azure.3}",
+			"$description": "a system callout ground",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/05-brand.md"
+				}
+			}
+		},
+		"bg-brand-ground-dark": {
+			"$value": "{color.brand.slate.ground-dark}",
+			"$description": "dark brand surfaces: OG images, banners, deck slides, the site hero",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/05-brand.md"
+				}
+			}
+		},
+		"bg-brand-ground-light": {
+			"$value": "{color.brand.slate.ground-light}",
+			"$description": "light brand surfaces: docs headers, print, light slides",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/05-brand.md"
+				}
+			}
+		},
+		"text-on-brand-ground-dark": {
+			"$value": "{color.brand.slate.ink-on-dark}",
+			"$description": "words on ground-dark",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/05-brand.md"
+				}
+			}
+		},
+		"fill-mark-on-dark": {
+			"$value": "{color.brand.violet.mark-on-dark}",
+			"$description": "the mark on ground-dark",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/05-brand.md"
+				}
+			}
+		},
+		"fill-mark-on-light": {
+			"$value": "{color.brand.violet.mark-on-light}",
+			"$description": "the mark on ground-light",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/05-brand.md"
+				}
+			}
+		},
+		"bg-primary": {
+			"$value": "{color.action.violet.primary}",
+			"$description": "the one primary button per view",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/06-action.md"
+				}
+			}
+		},
+		"bg-primary-hover": {
+			"$value": "{color.action.violet.primary-hover}",
+			"$description": "primary under the pointer",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/06-action.md"
+				}
+			}
+		},
+		"border-primary": {
+			"$value": "{color.action.violet.primary-ring}",
+			"$description": "1px edge inside a primary fill",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/06-action.md"
+				}
+			}
+		},
+		"text-on-primary": {
+			"$value": "{color.content.slate.on-solid}",
+			"$description": "label and icon on primary and destructive fills",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/06-action.md"
+				}
+			}
+		},
+		"bg-secondary": {
+			"$value": "{color.action.slate.secondary}",
+			"$description": "the default button",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/06-action.md"
+				}
+			}
+		},
+		"text-on-secondary": {
+			"$value": "{color.content.slate.primary}",
+			"$description": "label on secondary and ghost buttons",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/06-action.md"
+				}
+			}
+		},
+		"bg-destructive": {
+			"$value": "{color.action.red.destructive}",
+			"$description": "delete, discard, revoke",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/06-action.md"
+				}
+			}
+		},
+		"bg-destructive-press": {
+			"$value": "{color.action.red.destructive-press}",
+			"$description": "destructive pressed",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/06-action.md"
+				}
+			}
+		},
+		"bg-ghost-hover": {
+			"$value": "{color.state.slate.hover}",
+			"$description": "ghost (quiet) button: transparent at rest, the state wash on hover",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/06-action.md"
+				}
+			}
+		},
+		"text-link": {
+			"$value": "{color.action.violet.link}",
+			"$description": "links, underlined",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/06-action.md"
+				}
+			}
+		},
+		"text-link-hover": {
+			"$value": "{color.action.violet.link-hover}",
+			"$description": "link under the pointer",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/06-action.md"
+				}
+			}
+		},
+		"ring-focus": {
+			"$value": "{color.action.violet.focus}",
+			"$description": "keyboard focus on any control",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/06-action.md"
+				}
+			}
+		},
+		"bg-disabled": {
+			"$value": "{color.action.slate.disabled}",
+			"$description": "any disabled button fill",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/06-action.md"
+				}
+			}
+		},
+		"text-on-disabled": {
+			"$value": "{color.action.slate.disabled-label}",
+			"$description": "label on a disabled button",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/06-action.md"
+				}
+			}
+		},
+		"bg-success-soft": {
+			"$value": "{color.status.green.3}",
+			"$description": "success badge, banner, field message background",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/07-status.md"
+				}
+			}
+		},
+		"text-success": {
+			"$value": "{color.status.green.11}",
+			"$description": "success text and its glyph",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/07-status.md"
+				}
+			}
+		},
+		"text-warning": {
+			"$value": "{color.status.amber.11}",
+			"$description": "warning text and its glyph",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/07-status.md"
+				}
+			}
+		},
+		"bg-warning-solid": {
+			"$value": "{color.status.amber.9}",
+			"$description": "solid warning badge, carries the dark label",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/07-status.md"
+				}
+			}
+		},
+		"text-on-warning-solid": {
+			"$value": "{color.content.slate.on-bright}",
+			"$description": "label on the amber solid",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/07-status.md"
+				}
+			}
+		},
+		"bg-danger-soft": {
+			"$value": "{color.status.red.3}",
+			"$description": "error banner, invalid field message background",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/07-status.md"
+				}
+			}
+		},
+		"border-danger": {
+			"$value": "{color.status.red.7}",
+			"$description": "border of a danger banner or callout",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/07-status.md"
+				}
+			}
+		},
+		"bg-danger-solid": {
+			"$value": "{color.status.red.9}",
+			"$description": "solid error badge, count of failures",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/07-status.md"
+				}
+			}
+		},
+		"text-on-danger-solid": {
+			"$value": "{color.content.slate.on-solid}",
+			"$description": "label on red, green and azure solids",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/07-status.md"
+				}
+			}
+		},
+		"text-danger": {
+			"$value": "{color.status.red.11}",
+			"$description": "error text, invalid field message",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/07-status.md"
+				}
+			}
+		},
+		"text-info": {
+			"$value": "{color.status.azure.11}",
+			"$description": "info text and its glyph",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/07-status.md"
+				}
+			}
+		},
+		"dot-running": {
+			"$value": "{color.status.green.dot}",
+			"$description": "running: filled circle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/07-status.md"
+				}
+			}
+		},
+		"dot-starting": {
+			"$value": "{color.status.azure.dot}",
+			"$description": "starting: filled circle, pulsing",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/07-status.md"
+				}
+			}
+		},
+		"dot-idle": {
+			"$value": "{color.status.slate.dot}",
+			"$description": "idle: hollow circle; stopped takes the same value as a filled square",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/07-status.md"
+				}
+			}
+		},
+		"dot-invalid": {
+			"$value": "{color.status.amber.dot}",
+			"$description": "invalid: filled triangle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/07-status.md"
+				}
+			}
+		},
+		"dot-failed": {
+			"$value": "{color.status.red.dot}",
+			"$description": "failed: filled diamond",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/07-status.md"
+				}
+			}
+		},
+		"bg-tag-red": {
+			"$value": "{color.identity.red.subtler}",
+			"$description": "tag and chip fill (shown for cobalt)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-goldenrod": {
+			"$value": "{color.identity.goldenrod.subtler}",
+			"$description": "tag and chip fill (shown for cobalt)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-lime": {
+			"$value": "{color.identity.lime.subtler}",
+			"$description": "tag and chip fill (shown for cobalt)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-emerald": {
+			"$value": "{color.identity.emerald.subtler}",
+			"$description": "tag and chip fill (shown for cobalt)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-sky": {
+			"$value": "{color.identity.sky.subtler}",
+			"$description": "tag and chip fill (shown for cobalt)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-cobalt": {
+			"$value": "{color.identity.cobalt.subtler}",
+			"$description": "tag and chip fill (shown for cobalt)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-iris": {
+			"$value": "{color.identity.iris.subtler}",
+			"$description": "tag and chip fill (shown for cobalt)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-purple": {
+			"$value": "{color.identity.purple.subtler}",
+			"$description": "tag and chip fill (shown for cobalt)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-pink": {
+			"$value": "{color.identity.pink.subtler}",
+			"$description": "tag and chip fill (shown for cobalt)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-red-hover": {
+			"$value": "{color.identity.red.subtle}",
+			"$description": "hover and selected interactive tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-goldenrod-hover": {
+			"$value": "{color.identity.goldenrod.subtle}",
+			"$description": "hover and selected interactive tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-lime-hover": {
+			"$value": "{color.identity.lime.subtle}",
+			"$description": "hover and selected interactive tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-emerald-hover": {
+			"$value": "{color.identity.emerald.subtle}",
+			"$description": "hover and selected interactive tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-sky-hover": {
+			"$value": "{color.identity.sky.subtle}",
+			"$description": "hover and selected interactive tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-cobalt-hover": {
+			"$value": "{color.identity.cobalt.subtle}",
+			"$description": "hover and selected interactive tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-iris-hover": {
+			"$value": "{color.identity.iris.subtle}",
+			"$description": "hover and selected interactive tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-purple-hover": {
+			"$value": "{color.identity.purple.subtle}",
+			"$description": "hover and selected interactive tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-pink-hover": {
+			"$value": "{color.identity.pink.subtle}",
+			"$description": "hover and selected interactive tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"border-tag-red": {
+			"$value": "{color.identity.red.subtle}",
+			"$description": "outlined tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"border-tag-goldenrod": {
+			"$value": "{color.identity.goldenrod.subtle}",
+			"$description": "outlined tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"border-tag-lime": {
+			"$value": "{color.identity.lime.subtle}",
+			"$description": "outlined tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"border-tag-emerald": {
+			"$value": "{color.identity.emerald.subtle}",
+			"$description": "outlined tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"border-tag-sky": {
+			"$value": "{color.identity.sky.subtle}",
+			"$description": "outlined tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"border-tag-cobalt": {
+			"$value": "{color.identity.cobalt.subtle}",
+			"$description": "outlined tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"border-tag-iris": {
+			"$value": "{color.identity.iris.subtle}",
+			"$description": "outlined tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"border-tag-purple": {
+			"$value": "{color.identity.purple.subtle}",
+			"$description": "outlined tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"border-tag-pink": {
+			"$value": "{color.identity.pink.subtle}",
+			"$description": "outlined tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"text-tag-red": {
+			"$value": "{color.identity.red.text}",
+			"$description": "tag text on its fill, also colored text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"text-tag-goldenrod": {
+			"$value": "{color.identity.goldenrod.text}",
+			"$description": "tag text on its fill, also colored text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"text-tag-lime": {
+			"$value": "{color.identity.lime.text}",
+			"$description": "tag text on its fill, also colored text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"text-tag-emerald": {
+			"$value": "{color.identity.emerald.text}",
+			"$description": "tag text on its fill, also colored text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"text-tag-sky": {
+			"$value": "{color.identity.sky.text}",
+			"$description": "tag text on its fill, also colored text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"text-tag-cobalt": {
+			"$value": "{color.identity.cobalt.text}",
+			"$description": "tag text on its fill, also colored text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"text-tag-iris": {
+			"$value": "{color.identity.iris.text}",
+			"$description": "tag text on its fill, also colored text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"text-tag-purple": {
+			"$value": "{color.identity.purple.text}",
+			"$description": "tag text on its fill, also colored text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"text-tag-pink": {
+			"$value": "{color.identity.pink.text}",
+			"$description": "tag text on its fill, also colored text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-red-bold": {
+			"$value": "{color.identity.red.bold}",
+			"$description": "bold tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-goldenrod-bold": {
+			"$value": "{color.identity.goldenrod.bold}",
+			"$description": "bold tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-lime-bold": {
+			"$value": "{color.identity.lime.bold}",
+			"$description": "bold tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-emerald-bold": {
+			"$value": "{color.identity.emerald.bold}",
+			"$description": "bold tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-sky-bold": {
+			"$value": "{color.identity.sky.bold}",
+			"$description": "bold tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-cobalt-bold": {
+			"$value": "{color.identity.cobalt.bold}",
+			"$description": "bold tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-iris-bold": {
+			"$value": "{color.identity.iris.bold}",
+			"$description": "bold tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-purple-bold": {
+			"$value": "{color.identity.purple.bold}",
+			"$description": "bold tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-pink-bold": {
+			"$value": "{color.identity.pink.bold}",
+			"$description": "bold tag",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"text-on-tag-bold-red": {
+			"$value": "{color.identity.slate.on-bold-red}",
+			"$description": "label on a bold tag or avatar",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"text-on-tag-bold-goldenrod": {
+			"$value": "{color.identity.slate.on-bold-goldenrod}",
+			"$description": "label on a bold tag or avatar",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"text-on-tag-bold-lime": {
+			"$value": "{color.identity.slate.on-bold-lime}",
+			"$description": "label on a bold tag or avatar",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"text-on-tag-bold-emerald": {
+			"$value": "{color.identity.slate.on-bold-emerald}",
+			"$description": "label on a bold tag or avatar",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"text-on-tag-bold-sky": {
+			"$value": "{color.identity.slate.on-bold-sky}",
+			"$description": "label on a bold tag or avatar",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"text-on-tag-bold-cobalt": {
+			"$value": "{color.identity.slate.on-bold-cobalt}",
+			"$description": "label on a bold tag or avatar",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"text-on-tag-bold-iris": {
+			"$value": "{color.identity.slate.on-bold-iris}",
+			"$description": "label on a bold tag or avatar",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"text-on-tag-bold-purple": {
+			"$value": "{color.identity.slate.on-bold-purple}",
+			"$description": "label on a bold tag or avatar",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"text-on-tag-bold-pink": {
+			"$value": "{color.identity.slate.on-bold-pink}",
+			"$description": "label on a bold tag or avatar",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-avatar-red": {
+			"$value": "{color.identity.red.bold}",
+			"$description": "avatar fill (shown for pink)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-avatar-goldenrod": {
+			"$value": "{color.identity.goldenrod.bold}",
+			"$description": "avatar fill (shown for pink)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-avatar-lime": {
+			"$value": "{color.identity.lime.bold}",
+			"$description": "avatar fill (shown for pink)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-avatar-emerald": {
+			"$value": "{color.identity.emerald.bold}",
+			"$description": "avatar fill (shown for pink)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-avatar-sky": {
+			"$value": "{color.identity.sky.bold}",
+			"$description": "avatar fill (shown for pink)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-avatar-cobalt": {
+			"$value": "{color.identity.cobalt.bold}",
+			"$description": "avatar fill (shown for pink)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-avatar-iris": {
+			"$value": "{color.identity.iris.bold}",
+			"$description": "avatar fill (shown for pink)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-avatar-purple": {
+			"$value": "{color.identity.purple.bold}",
+			"$description": "avatar fill (shown for pink)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-avatar-pink": {
+			"$value": "{color.identity.pink.bold}",
+			"$description": "avatar fill (shown for pink)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"icon-identity-red": {
+			"$value": "{color.identity.red.bold}",
+			"$description": "project dot, label swatch (shown for emerald)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"icon-identity-goldenrod": {
+			"$value": "{color.identity.goldenrod.bold}",
+			"$description": "project dot, label swatch (shown for emerald)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"icon-identity-lime": {
+			"$value": "{color.identity.lime.bold}",
+			"$description": "project dot, label swatch (shown for emerald)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"icon-identity-emerald": {
+			"$value": "{color.identity.emerald.bold}",
+			"$description": "project dot, label swatch (shown for emerald)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"icon-identity-sky": {
+			"$value": "{color.identity.sky.bold}",
+			"$description": "project dot, label swatch (shown for emerald)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"icon-identity-cobalt": {
+			"$value": "{color.identity.cobalt.bold}",
+			"$description": "project dot, label swatch (shown for emerald)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"icon-identity-iris": {
+			"$value": "{color.identity.iris.bold}",
+			"$description": "project dot, label swatch (shown for emerald)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"icon-identity-purple": {
+			"$value": "{color.identity.purple.bold}",
+			"$description": "project dot, label swatch (shown for emerald)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"icon-identity-pink": {
+			"$value": "{color.identity.pink.bold}",
+			"$description": "project dot, label swatch (shown for emerald)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-event-red": {
+			"$value": "{color.identity.red.subtlest}",
+			"$description": "calendar event, large quiet area (shown for sky)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-event-goldenrod": {
+			"$value": "{color.identity.goldenrod.subtlest}",
+			"$description": "calendar event, large quiet area (shown for sky)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-event-lime": {
+			"$value": "{color.identity.lime.subtlest}",
+			"$description": "calendar event, large quiet area (shown for sky)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-event-emerald": {
+			"$value": "{color.identity.emerald.subtlest}",
+			"$description": "calendar event, large quiet area (shown for sky)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-event-sky": {
+			"$value": "{color.identity.sky.subtlest}",
+			"$description": "calendar event, large quiet area (shown for sky)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-event-cobalt": {
+			"$value": "{color.identity.cobalt.subtlest}",
+			"$description": "calendar event, large quiet area (shown for sky)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-event-iris": {
+			"$value": "{color.identity.iris.subtlest}",
+			"$description": "calendar event, large quiet area (shown for sky)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-event-purple": {
+			"$value": "{color.identity.purple.subtlest}",
+			"$description": "calendar event, large quiet area (shown for sky)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-event-pink": {
+			"$value": "{color.identity.pink.subtlest}",
+			"$description": "calendar event, large quiet area (shown for sky)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"bg-tag-neutral": {
+			"$value": "{color.identity.slate.subtler}",
+			"$description": "tag with no color chosen",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"text-tag-neutral": {
+			"$value": "{color.identity.slate.text}",
+			"$description": "its text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/08-identity.md"
+				}
+			}
+		},
+		"fill-chart-1": {
+			"$value": "{color.data.cobalt.c1}",
+			"$description": "first series: bars, areas, slices",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/09-data.md"
+				}
+			}
+		},
+		"stroke-chart-1": {
+			"$value": "{color.data.cobalt.c1}",
+			"$description": "first series: lines, outlines, points",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/09-data.md"
+				}
+			}
+		},
+		"fill-chart-2": {
+			"$value": "{color.data.goldenrod.c2}",
+			"$description": "second series",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/09-data.md"
+				}
+			}
+		},
+		"fill-chart-3": {
+			"$value": "{color.data.tomato.c3}",
+			"$description": "third series",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/09-data.md"
+				}
+			}
+		},
+		"fill-chart-10": {
+			"$value": "{color.data.slate.c10}",
+			"$description": "tenth series, or Other when series fold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/09-data.md"
+				}
+			}
+		},
+		"fill-sequential-1": {
+			"$value": "{color.data.cobalt.s1}",
+			"$description": "the least: empty heatmap cells, low density",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/09-data.md"
+				}
+			}
+		},
+		"fill-sequential-9": {
+			"$value": "{color.data.cobalt.s9}",
+			"$description": "the most",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/09-data.md"
+				}
+			}
+		},
+		"fill-diverging-below-4": {
+			"$value": "{color.data.azure.below-4}",
+			"$description": "farthest below the center",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/09-data.md"
+				}
+			}
+		},
+		"fill-diverging-center": {
+			"$value": "{color.data.slate.center}",
+			"$description": "the center: zero, target, no change",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/09-data.md"
+				}
+			}
+		},
+		"fill-diverging-above-4": {
+			"$value": "{color.data.orange.above-4}",
+			"$description": "farthest above the center",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/09-data.md"
+				}
+			}
+		},
+		"text-delta-up": {
+			"$value": "{color.data.orange.above-4}",
+			"$description": "a neutral increase, with an arrow or sign",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/09-data.md"
+				}
+			}
+		},
+		"text-delta-down": {
+			"$value": "{color.data.azure.below-4}",
+			"$description": "a neutral decrease, with an arrow or sign",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/09-data.md"
+				}
+			}
+		},
+		"text-delta-good": {
+			"$value": "{color.status.green.11}",
+			"$description": "a change that is good, with an arrow or sign",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/09-data.md"
+				}
+			}
+		},
+		"text-delta-bad": {
+			"$value": "{color.status.red.11}",
+			"$description": "a change that is bad, with an arrow or sign",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/09-data.md"
+				}
+			}
+		},
+		"stroke-chart-grid": {
+			"$value": "{color.line.slate.subtle}",
+			"$description": "gridlines: chrome reads line",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/09-data.md"
+				}
+			}
+		},
+		"stroke-chart-axis": {
+			"$value": "{color.line.slate.strong}",
+			"$description": "axis lines and ticks",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/09-data.md"
+				}
+			}
+		},
+		"text-chart-label": {
+			"$value": "{color.content.slate.tertiary}",
+			"$description": "tick labels, axis titles, legends",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/09-data.md"
+				}
+			}
+		},
+		"bg-code": {
+			"$value": "{color.code.slate.ground}",
+			"$description": "code blocks, editor, terminal",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/10-code.md"
+				}
+			}
+		},
+		"syntax-text": {
+			"$value": "{color.code.slate.text}",
+			"$description": "identifiers, punctuation, plain code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/10-code.md"
+				}
+			}
+		},
+		"syntax-comment": {
+			"$value": "{color.code.slate.comment}",
+			"$description": "comments, docstrings",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/10-code.md"
+				}
+			}
+		},
+		"syntax-keyword": {
+			"$value": "{color.code.red.keyword}",
+			"$description": "keywords, storage, operators",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/10-code.md"
+				}
+			}
+		},
+		"syntax-string": {
+			"$value": "{color.code.azure.string}",
+			"$description": "strings",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/10-code.md"
+				}
+			}
+		},
+		"syntax-constant": {
+			"$value": "{color.code.azure.constant}",
+			"$description": "numbers, constants, attributes, properties",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/10-code.md"
+				}
+			}
+		},
+		"syntax-function": {
+			"$value": "{color.code.violet.function}",
+			"$description": "functions, classes, types (GitHub entity)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/10-code.md"
+				}
+			}
+		},
+		"syntax-variable": {
+			"$value": "{color.code.orange.variable}",
+			"$description": "parameters, variables",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/10-code.md"
+				}
+			}
+		},
+		"syntax-tag": {
+			"$value": "{color.code.green.tag}",
+			"$description": "HTML and JSX tags",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/10-code.md"
+				}
+			}
+		},
+		"syntax-regexp": {
+			"$value": "{color.code.green.tag}",
+			"$description": "regular expressions (GitHub reuses the tag green)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/10-code.md"
+				}
+			}
+		},
+		"syntax-invalid": {
+			"$value": "{color.code.red.invalid}",
+			"$description": "invalid and deprecated code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/10-code.md"
+				}
+			}
+		},
+		"bg-diff-added-line": {
+			"$value": "{color.code.green.added-line}",
+			"$description": "added line",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/10-code.md"
+				}
+			}
+		},
+		"bg-diff-removed-word": {
+			"$value": "{color.code.red.removed-word}",
+			"$description": "removed characters inside a line",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/10-code.md"
+				}
+			}
+		},
+		"text-diff-added-marker": {
+			"$value": "{color.code.green.added-marker}",
+			"$description": "the + sign",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/10-code.md"
+				}
+			}
+		},
+		"ansi-red": {
+			"$value": "{color.code.red.ansi-red}",
+			"$description": "terminal red",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/10-code.md"
+				}
+			}
+		},
+		"ansi-bright-red": {
+			"$value": "{color.code.red.ansi-bright-red}",
+			"$description": "terminal bright red",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "draft",
+					"source": "02-foundations/01-color/10-code.md"
+				}
+			}
+		}
+	},
+	"font": {
+		"$type": "fontFamily",
+		"interface": {
+			"$value": [
+				"Inter",
+				"ui-sans-serif",
+				"system-ui",
+				"-apple-system",
+				"BlinkMacSystemFont",
+				"Segoe UI",
+				"Roboto",
+				"Helvetica Neue",
+				"Arial",
+				"sans-serif"
+			],
+			"$description": "Inter, self-hosted, the system UI stack as fallback",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/01-faces.md"
+				}
+			}
+		},
+		"code": {
+			"$value": [
+				"JetBrains Mono",
+				"ui-monospace",
+				"SFMono-Regular",
+				"SF Mono",
+				"Menlo",
+				"Monaco",
+				"Consolas",
+				"Liberation Mono",
+				"Courier New",
+				"monospace"
+			],
+			"$description": "JetBrains Mono, ligatures off everywhere",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/01-faces.md"
+				}
+			}
+		},
+		"display": {
+			"$value": [
+				"Ubuntu Sans",
+				"ui-sans-serif",
+				"system-ui",
+				"-apple-system",
+				"BlinkMacSystemFont",
+				"Segoe UI",
+				"Roboto",
+				"Helvetica Neue",
+				"Arial",
+				"sans-serif"
+			],
+			"$description": "brand surfaces above 32 and the wordmark only",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/01-faces.md"
+				}
+			}
+		},
+		"emoji": {
+			"$value": [
+				"Apple Color Emoji",
+				"Segoe UI Emoji",
+				"Noto Color Emoji",
+				"sans-serif"
+			],
+			"$description": "the doc asks for the platform's color emoji font; the stack names each platform's, as the kit does",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "proposed",
+					"source": "02-foundations/02-typography/01-faces.md"
+				}
+			}
+		}
+	},
+	"weight": {
+		"$type": "fontWeight",
+		"regular": {
+			"$value": 400,
+			"$description": "body, reading, input, table values",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"medium": {
+			"$value": 500,
+			"$description": "controls, selected items, labels",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"semibold": {
+			"$value": 600,
+			"$description": "titles 14 to 20, strong emphasis",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"bold": {
+			"$value": 700,
+			"$description": "titles at 24 and 32 only",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		}
+	},
+	"text": {
+		"$type": "dimension",
+		"xs": {
+			"$value": {
+				"value": 0.6875,
+				"unit": "rem"
+			},
+			"$description": "11px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"sm": {
+			"$value": {
+				"value": 0.75,
+				"unit": "rem"
+			},
+			"$description": "12px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"base": {
+			"$value": {
+				"value": 0.8125,
+				"unit": "rem"
+			},
+			"$description": "13px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"lg": {
+			"$value": {
+				"value": 0.875,
+				"unit": "rem"
+			},
+			"$description": "14px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"xl": {
+			"$value": {
+				"value": 1,
+				"unit": "rem"
+			},
+			"$description": "16px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"2xl": {
+			"$value": {
+				"value": 1.25,
+				"unit": "rem"
+			},
+			"$description": "20px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"3xl": {
+			"$value": {
+				"value": 1.5,
+				"unit": "rem"
+			},
+			"$description": "24px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"display": {
+			"$value": {
+				"value": 2,
+				"unit": "rem"
+			},
+			"$description": "32px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		}
+	},
+	"leading": {
+		"$type": "dimension",
+		"xs": {
+			"$value": {
+				"value": 1,
+				"unit": "rem"
+			},
+			"$description": "UI line height 16px, on the 4px grid",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"sm": {
+			"$value": {
+				"value": 1,
+				"unit": "rem"
+			},
+			"$description": "UI line height 16px, on the 4px grid",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"base": {
+			"$value": {
+				"value": 1.25,
+				"unit": "rem"
+			},
+			"$description": "UI line height 20px, on the 4px grid",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"lg": {
+			"$value": {
+				"value": 1.25,
+				"unit": "rem"
+			},
+			"$description": "UI line height 20px, on the 4px grid",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"xl": {
+			"$value": {
+				"value": 1.5,
+				"unit": "rem"
+			},
+			"$description": "UI line height 24px, on the 4px grid",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"2xl": {
+			"$value": {
+				"value": 1.75,
+				"unit": "rem"
+			},
+			"$description": "UI line height 28px, on the 4px grid",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"3xl": {
+			"$value": {
+				"value": 2,
+				"unit": "rem"
+			},
+			"$description": "UI line height 32px, on the 4px grid",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"display": {
+			"$value": {
+				"value": 2.5,
+				"unit": "rem"
+			},
+			"$description": "UI line height 40px, on the 4px grid",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		}
+	},
+	"tracking": {
+		"$type": "dimension",
+		"xs": {
+			"$value": {
+				"value": 0.006875,
+				"unit": "rem"
+			},
+			"$description": "0.01em at 11px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"sm": {
+			"$value": {
+				"value": 0.00375,
+				"unit": "rem"
+			},
+			"$description": "0.005em at 12px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"base": {
+			"$value": {
+				"value": 0,
+				"unit": "rem"
+			},
+			"$description": "0em at 13px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"lg": {
+			"$value": {
+				"value": -0.002625,
+				"unit": "rem"
+			},
+			"$description": "-0.003em at 14px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"xl": {
+			"$value": {
+				"value": -0.006,
+				"unit": "rem"
+			},
+			"$description": "-0.006em at 16px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"2xl": {
+			"$value": {
+				"value": -0.0125,
+				"unit": "rem"
+			},
+			"$description": "-0.01em at 20px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"3xl": {
+			"$value": {
+				"value": -0.0225,
+				"unit": "rem"
+			},
+			"$description": "-0.015em at 24px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"display": {
+			"$value": {
+				"value": -0.04,
+				"unit": "rem"
+			},
+			"$description": "-0.02em at 32px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		}
+	},
+	"type": {
+		"$type": "typography",
+		"display": {
+			"$value": {
+				"fontFamily": "{font.interface}",
+				"fontSize": "{text.display}",
+				"fontWeight": "{weight.bold}",
+				"letterSpacing": {
+					"value": -0.04,
+					"unit": "rem"
+				},
+				"lineHeight": 1.25
+			},
+			"$description": "rare hero in the product",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"title-1": {
+			"$value": {
+				"fontFamily": "{font.interface}",
+				"fontSize": "{text.3xl}",
+				"fontWeight": "{weight.bold}",
+				"letterSpacing": {
+					"value": -0.0225,
+					"unit": "rem"
+				},
+				"lineHeight": 1.3333333333333333
+			},
+			"$description": "page title, h1",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"title-2": {
+			"$value": {
+				"fontFamily": "{font.interface}",
+				"fontSize": "{text.2xl}",
+				"fontWeight": "{weight.semibold}",
+				"letterSpacing": {
+					"value": -0.0125,
+					"unit": "rem"
+				},
+				"lineHeight": 1.4
+			},
+			"$description": "dialog and card title, h2",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"title-3": {
+			"$value": {
+				"fontFamily": "{font.interface}",
+				"fontSize": "{text.xl}",
+				"fontWeight": "{weight.semibold}",
+				"letterSpacing": {
+					"value": -0.006,
+					"unit": "rem"
+				},
+				"lineHeight": 1.5
+			},
+			"$description": "section title, h3",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"title-4": {
+			"$value": {
+				"fontFamily": "{font.interface}",
+				"fontSize": "{text.lg}",
+				"fontWeight": "{weight.semibold}",
+				"letterSpacing": {
+					"value": -0.002625,
+					"unit": "rem"
+				},
+				"lineHeight": 1.4285714285714286
+			},
+			"$description": "group title, h4",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"overline": {
+			"$value": {
+				"fontFamily": "{font.interface}",
+				"fontSize": "{text.xs}",
+				"fontWeight": "{weight.medium}",
+				"letterSpacing": {
+					"value": 0.017188,
+					"unit": "rem"
+				},
+				"lineHeight": 1.4545454545454546
+			},
+			"$description": "uppercase, +0.025em; column headers, eyebrows. Stays xs on touch: the setting doc fixes it at xs",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/03-setting.md"
+				}
+			}
+		},
+		"code": {
+			"$value": {
+				"fontFamily": "{font.code}",
+				"fontSize": "{text.sm}",
+				"fontWeight": "{weight.regular}",
+				"letterSpacing": {
+					"value": 0,
+					"unit": "rem"
+				},
+				"lineHeight": 1.5
+			},
+			"$description": "editors and logs at 12/18, unchanged on touch. Tracking 0: the doc's tracking curve is Inter's, not the mono's",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "proposed",
+					"source": "02-foundations/02-typography/03-setting.md"
+				}
+			}
+		},
+		"kbd": {
+			"$value": {
+				"fontFamily": "{font.code}",
+				"fontSize": "{text.xs}",
+				"fontWeight": "{weight.medium}",
+				"letterSpacing": {
+					"value": 0,
+					"unit": "rem"
+				},
+				"lineHeight": 1
+			},
+			"$description": "shortcut keys, xs mono 500, line height equals the size; the control scale sets the height. Tracking 0, as for code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "proposed",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		}
+	},
+	"space": {
+		"1": {
+			"$value": {
+				"value": 1,
+				"unit": "px"
+			},
+			"$description": "only the gap that keeps two adjacent fills apart",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"2": {
+			"$value": {
+				"value": 0.125,
+				"unit": "rem"
+			},
+			"$description": "2px, half step, inside a control only: pad-y, pad-x, icon to label",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"4": {
+			"$value": {
+				"value": 0.25,
+				"unit": "rem"
+			},
+			"$description": "4px, inside a control: tightest gap, chip padding",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"6": {
+			"$value": {
+				"value": 0.375,
+				"unit": "rem"
+			},
+			"$description": "6px, half step, inside a control only: pad-y, pad-x, icon to label",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"8": {
+			"$value": {
+				"value": 0.5,
+				"unit": "rem"
+			},
+			"$description": "8px, inside a component: small groups, row padding, form row gap",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"10": {
+			"$value": {
+				"value": 0.625,
+				"unit": "rem"
+			},
+			"$description": "10px, half step, inside a control only: pad-y, pad-x, icon to label",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"12": {
+			"$value": {
+				"value": 0.75,
+				"unit": "rem"
+			},
+			"$description": "12px, inside a component: small groups, row padding, form row gap",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"16": {
+			"$value": {
+				"value": 1,
+				"unit": "rem"
+			},
+			"$description": "16px, component: card padding, dialog sections, small-screen keyline",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"20": {
+			"$value": {
+				"value": 1.25,
+				"unit": "rem"
+			},
+			"$description": "20px, between components: section gap in a panel, dialog body",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"24": {
+			"$value": {
+				"value": 1.5,
+				"unit": "rem"
+			},
+			"$description": "24px, between components: section gap in a panel, dialog body",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"32": {
+			"$value": {
+				"value": 2,
+				"unit": "rem"
+			},
+			"$description": "32px, page: gutters, large section breaks",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"40": {
+			"$value": {
+				"value": 2.5,
+				"unit": "rem"
+			},
+			"$description": "40px, page: gutters, large section breaks",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"48": {
+			"$value": {
+				"value": 3,
+				"unit": "rem"
+			},
+			"$description": "48px, page: gutters, large section breaks",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"64": {
+			"$value": {
+				"value": 4,
+				"unit": "rem"
+			},
+			"$description": "64px, brand surfaces: gaps between sections",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"80": {
+			"$value": {
+				"value": 5,
+				"unit": "rem"
+			},
+			"$description": "80px, brand surfaces: gaps between sections",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"96": {
+			"$value": {
+				"value": 6,
+				"unit": "rem"
+			},
+			"$description": "96px, brand surfaces: gaps between sections",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"$type": "dimension"
+	},
+	"row": {
+		"$type": "dimension",
+		"touch": {
+			"$value": {
+				"value": 2.75,
+				"unit": "rem"
+			},
+			"$description": "44px, rows of a touch surface",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/02-sizes.md"
+				}
+			}
+		},
+		"gap": {
+			"$value": {
+				"value": 1,
+				"unit": "px"
+			},
+			"$description": "at least 1px between stacked rows, so two filled rows never merge",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/02-sizes.md"
+				}
+			}
+		}
+	},
+	"width": {
+		"$type": "dimension",
+		"$description": "content width caps; full (100%, edge to edge canvases and split views) is width: 100%, not a token",
+		"form": {
+			"$value": {
+				"value": 30,
+				"unit": "rem"
+			},
+			"$description": "480px cap, single-column forms, settings",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/03-layout.md"
+				}
+			}
+		},
+		"stack": {
+			"$value": {
+				"value": 35,
+				"unit": "rem"
+			},
+			"$description": "560px cap, the width placed layouts stack below, not a page width",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/03-layout.md"
+				}
+			}
+		},
+		"prose": {
+			"$value": {
+				"value": 40,
+				"unit": "rem"
+			},
+			"$description": "640px cap, reading pages, docs body",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/03-layout.md"
+				}
+			}
+		},
+		"panel": {
+			"$value": {
+				"value": 60,
+				"unit": "rem"
+			},
+			"$description": "960px cap, side panels, detail views",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/03-layout.md"
+				}
+			}
+		},
+		"main": {
+			"$value": {
+				"value": 75,
+				"unit": "rem"
+			},
+			"$description": "1200px cap, a site's main column, a centered page",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/03-layout.md"
+				}
+			}
+		},
+		"dashboard": {
+			"$value": {
+				"value": 87.5,
+				"unit": "rem"
+			},
+			"$description": "1400px cap, wide tools, dashboards, brand scenes",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/03-layout.md"
+				}
+			}
+		},
+		"measure": {
+			"$value": {
+				"value": 37,
+				"unit": "rem"
+			},
+			"$description": "592px cap, running text at the reading size, about 75 characters",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/03-layout.md"
+				}
+			}
+		}
+	},
+	"layout": {
+		"$type": "dimension",
+		"keyline": {
+			"$value": "{space.16}",
+			"$description": "small-screen keyline, 16 from each side",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/03-layout.md"
+				}
+			}
+		},
+		"edge": {
+			"$value": "{space.8}",
+			"$description": "clearance floating content keeps from the window edges",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/03-layout.md"
+				}
+			}
+		},
+		"gutter": {
+			"sm": {
+				"$value": "{space.16}",
+				"$description": "page gutter below a 768 container",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/03-space/03-layout.md"
+					}
+				}
+			},
+			"md": {
+				"$value": "{space.32}",
+				"$description": "page gutter from a 768 container",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/03-space/03-layout.md"
+					}
+				}
+			},
+			"lg": {
+				"$value": "{space.48}",
+				"$description": "page gutter from a 1024 container",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/03-space/03-layout.md"
+					}
+				}
+			}
+		}
+	},
+	"radius": {
+		"$type": "dimension",
+		"none": {
+			"$value": {
+				"value": 0,
+				"unit": "rem"
+			},
+			"$description": "0px, anything that tiles or touches an edge",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/01-radius.md"
+				}
+			}
+		},
+		"2xs": {
+			"$value": {
+				"value": 0.125,
+				"unit": "rem"
+			},
+			"$description": "2px, data marks under 12px: heatmap cells, legend swatches",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/01-radius.md"
+				}
+			}
+		},
+		"xs": {
+			"$value": {
+				"value": 0.3125,
+				"unit": "rem"
+			},
+			"$description": "5px, 16px marks: checkbox, kbd",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/01-radius.md"
+				}
+			}
+		},
+		"sm": {
+			"$value": {
+				"value": 0.375,
+				"unit": "rem"
+			},
+			"$description": "6px, xs and sm controls, badges, tags, tooltips",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/01-radius.md"
+				}
+			}
+		},
+		"md": {
+			"$value": {
+				"value": 0.5,
+				"unit": "rem"
+			},
+			"$description": "8px, md and lg controls: buttons, inputs, selects, tabs, menu items",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/01-radius.md"
+				}
+			}
+		},
+		"lg": {
+			"$value": {
+				"value": 0.75,
+				"unit": "rem"
+			},
+			"$description": "12px, boxes: cards, panels, menus, popovers, toasts, table frames, code blocks",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/01-radius.md"
+				}
+			}
+		},
+		"xl": {
+			"$value": {
+				"value": 1,
+				"unit": "rem"
+			},
+			"$description": "16px, windows: dialogs, sheets, drawers, the command palette",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/01-radius.md"
+				}
+			}
+		},
+		"2xl": {
+			"$value": {
+				"value": 1.5,
+				"unit": "rem"
+			},
+			"$description": "24px, brand panels: color fields, hero frames, large media",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/01-radius.md"
+				}
+			}
+		},
+		"full": {
+			"$value": {
+				"value": 9999,
+				"unit": "px"
+			},
+			"$description": "full rounding is half the short side; a radius larger than any element clamps to exactly that, so one value serves every size. Circles, round-thumb tracks and thin bars only",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "proposed",
+					"source": "02-foundations/04-shape/01-radius.md"
+				}
+			}
+		}
+	},
+	"corner": {
+		"exponent": {
+			"$value": 5,
+			"$type": "number",
+			"$description": "superellipse exponent of every scale corner, the mark's curve. Full rounding stays circular",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/02-corners.md"
+				}
+			}
+		}
+	},
+	"stroke": {
+		"$type": "dimension",
+		"hairline": {
+			"$value": {
+				"value": 1,
+				"unit": "px"
+			},
+			"$description": "every structural line: borders, dividers, control edges, table rules",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/03-lines.md"
+				}
+			}
+		},
+		"state": {
+			"$value": {
+				"value": 2,
+				"unit": "px"
+			},
+			"$description": "state only: focus ring, selected outline, drop target, active tab underline",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/03-lines.md"
+				}
+			}
+		}
+	},
+	"focus": {
+		"$type": "dimension",
+		"width": {
+			"$value": "{stroke.state}",
+			"$description": "2px outline",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/03-lines.md"
+				}
+			}
+		},
+		"offset": {
+			"$value": {
+				"value": 2,
+				"unit": "px"
+			},
+			"$description": "2px offset, following the element's corner",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/03-lines.md"
+				}
+			}
+		}
+	},
+	"z": {
+		"$type": "number",
+		"content": {
+			"$value": 0,
+			"$description": "the page and its content",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/05-elevation/02-stacking.md"
+				}
+			}
+		},
+		"in-content": {
+			"$value": 10,
+			"$description": "sticky headers, pinned columns, drop lines, box select",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/05-elevation/02-stacking.md"
+				}
+			}
+		},
+		"stage": {
+			"$value": 20,
+			"$description": "non-modal windows, drop regions over them",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/05-elevation/02-stacking.md"
+				}
+			}
+		},
+		"chrome": {
+			"$value": 30,
+			"$description": "fixed app bars and navigation, the scrim under a chrome sheet",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/05-elevation/02-stacking.md"
+				}
+			}
+		},
+		"chrome-sheet": {
+			"$value": 40,
+			"$description": "navigation sheets on narrow screens, banners",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/05-elevation/02-stacking.md"
+				}
+			}
+		},
+		"overlay": {
+			"$value": 50,
+			"$description": "menus, popovers, tooltips, dialogs, drawers, sheets, command palette",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/05-elevation/02-stacking.md"
+				}
+			}
+		},
+		"toast": {
+			"$value": 60,
+			"$description": "toasts, above modals",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/05-elevation/02-stacking.md"
+				}
+			}
+		}
+	},
+	"icon": {
+		"$type": "dimension",
+		"xs": {
+			"$value": {
+				"value": 0.75,
+				"unit": "rem"
+			},
+			"$description": "12px, chevrons in trees, tag remove, badges; beside 11 text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/06-iconography/02-glyphs.md"
+				}
+			}
+		},
+		"sm": {
+			"$value": {
+				"value": 0.875,
+				"unit": "rem"
+			},
+			"$description": "14px, compact toolbars, pills; beside 12 text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/06-iconography/02-glyphs.md"
+				}
+			}
+		},
+		"md": {
+			"$value": {
+				"value": 1,
+				"unit": "rem"
+			},
+			"$description": "16px, default: buttons, menus, tabs, rows; beside 13 and 14 text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/06-iconography/02-glyphs.md"
+				}
+			}
+		},
+		"lg": {
+			"$value": {
+				"value": 1.25,
+				"unit": "rem"
+			},
+			"$description": "20px, touch chrome, sheet rows, prominent controls; beside 16 text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/06-iconography/02-glyphs.md"
+				}
+			}
+		},
+		"xl": {
+			"$value": {
+				"value": 1.5,
+				"unit": "rem"
+			},
+			"$description": "24px, section headers; beside 20 text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/06-iconography/02-glyphs.md"
+				}
+			}
+		},
+		"2xl": {
+			"$value": {
+				"value": 2,
+				"unit": "rem"
+			},
+			"$description": "32px, empty states, dialog leads; beside 24 text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/06-iconography/02-glyphs.md"
+				}
+			}
+		},
+		"3xl": {
+			"$value": {
+				"value": 3,
+				"unit": "rem"
+			},
+			"$description": "48px, page headers; beside 32 text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/06-iconography/02-glyphs.md"
+				}
+			}
+		}
+	},
+	"duration": {
+		"$type": "duration",
+		"instant": {
+			"$value": {
+				"value": 0,
+				"unit": "ms"
+			},
+			"$description": "state flips, press, selection",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/01-rules.md"
+				}
+			}
+		},
+		"fast": {
+			"$value": {
+				"value": 120,
+				"unit": "ms"
+			},
+			"$description": "hover, focus ring, toggles, small moves, exit of a dismissed transient",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/01-rules.md"
+				}
+			}
+		},
+		"base": {
+			"$value": {
+				"value": 180,
+				"unit": "ms"
+			},
+			"$description": "anchored surfaces, accordion, tab indicator, toast enter",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/01-rules.md"
+				}
+			}
+		},
+		"slow": {
+			"$value": {
+				"value": 280,
+				"unit": "ms"
+			},
+			"$description": "large surfaces, backdrops, chart mount, flash fades, progress fill",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/01-rules.md"
+				}
+			}
+		}
+	},
+	"ease": {
+		"$type": "cubicBezier",
+		"out": {
+			"$value": [
+				0.2,
+				0,
+				0,
+				1
+			],
+			"$description": "enter; moves that chase the pointer",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/01-rules.md"
+				}
+			}
+		},
+		"in": {
+			"$value": [
+				0.4,
+				0,
+				1,
+				1
+			],
+			"$description": "exit; never on enter",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/01-rules.md"
+				}
+			}
+		},
+		"in-out": {
+			"$value": [
+				0.4,
+				0,
+				0.2,
+				1
+			],
+			"$description": "on-screen move from A to B, a sheet settling after release",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/01-rules.md"
+				}
+			}
+		},
+		"linear": {
+			"$value": [
+				0,
+				0,
+				1,
+				1
+			],
+			"$description": "progress fill, loops. The linear curve written as a cubic bezier",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/01-rules.md"
+				}
+			}
+		}
+	},
+	"reduced": {
+		"$type": "duration",
+		"duration": {
+			"$value": {
+				"value": 0.01,
+				"unit": "ms"
+			},
+			"$description": "the doc asks for a near-zero duration, not none, so exits still complete; 0.01ms as the kit uses: under a frame, yet transition end events still fire",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "proposed",
+					"source": "02-foundations/07-motion/01-rules.md"
+				}
+			}
+		}
+	},
+	"timing": {
+		"$type": "duration",
+		"tooltip-delay": {
+			"$value": {
+				"value": 800,
+				"unit": "ms"
+			},
+			"$description": "tooltip open delay",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		},
+		"tooltip-skip": {
+			"$value": {
+				"value": 300,
+				"unit": "ms"
+			},
+			"$description": "tooltip open delay when moving between triggers",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		},
+		"skeleton-wait": {
+			"$value": {
+				"value": 300,
+				"unit": "ms"
+			},
+			"$description": "quick loads never flash a placeholder",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		},
+		"skeleton-handoff": {
+			"$value": {
+				"value": 150,
+				"unit": "ms"
+			},
+			"$description": "one skeleton hands to the next without a blank blink",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		},
+		"skeleton-pulse": {
+			"$value": {
+				"value": 2000,
+				"unit": "ms"
+			},
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		},
+		"flash-hold": {
+			"$value": {
+				"value": 600,
+				"unit": "ms"
+			},
+			"$description": "the flash holds between its fades",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		},
+		"copy-confirm": {
+			"$value": {
+				"value": 1200,
+				"unit": "ms"
+			},
+			"$description": "copy confirmation",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		},
+		"toast": {
+			"$value": {
+				"value": 5000,
+				"unit": "ms"
+			},
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		},
+		"toast-danger": {
+			"$value": {
+				"value": 8000,
+				"unit": "ms"
+			},
+			"$description": "an error is read, not glanced at",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		},
+		"spinner-turn": {
+			"$value": {
+				"value": 1000,
+				"unit": "ms"
+			},
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		}
+	},
+	"enter": {
+		"shift": {
+			"$value": {
+				"value": 0.25,
+				"unit": "rem"
+			},
+			"$type": "dimension",
+			"$description": "4px toward the anchor, for fade and shift",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		},
+		"scale": {
+			"$type": "number",
+			"anchored": {
+				"$value": 0.96,
+				"$description": "fade and scale from anchor: tooltip, context menu, command palette",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/07-motion/02-patterns.md"
+					}
+				}
+			},
+			"centered": {
+				"$value": 0.98,
+				"$description": "fade and scale centered: dialog",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/07-motion/02-patterns.md"
+					}
+				}
+			}
+		}
+	},
+	"drag": {
+		"source-opacity": {
+			"$value": 0.5,
+			"$type": "number",
+			"$description": "the drag source stays in place, dimmed to 50%",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		}
+	},
+	"press": {
+		"long": {
+			"$value": {
+				"value": 500,
+				"unit": "ms"
+			},
+			"$type": "duration",
+			"$description": "long-press opens the row's menu",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/08-input/02-touch.md"
+				}
+			}
+		},
+		"slop": {
+			"$value": {
+				"value": 10,
+				"unit": "px"
+			},
+			"$type": "dimension",
+			"$description": "drift before a press becomes a scroll; also cancels the pressed fill",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/08-input/02-touch.md"
+				}
+			}
+		}
+	}
+}

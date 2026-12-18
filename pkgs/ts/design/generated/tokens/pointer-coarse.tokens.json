@@ -1,0 +1,481 @@
+{
+	"type": {
+		"$type": "typography",
+		"reading": {
+			"$value": {
+				"fontFamily": "{font.interface}",
+				"fontSize": "{text.xl}",
+				"fontWeight": "{weight.regular}",
+				"letterSpacing": {
+					"value": -0.006,
+					"unit": "rem"
+				},
+				"lineHeight": 1.5
+			},
+			"$description": "16 on touch; lead 24 as on brand and docs surfaces (scale doc, xl 16/24)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "proposed",
+					"source": "02-foundations/08-input/01-pointer-mode.md"
+				}
+			}
+		},
+		"body": {
+			"$value": {
+				"fontFamily": "{font.interface}",
+				"fontSize": "{text.xl}",
+				"fontWeight": "{weight.regular}",
+				"letterSpacing": {
+					"value": -0.006,
+					"unit": "rem"
+				},
+				"lineHeight": 1.5
+			},
+			"$description": "16 on touch; lead 24, the scale doc's xl lead (the pointer doc fixes only the size)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "proposed",
+					"source": "02-foundations/08-input/01-pointer-mode.md"
+				}
+			}
+		},
+		"control": {
+			"$value": {
+				"fontFamily": "{font.interface}",
+				"fontSize": "{text.xl}",
+				"fontWeight": "{weight.medium}",
+				"letterSpacing": {
+					"value": -0.006,
+					"unit": "rem"
+				},
+				"lineHeight": 1
+			},
+			"$description": "16 on touch, the lg control label; line height equals the size; the control scale sets the height",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "proposed",
+					"source": "02-foundations/08-input/01-pointer-mode.md"
+				}
+			}
+		},
+		"small": {
+			"$value": {
+				"fontFamily": "{font.interface}",
+				"fontSize": "{text.base}",
+				"fontWeight": "{weight.regular}",
+				"letterSpacing": {
+					"value": 0,
+					"unit": "rem"
+				},
+				"lineHeight": 1.5384615384615385
+			},
+			"$description": "secondary text one step up, 12 to 13",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "proposed",
+					"source": "02-foundations/08-input/01-pointer-mode.md"
+				}
+			}
+		},
+		"caption": {
+			"$value": {
+				"fontFamily": "{font.interface}",
+				"fontSize": "{text.base}",
+				"fontWeight": "{weight.regular}",
+				"letterSpacing": {
+					"value": 0,
+					"unit": "rem"
+				},
+				"lineHeight": 1.5384615384615385
+			},
+			"$description": "one step up would be 12; the never-below-13 floor takes it to 13",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "proposed",
+					"source": "02-foundations/08-input/01-pointer-mode.md"
+				}
+			}
+		}
+	},
+	"size": {
+		"xs": {
+			"height": {
+				"$value": {
+					"value": 2.75,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "44px, every step takes the lg values on touch",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "proposed",
+						"source": "02-foundations/08-input/01-pointer-mode.md"
+					}
+				}
+			},
+			"pad-x": {
+				"$value": {
+					"value": 0.75,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "12px, every step takes the lg values on touch",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "proposed",
+						"source": "02-foundations/08-input/01-pointer-mode.md"
+					}
+				}
+			},
+			"glyph": {
+				"$value": "{icon.lg}",
+				"$type": "dimension",
+				"$description": "20px, every step takes the lg values on touch",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "proposed",
+						"source": "02-foundations/08-input/01-pointer-mode.md"
+					}
+				}
+			},
+			"label": {
+				"$value": "{text.xl}",
+				"$type": "dimension",
+				"$description": "16px, every step takes the lg values on touch",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "proposed",
+						"source": "02-foundations/08-input/01-pointer-mode.md"
+					}
+				}
+			},
+			"gap": {
+				"$value": {
+					"value": 0.5,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "8px, the lg gap; the glyph doc gives 8 at sm and up",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/06-iconography/02-glyphs.md"
+					}
+				}
+			},
+			"radius": {
+				"$value": "{radius.md}",
+				"$type": "dimension",
+				"$description": "radius follows the rendered height: 44 takes 8",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/04-shape/01-radius.md"
+					}
+				}
+			}
+		},
+		"sm": {
+			"height": {
+				"$value": {
+					"value": 2.75,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "44px, every step takes the lg values on touch",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "proposed",
+						"source": "02-foundations/08-input/01-pointer-mode.md"
+					}
+				}
+			},
+			"pad-x": {
+				"$value": {
+					"value": 0.75,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "12px, every step takes the lg values on touch",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "proposed",
+						"source": "02-foundations/08-input/01-pointer-mode.md"
+					}
+				}
+			},
+			"glyph": {
+				"$value": "{icon.lg}",
+				"$type": "dimension",
+				"$description": "20px, every step takes the lg values on touch",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "proposed",
+						"source": "02-foundations/08-input/01-pointer-mode.md"
+					}
+				}
+			},
+			"label": {
+				"$value": "{text.xl}",
+				"$type": "dimension",
+				"$description": "16px, every step takes the lg values on touch",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "proposed",
+						"source": "02-foundations/08-input/01-pointer-mode.md"
+					}
+				}
+			},
+			"gap": {
+				"$value": {
+					"value": 0.5,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "8px, the lg gap; the glyph doc gives 8 at sm and up",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/06-iconography/02-glyphs.md"
+					}
+				}
+			},
+			"radius": {
+				"$value": "{radius.md}",
+				"$type": "dimension",
+				"$description": "radius follows the rendered height: 44 takes 8",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/04-shape/01-radius.md"
+					}
+				}
+			}
+		},
+		"md": {
+			"height": {
+				"$value": {
+					"value": 2.75,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "44px, every step takes the lg values on touch",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "proposed",
+						"source": "02-foundations/08-input/01-pointer-mode.md"
+					}
+				}
+			},
+			"pad-x": {
+				"$value": {
+					"value": 0.75,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "12px, every step takes the lg values on touch",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "proposed",
+						"source": "02-foundations/08-input/01-pointer-mode.md"
+					}
+				}
+			},
+			"glyph": {
+				"$value": "{icon.lg}",
+				"$type": "dimension",
+				"$description": "20px, every step takes the lg values on touch",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "proposed",
+						"source": "02-foundations/08-input/01-pointer-mode.md"
+					}
+				}
+			},
+			"label": {
+				"$value": "{text.xl}",
+				"$type": "dimension",
+				"$description": "16px, every step takes the lg values on touch",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "proposed",
+						"source": "02-foundations/08-input/01-pointer-mode.md"
+					}
+				}
+			},
+			"gap": {
+				"$value": {
+					"value": 0.5,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "8px, the lg gap; the glyph doc gives 8 at sm and up",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/06-iconography/02-glyphs.md"
+					}
+				}
+			},
+			"radius": {
+				"$value": "{radius.md}",
+				"$type": "dimension",
+				"$description": "radius follows the rendered height: 44 takes 8",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/04-shape/01-radius.md"
+					}
+				}
+			}
+		},
+		"lg": {
+			"height": {
+				"$value": {
+					"value": 2.75,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "44px, every step takes the lg values on touch",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "proposed",
+						"source": "02-foundations/08-input/01-pointer-mode.md"
+					}
+				}
+			},
+			"pad-x": {
+				"$value": {
+					"value": 0.75,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "12px, every step takes the lg values on touch",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "proposed",
+						"source": "02-foundations/08-input/01-pointer-mode.md"
+					}
+				}
+			},
+			"glyph": {
+				"$value": "{icon.lg}",
+				"$type": "dimension",
+				"$description": "20px, every step takes the lg values on touch",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "proposed",
+						"source": "02-foundations/08-input/01-pointer-mode.md"
+					}
+				}
+			},
+			"label": {
+				"$value": "{text.xl}",
+				"$type": "dimension",
+				"$description": "16px, every step takes the lg values on touch",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "proposed",
+						"source": "02-foundations/08-input/01-pointer-mode.md"
+					}
+				}
+			},
+			"gap": {
+				"$value": {
+					"value": 0.5,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "8px, the lg gap; the glyph doc gives 8 at sm and up",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/06-iconography/02-glyphs.md"
+					}
+				}
+			},
+			"radius": {
+				"$value": "{radius.md}",
+				"$type": "dimension",
+				"$description": "radius follows the rendered height: 44 takes 8",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/04-shape/01-radius.md"
+					}
+				}
+			}
+		}
+	},
+	"row": {
+		"$type": "dimension",
+		"compact": {
+			"$value": {
+				"value": 2.75,
+				"unit": "rem"
+			},
+			"$description": "44px. Interactive rows go to 44 on touch; dense table and log rows are an open item, so every row step follows the interactive rule until it is decided",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "proposed",
+					"source": "02-foundations/08-input/01-pointer-mode.md"
+				}
+			}
+		},
+		"default": {
+			"$value": {
+				"value": 2.75,
+				"unit": "rem"
+			},
+			"$description": "44px. Interactive rows go to 44 on touch; dense table and log rows are an open item, so every row step follows the interactive rule until it is decided",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "proposed",
+					"source": "02-foundations/08-input/01-pointer-mode.md"
+				}
+			}
+		},
+		"roomy": {
+			"$value": {
+				"value": 2.75,
+				"unit": "rem"
+			},
+			"$description": "44px. Interactive rows go to 44 on touch; dense table and log rows are an open item, so every row step follows the interactive rule until it is decided",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "proposed",
+					"source": "02-foundations/08-input/01-pointer-mode.md"
+				}
+			}
+		}
+	},
+	"target": {
+		"$type": "dimension",
+		"size": {
+			"$value": {
+				"value": 44,
+				"unit": "px"
+			},
+			"$description": "44 x 44 minimum hit target, WCAG 2.5.5",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "04-accessibility/01-baseline.md"
+				}
+			}
+		},
+		"gap": {
+			"$value": {
+				"value": 8,
+				"unit": "px"
+			},
+			"$description": "adjacent independent targets keep at least 8 apart, so 44 areas never overlap",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "proposed",
+					"source": "02-foundations/08-input/01-pointer-mode.md"
+				}
+			}
+		}
+	}
+}
