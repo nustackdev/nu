@@ -36,6 +36,16 @@
 		"useIgnoreFile": true
 	},
 	"files": {
-		"includes": ["*/src/**", "*/*.ts", "*/*.json", "*.json"]
+		"includes": [
+			"*/src/**",
+			"*/*.ts",
+			"*/*.json",
+			"*.json",
+			"design/scripts/**",
+			"design/test/**",
+			"!design/test/fixtures/**",
+			"!design/generated/**",
+			"!design/src/generated/**"
+		]
 	}
 }

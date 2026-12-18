@@ -1,0 +1,5406 @@
+{
+	"role": {
+		"$type": "color",
+		"bg-brand-subtle": {
+			"$value": "{color.brand.violet.3}",
+			"$description": "emphasis: subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-brand-subtle-hover": {
+			"$value": "{color.brand.violet.4}",
+			"$description": "emphasis: subtle-hover",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-brand-subtle-press": {
+			"$value": "{color.brand.violet.5}",
+			"$description": "emphasis: subtle-press",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-brand-subtle": {
+			"$value": "{color.brand.violet.6}",
+			"$description": "emphasis: border-subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-brand": {
+			"$value": "{color.brand.violet.7}",
+			"$description": "emphasis: border",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-brand-strong": {
+			"$value": "{color.brand.violet.8}",
+			"$description": "emphasis: border-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-brand-bold": {
+			"$value": "{color.brand.violet.9}",
+			"$description": "emphasis: bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-brand-bold-hover": {
+			"$value": "{color.brand.violet.10}",
+			"$description": "emphasis: bold-hover",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-brand-bold": {
+			"$value": "{color.brand.violet.9}",
+			"$description": "emphasis: fill-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-brand": {
+			"$value": "{color.brand.violet.11}",
+			"$description": "emphasis: text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-brand-strong": {
+			"$value": "{color.brand.violet.12}",
+			"$description": "emphasis: text-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-on-brand-bold": {
+			"$value": "{color.content.slate.on-solid}",
+			"$description": "emphasis: on-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-accent-subtle": {
+			"$value": "{color.brand.azure.3}",
+			"$description": "emphasis: subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-accent-subtle-hover": {
+			"$value": "{color.brand.azure.4}",
+			"$description": "emphasis: subtle-hover",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-accent-subtle-press": {
+			"$value": "{color.brand.azure.5}",
+			"$description": "emphasis: subtle-press",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-accent-subtle": {
+			"$value": "{color.brand.azure.6}",
+			"$description": "emphasis: border-subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-accent": {
+			"$value": "{color.brand.azure.7}",
+			"$description": "emphasis: border",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-accent-strong": {
+			"$value": "{color.brand.azure.8}",
+			"$description": "emphasis: border-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-accent-bold": {
+			"$value": "{color.brand.azure.9}",
+			"$description": "emphasis: bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-accent-bold-hover": {
+			"$value": "{color.brand.azure.10}",
+			"$description": "emphasis: bold-hover",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-accent-bold": {
+			"$value": "{color.brand.azure.9}",
+			"$description": "emphasis: fill-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-accent": {
+			"$value": "{color.brand.azure.11}",
+			"$description": "emphasis: text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-accent-strong": {
+			"$value": "{color.brand.azure.12}",
+			"$description": "emphasis: text-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-on-accent-bold": {
+			"$value": "{color.content.slate.on-solid}",
+			"$description": "emphasis: on-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-success-subtle": {
+			"$value": "{color.status.green.3}",
+			"$description": "emphasis: subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-success-subtle-hover": {
+			"$value": "{color.status.green.4}",
+			"$description": "emphasis: subtle-hover",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-success-subtle-press": {
+			"$value": "{color.status.green.5}",
+			"$description": "emphasis: subtle-press",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-success-subtle": {
+			"$value": "{color.status.green.6}",
+			"$description": "emphasis: border-subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-success": {
+			"$value": "{color.status.green.7}",
+			"$description": "emphasis: border",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-success-strong": {
+			"$value": "{color.status.green.8}",
+			"$description": "emphasis: border-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-success-bold": {
+			"$value": "{color.status.green.9}",
+			"$description": "emphasis: bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-success-bold-hover": {
+			"$value": "{color.status.green.10}",
+			"$description": "emphasis: bold-hover",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-success-bold": {
+			"$value": "{color.status.green.9}",
+			"$description": "emphasis: fill-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-success": {
+			"$value": "{color.status.green.11}",
+			"$description": "emphasis: text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-success-strong": {
+			"$value": "{color.status.green.12}",
+			"$description": "emphasis: text-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-on-success-bold": {
+			"$value": "{color.content.slate.on-solid}",
+			"$description": "emphasis: on-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-success-dot": {
+			"$value": "{color.status.green.dot}",
+			"$description": "emphasis: dot",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-warning-subtle": {
+			"$value": "{color.status.amber.3}",
+			"$description": "emphasis: subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-warning-subtle-hover": {
+			"$value": "{color.status.amber.4}",
+			"$description": "emphasis: subtle-hover",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-warning-subtle-press": {
+			"$value": "{color.status.amber.5}",
+			"$description": "emphasis: subtle-press",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-warning-subtle": {
+			"$value": "{color.status.amber.6}",
+			"$description": "emphasis: border-subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-warning": {
+			"$value": "{color.status.amber.7}",
+			"$description": "emphasis: border",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-warning-strong": {
+			"$value": "{color.status.amber.8}",
+			"$description": "emphasis: border-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-warning-bold": {
+			"$value": "{color.status.amber.9}",
+			"$description": "emphasis: bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-warning-bold-hover": {
+			"$value": "{color.status.amber.10}",
+			"$description": "emphasis: bold-hover",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-warning-bold": {
+			"$value": "{color.status.amber.9}",
+			"$description": "emphasis: fill-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-warning": {
+			"$value": "{color.status.amber.11}",
+			"$description": "emphasis: text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-warning-strong": {
+			"$value": "{color.status.amber.12}",
+			"$description": "emphasis: text-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-on-warning-bold": {
+			"$value": "{color.content.slate.on-bright}",
+			"$description": "emphasis: on-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-warning-dot": {
+			"$value": "{color.status.amber.dot}",
+			"$description": "emphasis: dot",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-danger-subtle": {
+			"$value": "{color.status.red.3}",
+			"$description": "emphasis: subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-danger-subtle-hover": {
+			"$value": "{color.status.red.4}",
+			"$description": "emphasis: subtle-hover",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-danger-subtle-press": {
+			"$value": "{color.status.red.5}",
+			"$description": "emphasis: subtle-press",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-danger-subtle": {
+			"$value": "{color.status.red.6}",
+			"$description": "emphasis: border-subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-danger": {
+			"$value": "{color.status.red.7}",
+			"$description": "emphasis: border",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-danger-strong": {
+			"$value": "{color.status.red.8}",
+			"$description": "emphasis: border-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-danger-bold": {
+			"$value": "{color.status.red.9}",
+			"$description": "emphasis: bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-danger-bold-hover": {
+			"$value": "{color.status.red.10}",
+			"$description": "emphasis: bold-hover",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-danger-bold": {
+			"$value": "{color.status.red.9}",
+			"$description": "emphasis: fill-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-danger": {
+			"$value": "{color.status.red.11}",
+			"$description": "emphasis: text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-danger-strong": {
+			"$value": "{color.status.red.12}",
+			"$description": "emphasis: text-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-on-danger-bold": {
+			"$value": "{color.content.slate.on-solid}",
+			"$description": "emphasis: on-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-danger-dot": {
+			"$value": "{color.status.red.dot}",
+			"$description": "emphasis: dot",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-info-subtle": {
+			"$value": "{color.status.azure.3}",
+			"$description": "emphasis: subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-info-subtle-hover": {
+			"$value": "{color.status.azure.4}",
+			"$description": "emphasis: subtle-hover",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-info-subtle-press": {
+			"$value": "{color.status.azure.5}",
+			"$description": "emphasis: subtle-press",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-info-subtle": {
+			"$value": "{color.status.azure.6}",
+			"$description": "emphasis: border-subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-info": {
+			"$value": "{color.status.azure.7}",
+			"$description": "emphasis: border",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-info-strong": {
+			"$value": "{color.status.azure.8}",
+			"$description": "emphasis: border-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-info-bold": {
+			"$value": "{color.status.azure.9}",
+			"$description": "emphasis: bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-info-bold-hover": {
+			"$value": "{color.status.azure.10}",
+			"$description": "emphasis: bold-hover",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-info-bold": {
+			"$value": "{color.status.azure.9}",
+			"$description": "emphasis: fill-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-info": {
+			"$value": "{color.status.azure.11}",
+			"$description": "emphasis: text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-info-strong": {
+			"$value": "{color.status.azure.12}",
+			"$description": "emphasis: text-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-on-info-bold": {
+			"$value": "{color.content.slate.on-solid}",
+			"$description": "emphasis: on-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-info-dot": {
+			"$value": "{color.status.azure.dot}",
+			"$description": "emphasis: dot",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-neutral-subtle": {
+			"$value": "{color.identity.slate.subtler}",
+			"$description": "emphasis: subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-neutral-subtle-hover": {
+			"$value": "{color.identity.slate.subtle}",
+			"$description": "emphasis: subtle-hover",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-neutral-subtle": {
+			"$value": "{color.line.slate.subtle}",
+			"$description": "emphasis: border-subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-neutral": {
+			"$value": "{color.line.slate.default}",
+			"$description": "emphasis: border",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-neutral-strong": {
+			"$value": "{color.line.slate.strong}",
+			"$description": "emphasis: border-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-neutral-bold": {
+			"$value": "{color.identity.slate.bold}",
+			"$description": "emphasis: bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-neutral-bold": {
+			"$value": "{color.identity.slate.bold}",
+			"$description": "emphasis: fill-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-neutral": {
+			"$value": "{color.content.slate.secondary}",
+			"$description": "emphasis: text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-neutral-strong": {
+			"$value": "{color.content.slate.primary}",
+			"$description": "emphasis: text-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-on-neutral-bold": {
+			"$value": "{color.identity.slate.on-bold-slate}",
+			"$description": "emphasis: on-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-neutral-dot": {
+			"$value": "{color.status.slate.dot}",
+			"$description": "emphasis: dot",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-red-subtlest": {
+			"$value": "{color.identity.red.subtlest}",
+			"$description": "identity: subtlest",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-red-subtler": {
+			"$value": "{color.identity.red.subtler}",
+			"$description": "identity: subtler",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-red-subtle": {
+			"$value": "{color.identity.red.subtle}",
+			"$description": "identity: subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-red": {
+			"$value": "{color.identity.red.subtle}",
+			"$description": "identity: border",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-red-bold": {
+			"$value": "{color.identity.red.bold}",
+			"$description": "identity: bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-red-bold": {
+			"$value": "{color.identity.red.bold}",
+			"$description": "identity: fill-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-red-subtler": {
+			"$value": "{color.identity.red.subtler}",
+			"$description": "identity: fill-subtler",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-red-bold": {
+			"$value": "{color.identity.red.bold}",
+			"$description": "identity: stroke-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-red": {
+			"$value": "{color.identity.red.text}",
+			"$description": "identity: text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-red-strong": {
+			"$value": "{color.identity.red.text-bold}",
+			"$description": "identity: text-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-on-red-bold": {
+			"$value": "{color.identity.slate.on-bold-red}",
+			"$description": "identity: on-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-goldenrod-subtlest": {
+			"$value": "{color.identity.goldenrod.subtlest}",
+			"$description": "identity: subtlest",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-goldenrod-subtler": {
+			"$value": "{color.identity.goldenrod.subtler}",
+			"$description": "identity: subtler",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-goldenrod-subtle": {
+			"$value": "{color.identity.goldenrod.subtle}",
+			"$description": "identity: subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-goldenrod": {
+			"$value": "{color.identity.goldenrod.subtle}",
+			"$description": "identity: border",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-goldenrod-bold": {
+			"$value": "{color.identity.goldenrod.bold}",
+			"$description": "identity: bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-goldenrod-bold": {
+			"$value": "{color.identity.goldenrod.bold}",
+			"$description": "identity: fill-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-goldenrod-subtler": {
+			"$value": "{color.identity.goldenrod.subtler}",
+			"$description": "identity: fill-subtler",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-goldenrod-bold": {
+			"$value": "{color.identity.goldenrod.bold}",
+			"$description": "identity: stroke-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-goldenrod": {
+			"$value": "{color.identity.goldenrod.text}",
+			"$description": "identity: text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-goldenrod-strong": {
+			"$value": "{color.identity.goldenrod.text-bold}",
+			"$description": "identity: text-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-on-goldenrod-bold": {
+			"$value": "{color.identity.slate.on-bold-goldenrod}",
+			"$description": "identity: on-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-lime-subtlest": {
+			"$value": "{color.identity.lime.subtlest}",
+			"$description": "identity: subtlest",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-lime-subtler": {
+			"$value": "{color.identity.lime.subtler}",
+			"$description": "identity: subtler",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-lime-subtle": {
+			"$value": "{color.identity.lime.subtle}",
+			"$description": "identity: subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-lime": {
+			"$value": "{color.identity.lime.subtle}",
+			"$description": "identity: border",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-lime-bold": {
+			"$value": "{color.identity.lime.bold}",
+			"$description": "identity: bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-lime-bold": {
+			"$value": "{color.identity.lime.bold}",
+			"$description": "identity: fill-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-lime-subtler": {
+			"$value": "{color.identity.lime.subtler}",
+			"$description": "identity: fill-subtler",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-lime-bold": {
+			"$value": "{color.identity.lime.bold}",
+			"$description": "identity: stroke-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-lime": {
+			"$value": "{color.identity.lime.text}",
+			"$description": "identity: text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-lime-strong": {
+			"$value": "{color.identity.lime.text-bold}",
+			"$description": "identity: text-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-on-lime-bold": {
+			"$value": "{color.identity.slate.on-bold-lime}",
+			"$description": "identity: on-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-emerald-subtlest": {
+			"$value": "{color.identity.emerald.subtlest}",
+			"$description": "identity: subtlest",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-emerald-subtler": {
+			"$value": "{color.identity.emerald.subtler}",
+			"$description": "identity: subtler",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-emerald-subtle": {
+			"$value": "{color.identity.emerald.subtle}",
+			"$description": "identity: subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-emerald": {
+			"$value": "{color.identity.emerald.subtle}",
+			"$description": "identity: border",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-emerald-bold": {
+			"$value": "{color.identity.emerald.bold}",
+			"$description": "identity: bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-emerald-bold": {
+			"$value": "{color.identity.emerald.bold}",
+			"$description": "identity: fill-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-emerald-subtler": {
+			"$value": "{color.identity.emerald.subtler}",
+			"$description": "identity: fill-subtler",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-emerald-bold": {
+			"$value": "{color.identity.emerald.bold}",
+			"$description": "identity: stroke-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-emerald": {
+			"$value": "{color.identity.emerald.text}",
+			"$description": "identity: text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-emerald-strong": {
+			"$value": "{color.identity.emerald.text-bold}",
+			"$description": "identity: text-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-on-emerald-bold": {
+			"$value": "{color.identity.slate.on-bold-emerald}",
+			"$description": "identity: on-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-sky-subtlest": {
+			"$value": "{color.identity.sky.subtlest}",
+			"$description": "identity: subtlest",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-sky-subtler": {
+			"$value": "{color.identity.sky.subtler}",
+			"$description": "identity: subtler",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-sky-subtle": {
+			"$value": "{color.identity.sky.subtle}",
+			"$description": "identity: subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-sky": {
+			"$value": "{color.identity.sky.subtle}",
+			"$description": "identity: border",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-sky-bold": {
+			"$value": "{color.identity.sky.bold}",
+			"$description": "identity: bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-sky-bold": {
+			"$value": "{color.identity.sky.bold}",
+			"$description": "identity: fill-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-sky-subtler": {
+			"$value": "{color.identity.sky.subtler}",
+			"$description": "identity: fill-subtler",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-sky-bold": {
+			"$value": "{color.identity.sky.bold}",
+			"$description": "identity: stroke-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-sky": {
+			"$value": "{color.identity.sky.text}",
+			"$description": "identity: text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-sky-strong": {
+			"$value": "{color.identity.sky.text-bold}",
+			"$description": "identity: text-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-on-sky-bold": {
+			"$value": "{color.identity.slate.on-bold-sky}",
+			"$description": "identity: on-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-cobalt-subtlest": {
+			"$value": "{color.identity.cobalt.subtlest}",
+			"$description": "identity: subtlest",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-cobalt-subtler": {
+			"$value": "{color.identity.cobalt.subtler}",
+			"$description": "identity: subtler",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-cobalt-subtle": {
+			"$value": "{color.identity.cobalt.subtle}",
+			"$description": "identity: subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-cobalt": {
+			"$value": "{color.identity.cobalt.subtle}",
+			"$description": "identity: border",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-cobalt-bold": {
+			"$value": "{color.identity.cobalt.bold}",
+			"$description": "identity: bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-cobalt-bold": {
+			"$value": "{color.identity.cobalt.bold}",
+			"$description": "identity: fill-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-cobalt-subtler": {
+			"$value": "{color.identity.cobalt.subtler}",
+			"$description": "identity: fill-subtler",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-cobalt-bold": {
+			"$value": "{color.identity.cobalt.bold}",
+			"$description": "identity: stroke-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-cobalt": {
+			"$value": "{color.identity.cobalt.text}",
+			"$description": "identity: text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-cobalt-strong": {
+			"$value": "{color.identity.cobalt.text-bold}",
+			"$description": "identity: text-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-on-cobalt-bold": {
+			"$value": "{color.identity.slate.on-bold-cobalt}",
+			"$description": "identity: on-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-iris-subtlest": {
+			"$value": "{color.identity.iris.subtlest}",
+			"$description": "identity: subtlest",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-iris-subtler": {
+			"$value": "{color.identity.iris.subtler}",
+			"$description": "identity: subtler",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-iris-subtle": {
+			"$value": "{color.identity.iris.subtle}",
+			"$description": "identity: subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-iris": {
+			"$value": "{color.identity.iris.subtle}",
+			"$description": "identity: border",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-iris-bold": {
+			"$value": "{color.identity.iris.bold}",
+			"$description": "identity: bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-iris-bold": {
+			"$value": "{color.identity.iris.bold}",
+			"$description": "identity: fill-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-iris-subtler": {
+			"$value": "{color.identity.iris.subtler}",
+			"$description": "identity: fill-subtler",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-iris-bold": {
+			"$value": "{color.identity.iris.bold}",
+			"$description": "identity: stroke-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-iris": {
+			"$value": "{color.identity.iris.text}",
+			"$description": "identity: text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-iris-strong": {
+			"$value": "{color.identity.iris.text-bold}",
+			"$description": "identity: text-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-on-iris-bold": {
+			"$value": "{color.identity.slate.on-bold-iris}",
+			"$description": "identity: on-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-purple-subtlest": {
+			"$value": "{color.identity.purple.subtlest}",
+			"$description": "identity: subtlest",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-purple-subtler": {
+			"$value": "{color.identity.purple.subtler}",
+			"$description": "identity: subtler",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-purple-subtle": {
+			"$value": "{color.identity.purple.subtle}",
+			"$description": "identity: subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-purple": {
+			"$value": "{color.identity.purple.subtle}",
+			"$description": "identity: border",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-purple-bold": {
+			"$value": "{color.identity.purple.bold}",
+			"$description": "identity: bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-purple-bold": {
+			"$value": "{color.identity.purple.bold}",
+			"$description": "identity: fill-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-purple-subtler": {
+			"$value": "{color.identity.purple.subtler}",
+			"$description": "identity: fill-subtler",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-purple-bold": {
+			"$value": "{color.identity.purple.bold}",
+			"$description": "identity: stroke-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-purple": {
+			"$value": "{color.identity.purple.text}",
+			"$description": "identity: text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-purple-strong": {
+			"$value": "{color.identity.purple.text-bold}",
+			"$description": "identity: text-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-on-purple-bold": {
+			"$value": "{color.identity.slate.on-bold-purple}",
+			"$description": "identity: on-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-pink-subtlest": {
+			"$value": "{color.identity.pink.subtlest}",
+			"$description": "identity: subtlest",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-pink-subtler": {
+			"$value": "{color.identity.pink.subtler}",
+			"$description": "identity: subtler",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-pink-subtle": {
+			"$value": "{color.identity.pink.subtle}",
+			"$description": "identity: subtle",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-pink": {
+			"$value": "{color.identity.pink.subtle}",
+			"$description": "identity: border",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-pink-bold": {
+			"$value": "{color.identity.pink.bold}",
+			"$description": "identity: bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-pink-bold": {
+			"$value": "{color.identity.pink.bold}",
+			"$description": "identity: fill-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-pink-subtler": {
+			"$value": "{color.identity.pink.subtler}",
+			"$description": "identity: fill-subtler",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-pink-bold": {
+			"$value": "{color.identity.pink.bold}",
+			"$description": "identity: stroke-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-pink": {
+			"$value": "{color.identity.pink.text}",
+			"$description": "identity: text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-pink-strong": {
+			"$value": "{color.identity.pink.text-bold}",
+			"$description": "identity: text-strong",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-on-pink-bold": {
+			"$value": "{color.identity.slate.on-bold-pink}",
+			"$description": "identity: on-bold",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-surface-sunken": {
+			"$value": "{color.surface.slate.sunken}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-surface-sunken": {
+			"$value": "{color.surface.slate.sunken}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-surface-canvas": {
+			"$value": "{color.surface.slate.canvas}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-surface-canvas": {
+			"$value": "{color.surface.slate.canvas}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-surface-base": {
+			"$value": "{color.surface.slate.base}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-surface-base": {
+			"$value": "{color.surface.slate.base}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-surface-raised": {
+			"$value": "{color.surface.slate.raised}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-surface-raised": {
+			"$value": "{color.surface.slate.raised}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-surface-overlay": {
+			"$value": "{color.surface.slate.overlay}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-surface-overlay": {
+			"$value": "{color.surface.slate.overlay}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-primary": {
+			"$value": "{color.content.slate.primary}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-primary": {
+			"$value": "{color.content.slate.primary}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-primary": {
+			"$value": "{color.content.slate.primary}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-secondary": {
+			"$value": "{color.content.slate.secondary}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-secondary": {
+			"$value": "{color.content.slate.secondary}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-secondary": {
+			"$value": "{color.content.slate.secondary}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-tertiary": {
+			"$value": "{color.content.slate.tertiary}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-tertiary": {
+			"$value": "{color.content.slate.tertiary}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-tertiary": {
+			"$value": "{color.content.slate.tertiary}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-disabled": {
+			"$value": "{color.content.slate.disabled}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-disabled": {
+			"$value": "{color.content.slate.disabled}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-disabled": {
+			"$value": "{color.content.slate.disabled}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-subtle": {
+			"$value": "{color.line.slate.subtle}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-border-subtle": {
+			"$value": "{color.line.slate.subtle}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-default": {
+			"$value": "{color.line.slate.default}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-border-default": {
+			"$value": "{color.line.slate.default}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-strong": {
+			"$value": "{color.line.slate.strong}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-border-strong": {
+			"$value": "{color.line.slate.strong}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-control": {
+			"$value": "{color.line.slate.control}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-border-control": {
+			"$value": "{color.line.slate.control}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-control-hover": {
+			"$value": "{color.content.slate.tertiary}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-input": {
+			"$value": "{color.surface.slate.raised}",
+			"$description": "structure",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-hover": {
+			"$value": "{color.state.slate.hover}",
+			"$description": "interaction",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-press": {
+			"$value": "{color.state.slate.press}",
+			"$description": "interaction",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-press-strong": {
+			"$value": "{color.state.slate.press-strong}",
+			"$description": "interaction",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-selected": {
+			"$value": "{color.state.azure.selection}",
+			"$description": "interaction",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-here": {
+			"$value": "{color.state.slate.press}",
+			"$description": "interaction",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-here-bold": {
+			"$value": "{color.action.violet.primary}",
+			"$description": "interaction",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-active": {
+			"$value": "{color.action.violet.primary}",
+			"$description": "interaction",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-active": {
+			"$value": "{color.action.violet.primary}",
+			"$description": "interaction",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"ring-focus": {
+			"$value": "{color.action.violet.focus}",
+			"$description": "interaction",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-match": {
+			"$value": "{color.status.amber.3}",
+			"$description": "interaction",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-match": {
+			"$value": "{color.status.amber.7}",
+			"$description": "interaction",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-action-primary": {
+			"$value": "{color.action.violet.primary}",
+			"$description": "action",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-action-primary-hover": {
+			"$value": "{color.action.violet.primary-hover}",
+			"$description": "action",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-action-primary-press": {
+			"$value": "{color.action.violet.primary-press}",
+			"$description": "action",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-on-action-primary": {
+			"$value": "{color.content.slate.on-solid}",
+			"$description": "action",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-action-destructive": {
+			"$value": "{color.action.red.destructive}",
+			"$description": "action",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-action-destructive-hover": {
+			"$value": "{color.action.red.destructive-hover}",
+			"$description": "action",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-action-destructive-press": {
+			"$value": "{color.action.red.destructive-press}",
+			"$description": "action",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-on-action-destructive": {
+			"$value": "{color.content.slate.on-solid}",
+			"$description": "action",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-action-primary": {
+			"$value": "{color.action.violet.primary-ring}",
+			"$description": "action",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-action-secondary": {
+			"$value": "{color.action.slate.secondary}",
+			"$description": "action",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-action-secondary-hover": {
+			"$value": "{color.action.slate.secondary-hover}",
+			"$description": "action",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-action-secondary-press": {
+			"$value": "{color.action.slate.secondary-press}",
+			"$description": "action",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-action-secondary": {
+			"$value": "{color.line.slate.default}",
+			"$description": "action",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-on-action-secondary": {
+			"$value": "{color.content.slate.primary}",
+			"$description": "action",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-link": {
+			"$value": "{color.action.violet.link}",
+			"$description": "action",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-link-hover": {
+			"$value": "{color.action.violet.link-hover}",
+			"$description": "action",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-disabled": {
+			"$value": "{color.action.slate.disabled}",
+			"$description": "action",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-on-disabled": {
+			"$value": "{color.action.slate.disabled-label}",
+			"$description": "action",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-disabled": {
+			"$value": "{color.line.slate.subtle}",
+			"$description": "action",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-checked": {
+			"$value": "{color.action.violet.primary}",
+			"$description": "controls",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-checked": {
+			"$value": "{color.action.violet.primary}",
+			"$description": "controls",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-checked-hover": {
+			"$value": "{color.action.violet.primary-hover}",
+			"$description": "controls",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-checked-hover": {
+			"$value": "{color.action.violet.primary-hover}",
+			"$description": "controls",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-checked-press": {
+			"$value": "{color.action.violet.primary-press}",
+			"$description": "controls",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"border-checked-press": {
+			"$value": "{color.action.violet.primary-press}",
+			"$description": "controls",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-on-checked": {
+			"$value": "{color.content.slate.on-solid}",
+			"$description": "controls",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-on-checked": {
+			"$value": "{color.content.slate.on-solid}",
+			"$description": "controls",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-track": {
+			"$value": "{color.state.slate.press}",
+			"$description": "controls",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-track-strong": {
+			"$value": "{color.state.slate.press-strong}",
+			"$description": "controls",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-track": {
+			"$value": "{color.line.slate.subtle}",
+			"$description": "controls",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-track": {
+			"$value": "{color.line.slate.strong}",
+			"$description": "controls",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-value": {
+			"$value": "{color.action.violet.primary}",
+			"$description": "controls",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-value": {
+			"$value": "{color.action.violet.primary}",
+			"$description": "controls",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-value-subtle": {
+			"$value": "{color.content.slate.tertiary}",
+			"$description": "controls",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-thumb": {
+			"$value": "{color.surface.slate.overlay}",
+			"$description": "controls",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-scrim": {
+			"$value": "{color.overlay.slate.scrim}",
+			"$description": "overlay",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-scrim-media": {
+			"$value": "{color.overlay.slate.media-scrim}",
+			"$description": "overlay",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-media-chip": {
+			"$value": "{color.overlay.slate.media-chip}",
+			"$description": "overlay",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-media": {
+			"$value": "{color.overlay.slate.media-fg}",
+			"$description": "overlay",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-brand-ground-dark": {
+			"$value": "{color.brand.slate.ground-dark}",
+			"$description": "brand-grounds",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-on-brand-ground-dark": {
+			"$value": "{color.brand.slate.ink-on-dark}",
+			"$description": "brand-grounds",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-brand-on-brand-ground-dark": {
+			"$value": "{color.brand.violet.text-on-dark}",
+			"$description": "brand-grounds",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-accent-on-brand-ground-dark": {
+			"$value": "{color.brand.azure.text-on-dark}",
+			"$description": "brand-grounds",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-mark-on-brand-ground-dark": {
+			"$value": "{color.brand.violet.mark-on-dark}",
+			"$description": "brand-grounds",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-brand-ground-light": {
+			"$value": "{color.brand.slate.ground-light}",
+			"$description": "brand-grounds",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-on-brand-ground-light": {
+			"$value": "{color.brand.slate.ink-on-light}",
+			"$description": "brand-grounds",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-brand-on-brand-ground-light": {
+			"$value": "{color.brand.violet.text-on-light}",
+			"$description": "brand-grounds",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-accent-on-brand-ground-light": {
+			"$value": "{color.brand.azure.text-on-light}",
+			"$description": "brand-grounds",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-mark-on-brand-ground-light": {
+			"$value": "{color.brand.violet.mark-on-light}",
+			"$description": "brand-grounds",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-c1": {
+			"$value": "{color.data.cobalt.c1}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-chart-c1": {
+			"$value": "{color.data.cobalt.c1}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-c2": {
+			"$value": "{color.data.goldenrod.c2}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-chart-c2": {
+			"$value": "{color.data.goldenrod.c2}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-c3": {
+			"$value": "{color.data.tomato.c3}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-chart-c3": {
+			"$value": "{color.data.tomato.c3}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-c4": {
+			"$value": "{color.data.teal.c4}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-chart-c4": {
+			"$value": "{color.data.teal.c4}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-c5": {
+			"$value": "{color.data.green.c5}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-chart-c5": {
+			"$value": "{color.data.green.c5}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-c6": {
+			"$value": "{color.data.pink.c6}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-chart-c6": {
+			"$value": "{color.data.pink.c6}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-c7": {
+			"$value": "{color.data.violet.c7}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-chart-c7": {
+			"$value": "{color.data.violet.c7}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-c8": {
+			"$value": "{color.data.cobalt.c8}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-chart-c8": {
+			"$value": "{color.data.cobalt.c8}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-c9": {
+			"$value": "{color.data.copper.c9}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-chart-c9": {
+			"$value": "{color.data.copper.c9}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-c10": {
+			"$value": "{color.data.slate.c10}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"stroke-chart-c10": {
+			"$value": "{color.data.slate.c10}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-s1": {
+			"$value": "{color.data.cobalt.s1}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-chart-s1": {
+			"$value": "{color.data.cobalt.s1}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-s2": {
+			"$value": "{color.data.cobalt.s2}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-chart-s2": {
+			"$value": "{color.data.cobalt.s2}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-s3": {
+			"$value": "{color.data.cobalt.s3}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-chart-s3": {
+			"$value": "{color.data.cobalt.s3}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-s4": {
+			"$value": "{color.data.cobalt.s4}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-chart-s4": {
+			"$value": "{color.data.cobalt.s4}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-s5": {
+			"$value": "{color.data.cobalt.s5}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-chart-s5": {
+			"$value": "{color.data.cobalt.s5}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-s6": {
+			"$value": "{color.data.cobalt.s6}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-chart-s6": {
+			"$value": "{color.data.cobalt.s6}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-s7": {
+			"$value": "{color.data.cobalt.s7}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-chart-s7": {
+			"$value": "{color.data.cobalt.s7}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-s8": {
+			"$value": "{color.data.cobalt.s8}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-chart-s8": {
+			"$value": "{color.data.cobalt.s8}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-s9": {
+			"$value": "{color.data.cobalt.s9}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-chart-s9": {
+			"$value": "{color.data.cobalt.s9}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-below-4": {
+			"$value": "{color.data.azure.below-4}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-below-3": {
+			"$value": "{color.data.azure.below-3}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-below-2": {
+			"$value": "{color.data.azure.below-2}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-below-1": {
+			"$value": "{color.data.azure.below-1}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-center": {
+			"$value": "{color.data.slate.center}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-above-1": {
+			"$value": "{color.data.orange.above-1}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-above-2": {
+			"$value": "{color.data.orange.above-2}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-above-3": {
+			"$value": "{color.data.orange.above-3}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"fill-chart-above-4": {
+			"$value": "{color.data.orange.above-4}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-delta-up": {
+			"$value": "{color.data.orange.above-4}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-delta-down": {
+			"$value": "{color.data.azure.below-4}",
+			"$description": "data",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-code": {
+			"$value": "{color.code.slate.ground}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-code-inline": {
+			"$value": "{color.state.slate.hover}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"syntax-text": {
+			"$value": "{color.code.slate.text}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"syntax-comment": {
+			"$value": "{color.code.slate.comment}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"syntax-keyword": {
+			"$value": "{color.code.red.keyword}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"syntax-invalid": {
+			"$value": "{color.code.red.invalid}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"syntax-string": {
+			"$value": "{color.code.azure.string}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"syntax-constant": {
+			"$value": "{color.code.azure.constant}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"syntax-function": {
+			"$value": "{color.code.violet.function}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"syntax-variable": {
+			"$value": "{color.code.orange.variable}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"syntax-tag": {
+			"$value": "{color.code.green.tag}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"syntax-heading": {
+			"$value": "{color.code.cobalt.heading}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"syntax-list": {
+			"$value": "{color.code.goldenrod.list}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"syntax-meta": {
+			"$value": "{color.code.slate.comment}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"syntax-punctuation": {
+			"$value": "{color.code.slate.text}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"syntax-type": {
+			"$value": "{color.code.orange.variable}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"syntax-regexp": {
+			"$value": "{color.code.green.tag}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-diff-added-line": {
+			"$value": "{color.code.green.added-line}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-diff-added-word": {
+			"$value": "{color.code.green.added-word}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-diff-added-gutter": {
+			"$value": "{color.code.green.added-gutter}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-diff-added-marker": {
+			"$value": "{color.code.green.added-marker}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-diff-removed-line": {
+			"$value": "{color.code.red.removed-line}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-diff-removed-word": {
+			"$value": "{color.code.red.removed-word}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-diff-removed-gutter": {
+			"$value": "{color.code.red.removed-gutter}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"text-diff-removed-marker": {
+			"$value": "{color.code.red.removed-marker}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"ansi-black": {
+			"$value": "{color.code.slate.ansi-black}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"ansi-bright-black": {
+			"$value": "{color.code.slate.ansi-bright-black}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"ansi-red": {
+			"$value": "{color.code.red.ansi-red}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"ansi-bright-red": {
+			"$value": "{color.code.red.ansi-bright-red}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"ansi-green": {
+			"$value": "{color.code.green.ansi-green}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"ansi-bright-green": {
+			"$value": "{color.code.green.ansi-bright-green}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"ansi-yellow": {
+			"$value": "{color.code.goldenrod.ansi-yellow}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"ansi-bright-yellow": {
+			"$value": "{color.code.goldenrod.ansi-bright-yellow}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"ansi-blue": {
+			"$value": "{color.code.azure.ansi-blue}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"ansi-bright-blue": {
+			"$value": "{color.code.azure.ansi-bright-blue}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"ansi-magenta": {
+			"$value": "{color.code.violet.ansi-magenta}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"ansi-bright-magenta": {
+			"$value": "{color.code.violet.ansi-bright-magenta}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"ansi-cyan": {
+			"$value": "{color.code.cyan.ansi-cyan}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"ansi-bright-cyan": {
+			"$value": "{color.code.cyan.ansi-bright-cyan}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"ansi-white": {
+			"$value": "{color.code.slate.ansi-white}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"ansi-bright-white": {
+			"$value": "{color.code.slate.ansi-bright-white}",
+			"$description": "code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-divider": {
+			"$value": "{color.line.slate.subtle}",
+			"$description": "exception: a divider drawn as a box (a 1px element, a resize rail at rest)",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-scrollbar": {
+			"$value": "{color.line.slate.strong}",
+			"$description": "exception: scrollbar thumb",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		},
+		"bg-scrollbar-hover": {
+			"$value": "{color.line.slate.control}",
+			"$description": "exception: scrollbar thumb under the pointer",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "03-tokens/04-roles.md"
+				}
+			}
+		}
+	},
+	"font": {
+		"$type": "fontFamily",
+		"interface": {
+			"$value": [
+				"Inter",
+				"ui-sans-serif",
+				"system-ui",
+				"-apple-system",
+				"BlinkMacSystemFont",
+				"Segoe UI",
+				"Roboto",
+				"Helvetica Neue",
+				"Arial",
+				"sans-serif"
+			],
+			"$description": "Inter, self-hosted, the system UI stack as fallback",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/01-faces.md"
+				}
+			}
+		},
+		"code": {
+			"$value": [
+				"JetBrains Mono",
+				"ui-monospace",
+				"SFMono-Regular",
+				"SF Mono",
+				"Menlo",
+				"Monaco",
+				"Consolas",
+				"Liberation Mono",
+				"Courier New",
+				"monospace"
+			],
+			"$description": "JetBrains Mono, ligatures off everywhere",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/01-faces.md"
+				}
+			}
+		},
+		"display": {
+			"$value": [
+				"Ubuntu Sans",
+				"ui-sans-serif",
+				"system-ui",
+				"-apple-system",
+				"BlinkMacSystemFont",
+				"Segoe UI",
+				"Roboto",
+				"Helvetica Neue",
+				"Arial",
+				"sans-serif"
+			],
+			"$description": "brand surfaces above 32 and the wordmark only",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/01-faces.md"
+				}
+			}
+		},
+		"emoji": {
+			"$value": [
+				"Apple Color Emoji",
+				"Segoe UI Emoji",
+				"Noto Color Emoji",
+				"sans-serif"
+			],
+			"$description": "the doc asks for the platform's color emoji font; the stack names each platform's, as the kit does",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "proposed",
+					"source": "02-foundations/02-typography/01-faces.md"
+				}
+			}
+		}
+	},
+	"weight": {
+		"$type": "fontWeight",
+		"regular": {
+			"$value": 400,
+			"$description": "body, reading, input, table values",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"medium": {
+			"$value": 500,
+			"$description": "controls, selected items, labels",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"semibold": {
+			"$value": 600,
+			"$description": "titles 14 to 20, strong emphasis",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"bold": {
+			"$value": 700,
+			"$description": "titles at 24 and 32 only",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		}
+	},
+	"text": {
+		"$type": "dimension",
+		"xs": {
+			"$value": {
+				"value": 0.6875,
+				"unit": "rem"
+			},
+			"$description": "11px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"sm": {
+			"$value": {
+				"value": 0.75,
+				"unit": "rem"
+			},
+			"$description": "12px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"base": {
+			"$value": {
+				"value": 0.8125,
+				"unit": "rem"
+			},
+			"$description": "13px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"lg": {
+			"$value": {
+				"value": 0.875,
+				"unit": "rem"
+			},
+			"$description": "14px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"xl": {
+			"$value": {
+				"value": 1,
+				"unit": "rem"
+			},
+			"$description": "16px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"2xl": {
+			"$value": {
+				"value": 1.25,
+				"unit": "rem"
+			},
+			"$description": "20px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"3xl": {
+			"$value": {
+				"value": 1.5,
+				"unit": "rem"
+			},
+			"$description": "24px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"display": {
+			"$value": {
+				"value": 2,
+				"unit": "rem"
+			},
+			"$description": "32px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		}
+	},
+	"leading": {
+		"$type": "dimension",
+		"xs": {
+			"$value": {
+				"value": 1,
+				"unit": "rem"
+			},
+			"$description": "UI line height 16px, on the 4px grid",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"sm": {
+			"$value": {
+				"value": 1,
+				"unit": "rem"
+			},
+			"$description": "UI line height 16px, on the 4px grid",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"base": {
+			"$value": {
+				"value": 1.25,
+				"unit": "rem"
+			},
+			"$description": "UI line height 20px, on the 4px grid",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"lg": {
+			"$value": {
+				"value": 1.25,
+				"unit": "rem"
+			},
+			"$description": "UI line height 20px, on the 4px grid",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"xl": {
+			"$value": {
+				"value": 1.5,
+				"unit": "rem"
+			},
+			"$description": "UI line height 24px, on the 4px grid",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"2xl": {
+			"$value": {
+				"value": 1.75,
+				"unit": "rem"
+			},
+			"$description": "UI line height 28px, on the 4px grid",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"3xl": {
+			"$value": {
+				"value": 2,
+				"unit": "rem"
+			},
+			"$description": "UI line height 32px, on the 4px grid",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"display": {
+			"$value": {
+				"value": 2.5,
+				"unit": "rem"
+			},
+			"$description": "UI line height 40px, on the 4px grid",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		}
+	},
+	"tracking": {
+		"$type": "dimension",
+		"xs": {
+			"$value": {
+				"value": 0.006875,
+				"unit": "rem"
+			},
+			"$description": "0.01em at 11px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"sm": {
+			"$value": {
+				"value": 0.00375,
+				"unit": "rem"
+			},
+			"$description": "0.005em at 12px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"base": {
+			"$value": {
+				"value": 0,
+				"unit": "rem"
+			},
+			"$description": "0em at 13px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"lg": {
+			"$value": {
+				"value": -0.002625,
+				"unit": "rem"
+			},
+			"$description": "-0.003em at 14px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"xl": {
+			"$value": {
+				"value": -0.006,
+				"unit": "rem"
+			},
+			"$description": "-0.006em at 16px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"2xl": {
+			"$value": {
+				"value": -0.0125,
+				"unit": "rem"
+			},
+			"$description": "-0.01em at 20px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"3xl": {
+			"$value": {
+				"value": -0.0225,
+				"unit": "rem"
+			},
+			"$description": "-0.015em at 24px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"display": {
+			"$value": {
+				"value": -0.04,
+				"unit": "rem"
+			},
+			"$description": "-0.02em at 32px",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		}
+	},
+	"type": {
+		"$type": "typography",
+		"display": {
+			"$value": {
+				"fontFamily": "{font.interface}",
+				"fontSize": "{text.display}",
+				"fontWeight": "{weight.bold}",
+				"letterSpacing": {
+					"value": -0.04,
+					"unit": "rem"
+				},
+				"lineHeight": 1.25
+			},
+			"$description": "rare hero in the product",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"title-1": {
+			"$value": {
+				"fontFamily": "{font.interface}",
+				"fontSize": "{text.3xl}",
+				"fontWeight": "{weight.bold}",
+				"letterSpacing": {
+					"value": -0.0225,
+					"unit": "rem"
+				},
+				"lineHeight": 1.3333333333333333
+			},
+			"$description": "page title, h1",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"title-2": {
+			"$value": {
+				"fontFamily": "{font.interface}",
+				"fontSize": "{text.2xl}",
+				"fontWeight": "{weight.semibold}",
+				"letterSpacing": {
+					"value": -0.0125,
+					"unit": "rem"
+				},
+				"lineHeight": 1.4
+			},
+			"$description": "dialog and card title, h2",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"title-3": {
+			"$value": {
+				"fontFamily": "{font.interface}",
+				"fontSize": "{text.xl}",
+				"fontWeight": "{weight.semibold}",
+				"letterSpacing": {
+					"value": -0.006,
+					"unit": "rem"
+				},
+				"lineHeight": 1.5
+			},
+			"$description": "section title, h3",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"title-4": {
+			"$value": {
+				"fontFamily": "{font.interface}",
+				"fontSize": "{text.lg}",
+				"fontWeight": "{weight.semibold}",
+				"letterSpacing": {
+					"value": -0.002625,
+					"unit": "rem"
+				},
+				"lineHeight": 1.4285714285714286
+			},
+			"$description": "group title, h4",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"overline": {
+			"$value": {
+				"fontFamily": "{font.interface}",
+				"fontSize": "{text.xs}",
+				"fontWeight": "{weight.medium}",
+				"letterSpacing": {
+					"value": 0.017188,
+					"unit": "rem"
+				},
+				"lineHeight": 1.4545454545454546
+			},
+			"$description": "uppercase, +0.025em; column headers, eyebrows. Stays xs on touch: the setting doc fixes it at xs",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/03-setting.md"
+				}
+			}
+		},
+		"code": {
+			"$value": {
+				"fontFamily": "{font.code}",
+				"fontSize": "{text.sm}",
+				"fontWeight": "{weight.regular}",
+				"letterSpacing": {
+					"value": 0,
+					"unit": "rem"
+				},
+				"lineHeight": 1.5
+			},
+			"$description": "editors and logs at 12/18, unchanged on touch. Tracking 0: the doc's tracking curve is Inter's, not the mono's",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "proposed",
+					"source": "02-foundations/02-typography/03-setting.md"
+				}
+			}
+		},
+		"kbd": {
+			"$value": {
+				"fontFamily": "{font.code}",
+				"fontSize": "{text.xs}",
+				"fontWeight": "{weight.medium}",
+				"letterSpacing": {
+					"value": 0,
+					"unit": "rem"
+				},
+				"lineHeight": 1
+			},
+			"$description": "shortcut keys, xs mono 500, line height equals the size; the control scale sets the height. Tracking 0, as for code",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "proposed",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		}
+	},
+	"space": {
+		"1": {
+			"$value": {
+				"value": 1,
+				"unit": "px"
+			},
+			"$description": "only the gap that keeps two adjacent fills apart",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"2": {
+			"$value": {
+				"value": 0.125,
+				"unit": "rem"
+			},
+			"$description": "2px, half step, inside a control only: pad-y, pad-x, icon to label",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"4": {
+			"$value": {
+				"value": 0.25,
+				"unit": "rem"
+			},
+			"$description": "4px, inside a control: tightest gap, chip padding",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"6": {
+			"$value": {
+				"value": 0.375,
+				"unit": "rem"
+			},
+			"$description": "6px, half step, inside a control only: pad-y, pad-x, icon to label",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"8": {
+			"$value": {
+				"value": 0.5,
+				"unit": "rem"
+			},
+			"$description": "8px, inside a component: small groups, row padding, form row gap",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"10": {
+			"$value": {
+				"value": 0.625,
+				"unit": "rem"
+			},
+			"$description": "10px, half step, inside a control only: pad-y, pad-x, icon to label",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"12": {
+			"$value": {
+				"value": 0.75,
+				"unit": "rem"
+			},
+			"$description": "12px, inside a component: small groups, row padding, form row gap",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"16": {
+			"$value": {
+				"value": 1,
+				"unit": "rem"
+			},
+			"$description": "16px, component: card padding, dialog sections, small-screen keyline",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"20": {
+			"$value": {
+				"value": 1.25,
+				"unit": "rem"
+			},
+			"$description": "20px, between components: section gap in a panel, dialog body",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"24": {
+			"$value": {
+				"value": 1.5,
+				"unit": "rem"
+			},
+			"$description": "24px, between components: section gap in a panel, dialog body",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"32": {
+			"$value": {
+				"value": 2,
+				"unit": "rem"
+			},
+			"$description": "32px, page: gutters, large section breaks",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"40": {
+			"$value": {
+				"value": 2.5,
+				"unit": "rem"
+			},
+			"$description": "40px, page: gutters, large section breaks",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"48": {
+			"$value": {
+				"value": 3,
+				"unit": "rem"
+			},
+			"$description": "48px, page: gutters, large section breaks",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"64": {
+			"$value": {
+				"value": 4,
+				"unit": "rem"
+			},
+			"$description": "64px, brand surfaces: gaps between sections",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"80": {
+			"$value": {
+				"value": 5,
+				"unit": "rem"
+			},
+			"$description": "80px, brand surfaces: gaps between sections",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"96": {
+			"$value": {
+				"value": 6,
+				"unit": "rem"
+			},
+			"$description": "96px, brand surfaces: gaps between sections",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/01-spacing.md"
+				}
+			}
+		},
+		"$type": "dimension"
+	},
+	"row": {
+		"$type": "dimension",
+		"touch": {
+			"$value": {
+				"value": 2.75,
+				"unit": "rem"
+			},
+			"$description": "44px, rows of a touch surface",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/02-sizes.md"
+				}
+			}
+		},
+		"gap": {
+			"$value": {
+				"value": 1,
+				"unit": "px"
+			},
+			"$description": "at least 1px between stacked rows, so two filled rows never merge",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/02-sizes.md"
+				}
+			}
+		}
+	},
+	"width": {
+		"$type": "dimension",
+		"$description": "content width caps; full (100%, edge to edge canvases and split views) is width: 100%, not a token",
+		"form": {
+			"$value": {
+				"value": 30,
+				"unit": "rem"
+			},
+			"$description": "480px cap, single-column forms, settings",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/03-layout.md"
+				}
+			}
+		},
+		"stack": {
+			"$value": {
+				"value": 35,
+				"unit": "rem"
+			},
+			"$description": "560px cap, the width placed layouts stack below, not a page width",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/03-layout.md"
+				}
+			}
+		},
+		"prose": {
+			"$value": {
+				"value": 40,
+				"unit": "rem"
+			},
+			"$description": "640px cap, reading pages, docs body",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/03-layout.md"
+				}
+			}
+		},
+		"panel": {
+			"$value": {
+				"value": 60,
+				"unit": "rem"
+			},
+			"$description": "960px cap, side panels, detail views",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/03-layout.md"
+				}
+			}
+		},
+		"main": {
+			"$value": {
+				"value": 75,
+				"unit": "rem"
+			},
+			"$description": "1200px cap, a site's main column, a centered page",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/03-layout.md"
+				}
+			}
+		},
+		"dashboard": {
+			"$value": {
+				"value": 87.5,
+				"unit": "rem"
+			},
+			"$description": "1400px cap, wide tools, dashboards, brand scenes",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/03-layout.md"
+				}
+			}
+		},
+		"measure": {
+			"$value": {
+				"value": 37,
+				"unit": "rem"
+			},
+			"$description": "592px cap, running text at the reading size, about 75 characters",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/03-layout.md"
+				}
+			}
+		}
+	},
+	"layout": {
+		"$type": "dimension",
+		"keyline": {
+			"$value": "{space.16}",
+			"$description": "small-screen keyline, 16 from each side",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/03-layout.md"
+				}
+			}
+		},
+		"edge": {
+			"$value": "{space.8}",
+			"$description": "clearance floating content keeps from the window edges",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/03-layout.md"
+				}
+			}
+		},
+		"gutter": {
+			"sm": {
+				"$value": "{space.16}",
+				"$description": "page gutter below a 768 container",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/03-space/03-layout.md"
+					}
+				}
+			},
+			"md": {
+				"$value": "{space.32}",
+				"$description": "page gutter from a 768 container",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/03-space/03-layout.md"
+					}
+				}
+			},
+			"lg": {
+				"$value": "{space.48}",
+				"$description": "page gutter from a 1024 container",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/03-space/03-layout.md"
+					}
+				}
+			}
+		}
+	},
+	"radius": {
+		"$type": "dimension",
+		"none": {
+			"$value": {
+				"value": 0,
+				"unit": "rem"
+			},
+			"$description": "0px, anything that tiles or touches an edge",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/01-radius.md"
+				}
+			}
+		},
+		"2xs": {
+			"$value": {
+				"value": 0.125,
+				"unit": "rem"
+			},
+			"$description": "2px, data marks under 12px: heatmap cells, legend swatches",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/01-radius.md"
+				}
+			}
+		},
+		"xs": {
+			"$value": {
+				"value": 0.3125,
+				"unit": "rem"
+			},
+			"$description": "5px, 16px marks: checkbox, kbd",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/01-radius.md"
+				}
+			}
+		},
+		"sm": {
+			"$value": {
+				"value": 0.375,
+				"unit": "rem"
+			},
+			"$description": "6px, xs and sm controls, badges, tags, tooltips",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/01-radius.md"
+				}
+			}
+		},
+		"md": {
+			"$value": {
+				"value": 0.5,
+				"unit": "rem"
+			},
+			"$description": "8px, md and lg controls: buttons, inputs, selects, tabs, menu items",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/01-radius.md"
+				}
+			}
+		},
+		"lg": {
+			"$value": {
+				"value": 0.75,
+				"unit": "rem"
+			},
+			"$description": "12px, boxes: cards, panels, menus, popovers, toasts, table frames, code blocks",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/01-radius.md"
+				}
+			}
+		},
+		"xl": {
+			"$value": {
+				"value": 1,
+				"unit": "rem"
+			},
+			"$description": "16px, windows: dialogs, sheets, drawers, the command palette",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/01-radius.md"
+				}
+			}
+		},
+		"2xl": {
+			"$value": {
+				"value": 1.5,
+				"unit": "rem"
+			},
+			"$description": "24px, brand panels: color fields, hero frames, large media",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/01-radius.md"
+				}
+			}
+		},
+		"full": {
+			"$value": {
+				"value": 9999,
+				"unit": "px"
+			},
+			"$description": "full rounding is half the short side; a radius larger than any element clamps to exactly that, so one value serves every size. Circles, round-thumb tracks and thin bars only",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "proposed",
+					"source": "02-foundations/04-shape/01-radius.md"
+				}
+			}
+		}
+	},
+	"corner": {
+		"exponent": {
+			"$value": 5,
+			"$type": "number",
+			"$description": "superellipse exponent of every scale corner, the mark's curve. Full rounding stays circular",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/02-corners.md"
+				}
+			}
+		}
+	},
+	"stroke": {
+		"$type": "dimension",
+		"hairline": {
+			"$value": {
+				"value": 1,
+				"unit": "px"
+			},
+			"$description": "every structural line: borders, dividers, control edges, table rules",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/03-lines.md"
+				}
+			}
+		},
+		"state": {
+			"$value": {
+				"value": 2,
+				"unit": "px"
+			},
+			"$description": "state only: focus ring, selected outline, drop target, active tab underline",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/03-lines.md"
+				}
+			}
+		}
+	},
+	"focus": {
+		"$type": "dimension",
+		"width": {
+			"$value": "{stroke.state}",
+			"$description": "2px outline",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/03-lines.md"
+				}
+			}
+		},
+		"offset": {
+			"$value": {
+				"value": 2,
+				"unit": "px"
+			},
+			"$description": "2px offset, following the element's corner",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/04-shape/03-lines.md"
+				}
+			}
+		}
+	},
+	"z": {
+		"$type": "number",
+		"content": {
+			"$value": 0,
+			"$description": "the page and its content",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/05-elevation/02-stacking.md"
+				}
+			}
+		},
+		"in-content": {
+			"$value": 10,
+			"$description": "sticky headers, pinned columns, drop lines, box select",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/05-elevation/02-stacking.md"
+				}
+			}
+		},
+		"stage": {
+			"$value": 20,
+			"$description": "non-modal windows, drop regions over them",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/05-elevation/02-stacking.md"
+				}
+			}
+		},
+		"chrome": {
+			"$value": 30,
+			"$description": "fixed app bars and navigation, the scrim under a chrome sheet",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/05-elevation/02-stacking.md"
+				}
+			}
+		},
+		"chrome-sheet": {
+			"$value": 40,
+			"$description": "navigation sheets on narrow screens, banners",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/05-elevation/02-stacking.md"
+				}
+			}
+		},
+		"overlay": {
+			"$value": 50,
+			"$description": "menus, popovers, tooltips, dialogs, drawers, sheets, command palette",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/05-elevation/02-stacking.md"
+				}
+			}
+		},
+		"toast": {
+			"$value": 60,
+			"$description": "toasts, above modals",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/05-elevation/02-stacking.md"
+				}
+			}
+		}
+	},
+	"icon": {
+		"$type": "dimension",
+		"xs": {
+			"$value": {
+				"value": 0.75,
+				"unit": "rem"
+			},
+			"$description": "12px, chevrons in trees, tag remove, badges; beside 11 text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/06-iconography/02-glyphs.md"
+				}
+			}
+		},
+		"sm": {
+			"$value": {
+				"value": 0.875,
+				"unit": "rem"
+			},
+			"$description": "14px, compact toolbars, pills; beside 12 text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/06-iconography/02-glyphs.md"
+				}
+			}
+		},
+		"md": {
+			"$value": {
+				"value": 1,
+				"unit": "rem"
+			},
+			"$description": "16px, default: buttons, menus, tabs, rows; beside 13 and 14 text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/06-iconography/02-glyphs.md"
+				}
+			}
+		},
+		"lg": {
+			"$value": {
+				"value": 1.25,
+				"unit": "rem"
+			},
+			"$description": "20px, touch chrome, sheet rows, prominent controls; beside 16 text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/06-iconography/02-glyphs.md"
+				}
+			}
+		},
+		"xl": {
+			"$value": {
+				"value": 1.5,
+				"unit": "rem"
+			},
+			"$description": "24px, section headers; beside 20 text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/06-iconography/02-glyphs.md"
+				}
+			}
+		},
+		"2xl": {
+			"$value": {
+				"value": 2,
+				"unit": "rem"
+			},
+			"$description": "32px, empty states, dialog leads; beside 24 text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/06-iconography/02-glyphs.md"
+				}
+			}
+		},
+		"3xl": {
+			"$value": {
+				"value": 3,
+				"unit": "rem"
+			},
+			"$description": "48px, page headers; beside 32 text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/06-iconography/02-glyphs.md"
+				}
+			}
+		}
+	},
+	"duration": {
+		"$type": "duration",
+		"instant": {
+			"$value": {
+				"value": 0,
+				"unit": "ms"
+			},
+			"$description": "state flips, press, selection",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/01-rules.md"
+				}
+			}
+		},
+		"fast": {
+			"$value": {
+				"value": 120,
+				"unit": "ms"
+			},
+			"$description": "hover, focus ring, toggles, small moves, exit of a dismissed transient",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/01-rules.md"
+				}
+			}
+		},
+		"base": {
+			"$value": {
+				"value": 180,
+				"unit": "ms"
+			},
+			"$description": "anchored surfaces, accordion, tab indicator, toast enter",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/01-rules.md"
+				}
+			}
+		},
+		"slow": {
+			"$value": {
+				"value": 280,
+				"unit": "ms"
+			},
+			"$description": "large surfaces, backdrops, chart mount, flash fades, progress fill",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/01-rules.md"
+				}
+			}
+		}
+	},
+	"ease": {
+		"$type": "cubicBezier",
+		"out": {
+			"$value": [
+				0.2,
+				0,
+				0,
+				1
+			],
+			"$description": "enter; moves that chase the pointer",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/01-rules.md"
+				}
+			}
+		},
+		"in": {
+			"$value": [
+				0.4,
+				0,
+				1,
+				1
+			],
+			"$description": "exit; never on enter",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/01-rules.md"
+				}
+			}
+		},
+		"in-out": {
+			"$value": [
+				0.4,
+				0,
+				0.2,
+				1
+			],
+			"$description": "on-screen move from A to B, a sheet settling after release",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/01-rules.md"
+				}
+			}
+		},
+		"linear": {
+			"$value": [
+				0,
+				0,
+				1,
+				1
+			],
+			"$description": "progress fill, loops. The linear curve written as a cubic bezier",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/01-rules.md"
+				}
+			}
+		}
+	},
+	"reduced": {
+		"$type": "duration",
+		"duration": {
+			"$value": {
+				"value": 0.01,
+				"unit": "ms"
+			},
+			"$description": "the doc asks for a near-zero duration, not none, so exits still complete; 0.01ms as the kit uses: under a frame, yet transition end events still fire",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "proposed",
+					"source": "02-foundations/07-motion/01-rules.md"
+				}
+			}
+		}
+	},
+	"timing": {
+		"$type": "duration",
+		"tooltip-delay": {
+			"$value": {
+				"value": 800,
+				"unit": "ms"
+			},
+			"$description": "tooltip open delay",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		},
+		"tooltip-skip": {
+			"$value": {
+				"value": 300,
+				"unit": "ms"
+			},
+			"$description": "tooltip open delay when moving between triggers",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		},
+		"skeleton-wait": {
+			"$value": {
+				"value": 300,
+				"unit": "ms"
+			},
+			"$description": "quick loads never flash a placeholder",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		},
+		"skeleton-handoff": {
+			"$value": {
+				"value": 150,
+				"unit": "ms"
+			},
+			"$description": "one skeleton hands to the next without a blank blink",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		},
+		"skeleton-pulse": {
+			"$value": {
+				"value": 2000,
+				"unit": "ms"
+			},
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		},
+		"flash-hold": {
+			"$value": {
+				"value": 600,
+				"unit": "ms"
+			},
+			"$description": "the flash holds between its fades",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		},
+		"copy-confirm": {
+			"$value": {
+				"value": 1200,
+				"unit": "ms"
+			},
+			"$description": "copy confirmation",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		},
+		"toast": {
+			"$value": {
+				"value": 5000,
+				"unit": "ms"
+			},
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		},
+		"toast-danger": {
+			"$value": {
+				"value": 8000,
+				"unit": "ms"
+			},
+			"$description": "an error is read, not glanced at",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		},
+		"spinner-turn": {
+			"$value": {
+				"value": 1000,
+				"unit": "ms"
+			},
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		}
+	},
+	"enter": {
+		"shift": {
+			"$value": {
+				"value": 0.25,
+				"unit": "rem"
+			},
+			"$type": "dimension",
+			"$description": "4px toward the anchor, for fade and shift",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		},
+		"scale": {
+			"$type": "number",
+			"anchored": {
+				"$value": 0.96,
+				"$description": "fade and scale from anchor: tooltip, context menu, command palette",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/07-motion/02-patterns.md"
+					}
+				}
+			},
+			"centered": {
+				"$value": 0.98,
+				"$description": "fade and scale centered: dialog",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/07-motion/02-patterns.md"
+					}
+				}
+			}
+		}
+	},
+	"drag": {
+		"source-opacity": {
+			"$value": 0.5,
+			"$type": "number",
+			"$description": "the drag source stays in place, dimmed to 50%",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/07-motion/02-patterns.md"
+				}
+			}
+		}
+	},
+	"press": {
+		"long": {
+			"$value": {
+				"value": 500,
+				"unit": "ms"
+			},
+			"$type": "duration",
+			"$description": "long-press opens the row's menu",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/08-input/02-touch.md"
+				}
+			}
+		},
+		"slop": {
+			"$value": {
+				"value": 10,
+				"unit": "px"
+			},
+			"$type": "dimension",
+			"$description": "drift before a press becomes a scroll; also cancels the pressed fill",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/08-input/02-touch.md"
+				}
+			}
+		}
+	}
+}

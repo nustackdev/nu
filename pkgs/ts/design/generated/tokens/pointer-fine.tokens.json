@@ -1,0 +1,481 @@
+{
+	"type": {
+		"$type": "typography",
+		"reading": {
+			"$value": {
+				"fontFamily": "{font.interface}",
+				"fontSize": "{text.lg}",
+				"fontWeight": "{weight.regular}",
+				"letterSpacing": {
+					"value": -0.002625,
+					"unit": "rem"
+				},
+				"lineHeight": 1.5714285714285714
+			},
+			"$description": "authored content",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"body": {
+			"$value": {
+				"fontFamily": "{font.interface}",
+				"fontSize": "{text.base}",
+				"fontWeight": "{weight.regular}",
+				"letterSpacing": {
+					"value": 0,
+					"unit": "rem"
+				},
+				"lineHeight": 1.5384615384615385
+			},
+			"$description": "default UI text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"control": {
+			"$value": {
+				"fontFamily": "{font.interface}",
+				"fontSize": "{text.lg}",
+				"fontWeight": "{weight.medium}",
+				"letterSpacing": {
+					"value": -0.002625,
+					"unit": "rem"
+				},
+				"lineHeight": 1
+			},
+			"$description": "button and input text at the default control size; line height equals the size; the control scale sets the height",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"small": {
+			"$value": {
+				"fontFamily": "{font.interface}",
+				"fontSize": "{text.sm}",
+				"fontWeight": "{weight.regular}",
+				"letterSpacing": {
+					"value": 0.00375,
+					"unit": "rem"
+				},
+				"lineHeight": 1.3333333333333333
+			},
+			"$description": "secondary text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		},
+		"caption": {
+			"$value": {
+				"fontFamily": "{font.interface}",
+				"fontSize": "{text.xs}",
+				"fontWeight": "{weight.regular}",
+				"letterSpacing": {
+					"value": 0.006875,
+					"unit": "rem"
+				},
+				"lineHeight": 1.4545454545454546
+			},
+			"$description": "dense helper text",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/02-typography/02-scale.md"
+				}
+			}
+		}
+	},
+	"size": {
+		"xs": {
+			"height": {
+				"$value": {
+					"value": 1.25,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "20px",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/03-space/02-sizes.md"
+					}
+				}
+			},
+			"pad-x": {
+				"$value": {
+					"value": 0.375,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "6px. The doc gives field side padding only for sm, md, lg (8, 10, 12); xs takes the next spacing step down, a half step allowed inside a control",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "proposed",
+						"source": "02-foundations/03-space/02-sizes.md"
+					}
+				}
+			},
+			"glyph": {
+				"$value": "{icon.xs}",
+				"$type": "dimension",
+				"$description": "a control of size X holds a glyph of size X",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/06-iconography/02-glyphs.md"
+					}
+				}
+			},
+			"gap": {
+				"$value": {
+					"value": 0.25,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "icon to label, 4px (4 at xs, 8 at sm and up)",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/06-iconography/02-glyphs.md"
+					}
+				}
+			},
+			"radius": {
+				"$value": "{radius.sm}",
+				"$type": "dimension",
+				"$description": "radius follows height: 20px takes 6",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/04-shape/01-radius.md"
+					}
+				}
+			},
+			"label": {
+				"$value": "{text.xs}",
+				"$type": "dimension",
+				"$description": "11px. The docs fix the label only at md (14) and lg (16); xs and sm take the text the glyph doc pairs with their glyph size",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "proposed",
+						"source": "02-foundations/06-iconography/02-glyphs.md"
+					}
+				}
+			}
+		},
+		"sm": {
+			"height": {
+				"$value": {
+					"value": 1.5,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "24px",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/03-space/02-sizes.md"
+					}
+				}
+			},
+			"pad-x": {
+				"$value": {
+					"value": 0.5,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "8px, a field's side padding at sm",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/03-space/02-sizes.md"
+					}
+				}
+			},
+			"glyph": {
+				"$value": "{icon.sm}",
+				"$type": "dimension",
+				"$description": "a control of size X holds a glyph of size X",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/06-iconography/02-glyphs.md"
+					}
+				}
+			},
+			"gap": {
+				"$value": {
+					"value": 0.5,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "icon to label, 8px (4 at xs, 8 at sm and up)",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/06-iconography/02-glyphs.md"
+					}
+				}
+			},
+			"radius": {
+				"$value": "{radius.sm}",
+				"$type": "dimension",
+				"$description": "radius follows height: 24px takes 6",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/04-shape/01-radius.md"
+					}
+				}
+			},
+			"label": {
+				"$value": "{text.sm}",
+				"$type": "dimension",
+				"$description": "12px. The docs fix the label only at md (14) and lg (16); xs and sm take the text the glyph doc pairs with their glyph size",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "proposed",
+						"source": "02-foundations/06-iconography/02-glyphs.md"
+					}
+				}
+			}
+		},
+		"md": {
+			"height": {
+				"$value": {
+					"value": 2,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "32px",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/03-space/02-sizes.md"
+					}
+				}
+			},
+			"pad-x": {
+				"$value": {
+					"value": 0.625,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "10px, a field's side padding at md",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/03-space/02-sizes.md"
+					}
+				}
+			},
+			"glyph": {
+				"$value": "{icon.md}",
+				"$type": "dimension",
+				"$description": "a control of size X holds a glyph of size X",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/06-iconography/02-glyphs.md"
+					}
+				}
+			},
+			"gap": {
+				"$value": {
+					"value": 0.5,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "icon to label, 8px (4 at xs, 8 at sm and up)",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/06-iconography/02-glyphs.md"
+					}
+				}
+			},
+			"radius": {
+				"$value": "{radius.md}",
+				"$type": "dimension",
+				"$description": "radius follows height: 32px takes 8",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/04-shape/01-radius.md"
+					}
+				}
+			},
+			"label": {
+				"$value": "{text.lg}",
+				"$type": "dimension",
+				"$description": "the control role: lg (14) at the default control size",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/02-typography/02-scale.md"
+					}
+				}
+			}
+		},
+		"lg": {
+			"height": {
+				"$value": {
+					"value": 2.75,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "44px",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/03-space/02-sizes.md"
+					}
+				}
+			},
+			"pad-x": {
+				"$value": {
+					"value": 0.75,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "12px, a field's side padding at lg",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/03-space/02-sizes.md"
+					}
+				}
+			},
+			"glyph": {
+				"$value": "{icon.lg}",
+				"$type": "dimension",
+				"$description": "a control of size X holds a glyph of size X",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/06-iconography/02-glyphs.md"
+					}
+				}
+			},
+			"gap": {
+				"$value": {
+					"value": 0.5,
+					"unit": "rem"
+				},
+				"$type": "dimension",
+				"$description": "icon to label, 8px (4 at xs, 8 at sm and up)",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/06-iconography/02-glyphs.md"
+					}
+				}
+			},
+			"radius": {
+				"$value": "{radius.md}",
+				"$type": "dimension",
+				"$description": "radius follows height: 44px takes 8",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "locked",
+						"source": "02-foundations/04-shape/01-radius.md"
+					}
+				}
+			},
+			"label": {
+				"$value": "{text.xl}",
+				"$type": "dimension",
+				"$description": "16, the lg label every step takes on touch; the sizes doc fixes only the lg height",
+				"$extensions": {
+					"dev.nustack": {
+						"status": "proposed",
+						"source": "02-foundations/08-input/01-pointer-mode.md"
+					}
+				}
+			}
+		}
+	},
+	"row": {
+		"$type": "dimension",
+		"compact": {
+			"$value": {
+				"value": 1.5,
+				"unit": "rem"
+			},
+			"$description": "24px, compact tables, dense lists",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/02-sizes.md"
+				}
+			}
+		},
+		"default": {
+			"$value": {
+				"value": 1.75,
+				"unit": "rem"
+			},
+			"$description": "28px, trees, tables, menus; a row height, never a control height",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/02-sizes.md"
+				}
+			}
+		},
+		"roomy": {
+			"$value": {
+				"value": 2,
+				"unit": "rem"
+			},
+			"$description": "32px, rows that host controls or wrapping content",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "02-foundations/03-space/02-sizes.md"
+				}
+			}
+		}
+	},
+	"target": {
+		"$type": "dimension",
+		"size": {
+			"$value": {
+				"value": 24,
+				"unit": "px"
+			},
+			"$description": "24 x 24 minimum hit target, WCAG 2.5.8 AA",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "04-accessibility/01-baseline.md"
+				}
+			}
+		},
+		"gap": {
+			"$value": {
+				"value": 0,
+				"unit": "px"
+			},
+			"$description": "the doc asks that 24px circles never intersect; targets that meet 24 by size need no gap, so 0",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "proposed",
+					"source": "02-foundations/08-input/01-pointer-mode.md"
+				}
+			}
+		}
+	}
+}

@@ -1,9 +1,10 @@
 {
 	"name": "nu-ts-workspace",
 	"private": true,
-	"description": "npm workspace root for @nustackdev/ui-core, @nustackdev/ui-kit, and the nudle app.",
+	"description": "npm workspace root for @nustackdev/ui-core, @nustackdev/design, @nustackdev/ui-kit, and the nudle app.",
 	"workspaces": [
 		"ui-core",
+		"design",
 		"ui-kit",
 		"nudle"
 	],

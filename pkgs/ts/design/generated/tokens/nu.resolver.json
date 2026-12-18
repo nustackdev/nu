@@ -1,0 +1,61 @@
+{
+	"$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
+	"name": "Nu",
+	"version": "2025.10",
+	"description": "The Nu design language: color primitives and roles, and every foundation. Roles are aliases of primitives.",
+	"sets": {
+		"base": {
+			"description": "Scope-free tokens: the roles and every foundation value that does not vary.",
+			"sources": [
+				{
+					"$ref": "base.tokens.json"
+				}
+			]
+		}
+	},
+	"modifiers": {
+		"mode": {
+			"description": "Color mode: every color primitive per mode, and the shadows built from them. Switched on a subtree by the data-mode attribute.",
+			"contexts": {
+				"light-1": [
+					{
+						"$ref": "mode-light-1.tokens.json"
+					}
+				],
+				"dark-1": [
+					{
+						"$ref": "mode-dark-1.tokens.json"
+					}
+				]
+			},
+			"default": "dark-1"
+		},
+		"pointer": {
+			"description": "Pointer mode: control sizes, rows, text roles and hit targets for fine and coarse pointers. Switched on a subtree by the data-pointer attribute.",
+			"contexts": {
+				"fine": [
+					{
+						"$ref": "pointer-fine.tokens.json"
+					}
+				],
+				"coarse": [
+					{
+						"$ref": "pointer-coarse.tokens.json"
+					}
+				]
+			},
+			"default": "fine"
+		}
+	},
+	"resolutionOrder": [
+		{
+			"$ref": "#/sets/base"
+		},
+		{
+			"$ref": "#/modifiers/mode"
+		},
+		{
+			"$ref": "#/modifiers/pointer"
+		}
+	]
+}

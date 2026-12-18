@@ -6,6 +6,7 @@
 - **nustd** (fabrics) — 0.9.2
 - **nudle** — 0.2.1
 - **ui-core** — 0.3.0
+- **design** — 0.1.0 (unreleased)
 - **ui-kit** — 0.6.0
 
 Below is the changelog for **nu** - the full commit stream. Newest first.

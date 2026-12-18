@@ -1,0 +1,5000 @@
+{
+	"color": {
+		"$type": "color",
+		"surface": {
+			"$description": "What everything sits on, by level. Five slate levels, higher is lighter in both modes; in dark the levels carry elevation.",
+			"slate": {
+				"sunken": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.1897,
+							0.0299,
+							257.54
+						],
+						"hex": "#0b1421"
+					},
+					"$description": "wells, sidebars, status bars, inset code; L 0.189",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				},
+				"canvas": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2078,
+							0.0311,
+							259
+						],
+						"hex": "#0f1826"
+					},
+					"$description": "the page, the outermost paint; L 0.208",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				},
+				"base": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2264,
+							0.0317,
+							262.51
+						],
+						"hex": "#141c2b"
+					},
+					"$description": "the app main: the document beside a sidebar; L 0.227",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				},
+				"raised": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2507,
+							0.0315,
+							260.41
+						],
+						"hex": "#192231"
+					},
+					"$description": "cards, panels, inputs; L 0.252",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				},
+				"overlay": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2835,
+							0.0305,
+							260.48
+						],
+						"hex": "#212a39"
+					},
+					"$description": "menus, popovers, dialogs, tooltips; L 0.284",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				}
+			}
+		},
+		"content": {
+			"$description": "Text and icons on surfaces. Four positions in equal APCA notches, held on every level and on hover and press washes.",
+			"slate": {
+				"primary": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9386,
+							0.0121,
+							259.82
+						],
+						"hex": "#e6ebf3"
+					},
+					"$description": "body, headings; target Lc 90 and 12:1 on every level",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				},
+				"secondary": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.862,
+							0.0111,
+							256.7
+						],
+						"hex": "#cdd2d9"
+					},
+					"$description": "supporting text, metadata; target Lc 75 and 7:1 on every level, Lc 60 and 4.5:1 on hover and press",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				},
+				"tertiary": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8063,
+							0.0125,
+							259.82
+						],
+						"hex": "#bbc0c8"
+					},
+					"$description": "labels, hints, timestamps; never body; target Lc 60 and 4.5:1 on every level, Lc 60 and 4.5:1 on hover and press",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				},
+				"disabled": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.6941,
+							0.0117,
+							256.71
+						],
+						"hex": "#989da4"
+					},
+					"$description": "disabled controls; exempt, still says what it is; target Lc 45 and 3:1 on every level",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				},
+				"on-solid": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							1,
+							0,
+							0
+						],
+						"hex": "#ffffff"
+					},
+					"$description": "label on chromatic solids (step 9, 10); the same in both modes",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				},
+				"on-bright": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.1993,
+							0.029,
+							259.85
+						],
+						"hex": "#0e1623"
+					},
+					"$description": "label on bright solids (amber, goldenrod, yellow, lime); the same in both modes",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				}
+			}
+		},
+		"line": {
+			"$description": "Borders and dividers. Three grouping lines by ratio on raised, one control line that holds 3:1 everywhere.",
+			"slate": {
+				"subtle": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3188,
+							0.028,
+							259.13
+						],
+						"hex": "#2a3341"
+					},
+					"$description": "hairlines inside a surface; 1.25:1 vs raised",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				},
+				"default": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3652,
+							0.0271,
+							259.15
+						],
+						"hex": "#363f4d"
+					},
+					"$description": "dividers, card and panel borders; 1.5:1 vs raised",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				},
+				"strong": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4465,
+							0.0278,
+							258.37
+						],
+						"hex": "#4b5564"
+					},
+					"$description": "emphasis dividers, scrollbar thumbs; 2.1:1 vs raised",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				},
+				"control": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.593,
+							0.0277,
+							257.67
+						],
+						"hex": "#747f8f"
+					},
+					"$description": "inputs, checkboxes, outline buttons; 3:1 and Lc 30 vs every level",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				}
+			}
+		},
+		"state": {
+			"$description": "Interaction washes (hover, press, press-strong) made of primary ink at alpha, and selection on azure.",
+			"slate": {
+				"hover": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9386,
+							0.0121,
+							259.82
+						],
+						"hex": "#e6ebf3",
+						"alpha": 0.055
+					},
+					"$description": "moves base by 0.046 L",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				},
+				"press": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9386,
+							0.0121,
+							259.82
+						],
+						"hex": "#e6ebf3",
+						"alpha": 0.093
+					},
+					"$description": "moves base by 0.078 L",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				},
+				"press-strong": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9386,
+							0.0121,
+							259.82
+						],
+						"hex": "#e6ebf3",
+						"alpha": 0.133
+					},
+					"$description": "moves base by 0.110 L",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				}
+			},
+			"azure": {
+				"selection": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3361,
+							0.0992,
+							252.96
+						],
+						"hex": "#043768"
+					},
+					"$description": "selected text, cells, rows",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				}
+			}
+		},
+		"overlay": {
+			"$description": "What covers the product: the scrim behind a modal, the shadow color, and what sits on pictures and video.",
+			"slate": {
+				"scrim": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.1178,
+							0.0503,
+							260.82
+						],
+						"hex": "#000418",
+						"alpha": 0.38
+					},
+					"$description": "behind a modal; primary text behind it drops to Lc 45",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				},
+				"shadow": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.1178,
+							0.0503,
+							260.82
+						],
+						"hex": "#000418",
+						"alpha": 0.63
+					},
+					"$description": "shadow color at full strength; darkens canvas by 0.05 L",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				},
+				"media-scrim": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.1178,
+							0.0503,
+							260.82
+						],
+						"hex": "#000418",
+						"alpha": 0.55
+					},
+					"$description": "under controls on a picture; white holds 4.5:1 even over white",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				},
+				"media-chip": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2835,
+							0.0305,
+							260.48
+						],
+						"hex": "#212a39"
+					},
+					"$description": "chips and menus on a picture: the dark overlay level",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				},
+				"media-fg": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							1,
+							0,
+							0
+						],
+						"hex": "#ffffff"
+					},
+					"$description": "text and glyphs on a picture",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/04-grounds.md"
+						}
+					}
+				}
+			}
+		},
+		"brand": {
+			"$description": "Who we are: violet acts and is ours, azure is the system's voice, both on two fixed slate grounds the mark and brand surfaces sit on.",
+			"violet": {
+				"1": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2115,
+							0.062,
+							301.5
+						],
+						"hex": "#1e1030"
+					},
+					"$description": "app background; target WCAG 1.03 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"2": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2446,
+							0.0795,
+							302.31
+						],
+						"hex": "#28143f"
+					},
+					"$description": "subtle background; target WCAG 1.11 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"3": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2831,
+							0.0956,
+							301.93
+						],
+						"hex": "#331a50"
+					},
+					"$description": "component background; target WCAG 1.23 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"4": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3226,
+							0.1167,
+							301.43
+						],
+						"hex": "#3f1f64"
+					},
+					"$description": "component hover; target WCAG 1.4 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"5": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3615,
+							0.1356,
+							302.12
+						],
+						"hex": "#4c2477"
+					},
+					"$description": "component press, selected; target WCAG 1.6 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"6": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4065,
+							0.1575,
+							302.26
+						],
+						"hex": "#5b2a8e"
+					},
+					"$description": "subtle border; target WCAG 1.9 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"7": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4504,
+							0.1843,
+							301.79
+						],
+						"hex": "#6a2ea8"
+					},
+					"$description": "default border; target WCAG 2.25 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"8": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4956,
+							0.211,
+							301.57
+						],
+						"hex": "#7a32c3"
+					},
+					"$description": "strong border; target WCAG 2.7 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"9": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.5562,
+							0.2297,
+							300.9
+						],
+						"hex": "#8d40e1"
+					},
+					"$description": "solid fill; target WCAG 5.3 and Lc 60 vs white label",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"10": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.5894,
+							0.2288,
+							301.05
+						],
+						"hex": "#974cec"
+					},
+					"$description": "solid hover, lifts toward the eye; target WCAG 4.6 and Lc 60 vs white label",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"11": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.823,
+							0.0913,
+							300.16
+						],
+						"hex": "#ceb8f8"
+					},
+					"$description": "text; target WCAG 4.5 and Lc 66 vs text",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"12": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9375,
+							0.026,
+							297.92
+						],
+						"hex": "#ece7fa"
+					},
+					"$description": "high-contrast text; target WCAG 7 and Lc 90 vs text",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"mark-on-light": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.5562,
+							0.2297,
+							300.9
+						],
+						"hex": "#8d40e1"
+					},
+					"$description": "the mark on ground-light: the brand violet, violet 9",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"mark-on-dark": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.5949,
+							0.2264,
+							300.87
+						],
+						"hex": "#984fed"
+					},
+					"$description": "the mark on ground-dark: least lift from violet 9 that holds 3:1 and Lc 30",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"text-on-light": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4956,
+							0.211,
+							301.57
+						],
+						"hex": "#7a32c3"
+					},
+					"$description": "brand words on ground-light: light violet 11",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"text-on-dark": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.823,
+							0.0913,
+							300.16
+						],
+						"hex": "#ceb8f8"
+					},
+					"$description": "brand words on ground-dark: dark violet 11",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				}
+			},
+			"azure": {
+				"1": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2056,
+							0.033,
+							253.12
+						],
+						"hex": "#0c1826"
+					},
+					"$description": "app background; target WCAG 1.03 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"2": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2358,
+							0.0428,
+							253.7
+						],
+						"hex": "#0f1f32"
+					},
+					"$description": "subtle background; target WCAG 1.11 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"3": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.273,
+							0.0587,
+							253.08
+						],
+						"hex": "#102843"
+					},
+					"$description": "component background; target WCAG 1.23 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"4": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3095,
+							0.0734,
+							253.01
+						],
+						"hex": "#113154"
+					},
+					"$description": "component hover; target WCAG 1.4 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"5": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3456,
+							0.0891,
+							253.22
+						],
+						"hex": "#113a66"
+					},
+					"$description": "component press, selected; target WCAG 1.6 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"6": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3893,
+							0.0976,
+							252.22
+						],
+						"hex": "#164677"
+					},
+					"$description": "subtle border; target WCAG 1.9 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"7": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4282,
+							0.1151,
+							253.02
+						],
+						"hex": "#16508c"
+					},
+					"$description": "default border; target WCAG 2.25 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"8": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4706,
+							0.1303,
+							252.15
+						],
+						"hex": "#135ca1"
+					},
+					"$description": "strong border; target WCAG 2.7 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"9": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.5279,
+							0.1536,
+							252.06
+						],
+						"hex": "#0b6cc0"
+					},
+					"$description": "solid fill; target WCAG 5.3 and Lc 60 vs white label",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"10": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.5632,
+							0.1602,
+							251.24
+						],
+						"hex": "#0d77cf"
+					},
+					"$description": "solid hover, lifts toward the eye; target WCAG 4.6 and Lc 60 vs white label",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"11": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8135,
+							0.0861,
+							249.44
+						],
+						"hex": "#97c7f8"
+					},
+					"$description": "text; target WCAG 4.5 and Lc 66 vs text",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"12": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9361,
+							0.0249,
+							246.21
+						],
+						"hex": "#ddecfa"
+					},
+					"$description": "high-contrast text; target WCAG 7 and Lc 90 vs text",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"text-on-light": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4713,
+							0.1316,
+							252.44
+						],
+						"hex": "#135ca2"
+					},
+					"$description": "accent words on ground-light: light azure 11",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"text-on-dark": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8135,
+							0.0861,
+							249.44
+						],
+						"hex": "#97c7f8"
+					},
+					"$description": "accent words on ground-dark: dark azure 11",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				}
+			},
+			"slate": {
+				"ground-dark": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2078,
+							0.0311,
+							259
+						],
+						"hex": "#0f1826"
+					},
+					"$description": "dark brand ground; the neutral law's dark canvas, L 0.208",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"ground-light": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9595,
+							0.008,
+							253.85
+						],
+						"hex": "#eef2f7"
+					},
+					"$description": "light brand ground; the neutral law's light canvas, L undefined",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"ink-on-dark": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9386,
+							0.0121,
+							259.82
+						],
+						"hex": "#e6ebf3"
+					},
+					"$description": "words on ground-dark: the dark primary ink",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				},
+				"ink-on-light": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.1717,
+							0.0422,
+							262.58
+						],
+						"hex": "#060f22"
+					},
+					"$description": "words on ground-light: the light primary ink",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/05-brand.md"
+						}
+					}
+				}
+			}
+		},
+		"action": {
+			"$description": "Where to act: primary on violet, secondary on slate, destructive on red, links, the focus ring and disabled. Brand keeps expression, status keeps meaning.",
+			"violet": {
+				"primary": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.5603,
+							0.2299,
+							301.34
+						],
+						"hex": "#8f41e2"
+					},
+					"$description": "rest; white 5.22:1, Lc 80",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/06-action.md"
+						}
+					}
+				},
+				"primary-hover": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.526,
+							0.228,
+							301.54
+						],
+						"hex": "#8535d5"
+					},
+					"$description": "hover; 0.035 L darker",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/06-action.md"
+						}
+					}
+				},
+				"primary-press": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.492,
+							0.2202,
+							301.44
+						],
+						"hex": "#7a2cc6"
+					},
+					"$description": "press; 0.035 L darker again",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/06-action.md"
+						}
+					}
+				},
+				"primary-ring": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4469,
+							0.2044,
+							301.33
+						],
+						"hex": "#6b23b0"
+					},
+					"$description": "edge around the fill; 1.2:1 against every primary state",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/06-action.md"
+						}
+					}
+				},
+				"link": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8564,
+							0.0776,
+							299.74
+						],
+						"hex": "#d7c5fc"
+					},
+					"$description": "inline and standalone links; always underlined or otherwise marked",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/06-action.md"
+						}
+					}
+				},
+				"link-hover": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9042,
+							0.0461,
+							300.67
+						],
+						"hex": "#e4d9fa"
+					},
+					"$description": "Lc 85 on canvas and base, 7:1 on every level",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/06-action.md"
+						}
+					}
+				},
+				"focus": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7361,
+							0.1577,
+							300.34
+						],
+						"hex": "#ba90fd"
+					},
+					"$description": "keyboard focus only; the same ring on every button, field and row",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/06-action.md"
+						}
+					}
+				}
+			},
+			"slate": {
+				"secondary": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3185,
+							0.0302,
+							258.34
+						],
+						"hex": "#293342"
+					},
+					"$description": "rest",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/06-action.md"
+						}
+					}
+				},
+				"secondary-hover": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3466,
+							0.029,
+							260.57
+						],
+						"hex": "#313a49"
+					},
+					"$description": "hover",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/06-action.md"
+						}
+					}
+				},
+				"secondary-press": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3771,
+							0.0284,
+							260.6
+						],
+						"hex": "#394251"
+					},
+					"$description": "press",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/06-action.md"
+						}
+					}
+				},
+				"disabled": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2987,
+							0.0307,
+							258.33
+						],
+						"hex": "#242e3d"
+					},
+					"$description": "fill of a disabled primary, secondary or destructive button",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/06-action.md"
+						}
+					}
+				},
+				"disabled-label": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.6982,
+							0.0112,
+							261.78
+						],
+						"hex": "#9a9ea5"
+					},
+					"$description": "its label; disabled links and ghost buttons use content disabled",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/06-action.md"
+						}
+					}
+				}
+			},
+			"red": {
+				"destructive": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.5491,
+							0.2077,
+							25.07
+						],
+						"hex": "#cf1e2a"
+					},
+					"$description": "rest",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/06-action.md"
+						}
+					}
+				},
+				"destructive-hover": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.5157,
+							0.2024,
+							25.08
+						],
+						"hex": "#c11022"
+					},
+					"$description": "hover",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/06-action.md"
+						}
+					}
+				},
+				"destructive-press": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.479,
+							0.1886,
+							24.92
+						],
+						"hex": "#af0c1e"
+					},
+					"$description": "press",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/06-action.md"
+						}
+					}
+				}
+			}
+		},
+		"status": {
+			"$description": "Meaning: something succeeded, needs attention, failed, or is worth knowing. Four 12-step ladders by one law, so equal steps weigh equally, plus the runtime dots.",
+			"green": {
+				"1": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2042,
+							0.0225,
+							152.58
+						],
+						"hex": "#0f1a12"
+					},
+					"$description": "app background; target WCAG 1.03 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"2": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2334,
+							0.0318,
+							151.25
+						],
+						"hex": "#122216"
+					},
+					"$description": "subtle background; target WCAG 1.11 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"3": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2684,
+							0.0431,
+							151
+						],
+						"hex": "#152c1b"
+					},
+					"$description": "component background; target WCAG 1.23 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"4": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3046,
+							0.057,
+							151.53
+						],
+						"hex": "#163720"
+					},
+					"$description": "component hover; target WCAG 1.4 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"5": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3397,
+							0.0703,
+							151.95
+						],
+						"hex": "#164225"
+					},
+					"$description": "component press, selected; target WCAG 1.6 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"6": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.378,
+							0.0827,
+							152.09
+						],
+						"hex": "#174e2b"
+					},
+					"$description": "subtle border; target WCAG 1.9 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"7": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4181,
+							0.0963,
+							152.03
+						],
+						"hex": "#175b31"
+					},
+					"$description": "default border; target WCAG 2.25 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"8": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4598,
+							0.1116,
+							152.04
+						],
+						"hex": "#146937"
+					},
+					"$description": "strong border; target WCAG 2.7 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"9": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.5123,
+							0.1294,
+							152.53
+						],
+						"hex": "#0c7b40"
+					},
+					"$description": "solid fill; target WCAG 5.3 and Lc 60 vs white label",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"10": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.545,
+							0.1377,
+							152.39
+						],
+						"hex": "#0f8646"
+					},
+					"$description": "solid hover, lifts toward the eye; target WCAG 4.6 and Lc 60 vs white label",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"11": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8026,
+							0.0971,
+							152.2
+						],
+						"hex": "#8ed1a0"
+					},
+					"$description": "text; target WCAG 4.5 and Lc 66 vs text",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"12": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9314,
+							0.0375,
+							151.39
+						],
+						"hex": "#d7f0dc"
+					},
+					"$description": "high-contrast text; target WCAG 7 and Lc 90 vs text",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"dot": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.6735,
+							0.1647,
+							152.15
+						],
+						"hex": "#26b261"
+					},
+					"$description": "running: filled circle",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				}
+			},
+			"amber": {
+				"1": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2075,
+							0.0198,
+							66.38
+						],
+						"hex": "#1e160e"
+					},
+					"$description": "app background; target WCAG 1.03 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"2": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2371,
+							0.0238,
+							60.58
+						],
+						"hex": "#271c13"
+					},
+					"$description": "subtle background; target WCAG 1.11 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"3": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.273,
+							0.032,
+							65.81
+						],
+						"hex": "#322416"
+					},
+					"$description": "component background; target WCAG 1.23 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"4": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3118,
+							0.0426,
+							63.75
+						],
+						"hex": "#402c19"
+					},
+					"$description": "component hover; target WCAG 1.4 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"5": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3482,
+							0.0525,
+							64.59
+						],
+						"hex": "#4d341b"
+					},
+					"$description": "component press, selected; target WCAG 1.6 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"6": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3917,
+							0.0666,
+							67.61
+						],
+						"hex": "#5d3e1a"
+					},
+					"$description": "subtle border; target WCAG 1.9 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"7": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4331,
+							0.0828,
+							68.42
+						],
+						"hex": "#6e4715"
+					},
+					"$description": "default border; target WCAG 2.25 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"8": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4747,
+							0.0951,
+							69.43
+						],
+						"hex": "#7e5112"
+					},
+					"$description": "strong border; target WCAG 2.7 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"9": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8475,
+							0.1376,
+							78.04
+						],
+						"hex": "#fec15a"
+					},
+					"$description": "solid fill; target WCAG 11.22 and Lc 60 vs dark label",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"10": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8906,
+							0.0995,
+							79.71
+						],
+						"hex": "#fed48e"
+					},
+					"$description": "solid hover, lifts toward the eye; target WCAG 12.9 and Lc 60 vs dark label",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"11": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8182,
+							0.1489,
+							77.89
+						],
+						"hex": "#f8b640"
+					},
+					"$description": "text; target WCAG 4.5 and Lc 66 vs text",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"12": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9373,
+							0.0463,
+							82.03
+						],
+						"hex": "#fae8c8"
+					},
+					"$description": "high-contrast text; target WCAG 7 and Lc 90 vs text",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"dot": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8475,
+							0.1376,
+							78.04
+						],
+						"hex": "#fec15a"
+					},
+					"$description": "invalid: filled triangle",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				}
+			},
+			"red": {
+				"1": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2101,
+							0.0488,
+							26.08
+						],
+						"hex": "#2b0e0c"
+					},
+					"$description": "app background; target WCAG 1.03 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"2": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2428,
+							0.0615,
+							27.1
+						],
+						"hex": "#38120f"
+					},
+					"$description": "subtle background; target WCAG 1.11 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"3": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2805,
+							0.0773,
+							26.67
+						],
+						"hex": "#481613"
+					},
+					"$description": "component background; target WCAG 1.23 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"4": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3216,
+							0.0971,
+							25.93
+						],
+						"hex": "#5b1917"
+					},
+					"$description": "component hover; target WCAG 1.4 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"5": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3582,
+							0.1134,
+							26.16
+						],
+						"hex": "#6c1c1a"
+					},
+					"$description": "component press, selected; target WCAG 1.6 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"6": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4035,
+							0.1345,
+							26.52
+						],
+						"hex": "#821f1d"
+					},
+					"$description": "subtle border; target WCAG 1.9 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"7": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4463,
+							0.1588,
+							26.56
+						],
+						"hex": "#991e1e"
+					},
+					"$description": "default border; target WCAG 2.25 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"8": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4918,
+							0.1844,
+							26.47
+						],
+						"hex": "#b21b1f"
+					},
+					"$description": "strong border; target WCAG 2.7 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"9": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.554,
+							0.2082,
+							26.45
+						],
+						"hex": "#d12126"
+					},
+					"$description": "solid fill; target WCAG 5.3 and Lc 60 vs white label",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"10": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.5876,
+							0.2103,
+							26.41
+						],
+						"hex": "#de2f30"
+					},
+					"$description": "solid hover, lifts toward the eye; target WCAG 4.6 and Lc 60 vs white label",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"11": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8238,
+							0.0835,
+							27.22
+						],
+						"hex": "#f7b1a8"
+					},
+					"$description": "text; target WCAG 4.5 and Lc 66 vs text",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"12": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.938,
+							0.0234,
+							27.35
+						],
+						"hex": "#fae5e2"
+					},
+					"$description": "high-contrast text; target WCAG 7 and Lc 90 vs text",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"dot": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7389,
+							0.1483,
+							26.67
+						],
+						"hex": "#fa8277"
+					},
+					"$description": "failed: filled diamond",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				}
+			},
+			"azure": {
+				"1": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2056,
+							0.033,
+							253.12
+						],
+						"hex": "#0c1826"
+					},
+					"$description": "app background; target WCAG 1.03 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"2": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2358,
+							0.0428,
+							253.7
+						],
+						"hex": "#0f1f32"
+					},
+					"$description": "subtle background; target WCAG 1.11 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"3": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.273,
+							0.0587,
+							253.08
+						],
+						"hex": "#102843"
+					},
+					"$description": "component background; target WCAG 1.23 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"4": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3095,
+							0.0734,
+							253.01
+						],
+						"hex": "#113154"
+					},
+					"$description": "component hover; target WCAG 1.4 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"5": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3456,
+							0.0891,
+							253.22
+						],
+						"hex": "#113a66"
+					},
+					"$description": "component press, selected; target WCAG 1.6 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"6": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3893,
+							0.0976,
+							252.22
+						],
+						"hex": "#164677"
+					},
+					"$description": "subtle border; target WCAG 1.9 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"7": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4282,
+							0.1151,
+							253.02
+						],
+						"hex": "#16508c"
+					},
+					"$description": "default border; target WCAG 2.25 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"8": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4706,
+							0.1303,
+							252.15
+						],
+						"hex": "#135ca1"
+					},
+					"$description": "strong border; target WCAG 2.7 vs anchor",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"9": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.5279,
+							0.1536,
+							252.06
+						],
+						"hex": "#0b6cc0"
+					},
+					"$description": "solid fill; target WCAG 5.3 and Lc 60 vs white label",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"10": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.5632,
+							0.1602,
+							251.24
+						],
+						"hex": "#0d77cf"
+					},
+					"$description": "solid hover, lifts toward the eye; target WCAG 4.6 and Lc 60 vs white label",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"11": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8135,
+							0.0861,
+							249.44
+						],
+						"hex": "#97c7f8"
+					},
+					"$description": "text; target WCAG 4.5 and Lc 66 vs text",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"12": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9361,
+							0.0249,
+							246.21
+						],
+						"hex": "#ddecfa"
+					},
+					"$description": "high-contrast text; target WCAG 7 and Lc 90 vs text",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				},
+				"dot": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.6916,
+							0.1632,
+							250.16
+						],
+						"hex": "#3da0fc"
+					},
+					"$description": "starting: filled circle, pulse",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				}
+			},
+			"slate": {
+				"dot": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.6941,
+							0.0117,
+							256.71
+						],
+						"hex": "#989da4"
+					},
+					"$description": "idle: hollow circle; stopped: filled square",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/07-status.md"
+						}
+					}
+				}
+			}
+		},
+		"identity": {
+			"$description": "Tell tags, labels, avatars, people and projects apart. Says which, never how it went. Nine hues to assign, slate as the neutral, each on Atlassian's six-step progression.",
+			"red": {
+				"subtlest": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2941,
+							0.0862,
+							25.9
+						],
+						"hex": "#4f1614"
+					},
+					"$description": "calendar events, large quiet areas",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"subtler": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.334,
+							0.1035,
+							28.06
+						],
+						"hex": "#611a15"
+					},
+					"$description": "tag and chip fill",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"subtle": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4996,
+							0.1692,
+							29
+						],
+						"hex": "#af2c22"
+					},
+					"$description": "tag hover, tag edge, emphasized chip",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"bold": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7724,
+							0.1195,
+							25.81
+						],
+						"hex": "#f8968d"
+					},
+					"$description": "avatar, project dot, bold tag; carries its label",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"text": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8107,
+							0.0993,
+							24.79
+						],
+						"hex": "#fba8a1"
+					},
+					"$description": "tag text on subtlest and subtler, also text on any ground",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"text-bold": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9082,
+							0.044,
+							23.19
+						],
+						"hex": "#fdd6d3"
+					},
+					"$description": "text on subtle",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				}
+			},
+			"goldenrod": {
+				"subtlest": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2982,
+							0.049,
+							83.7
+						],
+						"hex": "#392b0d"
+					},
+					"$description": "calendar events, large quiet areas",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"subtler": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3657,
+							0.0629,
+							82.14
+						],
+						"hex": "#4f3b12"
+					},
+					"$description": "tag and chip fill",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"subtle": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4948,
+							0.0869,
+							84.01
+						],
+						"hex": "#795d1e"
+					},
+					"$description": "tag hover, tag edge, emphasized chip",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"bold": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7652,
+							0.1333,
+							86.24
+						],
+						"hex": "#d8ac3f"
+					},
+					"$description": "avatar, project dot, bold tag; carries its label",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"text": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.841,
+							0.15,
+							87.63
+						],
+						"hex": "#f4c443"
+					},
+					"$description": "tag text on subtlest and subtler, also text on any ground",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"text-bold": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9196,
+							0.0849,
+							88.13
+						],
+						"hex": "#fce2a3"
+					},
+					"$description": "text on subtle",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				}
+			},
+			"lime": {
+				"subtlest": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2977,
+							0.0409,
+							126.18
+						],
+						"hex": "#28311a"
+					},
+					"$description": "calendar events, large quiet areas",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"subtler": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3735,
+							0.0654,
+							127.29
+						],
+						"hex": "#37471f"
+					},
+					"$description": "tag and chip fill",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"subtle": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4871,
+							0.1092,
+							128.96
+						],
+						"hex": "#4c6b1f"
+					},
+					"$description": "tag hover, tag edge, emphasized chip",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"bold": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7676,
+							0.1677,
+							128.49
+						],
+						"hex": "#93c745"
+					},
+					"$description": "avatar, project dot, bold tag; carries its label",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"text": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8497,
+							0.1832,
+							127.48
+						],
+						"hex": "#ace350"
+					},
+					"$description": "tag text on subtlest and subtler, also text on any ground",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"text-bold": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9199,
+							0.1735,
+							126.33
+						],
+						"hex": "#c7f970"
+					},
+					"$description": "text on subtle",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				}
+			},
+			"emerald": {
+				"subtlest": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2972,
+							0.0364,
+							166.37
+						],
+						"hex": "#1a3329"
+					},
+					"$description": "calendar events, large quiet areas",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"subtler": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3711,
+							0.0678,
+							162.26
+						],
+						"hex": "#164b35"
+					},
+					"$description": "tag and chip fill",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"subtle": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4825,
+							0.0911,
+							161.78
+						],
+						"hex": "#216e4e"
+					},
+					"$description": "tag hover, tag edge, emphasized chip",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"bold": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7651,
+							0.1236,
+							161.73
+						],
+						"hex": "#5fcb9a"
+					},
+					"$description": "avatar, project dot, bold tag; carries its label",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"text": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.841,
+							0.0905,
+							164.79
+						],
+						"hex": "#91debc"
+					},
+					"$description": "tag text on subtlest and subtler, also text on any ground",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"text-bold": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9177,
+							0.0539,
+							168.09
+						],
+						"hex": "#c2f0dd"
+					},
+					"$description": "text on subtle",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				}
+			},
+			"sky": {
+				"subtlest": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2979,
+							0.0323,
+							222.33
+						],
+						"hex": "#1a3139"
+					},
+					"$description": "calendar events, large quiet areas",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"subtler": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3664,
+							0.0567,
+							224.29
+						],
+						"hex": "#164555"
+					},
+					"$description": "tag and chip fill",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"subtle": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4911,
+							0.0806,
+							224.93
+						],
+						"hex": "#206a83"
+					},
+					"$description": "tag hover, tag edge, emphasized chip",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"bold": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7732,
+							0.1011,
+							221.42
+						],
+						"hex": "#63c4e3"
+					},
+					"$description": "avatar, project dot, bold tag; carries its label",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"text": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.852,
+							0.0737,
+							221.71
+						],
+						"hex": "#98daf1"
+					},
+					"$description": "tag text on subtlest and subtler, also text on any ground",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"text-bold": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9228,
+							0.0447,
+							221.59
+						],
+						"hex": "#c6edfb"
+					},
+					"$description": "text on subtle",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				}
+			},
+			"cobalt": {
+				"subtlest": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2863,
+							0.0837,
+							258.64
+						],
+						"hex": "#0d2953"
+					},
+					"$description": "calendar events, large quiet areas",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"subtler": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3237,
+							0.0988,
+							258.04
+						],
+						"hex": "#0e3265"
+					},
+					"$description": "tag and chip fill",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"subtle": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4814,
+							0.1645,
+							257.03
+						],
+						"hex": "#0a5ab8"
+					},
+					"$description": "tag hover, tag edge, emphasized chip",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"bold": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7592,
+							0.1057,
+							254.64
+						],
+						"hex": "#82b4f3"
+					},
+					"$description": "avatar, project dot, bold tag; carries its label",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"text": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7972,
+							0.0864,
+							254.64
+						],
+						"hex": "#97c0f4"
+					},
+					"$description": "tag text on subtlest and subtler, also text on any ground",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"text-bold": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9058,
+							0.0347,
+							252.27
+						],
+						"hex": "#d0e2f7"
+					},
+					"$description": "text on subtle",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				}
+			},
+			"iris": {
+				"subtlest": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2979,
+							0.0965,
+							287.23
+						],
+						"hex": "#2c225a"
+					},
+					"$description": "calendar events, large quiet areas",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"subtler": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3662,
+							0.1469,
+							287.13
+						],
+						"hex": "#3e2986"
+					},
+					"$description": "tag and chip fill",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"subtle": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4951,
+							0.2004,
+							286.64
+						],
+						"hex": "#6042cb"
+					},
+					"$description": "tag hover, tag edge, emphasized chip",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"bold": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7696,
+							0.1022,
+							285
+						],
+						"hex": "#adabf3"
+					},
+					"$description": "avatar, project dot, bold tag; carries its label",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"text": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8402,
+							0.0695,
+							284.81
+						],
+						"hex": "#c5c5f7"
+					},
+					"$description": "tag text on subtlest and subtler, also text on any ground",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"text-bold": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9196,
+							0.0339,
+							283.89
+						],
+						"hex": "#e1e2fb"
+					},
+					"$description": "text on subtle",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				}
+			},
+			"purple": {
+				"subtlest": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2947,
+							0.093,
+							312.54
+						],
+						"hex": "#3c1b4d"
+					},
+					"$description": "calendar events, large quiet areas",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"subtler": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.337,
+							0.1159,
+							311.01
+						],
+						"hex": "#4a2062"
+					},
+					"$description": "tag and chip fill",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"subtle": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.497,
+							0.1851,
+							311.45
+						],
+						"hex": "#8437ad"
+					},
+					"$description": "tag hover, tag edge, emphasized chip",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"bold": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7742,
+							0.1362,
+							312.3
+						],
+						"hex": "#d39bf4"
+					},
+					"$description": "avatar, project dot, bold tag; carries its label",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"text": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8121,
+							0.1086,
+							312.79
+						],
+						"hex": "#daadf4"
+					},
+					"$description": "tag text on subtlest and subtler, also text on any ground",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"text-bold": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9096,
+							0.0508,
+							312.65
+						],
+						"hex": "#edd8fa"
+					},
+					"$description": "text on subtle",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				}
+			},
+			"pink": {
+				"subtlest": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2967,
+							0.0671,
+							354.38
+						],
+						"hex": "#461d2f"
+					},
+					"$description": "calendar events, large quiet areas",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"subtler": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3665,
+							0.109,
+							354.67
+						],
+						"hex": "#682042"
+					},
+					"$description": "tag and chip fill",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"subtle": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.495,
+							0.1716,
+							354.8
+						],
+						"hex": "#a62767"
+					},
+					"$description": "tag hover, tag edge, emphasized chip",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"bold": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7778,
+							0.1249,
+							354.77
+						],
+						"hex": "#f594bb"
+					},
+					"$description": "avatar, project dot, bold tag; carries its label",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"text": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8394,
+							0.0874,
+							355.11
+						],
+						"hex": "#f9b3cd"
+					},
+					"$description": "tag text on subtlest and subtler, also text on any ground",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"text-bold": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9179,
+							0.0417,
+							355.28
+						],
+						"hex": "#fcd9e5"
+					},
+					"$description": "text on subtle",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				}
+			},
+			"slate": {
+				"subtlest": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3149,
+							0.0281,
+							259.12
+						],
+						"hex": "#293240"
+					},
+					"$description": "calendar events, large quiet areas",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"subtler": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.421,
+							0.0282,
+							258.37
+						],
+						"hex": "#444e5d"
+					},
+					"$description": "tag and chip fill",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"subtle": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.5084,
+							0.0278,
+							262
+						],
+						"hex": "#5d6676"
+					},
+					"$description": "tag hover, tag edge, emphasized chip",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"bold": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7635,
+							0.0273,
+							259.05
+						],
+						"hex": "#a8b3c4"
+					},
+					"$description": "avatar, project dot, bold tag; carries its label",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"text": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8416,
+							0.0284,
+							258.37
+						],
+						"hex": "#c0ccde"
+					},
+					"$description": "tag text on subtlest and subtler, also text on any ground",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"text-bold": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9153,
+							0.0278,
+							258.37
+						],
+						"hex": "#d8e4f6"
+					},
+					"$description": "text on subtle",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"on-bold-red": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.1993,
+							0.029,
+							259.85
+						],
+						"hex": "#0e1623"
+					},
+					"$description": "on red bold",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"on-bold-goldenrod": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.1993,
+							0.029,
+							259.85
+						],
+						"hex": "#0e1623"
+					},
+					"$description": "on goldenrod bold",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"on-bold-lime": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.1993,
+							0.029,
+							259.85
+						],
+						"hex": "#0e1623"
+					},
+					"$description": "on lime bold",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"on-bold-emerald": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.1993,
+							0.029,
+							259.85
+						],
+						"hex": "#0e1623"
+					},
+					"$description": "on emerald bold",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"on-bold-sky": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.1993,
+							0.029,
+							259.85
+						],
+						"hex": "#0e1623"
+					},
+					"$description": "on sky bold",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"on-bold-cobalt": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.1993,
+							0.029,
+							259.85
+						],
+						"hex": "#0e1623"
+					},
+					"$description": "on cobalt bold",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"on-bold-iris": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.1993,
+							0.029,
+							259.85
+						],
+						"hex": "#0e1623"
+					},
+					"$description": "on iris bold",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"on-bold-purple": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.1993,
+							0.029,
+							259.85
+						],
+						"hex": "#0e1623"
+					},
+					"$description": "on purple bold",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"on-bold-pink": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.1993,
+							0.029,
+							259.85
+						],
+						"hex": "#0e1623"
+					},
+					"$description": "on pink bold",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				},
+				"on-bold-slate": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.1993,
+							0.029,
+							259.85
+						],
+						"hex": "#0e1623"
+					},
+					"$description": "on slate bold",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/08-identity.md"
+						}
+					}
+				}
+			}
+		},
+		"data": {
+			"$description": "Data in charts. Readable first, pretty second. Categorical tells series apart, sequential shows how much, diverging shows below and above a center.",
+			"cobalt": {
+				"c1": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.5959,
+							0.1651,
+							262.26
+						],
+						"hex": "#467ae0"
+					},
+					"$description": "nearest in-tube value to Observable #4269d0, ΔE 0.83; lightness moved 0.549 to 0.596 for 3:1 and Lc 30 on every level",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				},
+				"c8": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7872,
+							0.092,
+							259.77
+						],
+						"hex": "#97bbf5"
+					},
+					"$description": "Observable as published; holds 3:1 and Lc 30 on every level as is",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				},
+				"s1": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.2998,
+							0.1024,
+							261.42
+						],
+						"hex": "#0d2a60"
+					},
+					"$description": "t 0.000",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				},
+				"s2": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3781,
+							0.1392,
+							260.61
+						],
+						"hex": "#0e3c8a"
+					},
+					"$description": "t 0.125",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				},
+				"s3": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4552,
+							0.1721,
+							260.13
+						],
+						"hex": "#0f4fb4"
+					},
+					"$description": "t 0.250",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				},
+				"s4": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.5318,
+							0.1892,
+							259.61
+						],
+						"hex": "#1b65d7"
+					},
+					"$description": "t 0.375",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				},
+				"s5": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.6105,
+							0.1838,
+							259
+						],
+						"hex": "#367fef"
+					},
+					"$description": "t 0.500",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				},
+				"s6": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.6869,
+							0.1522,
+							258.32
+						],
+						"hex": "#5c9af7"
+					},
+					"$description": "t 0.625",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				},
+				"s7": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7655,
+							0.1062,
+							257.07
+						],
+						"hex": "#87b5f6"
+					},
+					"$description": "t 0.750",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				},
+				"s8": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8411,
+							0.0639,
+							257.28
+						],
+						"hex": "#b1cdf5"
+					},
+					"$description": "t 0.875",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				},
+				"s9": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.9198,
+							0.0317,
+							255.59
+						],
+						"hex": "#d7e6fa"
+					},
+					"$description": "t 1.000",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				}
+			},
+			"goldenrod": {
+				"c2": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7967,
+							0.1583,
+							84.97
+						],
+						"hex": "#ebb31b"
+					},
+					"$description": "nearest in-tube value to Observable #efb118, ΔE 0.75; holds 3:1 and Lc 30 on every level as is",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				}
+			},
+			"tomato": {
+				"c3": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7189,
+							0.1669,
+							30.76
+						],
+						"hex": "#fb7661"
+					},
+					"$description": "nearest in-tube value to Observable #ff725c, ΔE 0.96; holds 3:1 and Lc 30 on every level as is",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				}
+			},
+			"teal": {
+				"c4": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7618,
+							0.0918,
+							176.59
+						],
+						"hex": "#6cc5b0"
+					},
+					"$description": "Observable as published; holds 3:1 and Lc 30 on every level as is",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				}
+			},
+			"green": {
+				"c5": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.6521,
+							0.1604,
+							147
+						],
+						"hex": "#3ca951"
+					},
+					"$description": "Observable as published; holds 3:1 and Lc 30 on every level as is",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				}
+			},
+			"pink": {
+				"c6": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7738,
+							0.1441,
+							356.8
+						],
+						"hex": "#fd8cb7"
+					},
+					"$description": "nearest in-tube value to Observable #ff8ab7, ΔE 0.52; holds 3:1 and Lc 30 on every level as is",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				}
+			},
+			"violet": {
+				"c7": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.6376,
+							0.2077,
+							301.73
+						],
+						"hex": "#a463f2"
+					},
+					"$description": "Observable as published; holds 3:1 and Lc 30 on every level as is",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				}
+			},
+			"copper": {
+				"c9": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.5973,
+							0.0762,
+							57.92
+						],
+						"hex": "#a27451"
+					},
+					"$description": "nearest in-tube value to Observable #9c6b4e, ΔE 0.94; lightness moved 0.573 to 0.597 for 3:1 and Lc 30 on every level",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				}
+			},
+			"slate": {
+				"c10": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.6789,
+							0.0126,
+							264.48
+						],
+						"hex": "#9498a0"
+					},
+					"$description": "Observable as published; holds 3:1 and Lc 30 on every level as is",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				},
+				"center": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.3198,
+							0.0313,
+							261.79
+						],
+						"hex": "#2a3343"
+					},
+					"$description": "the zero of a diverging scale",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				}
+			},
+			"azure": {
+				"below-4": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7998,
+							0.1019,
+							249.62
+						],
+						"hex": "#8ac3fd"
+					},
+					"$description": "u 1.000, L 0.800",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				},
+				"below-3": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.6803,
+							0.1661,
+							250.66
+						],
+						"hex": "#389cfa"
+					},
+					"$description": "u 0.750, L 0.680",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				},
+				"below-2": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.5606,
+							0.1377,
+							251.51
+						],
+						"hex": "#2b77c2"
+					},
+					"$description": "u 0.500, L 0.560",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				},
+				"below-1": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4405,
+							0.1099,
+							252.42
+						],
+						"hex": "#1d548d"
+					},
+					"$description": "u 0.250, L 0.440",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				}
+			},
+			"orange": {
+				"above-1": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4396,
+							0.1082,
+							52.95
+						],
+						"hex": "#7f3e06"
+					},
+					"$description": "u 0.250, L 0.440",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				},
+				"above-2": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.559,
+							0.137,
+							53.34
+						],
+						"hex": "#b0590c"
+					},
+					"$description": "u 0.500, L 0.560",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				},
+				"above-3": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.6796,
+							0.1658,
+							53.74
+						],
+						"hex": "#e47613"
+					},
+					"$description": "u 0.750, L 0.680",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				},
+				"above-4": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8006,
+							0.1031,
+							54.57
+						],
+						"hex": "#f2ac7d"
+					},
+					"$description": "u 1.000, L 0.800",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/09-data.md"
+						}
+					}
+				}
+			}
+		},
+		"code": {
+			"$description": "Code on screen: syntax, diff, terminal. GitHub's default light and default dark themes on our code ground, moved only where a rule or a sub-sphere forces it.",
+			"slate": {
+				"ground": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.1897,
+							0.0299,
+							257.54
+						],
+						"hex": "#0b1421"
+					},
+					"$description": "the sunken level; GitHub's is #0d1117",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"text": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8589,
+							0.0111,
+							256.7
+						],
+						"hex": "#ccd1d8"
+					},
+					"$description": "GitHub #c9d1d9 lightness on slate, ΔE 0.41; 12.04:1, Lc 78",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"comment": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7649,
+							0.0114,
+							256.71
+						],
+						"hex": "#aeb3ba"
+					},
+					"$description": "GitHub #8b949e lightness on slate, ΔE 10.27; 8.76:1, Lc 60",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"ansi-black": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.4246,
+							0.0281,
+							258.37
+						],
+						"hex": "#454f5e"
+					},
+					"$description": "GitHub #484f58 lightness on slate, ΔE 1.07; exempt, black is the ground color; 2.23:1, Lc 13",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"ansi-bright-black": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.6745,
+							0.0118,
+							256.72
+						],
+						"hex": "#92979e"
+					},
+					"$description": "GitHub #6e7681 lightness on slate, ΔE 11.19; dim text, 4.5:1 and Lc 45; 6.29:1, Lc 45",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"ansi-white": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.785,
+							0.0122,
+							264.5
+						],
+						"hex": "#b5b9c1"
+					},
+					"$description": "GitHub #b1bac4 lightness on slate, ΔE 0.63; text floor; 9.39:1, Lc 64",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"ansi-bright-white": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							1,
+							0,
+							0
+						],
+						"hex": "#ffffff"
+					},
+					"$description": "GitHub #ffffff lightness on slate, ΔE 0.00; text floor; 18.48:1, Lc 107",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				}
+			},
+			"red": {
+				"keyword": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7777,
+							0.1219,
+							26.33
+						],
+						"hex": "#fb978d"
+					},
+					"$description": "GitHub keyword #ff7b72; moved ΔE 5.93 from GitHub to meet its rule; 8.72:1, Lc 60",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"invalid": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8289,
+							0.0896,
+							27.61
+						],
+						"hex": "#fcb1a7"
+					},
+					"$description": "GitHub #f85149; moved ΔE 20.01 from GitHub to meet its rule; 10.55:1, Lc 70, ΔE 6.1 past keyword",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"removed-line": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.6653,
+							0.19,
+							27.19
+						],
+						"hex": "#f2594f",
+						"alpha": 0.1
+					},
+					"$description": "GitHub #f85149 at 0.1 over the code ground; base: GitHub fitted into the tube, ΔE 1.47",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"removed-word": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.6653,
+							0.19,
+							27.19
+						],
+						"hex": "#f2594f",
+						"alpha": 0.4
+					},
+					"$description": "GitHub #f85149 at 0.4 over the code ground; base: GitHub fitted into the tube, ΔE 1.47",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"removed-gutter": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.6653,
+							0.19,
+							27.19
+						],
+						"hex": "#f2594f",
+						"alpha": 0.3
+					},
+					"$description": "GitHub #f85149 at 0.3 over the code ground; base: GitHub fitted into the tube, ΔE 1.47",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"removed-marker": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8017,
+							0.1073,
+							26.01
+						],
+						"hex": "#fca39a"
+					},
+					"$description": "GitHub ansi brightRed #ffa198; GitHub fitted into the tube, ΔE 0.61; 8.66:1, Lc 64 on its line wash",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"ansi-red": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7777,
+							0.1219,
+							26.33
+						],
+						"hex": "#fb978d"
+					},
+					"$description": "GitHub #ff7b72; moved ΔE 5.93 from GitHub to meet its rule; 8.72:1, Lc 60",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"ansi-bright-red": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8212,
+							0.0945,
+							26.51
+						],
+						"hex": "#fcada4"
+					},
+					"$description": "GitHub #ffa198; moved ΔE 2.75 from GitHub to meet its rule; 10.26:1, Lc 69; ΔE 5.1 from normal",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				}
+			},
+			"azure": {
+				"string": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.856,
+							0.0768,
+							244.09
+						],
+						"hex": "#a5d6ff"
+					},
+					"$description": "GitHub string #a5d6ff; GitHub exact, inside; 12.02:1, Lc 78",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"constant": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7857,
+							0.1153,
+							246.66
+						],
+						"hex": "#79c0ff"
+					},
+					"$description": "GitHub constant #79c0ff; GitHub exact, inside; 9.50:1, Lc 64",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"ansi-blue": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7633,
+							0.1207,
+							253.04
+						],
+						"hex": "#79b6fd"
+					},
+					"$description": "GitHub #58a6ff; moved ΔE 5.73 from GitHub to meet its rule; 8.73:1, Lc 60",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"ansi-bright-blue": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8083,
+							0.0992,
+							246.13
+						],
+						"hex": "#8ac7fd"
+					},
+					"$description": "GitHub #79c0ff; moved ΔE 2.78 from GitHub to meet its rule; 10.27:1, Lc 69; ΔE 5.2 from normal",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				}
+			},
+			"violet": {
+				"function": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8005,
+							0.1275,
+							305.86
+						],
+						"hex": "#d2a8ff"
+					},
+					"$description": "GitHub entity #d2a8ff; GitHub exact, inside; 9.49:1, Lc 64",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"ansi-magenta": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7765,
+							0.1332,
+							301.89
+						],
+						"hex": "#c6a1fd"
+					},
+					"$description": "GitHub #bc8cff; moved ΔE 5.55 from GitHub to meet its rule; 8.73:1, Lc 60",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"ansi-bright-magenta": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8201,
+							0.1094,
+							305.46
+						],
+						"hex": "#d5b2fd"
+					},
+					"$description": "GitHub #d2a8ff; moved ΔE 2.67 from GitHub to meet its rule; 10.22:1, Lc 68; ΔE 5.0 from normal",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				}
+			},
+			"orange": {
+				"variable": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7992,
+							0.1226,
+							60.29
+						],
+						"hex": "#f7aa68"
+					},
+					"$description": "GitHub variable #ffa657; GitHub fitted into the tube, ΔE 1.86; 9.60:1, Lc 65",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				}
+			},
+			"green": {
+				"tag": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8421,
+							0.0874,
+							145.71
+						],
+						"hex": "#a7dba9"
+					},
+					"$description": "GitHub tag #7ee787; GitHub fitted into the tube, ΔE 7.67; 11.75:1, Lc 76",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"added-line": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.6222,
+							0.1661,
+							146.22
+						],
+						"hex": "#2ea043",
+						"alpha": 0.15
+					},
+					"$description": "GitHub #2ea043 at 0.15 over the code ground; base: GitHub exact, inside",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"added-word": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.6222,
+							0.1661,
+							146.22
+						],
+						"hex": "#2ea043",
+						"alpha": 0.4
+					},
+					"$description": "GitHub #2ea043 at 0.4 over the code ground; base: GitHub exact, inside",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"added-gutter": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.6953,
+							0.1573,
+							145.76
+						],
+						"hex": "#52b65d",
+						"alpha": 0.3
+					},
+					"$description": "GitHub #3fb950 at 0.3 over the code ground; base: GitHub fitted into the tube, ΔE 2.36",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"added-marker": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7719,
+							0.1248,
+							145.45
+						],
+						"hex": "#7fca83"
+					},
+					"$description": "GitHub ansi brightGreen #56d364; GitHub fitted into the tube, ΔE 6.32; 7.81:1, Lc 62 on its line wash",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"ansi-green": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7488,
+							0.1344,
+							145.69
+						],
+						"hex": "#72c478"
+					},
+					"$description": "GitHub #3fb950; moved ΔE 7.11 from GitHub to meet its rule; 8.70:1, Lc 60",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"ansi-bright-green": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7934,
+							0.1113,
+							145.85
+						],
+						"hex": "#8ccf90"
+					},
+					"$description": "GitHub #56d364; moved ΔE 7.97 from GitHub to meet its rule; 10.07:1, Lc 68; ΔE 5.0 from normal",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				}
+			},
+			"cobalt": {
+				"heading": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7656,
+							0.107,
+							259.51
+						],
+						"hex": "#8ab4f7"
+					},
+					"$description": "GitHub heading #1f6feb; moved ΔE 21.89 from GitHub to meet its rule; 8.76:1, Lc 60",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				}
+			},
+			"goldenrod": {
+				"list": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8584,
+							0.1333,
+							89.47
+						],
+						"hex": "#f3cc60"
+					},
+					"$description": "GitHub markupList #f2cc60; GitHub fitted into the tube, ΔE 0.15; 11.98:1, Lc 77",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"ansi-yellow": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7655,
+							0.1404,
+							85.45
+						],
+						"hex": "#dbab34"
+					},
+					"$description": "GitHub #d29922; moved ΔE 4.79 from GitHub to meet its rule; 8.70:1, Lc 60",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"ansi-bright-yellow": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.817,
+							0.1385,
+							85.92
+						],
+						"hex": "#ebbc4b"
+					},
+					"$description": "GitHub #e3b341; moved ΔE 2.67 from GitHub to meet its rule; 10.41:1, Lc 69; ΔE 5.2 from normal",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				}
+			},
+			"cyan": {
+				"ansi-cyan": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.7555,
+							0.1155,
+							202.14
+						],
+						"hex": "#39c5cf"
+					},
+					"$description": "GitHub #39c5cf; GitHub exact, inside; 8.85:1, Lc 61",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				},
+				"ansi-bright-cyan": {
+					"$value": {
+						"colorSpace": "oklch",
+						"components": [
+							0.8044,
+							0.0977,
+							202.03
+						],
+						"hex": "#69d2da"
+					},
+					"$description": "GitHub #56d4dd; GitHub fitted into the tube, ΔE 1.30; 10.41:1, Lc 69; ΔE 5.2 from normal",
+					"$extensions": {
+						"dev.nustack": {
+							"status": "locked",
+							"source": "02-foundations/01-color/10-code.md"
+						}
+					}
+				}
+			}
+		}
+	},
+	"elevation": {
+		"$type": "shadow",
+		"raised": {
+			"$value": [
+				{
+					"color": {
+						"colorSpace": "oklch",
+						"components": [
+							0.1178,
+							0.0503,
+							260.82
+						],
+						"alpha": 0.3,
+						"hex": "#000418"
+					},
+					"offsetX": {
+						"value": 0,
+						"unit": "px"
+					},
+					"offsetY": {
+						"value": 1,
+						"unit": "px"
+					},
+					"blur": {
+						"value": 2,
+						"unit": "px"
+					},
+					"spread": {
+						"value": 0,
+						"unit": "px"
+					}
+				}
+			],
+			"$description": "Overlay slate shadow, 0 1 2 at 0.3.",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "07-decisions/ddr-006-elevation.md"
+				}
+			}
+		},
+		"floating": {
+			"$value": [
+				{
+					"color": {
+						"colorSpace": "oklch",
+						"components": [
+							0.1178,
+							0.0503,
+							260.82
+						],
+						"alpha": 0.24,
+						"hex": "#000418"
+					},
+					"offsetX": {
+						"value": 0,
+						"unit": "px"
+					},
+					"offsetY": {
+						"value": 2,
+						"unit": "px"
+					},
+					"blur": {
+						"value": 4,
+						"unit": "px"
+					},
+					"spread": {
+						"value": 0,
+						"unit": "px"
+					}
+				},
+				{
+					"color": {
+						"colorSpace": "oklch",
+						"components": [
+							0.1178,
+							0.0503,
+							260.82
+						],
+						"alpha": 0.3,
+						"hex": "#000418"
+					},
+					"offsetX": {
+						"value": 0,
+						"unit": "px"
+					},
+					"offsetY": {
+						"value": 8,
+						"unit": "px"
+					},
+					"blur": {
+						"value": 20,
+						"unit": "px"
+					},
+					"spread": {
+						"value": 0,
+						"unit": "px"
+					}
+				}
+			],
+			"$description": "Overlay slate shadow, 0 2 4 at 0.24, 0 8 20 at 0.3.",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "07-decisions/ddr-006-elevation.md"
+				}
+			}
+		},
+		"modal": {
+			"$value": [
+				{
+					"color": {
+						"colorSpace": "oklch",
+						"components": [
+							0.1178,
+							0.0503,
+							260.82
+						],
+						"alpha": 0.24,
+						"hex": "#000418"
+					},
+					"offsetX": {
+						"value": 0,
+						"unit": "px"
+					},
+					"offsetY": {
+						"value": 4,
+						"unit": "px"
+					},
+					"blur": {
+						"value": 8,
+						"unit": "px"
+					},
+					"spread": {
+						"value": 0,
+						"unit": "px"
+					}
+				},
+				{
+					"color": {
+						"colorSpace": "oklch",
+						"components": [
+							0.1178,
+							0.0503,
+							260.82
+						],
+						"alpha": 0.28,
+						"hex": "#000418"
+					},
+					"offsetX": {
+						"value": 0,
+						"unit": "px"
+					},
+					"offsetY": {
+						"value": 16,
+						"unit": "px"
+					},
+					"blur": {
+						"value": 36,
+						"unit": "px"
+					},
+					"spread": {
+						"value": 0,
+						"unit": "px"
+					}
+				}
+			],
+			"$description": "Overlay slate shadow, 0 4 8 at 0.24, 0 16 36 at 0.28.",
+			"$extensions": {
+				"dev.nustack": {
+					"status": "locked",
+					"source": "07-decisions/ddr-006-elevation.md"
+				}
+			}
+		}
+	}
+}

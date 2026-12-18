@@ -1,0 +1,48 @@
+{
+	"name": "@nustackdev/design",
+	"description": "The Nu design language as code: the color generator, every foundation's tokens, and the files products import.",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/nustackdev/nu.git",
+		"directory": "pkgs/ts/design"
+	},
+	"version": "0.1.0",
+	"type": "module",
+	"main": "./src/index.ts",
+	"types": "./src/index.ts",
+	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./src/index.ts",
+			"import": "./src/index.ts"
+		},
+		"./generator": {
+			"types": "./src/generator.ts",
+			"import": "./src/generator.ts"
+		},
+		"./tokens/*": "./generated/tokens/*",
+		"./tokens.css": "./generated/tokens.css",
+		"./tailwind.css": "./generated/tailwind.css",
+		"./tailwind.strict.css": "./generated/tailwind.strict.css"
+	},
+	"files": [
+		"src",
+		"generated"
+	],
+	"scripts": {
+		"build": "node scripts/build.ts",
+		"golden": "node scripts/golden.ts",
+		"typecheck": "tsc --noEmit",
+		"check": "biome check .",
+		"test": "vitest run",
+		"test:watch": "vitest"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.3.15",
+		"@tailwindcss/node": "^4.1.18",
+		"@types/node": "^22.10.0",
+		"tailwindcss": "^4.1.18",
+		"typescript": "~5.9.3",
+		"vitest": "^3.2.7"
+	}
+}
