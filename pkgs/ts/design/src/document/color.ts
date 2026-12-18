@@ -1,6 +1,15 @@
 // Color in the token document: every primitive per mode at color.{domain}.{sub}.{idx}, and the roles as aliases.
 
-import type { ColorItem, ColorModel, DtcgColor, ModeId, Token, TokenGroup } from "../types.ts";
+import { ROLES } from "../color/roles.ts";
+import type {
+	ColorItem,
+	ColorModel,
+	ColorRole,
+	DtcgColor,
+	ModeId,
+	Token,
+	TokenGroup,
+} from "../types.ts";
 
 /**
  * Digits kept per OKLCH component. 4/4/1 is the least that converts back to the generator's hex for every
@@ -84,58 +93,21 @@ export function colorTree(color: ColorModel, mode: ModeId): TokenGroup {
 	return root;
 }
 
-export interface RoleEntry {
-	role: string;
-	ref: readonly [string, string, string];
-	use: string;
-	domain: string;
-}
+/** The doc that names the roles; it is locked, so the roles are. */
+export const ROLES_SOURCE = "03-tokens/04-roles.md";
 
 /**
- * The roles, with "{hue}" templates expanded over the identity hues (DTCG names cannot hold braces).
- * A template's example address names one hue, as its sub-sphere or as the tail of its index
- * ("on-bold-cobalt"); each hue takes that place.
+ * role.{name} as aliases of the address each role binds, in the formula's order. Mode-free: the mode in effect
+ * resolves the address (01-model.md).
  */
-export function roleList(color: ColorModel): RoleEntry[] {
-	const identity = color.domains.find((d) => d.name === "identity");
-	const hues = identity
-		? [...new Set(identity.groups[color.modes[0] as ModeId].map((g) => g.sub))].filter(
-				(s) => s !== "slate",
-			)
-		: [];
-	const out: RoleEntry[] = [];
-	for (const d of color.domains) {
-		for (const r of d.roles) {
-			if (!r.role.includes("{hue}")) {
-				out.push({ role: r.role, ref: r.ref, use: r.use, domain: d.name });
-				continue;
-			}
-			const [dom, sub, idx] = r.ref;
-			const tail = hues.find((h) => idx.endsWith(`-${h}`));
-			for (const hue of hues) {
-				const ref = tail
-					? ([dom, sub, `${idx.slice(0, -tail.length)}${hue}`] as const)
-					: ([dom, hue, idx] as const);
-				out.push({ role: r.role.replace("{hue}", hue), ref, use: r.use, domain: d.name });
-			}
-		}
-	}
-	const seen = new Set<string>();
-	for (const r of out) {
-		if (seen.has(r.role)) throw new Error(`role ${r.role} is defined twice`);
-		seen.add(r.role);
-	}
-	return out;
-}
-
-/** role.{role} as aliases. Mode-free: the mode in effect resolves the address (01-model.md). */
-export function roleTree(color: ColorModel): TokenGroup {
+export function roleTree(roles: readonly ColorRole[] = ROLES): TokenGroup {
 	const root: TokenGroup = { $type: "color" };
-	for (const r of roleList(color)) {
-		root[r.role] = {
+	for (const r of roles) {
+		if (r.name in root) throw new Error(`role ${r.name} is defined twice`);
+		root[r.name] = {
 			$value: `{color.${r.ref.join(".")}}`,
-			$description: r.use,
-			$extensions: { "dev.nustack": { status: "draft", source: colorSource(r.domain) } },
+			$description: r.job ? `${r.family}: ${r.job}` : r.family,
+			$extensions: { "dev.nustack": { status: "locked", source: ROLES_SOURCE } },
 		};
 	}
 	return root;

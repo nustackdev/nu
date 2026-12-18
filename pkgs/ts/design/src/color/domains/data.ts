@@ -208,73 +208,6 @@ export function load(): void {
 	const divArm = (m: ModeId, sub: string, side: string) => armItems(m, sub, side).map((i) => i.hex);
 	const pairs = (m: ModeId, k: NU.CvdKind | null, n: number) => NU.minPair(named(m).slice(0, n), k);
 
-	const roles: NU.RoleDef[] = [
-		{ role: "fill-chart-1", ref: ["cobalt", "c1"], use: "first series: bars, areas, slices" },
-		{ role: "stroke-chart-1", ref: ["cobalt", "c1"], use: "first series: lines, outlines, points" },
-		{ role: "fill-chart-2", ref: ["goldenrod", "c2"], use: "second series" },
-		{ role: "fill-chart-3", ref: ["tomato", "c3"], use: "third series" },
-		{
-			role: "fill-chart-10",
-			ref: ["slate", "c10"],
-			use: "tenth series, or Other when series fold",
-		},
-		{
-			role: "fill-sequential-1",
-			ref: ["cobalt", "s1"],
-			use: "the least: empty heatmap cells, low density",
-		},
-		{ role: "fill-sequential-9", ref: ["cobalt", "s9"], use: "the most" },
-		{ role: "fill-diverging-below-4", ref: ["azure", "below-4"], use: "farthest below the center" },
-		{
-			role: "fill-diverging-center",
-			ref: ["slate", "center"],
-			use: "the center: zero, target, no change",
-		},
-		{
-			role: "fill-diverging-above-4",
-			ref: ["orange", "above-4"],
-			use: "farthest above the center",
-		},
-		{
-			role: "text-delta-up",
-			ref: ["orange", "above-4"],
-			use: "a neutral increase, with an arrow or sign",
-		},
-		{
-			role: "text-delta-down",
-			ref: ["azure", "below-4"],
-			use: "a neutral decrease, with an arrow or sign",
-		},
-		{
-			role: "stroke-chart-grid",
-			ref: ["line", "slate", "subtle"],
-			use: "gridlines: chrome reads line",
-		},
-		{ role: "stroke-chart-axis", ref: ["line", "slate", "strong"], use: "axis lines and ticks" },
-		{
-			role: "text-chart-label",
-			ref: ["content", "slate", "tertiary"],
-			use: "tick labels, axis titles, legends",
-		},
-	];
-	// good and bad deltas are a status job: they read status green and red at the text position. Listed only when the
-	// status domain is loaded, so this file never points at an address that does not exist.
-	if (NU.has("status"))
-		roles.splice(
-			12,
-			0,
-			{
-				role: "text-delta-good",
-				ref: ["status", "green", "11"],
-				use: "a change that is good, with an arrow or sign",
-			},
-			{
-				role: "text-delta-bad",
-				ref: ["status", "red", "11"],
-				use: "a change that is bad, with an arrow or sign",
-			},
-		);
-
 	NU.domain({
 		name: "data",
 		file: "domains/data.js",
@@ -302,7 +235,6 @@ export function load(): void {
 			},
 		],
 		build,
-		roles,
 		rules: [
 			{
 				text: "every categorical slot at least 3:1 and Lc 30 on every surface level",

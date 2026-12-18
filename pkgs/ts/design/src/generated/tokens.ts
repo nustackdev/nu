@@ -16,199 +16,377 @@ export type FoundationValue = string | Readonly<Record<string, string>>;
 
 /** Every token path in the document. */
 export type TokenPath =
-	| "role.bg-sunken"
-	| "role.bg-canvas"
-	| "role.bg-base"
+	| "role.bg-brand-subtle"
+	| "role.bg-brand-subtle-hover"
+	| "role.bg-brand-subtle-press"
+	| "role.border-brand-subtle"
+	| "role.border-brand"
+	| "role.border-brand-strong"
+	| "role.bg-brand-bold"
+	| "role.bg-brand-bold-hover"
+	| "role.fill-brand-bold"
+	| "role.text-brand"
+	| "role.text-brand-strong"
+	| "role.text-on-brand-bold"
+	| "role.bg-accent-subtle"
+	| "role.bg-accent-subtle-hover"
+	| "role.bg-accent-subtle-press"
+	| "role.border-accent-subtle"
+	| "role.border-accent"
+	| "role.border-accent-strong"
+	| "role.bg-accent-bold"
+	| "role.bg-accent-bold-hover"
+	| "role.fill-accent-bold"
+	| "role.text-accent"
+	| "role.text-accent-strong"
+	| "role.text-on-accent-bold"
+	| "role.bg-success-subtle"
+	| "role.bg-success-subtle-hover"
+	| "role.bg-success-subtle-press"
+	| "role.border-success-subtle"
+	| "role.border-success"
+	| "role.border-success-strong"
+	| "role.bg-success-bold"
+	| "role.bg-success-bold-hover"
+	| "role.fill-success-bold"
+	| "role.text-success"
+	| "role.text-success-strong"
+	| "role.text-on-success-bold"
+	| "role.bg-success-dot"
+	| "role.bg-warning-subtle"
+	| "role.bg-warning-subtle-hover"
+	| "role.bg-warning-subtle-press"
+	| "role.border-warning-subtle"
+	| "role.border-warning"
+	| "role.border-warning-strong"
+	| "role.bg-warning-bold"
+	| "role.bg-warning-bold-hover"
+	| "role.fill-warning-bold"
+	| "role.text-warning"
+	| "role.text-warning-strong"
+	| "role.text-on-warning-bold"
+	| "role.bg-warning-dot"
+	| "role.bg-danger-subtle"
+	| "role.bg-danger-subtle-hover"
+	| "role.bg-danger-subtle-press"
+	| "role.border-danger-subtle"
+	| "role.border-danger"
+	| "role.border-danger-strong"
+	| "role.bg-danger-bold"
+	| "role.bg-danger-bold-hover"
+	| "role.fill-danger-bold"
+	| "role.text-danger"
+	| "role.text-danger-strong"
+	| "role.text-on-danger-bold"
+	| "role.bg-danger-dot"
+	| "role.bg-info-subtle"
+	| "role.bg-info-subtle-hover"
+	| "role.bg-info-subtle-press"
+	| "role.border-info-subtle"
+	| "role.border-info"
+	| "role.border-info-strong"
+	| "role.bg-info-bold"
+	| "role.bg-info-bold-hover"
+	| "role.fill-info-bold"
+	| "role.text-info"
+	| "role.text-info-strong"
+	| "role.text-on-info-bold"
+	| "role.bg-info-dot"
+	| "role.bg-neutral-subtle"
+	| "role.bg-neutral-subtle-hover"
+	| "role.border-neutral-subtle"
+	| "role.border-neutral"
+	| "role.border-neutral-strong"
+	| "role.bg-neutral-bold"
+	| "role.fill-neutral-bold"
+	| "role.text-neutral"
+	| "role.text-neutral-strong"
+	| "role.text-on-neutral-bold"
+	| "role.bg-neutral-dot"
+	| "role.bg-red-subtlest"
+	| "role.bg-red-subtler"
+	| "role.bg-red-subtle"
+	| "role.border-red"
+	| "role.bg-red-bold"
+	| "role.fill-red-bold"
+	| "role.fill-red-subtler"
+	| "role.stroke-red-bold"
+	| "role.text-red"
+	| "role.text-red-strong"
+	| "role.text-on-red-bold"
+	| "role.bg-goldenrod-subtlest"
+	| "role.bg-goldenrod-subtler"
+	| "role.bg-goldenrod-subtle"
+	| "role.border-goldenrod"
+	| "role.bg-goldenrod-bold"
+	| "role.fill-goldenrod-bold"
+	| "role.fill-goldenrod-subtler"
+	| "role.stroke-goldenrod-bold"
+	| "role.text-goldenrod"
+	| "role.text-goldenrod-strong"
+	| "role.text-on-goldenrod-bold"
+	| "role.bg-lime-subtlest"
+	| "role.bg-lime-subtler"
+	| "role.bg-lime-subtle"
+	| "role.border-lime"
+	| "role.bg-lime-bold"
+	| "role.fill-lime-bold"
+	| "role.fill-lime-subtler"
+	| "role.stroke-lime-bold"
+	| "role.text-lime"
+	| "role.text-lime-strong"
+	| "role.text-on-lime-bold"
+	| "role.bg-emerald-subtlest"
+	| "role.bg-emerald-subtler"
+	| "role.bg-emerald-subtle"
+	| "role.border-emerald"
+	| "role.bg-emerald-bold"
+	| "role.fill-emerald-bold"
+	| "role.fill-emerald-subtler"
+	| "role.stroke-emerald-bold"
+	| "role.text-emerald"
+	| "role.text-emerald-strong"
+	| "role.text-on-emerald-bold"
+	| "role.bg-sky-subtlest"
+	| "role.bg-sky-subtler"
+	| "role.bg-sky-subtle"
+	| "role.border-sky"
+	| "role.bg-sky-bold"
+	| "role.fill-sky-bold"
+	| "role.fill-sky-subtler"
+	| "role.stroke-sky-bold"
+	| "role.text-sky"
+	| "role.text-sky-strong"
+	| "role.text-on-sky-bold"
+	| "role.bg-cobalt-subtlest"
+	| "role.bg-cobalt-subtler"
+	| "role.bg-cobalt-subtle"
+	| "role.border-cobalt"
+	| "role.bg-cobalt-bold"
+	| "role.fill-cobalt-bold"
+	| "role.fill-cobalt-subtler"
+	| "role.stroke-cobalt-bold"
+	| "role.text-cobalt"
+	| "role.text-cobalt-strong"
+	| "role.text-on-cobalt-bold"
+	| "role.bg-iris-subtlest"
+	| "role.bg-iris-subtler"
+	| "role.bg-iris-subtle"
+	| "role.border-iris"
+	| "role.bg-iris-bold"
+	| "role.fill-iris-bold"
+	| "role.fill-iris-subtler"
+	| "role.stroke-iris-bold"
+	| "role.text-iris"
+	| "role.text-iris-strong"
+	| "role.text-on-iris-bold"
+	| "role.bg-purple-subtlest"
+	| "role.bg-purple-subtler"
+	| "role.bg-purple-subtle"
+	| "role.border-purple"
+	| "role.bg-purple-bold"
+	| "role.fill-purple-bold"
+	| "role.fill-purple-subtler"
+	| "role.stroke-purple-bold"
+	| "role.text-purple"
+	| "role.text-purple-strong"
+	| "role.text-on-purple-bold"
+	| "role.bg-pink-subtlest"
+	| "role.bg-pink-subtler"
+	| "role.bg-pink-subtle"
+	| "role.border-pink"
+	| "role.bg-pink-bold"
+	| "role.fill-pink-bold"
+	| "role.fill-pink-subtler"
+	| "role.stroke-pink-bold"
+	| "role.text-pink"
+	| "role.text-pink-strong"
+	| "role.text-on-pink-bold"
+	| "role.bg-surface-sunken"
+	| "role.fill-surface-sunken"
+	| "role.bg-surface-canvas"
+	| "role.fill-surface-canvas"
+	| "role.bg-surface-base"
+	| "role.fill-surface-base"
 	| "role.bg-surface-raised"
-	| "role.bg-input"
+	| "role.fill-surface-raised"
 	| "role.bg-surface-overlay"
-	| "role.bg-tooltip"
+	| "role.fill-surface-overlay"
 	| "role.text-primary"
+	| "role.fill-primary"
+	| "role.stroke-primary"
 	| "role.text-secondary"
+	| "role.fill-secondary"
+	| "role.stroke-secondary"
 	| "role.text-tertiary"
+	| "role.fill-tertiary"
+	| "role.stroke-tertiary"
 	| "role.text-disabled"
-	| "role.icon-default"
-	| "role.icon-muted"
-	| "role.text-on-solid"
-	| "role.text-on-bright"
+	| "role.fill-disabled"
+	| "role.stroke-disabled"
 	| "role.border-subtle"
+	| "role.stroke-border-subtle"
 	| "role.border-default"
+	| "role.stroke-border-default"
 	| "role.border-strong"
+	| "role.stroke-border-strong"
 	| "role.border-control"
-	| "role.divider"
-	| "role.scrollbar-thumb"
-	| "role.scrollbar-thumb-hover"
+	| "role.stroke-border-control"
+	| "role.border-control-hover"
+	| "role.bg-input"
 	| "role.bg-hover"
 	| "role.bg-press"
 	| "role.bg-press-strong"
-	| "role.bg-soft-hover"
-	| "role.bg-soft-press"
-	| "role.bg-selection"
-	| "role.bg-selection-row"
-	| "role.scrim"
-	| "role.shadow-color"
-	| "role.media-scrim"
-	| "role.media-chip"
-	| "role.media-fg"
-	| "role.bg-modal-backdrop"
-	| "role.bg-brand"
-	| "role.text-brand"
-	| "role.bg-brand-soft"
-	| "role.border-brand-subtle"
-	| "role.border-brand"
-	| "role.text-accent"
-	| "role.bg-accent-soft"
-	| "role.bg-brand-ground-dark"
-	| "role.bg-brand-ground-light"
-	| "role.text-on-brand-ground-dark"
-	| "role.fill-mark-on-dark"
-	| "role.fill-mark-on-light"
-	| "role.bg-primary"
-	| "role.bg-primary-hover"
-	| "role.border-primary"
-	| "role.text-on-primary"
-	| "role.bg-secondary"
-	| "role.text-on-secondary"
-	| "role.bg-destructive"
-	| "role.bg-destructive-press"
-	| "role.bg-ghost-hover"
+	| "role.bg-selected"
+	| "role.bg-here"
+	| "role.bg-here-bold"
+	| "role.bg-active"
+	| "role.border-active"
+	| "role.ring-focus"
+	| "role.bg-match"
+	| "role.border-match"
+	| "role.bg-action-primary"
+	| "role.bg-action-primary-hover"
+	| "role.bg-action-primary-press"
+	| "role.text-on-action-primary"
+	| "role.bg-action-destructive"
+	| "role.bg-action-destructive-hover"
+	| "role.bg-action-destructive-press"
+	| "role.text-on-action-destructive"
+	| "role.border-action-primary"
+	| "role.bg-action-secondary"
+	| "role.bg-action-secondary-hover"
+	| "role.bg-action-secondary-press"
+	| "role.border-action-secondary"
+	| "role.text-on-action-secondary"
 	| "role.text-link"
 	| "role.text-link-hover"
-	| "role.ring-focus"
 	| "role.bg-disabled"
 	| "role.text-on-disabled"
-	| "role.bg-success-soft"
-	| "role.text-success"
-	| "role.text-warning"
-	| "role.bg-warning-solid"
-	| "role.text-on-warning-solid"
-	| "role.bg-danger-soft"
-	| "role.border-danger"
-	| "role.bg-danger-solid"
-	| "role.text-on-danger-solid"
-	| "role.text-danger"
-	| "role.text-info"
-	| "role.dot-running"
-	| "role.dot-starting"
-	| "role.dot-idle"
-	| "role.dot-invalid"
-	| "role.dot-failed"
-	| "role.bg-tag-red"
-	| "role.bg-tag-goldenrod"
-	| "role.bg-tag-lime"
-	| "role.bg-tag-emerald"
-	| "role.bg-tag-sky"
-	| "role.bg-tag-cobalt"
-	| "role.bg-tag-iris"
-	| "role.bg-tag-purple"
-	| "role.bg-tag-pink"
-	| "role.bg-tag-red-hover"
-	| "role.bg-tag-goldenrod-hover"
-	| "role.bg-tag-lime-hover"
-	| "role.bg-tag-emerald-hover"
-	| "role.bg-tag-sky-hover"
-	| "role.bg-tag-cobalt-hover"
-	| "role.bg-tag-iris-hover"
-	| "role.bg-tag-purple-hover"
-	| "role.bg-tag-pink-hover"
-	| "role.border-tag-red"
-	| "role.border-tag-goldenrod"
-	| "role.border-tag-lime"
-	| "role.border-tag-emerald"
-	| "role.border-tag-sky"
-	| "role.border-tag-cobalt"
-	| "role.border-tag-iris"
-	| "role.border-tag-purple"
-	| "role.border-tag-pink"
-	| "role.text-tag-red"
-	| "role.text-tag-goldenrod"
-	| "role.text-tag-lime"
-	| "role.text-tag-emerald"
-	| "role.text-tag-sky"
-	| "role.text-tag-cobalt"
-	| "role.text-tag-iris"
-	| "role.text-tag-purple"
-	| "role.text-tag-pink"
-	| "role.bg-tag-red-bold"
-	| "role.bg-tag-goldenrod-bold"
-	| "role.bg-tag-lime-bold"
-	| "role.bg-tag-emerald-bold"
-	| "role.bg-tag-sky-bold"
-	| "role.bg-tag-cobalt-bold"
-	| "role.bg-tag-iris-bold"
-	| "role.bg-tag-purple-bold"
-	| "role.bg-tag-pink-bold"
-	| "role.text-on-tag-bold-red"
-	| "role.text-on-tag-bold-goldenrod"
-	| "role.text-on-tag-bold-lime"
-	| "role.text-on-tag-bold-emerald"
-	| "role.text-on-tag-bold-sky"
-	| "role.text-on-tag-bold-cobalt"
-	| "role.text-on-tag-bold-iris"
-	| "role.text-on-tag-bold-purple"
-	| "role.text-on-tag-bold-pink"
-	| "role.bg-avatar-red"
-	| "role.bg-avatar-goldenrod"
-	| "role.bg-avatar-lime"
-	| "role.bg-avatar-emerald"
-	| "role.bg-avatar-sky"
-	| "role.bg-avatar-cobalt"
-	| "role.bg-avatar-iris"
-	| "role.bg-avatar-purple"
-	| "role.bg-avatar-pink"
-	| "role.icon-identity-red"
-	| "role.icon-identity-goldenrod"
-	| "role.icon-identity-lime"
-	| "role.icon-identity-emerald"
-	| "role.icon-identity-sky"
-	| "role.icon-identity-cobalt"
-	| "role.icon-identity-iris"
-	| "role.icon-identity-purple"
-	| "role.icon-identity-pink"
-	| "role.bg-event-red"
-	| "role.bg-event-goldenrod"
-	| "role.bg-event-lime"
-	| "role.bg-event-emerald"
-	| "role.bg-event-sky"
-	| "role.bg-event-cobalt"
-	| "role.bg-event-iris"
-	| "role.bg-event-purple"
-	| "role.bg-event-pink"
-	| "role.bg-tag-neutral"
-	| "role.text-tag-neutral"
-	| "role.fill-chart-1"
-	| "role.stroke-chart-1"
-	| "role.fill-chart-2"
-	| "role.fill-chart-3"
-	| "role.fill-chart-10"
-	| "role.fill-sequential-1"
-	| "role.fill-sequential-9"
-	| "role.fill-diverging-below-4"
-	| "role.fill-diverging-center"
-	| "role.fill-diverging-above-4"
+	| "role.border-disabled"
+	| "role.bg-checked"
+	| "role.border-checked"
+	| "role.bg-checked-hover"
+	| "role.border-checked-hover"
+	| "role.bg-checked-press"
+	| "role.border-checked-press"
+	| "role.fill-on-checked"
+	| "role.stroke-on-checked"
+	| "role.bg-track"
+	| "role.bg-track-strong"
+	| "role.stroke-track"
+	| "role.fill-track"
+	| "role.bg-value"
+	| "role.fill-value"
+	| "role.fill-value-subtle"
+	| "role.bg-thumb"
+	| "role.bg-scrim"
+	| "role.bg-scrim-media"
+	| "role.bg-media-chip"
+	| "role.text-media"
+	| "role.bg-brand-ground-dark"
+	| "role.text-on-brand-ground-dark"
+	| "role.text-brand-on-brand-ground-dark"
+	| "role.text-accent-on-brand-ground-dark"
+	| "role.fill-mark-on-brand-ground-dark"
+	| "role.bg-brand-ground-light"
+	| "role.text-on-brand-ground-light"
+	| "role.text-brand-on-brand-ground-light"
+	| "role.text-accent-on-brand-ground-light"
+	| "role.fill-mark-on-brand-ground-light"
+	| "role.fill-chart-c1"
+	| "role.stroke-chart-c1"
+	| "role.fill-chart-c2"
+	| "role.stroke-chart-c2"
+	| "role.fill-chart-c3"
+	| "role.stroke-chart-c3"
+	| "role.fill-chart-c4"
+	| "role.stroke-chart-c4"
+	| "role.fill-chart-c5"
+	| "role.stroke-chart-c5"
+	| "role.fill-chart-c6"
+	| "role.stroke-chart-c6"
+	| "role.fill-chart-c7"
+	| "role.stroke-chart-c7"
+	| "role.fill-chart-c8"
+	| "role.stroke-chart-c8"
+	| "role.fill-chart-c9"
+	| "role.stroke-chart-c9"
+	| "role.fill-chart-c10"
+	| "role.stroke-chart-c10"
+	| "role.fill-chart-s1"
+	| "role.bg-chart-s1"
+	| "role.fill-chart-s2"
+	| "role.bg-chart-s2"
+	| "role.fill-chart-s3"
+	| "role.bg-chart-s3"
+	| "role.fill-chart-s4"
+	| "role.bg-chart-s4"
+	| "role.fill-chart-s5"
+	| "role.bg-chart-s5"
+	| "role.fill-chart-s6"
+	| "role.bg-chart-s6"
+	| "role.fill-chart-s7"
+	| "role.bg-chart-s7"
+	| "role.fill-chart-s8"
+	| "role.bg-chart-s8"
+	| "role.fill-chart-s9"
+	| "role.bg-chart-s9"
+	| "role.fill-chart-below-4"
+	| "role.fill-chart-below-3"
+	| "role.fill-chart-below-2"
+	| "role.fill-chart-below-1"
+	| "role.fill-chart-center"
+	| "role.fill-chart-above-1"
+	| "role.fill-chart-above-2"
+	| "role.fill-chart-above-3"
+	| "role.fill-chart-above-4"
 	| "role.text-delta-up"
 	| "role.text-delta-down"
-	| "role.text-delta-good"
-	| "role.text-delta-bad"
-	| "role.stroke-chart-grid"
-	| "role.stroke-chart-axis"
-	| "role.text-chart-label"
 	| "role.bg-code"
+	| "role.bg-code-inline"
 	| "role.syntax-text"
 	| "role.syntax-comment"
 	| "role.syntax-keyword"
+	| "role.syntax-invalid"
 	| "role.syntax-string"
 	| "role.syntax-constant"
 	| "role.syntax-function"
 	| "role.syntax-variable"
 	| "role.syntax-tag"
+	| "role.syntax-heading"
+	| "role.syntax-list"
+	| "role.syntax-meta"
+	| "role.syntax-punctuation"
+	| "role.syntax-type"
 	| "role.syntax-regexp"
-	| "role.syntax-invalid"
 	| "role.bg-diff-added-line"
-	| "role.bg-diff-removed-word"
+	| "role.bg-diff-added-word"
+	| "role.bg-diff-added-gutter"
 	| "role.text-diff-added-marker"
+	| "role.bg-diff-removed-line"
+	| "role.bg-diff-removed-word"
+	| "role.bg-diff-removed-gutter"
+	| "role.text-diff-removed-marker"
+	| "role.ansi-black"
+	| "role.ansi-bright-black"
 	| "role.ansi-red"
 	| "role.ansi-bright-red"
+	| "role.ansi-green"
+	| "role.ansi-bright-green"
+	| "role.ansi-yellow"
+	| "role.ansi-bright-yellow"
+	| "role.ansi-blue"
+	| "role.ansi-bright-blue"
+	| "role.ansi-magenta"
+	| "role.ansi-bright-magenta"
+	| "role.ansi-cyan"
+	| "role.ansi-bright-cyan"
+	| "role.ansi-white"
+	| "role.ansi-bright-white"
+	| "role.bg-divider"
+	| "role.bg-scrollbar"
+	| "role.bg-scrollbar-hover"
 	| "font.interface"
 	| "font.code"
 	| "font.display"
@@ -893,201 +1071,379 @@ export type ColorPath =
 	| "code.cyan.ansi-cyan"
 	| "code.cyan.ansi-bright-cyan";
 
-/** Roles (draft names). */
+/** Color roles, from the role formula. */
 export type RoleName =
-	| "bg-sunken"
-	| "bg-canvas"
-	| "bg-base"
+	| "bg-brand-subtle"
+	| "bg-brand-subtle-hover"
+	| "bg-brand-subtle-press"
+	| "border-brand-subtle"
+	| "border-brand"
+	| "border-brand-strong"
+	| "bg-brand-bold"
+	| "bg-brand-bold-hover"
+	| "fill-brand-bold"
+	| "text-brand"
+	| "text-brand-strong"
+	| "text-on-brand-bold"
+	| "bg-accent-subtle"
+	| "bg-accent-subtle-hover"
+	| "bg-accent-subtle-press"
+	| "border-accent-subtle"
+	| "border-accent"
+	| "border-accent-strong"
+	| "bg-accent-bold"
+	| "bg-accent-bold-hover"
+	| "fill-accent-bold"
+	| "text-accent"
+	| "text-accent-strong"
+	| "text-on-accent-bold"
+	| "bg-success-subtle"
+	| "bg-success-subtle-hover"
+	| "bg-success-subtle-press"
+	| "border-success-subtle"
+	| "border-success"
+	| "border-success-strong"
+	| "bg-success-bold"
+	| "bg-success-bold-hover"
+	| "fill-success-bold"
+	| "text-success"
+	| "text-success-strong"
+	| "text-on-success-bold"
+	| "bg-success-dot"
+	| "bg-warning-subtle"
+	| "bg-warning-subtle-hover"
+	| "bg-warning-subtle-press"
+	| "border-warning-subtle"
+	| "border-warning"
+	| "border-warning-strong"
+	| "bg-warning-bold"
+	| "bg-warning-bold-hover"
+	| "fill-warning-bold"
+	| "text-warning"
+	| "text-warning-strong"
+	| "text-on-warning-bold"
+	| "bg-warning-dot"
+	| "bg-danger-subtle"
+	| "bg-danger-subtle-hover"
+	| "bg-danger-subtle-press"
+	| "border-danger-subtle"
+	| "border-danger"
+	| "border-danger-strong"
+	| "bg-danger-bold"
+	| "bg-danger-bold-hover"
+	| "fill-danger-bold"
+	| "text-danger"
+	| "text-danger-strong"
+	| "text-on-danger-bold"
+	| "bg-danger-dot"
+	| "bg-info-subtle"
+	| "bg-info-subtle-hover"
+	| "bg-info-subtle-press"
+	| "border-info-subtle"
+	| "border-info"
+	| "border-info-strong"
+	| "bg-info-bold"
+	| "bg-info-bold-hover"
+	| "fill-info-bold"
+	| "text-info"
+	| "text-info-strong"
+	| "text-on-info-bold"
+	| "bg-info-dot"
+	| "bg-neutral-subtle"
+	| "bg-neutral-subtle-hover"
+	| "border-neutral-subtle"
+	| "border-neutral"
+	| "border-neutral-strong"
+	| "bg-neutral-bold"
+	| "fill-neutral-bold"
+	| "text-neutral"
+	| "text-neutral-strong"
+	| "text-on-neutral-bold"
+	| "bg-neutral-dot"
+	| "bg-red-subtlest"
+	| "bg-red-subtler"
+	| "bg-red-subtle"
+	| "border-red"
+	| "bg-red-bold"
+	| "fill-red-bold"
+	| "fill-red-subtler"
+	| "stroke-red-bold"
+	| "text-red"
+	| "text-red-strong"
+	| "text-on-red-bold"
+	| "bg-goldenrod-subtlest"
+	| "bg-goldenrod-subtler"
+	| "bg-goldenrod-subtle"
+	| "border-goldenrod"
+	| "bg-goldenrod-bold"
+	| "fill-goldenrod-bold"
+	| "fill-goldenrod-subtler"
+	| "stroke-goldenrod-bold"
+	| "text-goldenrod"
+	| "text-goldenrod-strong"
+	| "text-on-goldenrod-bold"
+	| "bg-lime-subtlest"
+	| "bg-lime-subtler"
+	| "bg-lime-subtle"
+	| "border-lime"
+	| "bg-lime-bold"
+	| "fill-lime-bold"
+	| "fill-lime-subtler"
+	| "stroke-lime-bold"
+	| "text-lime"
+	| "text-lime-strong"
+	| "text-on-lime-bold"
+	| "bg-emerald-subtlest"
+	| "bg-emerald-subtler"
+	| "bg-emerald-subtle"
+	| "border-emerald"
+	| "bg-emerald-bold"
+	| "fill-emerald-bold"
+	| "fill-emerald-subtler"
+	| "stroke-emerald-bold"
+	| "text-emerald"
+	| "text-emerald-strong"
+	| "text-on-emerald-bold"
+	| "bg-sky-subtlest"
+	| "bg-sky-subtler"
+	| "bg-sky-subtle"
+	| "border-sky"
+	| "bg-sky-bold"
+	| "fill-sky-bold"
+	| "fill-sky-subtler"
+	| "stroke-sky-bold"
+	| "text-sky"
+	| "text-sky-strong"
+	| "text-on-sky-bold"
+	| "bg-cobalt-subtlest"
+	| "bg-cobalt-subtler"
+	| "bg-cobalt-subtle"
+	| "border-cobalt"
+	| "bg-cobalt-bold"
+	| "fill-cobalt-bold"
+	| "fill-cobalt-subtler"
+	| "stroke-cobalt-bold"
+	| "text-cobalt"
+	| "text-cobalt-strong"
+	| "text-on-cobalt-bold"
+	| "bg-iris-subtlest"
+	| "bg-iris-subtler"
+	| "bg-iris-subtle"
+	| "border-iris"
+	| "bg-iris-bold"
+	| "fill-iris-bold"
+	| "fill-iris-subtler"
+	| "stroke-iris-bold"
+	| "text-iris"
+	| "text-iris-strong"
+	| "text-on-iris-bold"
+	| "bg-purple-subtlest"
+	| "bg-purple-subtler"
+	| "bg-purple-subtle"
+	| "border-purple"
+	| "bg-purple-bold"
+	| "fill-purple-bold"
+	| "fill-purple-subtler"
+	| "stroke-purple-bold"
+	| "text-purple"
+	| "text-purple-strong"
+	| "text-on-purple-bold"
+	| "bg-pink-subtlest"
+	| "bg-pink-subtler"
+	| "bg-pink-subtle"
+	| "border-pink"
+	| "bg-pink-bold"
+	| "fill-pink-bold"
+	| "fill-pink-subtler"
+	| "stroke-pink-bold"
+	| "text-pink"
+	| "text-pink-strong"
+	| "text-on-pink-bold"
+	| "bg-surface-sunken"
+	| "fill-surface-sunken"
+	| "bg-surface-canvas"
+	| "fill-surface-canvas"
+	| "bg-surface-base"
+	| "fill-surface-base"
 	| "bg-surface-raised"
-	| "bg-input"
+	| "fill-surface-raised"
 	| "bg-surface-overlay"
-	| "bg-tooltip"
+	| "fill-surface-overlay"
 	| "text-primary"
+	| "fill-primary"
+	| "stroke-primary"
 	| "text-secondary"
+	| "fill-secondary"
+	| "stroke-secondary"
 	| "text-tertiary"
+	| "fill-tertiary"
+	| "stroke-tertiary"
 	| "text-disabled"
-	| "icon-default"
-	| "icon-muted"
-	| "text-on-solid"
-	| "text-on-bright"
+	| "fill-disabled"
+	| "stroke-disabled"
 	| "border-subtle"
+	| "stroke-border-subtle"
 	| "border-default"
+	| "stroke-border-default"
 	| "border-strong"
+	| "stroke-border-strong"
 	| "border-control"
-	| "divider"
-	| "scrollbar-thumb"
-	| "scrollbar-thumb-hover"
+	| "stroke-border-control"
+	| "border-control-hover"
+	| "bg-input"
 	| "bg-hover"
 	| "bg-press"
 	| "bg-press-strong"
-	| "bg-soft-hover"
-	| "bg-soft-press"
-	| "bg-selection"
-	| "bg-selection-row"
-	| "scrim"
-	| "shadow-color"
-	| "media-scrim"
-	| "media-chip"
-	| "media-fg"
-	| "bg-modal-backdrop"
-	| "bg-brand"
-	| "text-brand"
-	| "bg-brand-soft"
-	| "border-brand-subtle"
-	| "border-brand"
-	| "text-accent"
-	| "bg-accent-soft"
-	| "bg-brand-ground-dark"
-	| "bg-brand-ground-light"
-	| "text-on-brand-ground-dark"
-	| "fill-mark-on-dark"
-	| "fill-mark-on-light"
-	| "bg-primary"
-	| "bg-primary-hover"
-	| "border-primary"
-	| "text-on-primary"
-	| "bg-secondary"
-	| "text-on-secondary"
-	| "bg-destructive"
-	| "bg-destructive-press"
-	| "bg-ghost-hover"
+	| "bg-selected"
+	| "bg-here"
+	| "bg-here-bold"
+	| "bg-active"
+	| "border-active"
+	| "ring-focus"
+	| "bg-match"
+	| "border-match"
+	| "bg-action-primary"
+	| "bg-action-primary-hover"
+	| "bg-action-primary-press"
+	| "text-on-action-primary"
+	| "bg-action-destructive"
+	| "bg-action-destructive-hover"
+	| "bg-action-destructive-press"
+	| "text-on-action-destructive"
+	| "border-action-primary"
+	| "bg-action-secondary"
+	| "bg-action-secondary-hover"
+	| "bg-action-secondary-press"
+	| "border-action-secondary"
+	| "text-on-action-secondary"
 	| "text-link"
 	| "text-link-hover"
-	| "ring-focus"
 	| "bg-disabled"
 	| "text-on-disabled"
-	| "bg-success-soft"
-	| "text-success"
-	| "text-warning"
-	| "bg-warning-solid"
-	| "text-on-warning-solid"
-	| "bg-danger-soft"
-	| "border-danger"
-	| "bg-danger-solid"
-	| "text-on-danger-solid"
-	| "text-danger"
-	| "text-info"
-	| "dot-running"
-	| "dot-starting"
-	| "dot-idle"
-	| "dot-invalid"
-	| "dot-failed"
-	| "bg-tag-red"
-	| "bg-tag-goldenrod"
-	| "bg-tag-lime"
-	| "bg-tag-emerald"
-	| "bg-tag-sky"
-	| "bg-tag-cobalt"
-	| "bg-tag-iris"
-	| "bg-tag-purple"
-	| "bg-tag-pink"
-	| "bg-tag-red-hover"
-	| "bg-tag-goldenrod-hover"
-	| "bg-tag-lime-hover"
-	| "bg-tag-emerald-hover"
-	| "bg-tag-sky-hover"
-	| "bg-tag-cobalt-hover"
-	| "bg-tag-iris-hover"
-	| "bg-tag-purple-hover"
-	| "bg-tag-pink-hover"
-	| "border-tag-red"
-	| "border-tag-goldenrod"
-	| "border-tag-lime"
-	| "border-tag-emerald"
-	| "border-tag-sky"
-	| "border-tag-cobalt"
-	| "border-tag-iris"
-	| "border-tag-purple"
-	| "border-tag-pink"
-	| "text-tag-red"
-	| "text-tag-goldenrod"
-	| "text-tag-lime"
-	| "text-tag-emerald"
-	| "text-tag-sky"
-	| "text-tag-cobalt"
-	| "text-tag-iris"
-	| "text-tag-purple"
-	| "text-tag-pink"
-	| "bg-tag-red-bold"
-	| "bg-tag-goldenrod-bold"
-	| "bg-tag-lime-bold"
-	| "bg-tag-emerald-bold"
-	| "bg-tag-sky-bold"
-	| "bg-tag-cobalt-bold"
-	| "bg-tag-iris-bold"
-	| "bg-tag-purple-bold"
-	| "bg-tag-pink-bold"
-	| "text-on-tag-bold-red"
-	| "text-on-tag-bold-goldenrod"
-	| "text-on-tag-bold-lime"
-	| "text-on-tag-bold-emerald"
-	| "text-on-tag-bold-sky"
-	| "text-on-tag-bold-cobalt"
-	| "text-on-tag-bold-iris"
-	| "text-on-tag-bold-purple"
-	| "text-on-tag-bold-pink"
-	| "bg-avatar-red"
-	| "bg-avatar-goldenrod"
-	| "bg-avatar-lime"
-	| "bg-avatar-emerald"
-	| "bg-avatar-sky"
-	| "bg-avatar-cobalt"
-	| "bg-avatar-iris"
-	| "bg-avatar-purple"
-	| "bg-avatar-pink"
-	| "icon-identity-red"
-	| "icon-identity-goldenrod"
-	| "icon-identity-lime"
-	| "icon-identity-emerald"
-	| "icon-identity-sky"
-	| "icon-identity-cobalt"
-	| "icon-identity-iris"
-	| "icon-identity-purple"
-	| "icon-identity-pink"
-	| "bg-event-red"
-	| "bg-event-goldenrod"
-	| "bg-event-lime"
-	| "bg-event-emerald"
-	| "bg-event-sky"
-	| "bg-event-cobalt"
-	| "bg-event-iris"
-	| "bg-event-purple"
-	| "bg-event-pink"
-	| "bg-tag-neutral"
-	| "text-tag-neutral"
-	| "fill-chart-1"
-	| "stroke-chart-1"
-	| "fill-chart-2"
-	| "fill-chart-3"
-	| "fill-chart-10"
-	| "fill-sequential-1"
-	| "fill-sequential-9"
-	| "fill-diverging-below-4"
-	| "fill-diverging-center"
-	| "fill-diverging-above-4"
+	| "border-disabled"
+	| "bg-checked"
+	| "border-checked"
+	| "bg-checked-hover"
+	| "border-checked-hover"
+	| "bg-checked-press"
+	| "border-checked-press"
+	| "fill-on-checked"
+	| "stroke-on-checked"
+	| "bg-track"
+	| "bg-track-strong"
+	| "stroke-track"
+	| "fill-track"
+	| "bg-value"
+	| "fill-value"
+	| "fill-value-subtle"
+	| "bg-thumb"
+	| "bg-scrim"
+	| "bg-scrim-media"
+	| "bg-media-chip"
+	| "text-media"
+	| "bg-brand-ground-dark"
+	| "text-on-brand-ground-dark"
+	| "text-brand-on-brand-ground-dark"
+	| "text-accent-on-brand-ground-dark"
+	| "fill-mark-on-brand-ground-dark"
+	| "bg-brand-ground-light"
+	| "text-on-brand-ground-light"
+	| "text-brand-on-brand-ground-light"
+	| "text-accent-on-brand-ground-light"
+	| "fill-mark-on-brand-ground-light"
+	| "fill-chart-c1"
+	| "stroke-chart-c1"
+	| "fill-chart-c2"
+	| "stroke-chart-c2"
+	| "fill-chart-c3"
+	| "stroke-chart-c3"
+	| "fill-chart-c4"
+	| "stroke-chart-c4"
+	| "fill-chart-c5"
+	| "stroke-chart-c5"
+	| "fill-chart-c6"
+	| "stroke-chart-c6"
+	| "fill-chart-c7"
+	| "stroke-chart-c7"
+	| "fill-chart-c8"
+	| "stroke-chart-c8"
+	| "fill-chart-c9"
+	| "stroke-chart-c9"
+	| "fill-chart-c10"
+	| "stroke-chart-c10"
+	| "fill-chart-s1"
+	| "bg-chart-s1"
+	| "fill-chart-s2"
+	| "bg-chart-s2"
+	| "fill-chart-s3"
+	| "bg-chart-s3"
+	| "fill-chart-s4"
+	| "bg-chart-s4"
+	| "fill-chart-s5"
+	| "bg-chart-s5"
+	| "fill-chart-s6"
+	| "bg-chart-s6"
+	| "fill-chart-s7"
+	| "bg-chart-s7"
+	| "fill-chart-s8"
+	| "bg-chart-s8"
+	| "fill-chart-s9"
+	| "bg-chart-s9"
+	| "fill-chart-below-4"
+	| "fill-chart-below-3"
+	| "fill-chart-below-2"
+	| "fill-chart-below-1"
+	| "fill-chart-center"
+	| "fill-chart-above-1"
+	| "fill-chart-above-2"
+	| "fill-chart-above-3"
+	| "fill-chart-above-4"
 	| "text-delta-up"
 	| "text-delta-down"
-	| "text-delta-good"
-	| "text-delta-bad"
-	| "stroke-chart-grid"
-	| "stroke-chart-axis"
-	| "text-chart-label"
 	| "bg-code"
+	| "bg-code-inline"
 	| "syntax-text"
 	| "syntax-comment"
 	| "syntax-keyword"
+	| "syntax-invalid"
 	| "syntax-string"
 	| "syntax-constant"
 	| "syntax-function"
 	| "syntax-variable"
 	| "syntax-tag"
+	| "syntax-heading"
+	| "syntax-list"
+	| "syntax-meta"
+	| "syntax-punctuation"
+	| "syntax-type"
 	| "syntax-regexp"
-	| "syntax-invalid"
 	| "bg-diff-added-line"
-	| "bg-diff-removed-word"
+	| "bg-diff-added-word"
+	| "bg-diff-added-gutter"
 	| "text-diff-added-marker"
+	| "bg-diff-removed-line"
+	| "bg-diff-removed-word"
+	| "bg-diff-removed-gutter"
+	| "text-diff-removed-marker"
+	| "ansi-black"
+	| "ansi-bright-black"
 	| "ansi-red"
-	| "ansi-bright-red";
+	| "ansi-bright-red"
+	| "ansi-green"
+	| "ansi-bright-green"
+	| "ansi-yellow"
+	| "ansi-bright-yellow"
+	| "ansi-blue"
+	| "ansi-bright-blue"
+	| "ansi-magenta"
+	| "ansi-bright-magenta"
+	| "ansi-cyan"
+	| "ansi-bright-cyan"
+	| "ansi-white"
+	| "ansi-bright-white"
+	| "bg-divider"
+	| "bg-scrollbar"
+	| "bg-scrollbar-hover";
 
 /** Foundation tokens that no scope changes. */
 export type BasePath =
@@ -1260,199 +1616,377 @@ export type PointerPath =
 
 /** The CSS custom property of every token (typography: append -font-size and the other fields). */
 export const cssVar: Record<TokenPath, string> = {
-	"role.bg-sunken": "--bg-sunken",
-	"role.bg-canvas": "--bg-canvas",
-	"role.bg-base": "--bg-base",
-	"role.bg-surface-raised": "--bg-surface-raised",
-	"role.bg-input": "--bg-input",
-	"role.bg-surface-overlay": "--bg-surface-overlay",
-	"role.bg-tooltip": "--bg-tooltip",
-	"role.text-primary": "--text-primary",
-	"role.text-secondary": "--text-secondary",
-	"role.text-tertiary": "--text-tertiary",
-	"role.text-disabled": "--text-disabled",
-	"role.icon-default": "--icon-default",
-	"role.icon-muted": "--icon-muted",
-	"role.text-on-solid": "--text-on-solid",
-	"role.text-on-bright": "--text-on-bright",
-	"role.border-subtle": "--border-subtle",
-	"role.border-default": "--border-default",
-	"role.border-strong": "--border-strong",
-	"role.border-control": "--border-control",
-	"role.divider": "--divider",
-	"role.scrollbar-thumb": "--scrollbar-thumb",
-	"role.scrollbar-thumb-hover": "--scrollbar-thumb-hover",
-	"role.bg-hover": "--bg-hover",
-	"role.bg-press": "--bg-press",
-	"role.bg-press-strong": "--bg-press-strong",
-	"role.bg-soft-hover": "--bg-soft-hover",
-	"role.bg-soft-press": "--bg-soft-press",
-	"role.bg-selection": "--bg-selection",
-	"role.bg-selection-row": "--bg-selection-row",
-	"role.scrim": "--scrim",
-	"role.shadow-color": "--shadow-color",
-	"role.media-scrim": "--media-scrim",
-	"role.media-chip": "--media-chip",
-	"role.media-fg": "--media-fg",
-	"role.bg-modal-backdrop": "--bg-modal-backdrop",
-	"role.bg-brand": "--bg-brand",
-	"role.text-brand": "--text-brand",
-	"role.bg-brand-soft": "--bg-brand-soft",
-	"role.border-brand-subtle": "--border-brand-subtle",
-	"role.border-brand": "--border-brand",
-	"role.text-accent": "--text-accent",
-	"role.bg-accent-soft": "--bg-accent-soft",
-	"role.bg-brand-ground-dark": "--bg-brand-ground-dark",
-	"role.bg-brand-ground-light": "--bg-brand-ground-light",
-	"role.text-on-brand-ground-dark": "--text-on-brand-ground-dark",
-	"role.fill-mark-on-dark": "--fill-mark-on-dark",
-	"role.fill-mark-on-light": "--fill-mark-on-light",
-	"role.bg-primary": "--bg-primary",
-	"role.bg-primary-hover": "--bg-primary-hover",
-	"role.border-primary": "--border-primary",
-	"role.text-on-primary": "--text-on-primary",
-	"role.bg-secondary": "--bg-secondary",
-	"role.text-on-secondary": "--text-on-secondary",
-	"role.bg-destructive": "--bg-destructive",
-	"role.bg-destructive-press": "--bg-destructive-press",
-	"role.bg-ghost-hover": "--bg-ghost-hover",
-	"role.text-link": "--text-link",
-	"role.text-link-hover": "--text-link-hover",
-	"role.ring-focus": "--ring-focus",
-	"role.bg-disabled": "--bg-disabled",
-	"role.text-on-disabled": "--text-on-disabled",
-	"role.bg-success-soft": "--bg-success-soft",
-	"role.text-success": "--text-success",
-	"role.text-warning": "--text-warning",
-	"role.bg-warning-solid": "--bg-warning-solid",
-	"role.text-on-warning-solid": "--text-on-warning-solid",
-	"role.bg-danger-soft": "--bg-danger-soft",
-	"role.border-danger": "--border-danger",
-	"role.bg-danger-solid": "--bg-danger-solid",
-	"role.text-on-danger-solid": "--text-on-danger-solid",
-	"role.text-danger": "--text-danger",
-	"role.text-info": "--text-info",
-	"role.dot-running": "--dot-running",
-	"role.dot-starting": "--dot-starting",
-	"role.dot-idle": "--dot-idle",
-	"role.dot-invalid": "--dot-invalid",
-	"role.dot-failed": "--dot-failed",
-	"role.bg-tag-red": "--bg-tag-red",
-	"role.bg-tag-goldenrod": "--bg-tag-goldenrod",
-	"role.bg-tag-lime": "--bg-tag-lime",
-	"role.bg-tag-emerald": "--bg-tag-emerald",
-	"role.bg-tag-sky": "--bg-tag-sky",
-	"role.bg-tag-cobalt": "--bg-tag-cobalt",
-	"role.bg-tag-iris": "--bg-tag-iris",
-	"role.bg-tag-purple": "--bg-tag-purple",
-	"role.bg-tag-pink": "--bg-tag-pink",
-	"role.bg-tag-red-hover": "--bg-tag-red-hover",
-	"role.bg-tag-goldenrod-hover": "--bg-tag-goldenrod-hover",
-	"role.bg-tag-lime-hover": "--bg-tag-lime-hover",
-	"role.bg-tag-emerald-hover": "--bg-tag-emerald-hover",
-	"role.bg-tag-sky-hover": "--bg-tag-sky-hover",
-	"role.bg-tag-cobalt-hover": "--bg-tag-cobalt-hover",
-	"role.bg-tag-iris-hover": "--bg-tag-iris-hover",
-	"role.bg-tag-purple-hover": "--bg-tag-purple-hover",
-	"role.bg-tag-pink-hover": "--bg-tag-pink-hover",
-	"role.border-tag-red": "--border-tag-red",
-	"role.border-tag-goldenrod": "--border-tag-goldenrod",
-	"role.border-tag-lime": "--border-tag-lime",
-	"role.border-tag-emerald": "--border-tag-emerald",
-	"role.border-tag-sky": "--border-tag-sky",
-	"role.border-tag-cobalt": "--border-tag-cobalt",
-	"role.border-tag-iris": "--border-tag-iris",
-	"role.border-tag-purple": "--border-tag-purple",
-	"role.border-tag-pink": "--border-tag-pink",
-	"role.text-tag-red": "--text-tag-red",
-	"role.text-tag-goldenrod": "--text-tag-goldenrod",
-	"role.text-tag-lime": "--text-tag-lime",
-	"role.text-tag-emerald": "--text-tag-emerald",
-	"role.text-tag-sky": "--text-tag-sky",
-	"role.text-tag-cobalt": "--text-tag-cobalt",
-	"role.text-tag-iris": "--text-tag-iris",
-	"role.text-tag-purple": "--text-tag-purple",
-	"role.text-tag-pink": "--text-tag-pink",
-	"role.bg-tag-red-bold": "--bg-tag-red-bold",
-	"role.bg-tag-goldenrod-bold": "--bg-tag-goldenrod-bold",
-	"role.bg-tag-lime-bold": "--bg-tag-lime-bold",
-	"role.bg-tag-emerald-bold": "--bg-tag-emerald-bold",
-	"role.bg-tag-sky-bold": "--bg-tag-sky-bold",
-	"role.bg-tag-cobalt-bold": "--bg-tag-cobalt-bold",
-	"role.bg-tag-iris-bold": "--bg-tag-iris-bold",
-	"role.bg-tag-purple-bold": "--bg-tag-purple-bold",
-	"role.bg-tag-pink-bold": "--bg-tag-pink-bold",
-	"role.text-on-tag-bold-red": "--text-on-tag-bold-red",
-	"role.text-on-tag-bold-goldenrod": "--text-on-tag-bold-goldenrod",
-	"role.text-on-tag-bold-lime": "--text-on-tag-bold-lime",
-	"role.text-on-tag-bold-emerald": "--text-on-tag-bold-emerald",
-	"role.text-on-tag-bold-sky": "--text-on-tag-bold-sky",
-	"role.text-on-tag-bold-cobalt": "--text-on-tag-bold-cobalt",
-	"role.text-on-tag-bold-iris": "--text-on-tag-bold-iris",
-	"role.text-on-tag-bold-purple": "--text-on-tag-bold-purple",
-	"role.text-on-tag-bold-pink": "--text-on-tag-bold-pink",
-	"role.bg-avatar-red": "--bg-avatar-red",
-	"role.bg-avatar-goldenrod": "--bg-avatar-goldenrod",
-	"role.bg-avatar-lime": "--bg-avatar-lime",
-	"role.bg-avatar-emerald": "--bg-avatar-emerald",
-	"role.bg-avatar-sky": "--bg-avatar-sky",
-	"role.bg-avatar-cobalt": "--bg-avatar-cobalt",
-	"role.bg-avatar-iris": "--bg-avatar-iris",
-	"role.bg-avatar-purple": "--bg-avatar-purple",
-	"role.bg-avatar-pink": "--bg-avatar-pink",
-	"role.icon-identity-red": "--icon-identity-red",
-	"role.icon-identity-goldenrod": "--icon-identity-goldenrod",
-	"role.icon-identity-lime": "--icon-identity-lime",
-	"role.icon-identity-emerald": "--icon-identity-emerald",
-	"role.icon-identity-sky": "--icon-identity-sky",
-	"role.icon-identity-cobalt": "--icon-identity-cobalt",
-	"role.icon-identity-iris": "--icon-identity-iris",
-	"role.icon-identity-purple": "--icon-identity-purple",
-	"role.icon-identity-pink": "--icon-identity-pink",
-	"role.bg-event-red": "--bg-event-red",
-	"role.bg-event-goldenrod": "--bg-event-goldenrod",
-	"role.bg-event-lime": "--bg-event-lime",
-	"role.bg-event-emerald": "--bg-event-emerald",
-	"role.bg-event-sky": "--bg-event-sky",
-	"role.bg-event-cobalt": "--bg-event-cobalt",
-	"role.bg-event-iris": "--bg-event-iris",
-	"role.bg-event-purple": "--bg-event-purple",
-	"role.bg-event-pink": "--bg-event-pink",
-	"role.bg-tag-neutral": "--bg-tag-neutral",
-	"role.text-tag-neutral": "--text-tag-neutral",
-	"role.fill-chart-1": "--fill-chart-1",
-	"role.stroke-chart-1": "--stroke-chart-1",
-	"role.fill-chart-2": "--fill-chart-2",
-	"role.fill-chart-3": "--fill-chart-3",
-	"role.fill-chart-10": "--fill-chart-10",
-	"role.fill-sequential-1": "--fill-sequential-1",
-	"role.fill-sequential-9": "--fill-sequential-9",
-	"role.fill-diverging-below-4": "--fill-diverging-below-4",
-	"role.fill-diverging-center": "--fill-diverging-center",
-	"role.fill-diverging-above-4": "--fill-diverging-above-4",
-	"role.text-delta-up": "--text-delta-up",
-	"role.text-delta-down": "--text-delta-down",
-	"role.text-delta-good": "--text-delta-good",
-	"role.text-delta-bad": "--text-delta-bad",
-	"role.stroke-chart-grid": "--stroke-chart-grid",
-	"role.stroke-chart-axis": "--stroke-chart-axis",
-	"role.text-chart-label": "--text-chart-label",
-	"role.bg-code": "--bg-code",
-	"role.syntax-text": "--syntax-text",
-	"role.syntax-comment": "--syntax-comment",
-	"role.syntax-keyword": "--syntax-keyword",
-	"role.syntax-string": "--syntax-string",
-	"role.syntax-constant": "--syntax-constant",
-	"role.syntax-function": "--syntax-function",
-	"role.syntax-variable": "--syntax-variable",
-	"role.syntax-tag": "--syntax-tag",
-	"role.syntax-regexp": "--syntax-regexp",
-	"role.syntax-invalid": "--syntax-invalid",
-	"role.bg-diff-added-line": "--bg-diff-added-line",
-	"role.bg-diff-removed-word": "--bg-diff-removed-word",
-	"role.text-diff-added-marker": "--text-diff-added-marker",
-	"role.ansi-red": "--ansi-red",
-	"role.ansi-bright-red": "--ansi-bright-red",
+	"role.bg-brand-subtle": "--role-bg-brand-subtle",
+	"role.bg-brand-subtle-hover": "--role-bg-brand-subtle-hover",
+	"role.bg-brand-subtle-press": "--role-bg-brand-subtle-press",
+	"role.border-brand-subtle": "--role-border-brand-subtle",
+	"role.border-brand": "--role-border-brand",
+	"role.border-brand-strong": "--role-border-brand-strong",
+	"role.bg-brand-bold": "--role-bg-brand-bold",
+	"role.bg-brand-bold-hover": "--role-bg-brand-bold-hover",
+	"role.fill-brand-bold": "--role-fill-brand-bold",
+	"role.text-brand": "--role-text-brand",
+	"role.text-brand-strong": "--role-text-brand-strong",
+	"role.text-on-brand-bold": "--role-text-on-brand-bold",
+	"role.bg-accent-subtle": "--role-bg-accent-subtle",
+	"role.bg-accent-subtle-hover": "--role-bg-accent-subtle-hover",
+	"role.bg-accent-subtle-press": "--role-bg-accent-subtle-press",
+	"role.border-accent-subtle": "--role-border-accent-subtle",
+	"role.border-accent": "--role-border-accent",
+	"role.border-accent-strong": "--role-border-accent-strong",
+	"role.bg-accent-bold": "--role-bg-accent-bold",
+	"role.bg-accent-bold-hover": "--role-bg-accent-bold-hover",
+	"role.fill-accent-bold": "--role-fill-accent-bold",
+	"role.text-accent": "--role-text-accent",
+	"role.text-accent-strong": "--role-text-accent-strong",
+	"role.text-on-accent-bold": "--role-text-on-accent-bold",
+	"role.bg-success-subtle": "--role-bg-success-subtle",
+	"role.bg-success-subtle-hover": "--role-bg-success-subtle-hover",
+	"role.bg-success-subtle-press": "--role-bg-success-subtle-press",
+	"role.border-success-subtle": "--role-border-success-subtle",
+	"role.border-success": "--role-border-success",
+	"role.border-success-strong": "--role-border-success-strong",
+	"role.bg-success-bold": "--role-bg-success-bold",
+	"role.bg-success-bold-hover": "--role-bg-success-bold-hover",
+	"role.fill-success-bold": "--role-fill-success-bold",
+	"role.text-success": "--role-text-success",
+	"role.text-success-strong": "--role-text-success-strong",
+	"role.text-on-success-bold": "--role-text-on-success-bold",
+	"role.bg-success-dot": "--role-bg-success-dot",
+	"role.bg-warning-subtle": "--role-bg-warning-subtle",
+	"role.bg-warning-subtle-hover": "--role-bg-warning-subtle-hover",
+	"role.bg-warning-subtle-press": "--role-bg-warning-subtle-press",
+	"role.border-warning-subtle": "--role-border-warning-subtle",
+	"role.border-warning": "--role-border-warning",
+	"role.border-warning-strong": "--role-border-warning-strong",
+	"role.bg-warning-bold": "--role-bg-warning-bold",
+	"role.bg-warning-bold-hover": "--role-bg-warning-bold-hover",
+	"role.fill-warning-bold": "--role-fill-warning-bold",
+	"role.text-warning": "--role-text-warning",
+	"role.text-warning-strong": "--role-text-warning-strong",
+	"role.text-on-warning-bold": "--role-text-on-warning-bold",
+	"role.bg-warning-dot": "--role-bg-warning-dot",
+	"role.bg-danger-subtle": "--role-bg-danger-subtle",
+	"role.bg-danger-subtle-hover": "--role-bg-danger-subtle-hover",
+	"role.bg-danger-subtle-press": "--role-bg-danger-subtle-press",
+	"role.border-danger-subtle": "--role-border-danger-subtle",
+	"role.border-danger": "--role-border-danger",
+	"role.border-danger-strong": "--role-border-danger-strong",
+	"role.bg-danger-bold": "--role-bg-danger-bold",
+	"role.bg-danger-bold-hover": "--role-bg-danger-bold-hover",
+	"role.fill-danger-bold": "--role-fill-danger-bold",
+	"role.text-danger": "--role-text-danger",
+	"role.text-danger-strong": "--role-text-danger-strong",
+	"role.text-on-danger-bold": "--role-text-on-danger-bold",
+	"role.bg-danger-dot": "--role-bg-danger-dot",
+	"role.bg-info-subtle": "--role-bg-info-subtle",
+	"role.bg-info-subtle-hover": "--role-bg-info-subtle-hover",
+	"role.bg-info-subtle-press": "--role-bg-info-subtle-press",
+	"role.border-info-subtle": "--role-border-info-subtle",
+	"role.border-info": "--role-border-info",
+	"role.border-info-strong": "--role-border-info-strong",
+	"role.bg-info-bold": "--role-bg-info-bold",
+	"role.bg-info-bold-hover": "--role-bg-info-bold-hover",
+	"role.fill-info-bold": "--role-fill-info-bold",
+	"role.text-info": "--role-text-info",
+	"role.text-info-strong": "--role-text-info-strong",
+	"role.text-on-info-bold": "--role-text-on-info-bold",
+	"role.bg-info-dot": "--role-bg-info-dot",
+	"role.bg-neutral-subtle": "--role-bg-neutral-subtle",
+	"role.bg-neutral-subtle-hover": "--role-bg-neutral-subtle-hover",
+	"role.border-neutral-subtle": "--role-border-neutral-subtle",
+	"role.border-neutral": "--role-border-neutral",
+	"role.border-neutral-strong": "--role-border-neutral-strong",
+	"role.bg-neutral-bold": "--role-bg-neutral-bold",
+	"role.fill-neutral-bold": "--role-fill-neutral-bold",
+	"role.text-neutral": "--role-text-neutral",
+	"role.text-neutral-strong": "--role-text-neutral-strong",
+	"role.text-on-neutral-bold": "--role-text-on-neutral-bold",
+	"role.bg-neutral-dot": "--role-bg-neutral-dot",
+	"role.bg-red-subtlest": "--role-bg-red-subtlest",
+	"role.bg-red-subtler": "--role-bg-red-subtler",
+	"role.bg-red-subtle": "--role-bg-red-subtle",
+	"role.border-red": "--role-border-red",
+	"role.bg-red-bold": "--role-bg-red-bold",
+	"role.fill-red-bold": "--role-fill-red-bold",
+	"role.fill-red-subtler": "--role-fill-red-subtler",
+	"role.stroke-red-bold": "--role-stroke-red-bold",
+	"role.text-red": "--role-text-red",
+	"role.text-red-strong": "--role-text-red-strong",
+	"role.text-on-red-bold": "--role-text-on-red-bold",
+	"role.bg-goldenrod-subtlest": "--role-bg-goldenrod-subtlest",
+	"role.bg-goldenrod-subtler": "--role-bg-goldenrod-subtler",
+	"role.bg-goldenrod-subtle": "--role-bg-goldenrod-subtle",
+	"role.border-goldenrod": "--role-border-goldenrod",
+	"role.bg-goldenrod-bold": "--role-bg-goldenrod-bold",
+	"role.fill-goldenrod-bold": "--role-fill-goldenrod-bold",
+	"role.fill-goldenrod-subtler": "--role-fill-goldenrod-subtler",
+	"role.stroke-goldenrod-bold": "--role-stroke-goldenrod-bold",
+	"role.text-goldenrod": "--role-text-goldenrod",
+	"role.text-goldenrod-strong": "--role-text-goldenrod-strong",
+	"role.text-on-goldenrod-bold": "--role-text-on-goldenrod-bold",
+	"role.bg-lime-subtlest": "--role-bg-lime-subtlest",
+	"role.bg-lime-subtler": "--role-bg-lime-subtler",
+	"role.bg-lime-subtle": "--role-bg-lime-subtle",
+	"role.border-lime": "--role-border-lime",
+	"role.bg-lime-bold": "--role-bg-lime-bold",
+	"role.fill-lime-bold": "--role-fill-lime-bold",
+	"role.fill-lime-subtler": "--role-fill-lime-subtler",
+	"role.stroke-lime-bold": "--role-stroke-lime-bold",
+	"role.text-lime": "--role-text-lime",
+	"role.text-lime-strong": "--role-text-lime-strong",
+	"role.text-on-lime-bold": "--role-text-on-lime-bold",
+	"role.bg-emerald-subtlest": "--role-bg-emerald-subtlest",
+	"role.bg-emerald-subtler": "--role-bg-emerald-subtler",
+	"role.bg-emerald-subtle": "--role-bg-emerald-subtle",
+	"role.border-emerald": "--role-border-emerald",
+	"role.bg-emerald-bold": "--role-bg-emerald-bold",
+	"role.fill-emerald-bold": "--role-fill-emerald-bold",
+	"role.fill-emerald-subtler": "--role-fill-emerald-subtler",
+	"role.stroke-emerald-bold": "--role-stroke-emerald-bold",
+	"role.text-emerald": "--role-text-emerald",
+	"role.text-emerald-strong": "--role-text-emerald-strong",
+	"role.text-on-emerald-bold": "--role-text-on-emerald-bold",
+	"role.bg-sky-subtlest": "--role-bg-sky-subtlest",
+	"role.bg-sky-subtler": "--role-bg-sky-subtler",
+	"role.bg-sky-subtle": "--role-bg-sky-subtle",
+	"role.border-sky": "--role-border-sky",
+	"role.bg-sky-bold": "--role-bg-sky-bold",
+	"role.fill-sky-bold": "--role-fill-sky-bold",
+	"role.fill-sky-subtler": "--role-fill-sky-subtler",
+	"role.stroke-sky-bold": "--role-stroke-sky-bold",
+	"role.text-sky": "--role-text-sky",
+	"role.text-sky-strong": "--role-text-sky-strong",
+	"role.text-on-sky-bold": "--role-text-on-sky-bold",
+	"role.bg-cobalt-subtlest": "--role-bg-cobalt-subtlest",
+	"role.bg-cobalt-subtler": "--role-bg-cobalt-subtler",
+	"role.bg-cobalt-subtle": "--role-bg-cobalt-subtle",
+	"role.border-cobalt": "--role-border-cobalt",
+	"role.bg-cobalt-bold": "--role-bg-cobalt-bold",
+	"role.fill-cobalt-bold": "--role-fill-cobalt-bold",
+	"role.fill-cobalt-subtler": "--role-fill-cobalt-subtler",
+	"role.stroke-cobalt-bold": "--role-stroke-cobalt-bold",
+	"role.text-cobalt": "--role-text-cobalt",
+	"role.text-cobalt-strong": "--role-text-cobalt-strong",
+	"role.text-on-cobalt-bold": "--role-text-on-cobalt-bold",
+	"role.bg-iris-subtlest": "--role-bg-iris-subtlest",
+	"role.bg-iris-subtler": "--role-bg-iris-subtler",
+	"role.bg-iris-subtle": "--role-bg-iris-subtle",
+	"role.border-iris": "--role-border-iris",
+	"role.bg-iris-bold": "--role-bg-iris-bold",
+	"role.fill-iris-bold": "--role-fill-iris-bold",
+	"role.fill-iris-subtler": "--role-fill-iris-subtler",
+	"role.stroke-iris-bold": "--role-stroke-iris-bold",
+	"role.text-iris": "--role-text-iris",
+	"role.text-iris-strong": "--role-text-iris-strong",
+	"role.text-on-iris-bold": "--role-text-on-iris-bold",
+	"role.bg-purple-subtlest": "--role-bg-purple-subtlest",
+	"role.bg-purple-subtler": "--role-bg-purple-subtler",
+	"role.bg-purple-subtle": "--role-bg-purple-subtle",
+	"role.border-purple": "--role-border-purple",
+	"role.bg-purple-bold": "--role-bg-purple-bold",
+	"role.fill-purple-bold": "--role-fill-purple-bold",
+	"role.fill-purple-subtler": "--role-fill-purple-subtler",
+	"role.stroke-purple-bold": "--role-stroke-purple-bold",
+	"role.text-purple": "--role-text-purple",
+	"role.text-purple-strong": "--role-text-purple-strong",
+	"role.text-on-purple-bold": "--role-text-on-purple-bold",
+	"role.bg-pink-subtlest": "--role-bg-pink-subtlest",
+	"role.bg-pink-subtler": "--role-bg-pink-subtler",
+	"role.bg-pink-subtle": "--role-bg-pink-subtle",
+	"role.border-pink": "--role-border-pink",
+	"role.bg-pink-bold": "--role-bg-pink-bold",
+	"role.fill-pink-bold": "--role-fill-pink-bold",
+	"role.fill-pink-subtler": "--role-fill-pink-subtler",
+	"role.stroke-pink-bold": "--role-stroke-pink-bold",
+	"role.text-pink": "--role-text-pink",
+	"role.text-pink-strong": "--role-text-pink-strong",
+	"role.text-on-pink-bold": "--role-text-on-pink-bold",
+	"role.bg-surface-sunken": "--role-bg-surface-sunken",
+	"role.fill-surface-sunken": "--role-fill-surface-sunken",
+	"role.bg-surface-canvas": "--role-bg-surface-canvas",
+	"role.fill-surface-canvas": "--role-fill-surface-canvas",
+	"role.bg-surface-base": "--role-bg-surface-base",
+	"role.fill-surface-base": "--role-fill-surface-base",
+	"role.bg-surface-raised": "--role-bg-surface-raised",
+	"role.fill-surface-raised": "--role-fill-surface-raised",
+	"role.bg-surface-overlay": "--role-bg-surface-overlay",
+	"role.fill-surface-overlay": "--role-fill-surface-overlay",
+	"role.text-primary": "--role-text-primary",
+	"role.fill-primary": "--role-fill-primary",
+	"role.stroke-primary": "--role-stroke-primary",
+	"role.text-secondary": "--role-text-secondary",
+	"role.fill-secondary": "--role-fill-secondary",
+	"role.stroke-secondary": "--role-stroke-secondary",
+	"role.text-tertiary": "--role-text-tertiary",
+	"role.fill-tertiary": "--role-fill-tertiary",
+	"role.stroke-tertiary": "--role-stroke-tertiary",
+	"role.text-disabled": "--role-text-disabled",
+	"role.fill-disabled": "--role-fill-disabled",
+	"role.stroke-disabled": "--role-stroke-disabled",
+	"role.border-subtle": "--role-border-subtle",
+	"role.stroke-border-subtle": "--role-stroke-border-subtle",
+	"role.border-default": "--role-border-default",
+	"role.stroke-border-default": "--role-stroke-border-default",
+	"role.border-strong": "--role-border-strong",
+	"role.stroke-border-strong": "--role-stroke-border-strong",
+	"role.border-control": "--role-border-control",
+	"role.stroke-border-control": "--role-stroke-border-control",
+	"role.border-control-hover": "--role-border-control-hover",
+	"role.bg-input": "--role-bg-input",
+	"role.bg-hover": "--role-bg-hover",
+	"role.bg-press": "--role-bg-press",
+	"role.bg-press-strong": "--role-bg-press-strong",
+	"role.bg-selected": "--role-bg-selected",
+	"role.bg-here": "--role-bg-here",
+	"role.bg-here-bold": "--role-bg-here-bold",
+	"role.bg-active": "--role-bg-active",
+	"role.border-active": "--role-border-active",
+	"role.ring-focus": "--role-ring-focus",
+	"role.bg-match": "--role-bg-match",
+	"role.border-match": "--role-border-match",
+	"role.bg-action-primary": "--role-bg-action-primary",
+	"role.bg-action-primary-hover": "--role-bg-action-primary-hover",
+	"role.bg-action-primary-press": "--role-bg-action-primary-press",
+	"role.text-on-action-primary": "--role-text-on-action-primary",
+	"role.bg-action-destructive": "--role-bg-action-destructive",
+	"role.bg-action-destructive-hover": "--role-bg-action-destructive-hover",
+	"role.bg-action-destructive-press": "--role-bg-action-destructive-press",
+	"role.text-on-action-destructive": "--role-text-on-action-destructive",
+	"role.border-action-primary": "--role-border-action-primary",
+	"role.bg-action-secondary": "--role-bg-action-secondary",
+	"role.bg-action-secondary-hover": "--role-bg-action-secondary-hover",
+	"role.bg-action-secondary-press": "--role-bg-action-secondary-press",
+	"role.border-action-secondary": "--role-border-action-secondary",
+	"role.text-on-action-secondary": "--role-text-on-action-secondary",
+	"role.text-link": "--role-text-link",
+	"role.text-link-hover": "--role-text-link-hover",
+	"role.bg-disabled": "--role-bg-disabled",
+	"role.text-on-disabled": "--role-text-on-disabled",
+	"role.border-disabled": "--role-border-disabled",
+	"role.bg-checked": "--role-bg-checked",
+	"role.border-checked": "--role-border-checked",
+	"role.bg-checked-hover": "--role-bg-checked-hover",
+	"role.border-checked-hover": "--role-border-checked-hover",
+	"role.bg-checked-press": "--role-bg-checked-press",
+	"role.border-checked-press": "--role-border-checked-press",
+	"role.fill-on-checked": "--role-fill-on-checked",
+	"role.stroke-on-checked": "--role-stroke-on-checked",
+	"role.bg-track": "--role-bg-track",
+	"role.bg-track-strong": "--role-bg-track-strong",
+	"role.stroke-track": "--role-stroke-track",
+	"role.fill-track": "--role-fill-track",
+	"role.bg-value": "--role-bg-value",
+	"role.fill-value": "--role-fill-value",
+	"role.fill-value-subtle": "--role-fill-value-subtle",
+	"role.bg-thumb": "--role-bg-thumb",
+	"role.bg-scrim": "--role-bg-scrim",
+	"role.bg-scrim-media": "--role-bg-scrim-media",
+	"role.bg-media-chip": "--role-bg-media-chip",
+	"role.text-media": "--role-text-media",
+	"role.bg-brand-ground-dark": "--role-bg-brand-ground-dark",
+	"role.text-on-brand-ground-dark": "--role-text-on-brand-ground-dark",
+	"role.text-brand-on-brand-ground-dark": "--role-text-brand-on-brand-ground-dark",
+	"role.text-accent-on-brand-ground-dark": "--role-text-accent-on-brand-ground-dark",
+	"role.fill-mark-on-brand-ground-dark": "--role-fill-mark-on-brand-ground-dark",
+	"role.bg-brand-ground-light": "--role-bg-brand-ground-light",
+	"role.text-on-brand-ground-light": "--role-text-on-brand-ground-light",
+	"role.text-brand-on-brand-ground-light": "--role-text-brand-on-brand-ground-light",
+	"role.text-accent-on-brand-ground-light": "--role-text-accent-on-brand-ground-light",
+	"role.fill-mark-on-brand-ground-light": "--role-fill-mark-on-brand-ground-light",
+	"role.fill-chart-c1": "--role-fill-chart-c1",
+	"role.stroke-chart-c1": "--role-stroke-chart-c1",
+	"role.fill-chart-c2": "--role-fill-chart-c2",
+	"role.stroke-chart-c2": "--role-stroke-chart-c2",
+	"role.fill-chart-c3": "--role-fill-chart-c3",
+	"role.stroke-chart-c3": "--role-stroke-chart-c3",
+	"role.fill-chart-c4": "--role-fill-chart-c4",
+	"role.stroke-chart-c4": "--role-stroke-chart-c4",
+	"role.fill-chart-c5": "--role-fill-chart-c5",
+	"role.stroke-chart-c5": "--role-stroke-chart-c5",
+	"role.fill-chart-c6": "--role-fill-chart-c6",
+	"role.stroke-chart-c6": "--role-stroke-chart-c6",
+	"role.fill-chart-c7": "--role-fill-chart-c7",
+	"role.stroke-chart-c7": "--role-stroke-chart-c7",
+	"role.fill-chart-c8": "--role-fill-chart-c8",
+	"role.stroke-chart-c8": "--role-stroke-chart-c8",
+	"role.fill-chart-c9": "--role-fill-chart-c9",
+	"role.stroke-chart-c9": "--role-stroke-chart-c9",
+	"role.fill-chart-c10": "--role-fill-chart-c10",
+	"role.stroke-chart-c10": "--role-stroke-chart-c10",
+	"role.fill-chart-s1": "--role-fill-chart-s1",
+	"role.bg-chart-s1": "--role-bg-chart-s1",
+	"role.fill-chart-s2": "--role-fill-chart-s2",
+	"role.bg-chart-s2": "--role-bg-chart-s2",
+	"role.fill-chart-s3": "--role-fill-chart-s3",
+	"role.bg-chart-s3": "--role-bg-chart-s3",
+	"role.fill-chart-s4": "--role-fill-chart-s4",
+	"role.bg-chart-s4": "--role-bg-chart-s4",
+	"role.fill-chart-s5": "--role-fill-chart-s5",
+	"role.bg-chart-s5": "--role-bg-chart-s5",
+	"role.fill-chart-s6": "--role-fill-chart-s6",
+	"role.bg-chart-s6": "--role-bg-chart-s6",
+	"role.fill-chart-s7": "--role-fill-chart-s7",
+	"role.bg-chart-s7": "--role-bg-chart-s7",
+	"role.fill-chart-s8": "--role-fill-chart-s8",
+	"role.bg-chart-s8": "--role-bg-chart-s8",
+	"role.fill-chart-s9": "--role-fill-chart-s9",
+	"role.bg-chart-s9": "--role-bg-chart-s9",
+	"role.fill-chart-below-4": "--role-fill-chart-below-4",
+	"role.fill-chart-below-3": "--role-fill-chart-below-3",
+	"role.fill-chart-below-2": "--role-fill-chart-below-2",
+	"role.fill-chart-below-1": "--role-fill-chart-below-1",
+	"role.fill-chart-center": "--role-fill-chart-center",
+	"role.fill-chart-above-1": "--role-fill-chart-above-1",
+	"role.fill-chart-above-2": "--role-fill-chart-above-2",
+	"role.fill-chart-above-3": "--role-fill-chart-above-3",
+	"role.fill-chart-above-4": "--role-fill-chart-above-4",
+	"role.text-delta-up": "--role-text-delta-up",
+	"role.text-delta-down": "--role-text-delta-down",
+	"role.bg-code": "--role-bg-code",
+	"role.bg-code-inline": "--role-bg-code-inline",
+	"role.syntax-text": "--role-syntax-text",
+	"role.syntax-comment": "--role-syntax-comment",
+	"role.syntax-keyword": "--role-syntax-keyword",
+	"role.syntax-invalid": "--role-syntax-invalid",
+	"role.syntax-string": "--role-syntax-string",
+	"role.syntax-constant": "--role-syntax-constant",
+	"role.syntax-function": "--role-syntax-function",
+	"role.syntax-variable": "--role-syntax-variable",
+	"role.syntax-tag": "--role-syntax-tag",
+	"role.syntax-heading": "--role-syntax-heading",
+	"role.syntax-list": "--role-syntax-list",
+	"role.syntax-meta": "--role-syntax-meta",
+	"role.syntax-punctuation": "--role-syntax-punctuation",
+	"role.syntax-type": "--role-syntax-type",
+	"role.syntax-regexp": "--role-syntax-regexp",
+	"role.bg-diff-added-line": "--role-bg-diff-added-line",
+	"role.bg-diff-added-word": "--role-bg-diff-added-word",
+	"role.bg-diff-added-gutter": "--role-bg-diff-added-gutter",
+	"role.text-diff-added-marker": "--role-text-diff-added-marker",
+	"role.bg-diff-removed-line": "--role-bg-diff-removed-line",
+	"role.bg-diff-removed-word": "--role-bg-diff-removed-word",
+	"role.bg-diff-removed-gutter": "--role-bg-diff-removed-gutter",
+	"role.text-diff-removed-marker": "--role-text-diff-removed-marker",
+	"role.ansi-black": "--role-ansi-black",
+	"role.ansi-bright-black": "--role-ansi-bright-black",
+	"role.ansi-red": "--role-ansi-red",
+	"role.ansi-bright-red": "--role-ansi-bright-red",
+	"role.ansi-green": "--role-ansi-green",
+	"role.ansi-bright-green": "--role-ansi-bright-green",
+	"role.ansi-yellow": "--role-ansi-yellow",
+	"role.ansi-bright-yellow": "--role-ansi-bright-yellow",
+	"role.ansi-blue": "--role-ansi-blue",
+	"role.ansi-bright-blue": "--role-ansi-bright-blue",
+	"role.ansi-magenta": "--role-ansi-magenta",
+	"role.ansi-bright-magenta": "--role-ansi-bright-magenta",
+	"role.ansi-cyan": "--role-ansi-cyan",
+	"role.ansi-bright-cyan": "--role-ansi-bright-cyan",
+	"role.ansi-white": "--role-ansi-white",
+	"role.ansi-bright-white": "--role-ansi-bright-white",
+	"role.bg-divider": "--role-bg-divider",
+	"role.bg-scrollbar": "--role-bg-scrollbar",
+	"role.bg-scrollbar-hover": "--role-bg-scrollbar-hover",
 	"font.interface": "--font-interface",
 	"font.code": "--font-code",
 	"font.display": "--font-display",
@@ -5005,217 +5539,1529 @@ export const colors: Record<ModeId, Record<ColorPath, ColorValue>> = {
 
 /** The address each role names, without the mode. */
 export const roleRefs: Record<RoleName, ColorPath> = {
-	"bg-sunken": "surface.slate.sunken",
-	"bg-canvas": "surface.slate.canvas",
-	"bg-base": "surface.slate.base",
+	"bg-brand-subtle": "brand.violet.3",
+	"bg-brand-subtle-hover": "brand.violet.4",
+	"bg-brand-subtle-press": "brand.violet.5",
+	"border-brand-subtle": "brand.violet.6",
+	"border-brand": "brand.violet.7",
+	"border-brand-strong": "brand.violet.8",
+	"bg-brand-bold": "brand.violet.9",
+	"bg-brand-bold-hover": "brand.violet.10",
+	"fill-brand-bold": "brand.violet.9",
+	"text-brand": "brand.violet.11",
+	"text-brand-strong": "brand.violet.12",
+	"text-on-brand-bold": "content.slate.on-solid",
+	"bg-accent-subtle": "brand.azure.3",
+	"bg-accent-subtle-hover": "brand.azure.4",
+	"bg-accent-subtle-press": "brand.azure.5",
+	"border-accent-subtle": "brand.azure.6",
+	"border-accent": "brand.azure.7",
+	"border-accent-strong": "brand.azure.8",
+	"bg-accent-bold": "brand.azure.9",
+	"bg-accent-bold-hover": "brand.azure.10",
+	"fill-accent-bold": "brand.azure.9",
+	"text-accent": "brand.azure.11",
+	"text-accent-strong": "brand.azure.12",
+	"text-on-accent-bold": "content.slate.on-solid",
+	"bg-success-subtle": "status.green.3",
+	"bg-success-subtle-hover": "status.green.4",
+	"bg-success-subtle-press": "status.green.5",
+	"border-success-subtle": "status.green.6",
+	"border-success": "status.green.7",
+	"border-success-strong": "status.green.8",
+	"bg-success-bold": "status.green.9",
+	"bg-success-bold-hover": "status.green.10",
+	"fill-success-bold": "status.green.9",
+	"text-success": "status.green.11",
+	"text-success-strong": "status.green.12",
+	"text-on-success-bold": "content.slate.on-solid",
+	"bg-success-dot": "status.green.dot",
+	"bg-warning-subtle": "status.amber.3",
+	"bg-warning-subtle-hover": "status.amber.4",
+	"bg-warning-subtle-press": "status.amber.5",
+	"border-warning-subtle": "status.amber.6",
+	"border-warning": "status.amber.7",
+	"border-warning-strong": "status.amber.8",
+	"bg-warning-bold": "status.amber.9",
+	"bg-warning-bold-hover": "status.amber.10",
+	"fill-warning-bold": "status.amber.9",
+	"text-warning": "status.amber.11",
+	"text-warning-strong": "status.amber.12",
+	"text-on-warning-bold": "content.slate.on-bright",
+	"bg-warning-dot": "status.amber.dot",
+	"bg-danger-subtle": "status.red.3",
+	"bg-danger-subtle-hover": "status.red.4",
+	"bg-danger-subtle-press": "status.red.5",
+	"border-danger-subtle": "status.red.6",
+	"border-danger": "status.red.7",
+	"border-danger-strong": "status.red.8",
+	"bg-danger-bold": "status.red.9",
+	"bg-danger-bold-hover": "status.red.10",
+	"fill-danger-bold": "status.red.9",
+	"text-danger": "status.red.11",
+	"text-danger-strong": "status.red.12",
+	"text-on-danger-bold": "content.slate.on-solid",
+	"bg-danger-dot": "status.red.dot",
+	"bg-info-subtle": "status.azure.3",
+	"bg-info-subtle-hover": "status.azure.4",
+	"bg-info-subtle-press": "status.azure.5",
+	"border-info-subtle": "status.azure.6",
+	"border-info": "status.azure.7",
+	"border-info-strong": "status.azure.8",
+	"bg-info-bold": "status.azure.9",
+	"bg-info-bold-hover": "status.azure.10",
+	"fill-info-bold": "status.azure.9",
+	"text-info": "status.azure.11",
+	"text-info-strong": "status.azure.12",
+	"text-on-info-bold": "content.slate.on-solid",
+	"bg-info-dot": "status.azure.dot",
+	"bg-neutral-subtle": "identity.slate.subtler",
+	"bg-neutral-subtle-hover": "identity.slate.subtle",
+	"border-neutral-subtle": "line.slate.subtle",
+	"border-neutral": "line.slate.default",
+	"border-neutral-strong": "line.slate.strong",
+	"bg-neutral-bold": "identity.slate.bold",
+	"fill-neutral-bold": "identity.slate.bold",
+	"text-neutral": "content.slate.secondary",
+	"text-neutral-strong": "content.slate.primary",
+	"text-on-neutral-bold": "identity.slate.on-bold-slate",
+	"bg-neutral-dot": "status.slate.dot",
+	"bg-red-subtlest": "identity.red.subtlest",
+	"bg-red-subtler": "identity.red.subtler",
+	"bg-red-subtle": "identity.red.subtle",
+	"border-red": "identity.red.subtle",
+	"bg-red-bold": "identity.red.bold",
+	"fill-red-bold": "identity.red.bold",
+	"fill-red-subtler": "identity.red.subtler",
+	"stroke-red-bold": "identity.red.bold",
+	"text-red": "identity.red.text",
+	"text-red-strong": "identity.red.text-bold",
+	"text-on-red-bold": "identity.slate.on-bold-red",
+	"bg-goldenrod-subtlest": "identity.goldenrod.subtlest",
+	"bg-goldenrod-subtler": "identity.goldenrod.subtler",
+	"bg-goldenrod-subtle": "identity.goldenrod.subtle",
+	"border-goldenrod": "identity.goldenrod.subtle",
+	"bg-goldenrod-bold": "identity.goldenrod.bold",
+	"fill-goldenrod-bold": "identity.goldenrod.bold",
+	"fill-goldenrod-subtler": "identity.goldenrod.subtler",
+	"stroke-goldenrod-bold": "identity.goldenrod.bold",
+	"text-goldenrod": "identity.goldenrod.text",
+	"text-goldenrod-strong": "identity.goldenrod.text-bold",
+	"text-on-goldenrod-bold": "identity.slate.on-bold-goldenrod",
+	"bg-lime-subtlest": "identity.lime.subtlest",
+	"bg-lime-subtler": "identity.lime.subtler",
+	"bg-lime-subtle": "identity.lime.subtle",
+	"border-lime": "identity.lime.subtle",
+	"bg-lime-bold": "identity.lime.bold",
+	"fill-lime-bold": "identity.lime.bold",
+	"fill-lime-subtler": "identity.lime.subtler",
+	"stroke-lime-bold": "identity.lime.bold",
+	"text-lime": "identity.lime.text",
+	"text-lime-strong": "identity.lime.text-bold",
+	"text-on-lime-bold": "identity.slate.on-bold-lime",
+	"bg-emerald-subtlest": "identity.emerald.subtlest",
+	"bg-emerald-subtler": "identity.emerald.subtler",
+	"bg-emerald-subtle": "identity.emerald.subtle",
+	"border-emerald": "identity.emerald.subtle",
+	"bg-emerald-bold": "identity.emerald.bold",
+	"fill-emerald-bold": "identity.emerald.bold",
+	"fill-emerald-subtler": "identity.emerald.subtler",
+	"stroke-emerald-bold": "identity.emerald.bold",
+	"text-emerald": "identity.emerald.text",
+	"text-emerald-strong": "identity.emerald.text-bold",
+	"text-on-emerald-bold": "identity.slate.on-bold-emerald",
+	"bg-sky-subtlest": "identity.sky.subtlest",
+	"bg-sky-subtler": "identity.sky.subtler",
+	"bg-sky-subtle": "identity.sky.subtle",
+	"border-sky": "identity.sky.subtle",
+	"bg-sky-bold": "identity.sky.bold",
+	"fill-sky-bold": "identity.sky.bold",
+	"fill-sky-subtler": "identity.sky.subtler",
+	"stroke-sky-bold": "identity.sky.bold",
+	"text-sky": "identity.sky.text",
+	"text-sky-strong": "identity.sky.text-bold",
+	"text-on-sky-bold": "identity.slate.on-bold-sky",
+	"bg-cobalt-subtlest": "identity.cobalt.subtlest",
+	"bg-cobalt-subtler": "identity.cobalt.subtler",
+	"bg-cobalt-subtle": "identity.cobalt.subtle",
+	"border-cobalt": "identity.cobalt.subtle",
+	"bg-cobalt-bold": "identity.cobalt.bold",
+	"fill-cobalt-bold": "identity.cobalt.bold",
+	"fill-cobalt-subtler": "identity.cobalt.subtler",
+	"stroke-cobalt-bold": "identity.cobalt.bold",
+	"text-cobalt": "identity.cobalt.text",
+	"text-cobalt-strong": "identity.cobalt.text-bold",
+	"text-on-cobalt-bold": "identity.slate.on-bold-cobalt",
+	"bg-iris-subtlest": "identity.iris.subtlest",
+	"bg-iris-subtler": "identity.iris.subtler",
+	"bg-iris-subtle": "identity.iris.subtle",
+	"border-iris": "identity.iris.subtle",
+	"bg-iris-bold": "identity.iris.bold",
+	"fill-iris-bold": "identity.iris.bold",
+	"fill-iris-subtler": "identity.iris.subtler",
+	"stroke-iris-bold": "identity.iris.bold",
+	"text-iris": "identity.iris.text",
+	"text-iris-strong": "identity.iris.text-bold",
+	"text-on-iris-bold": "identity.slate.on-bold-iris",
+	"bg-purple-subtlest": "identity.purple.subtlest",
+	"bg-purple-subtler": "identity.purple.subtler",
+	"bg-purple-subtle": "identity.purple.subtle",
+	"border-purple": "identity.purple.subtle",
+	"bg-purple-bold": "identity.purple.bold",
+	"fill-purple-bold": "identity.purple.bold",
+	"fill-purple-subtler": "identity.purple.subtler",
+	"stroke-purple-bold": "identity.purple.bold",
+	"text-purple": "identity.purple.text",
+	"text-purple-strong": "identity.purple.text-bold",
+	"text-on-purple-bold": "identity.slate.on-bold-purple",
+	"bg-pink-subtlest": "identity.pink.subtlest",
+	"bg-pink-subtler": "identity.pink.subtler",
+	"bg-pink-subtle": "identity.pink.subtle",
+	"border-pink": "identity.pink.subtle",
+	"bg-pink-bold": "identity.pink.bold",
+	"fill-pink-bold": "identity.pink.bold",
+	"fill-pink-subtler": "identity.pink.subtler",
+	"stroke-pink-bold": "identity.pink.bold",
+	"text-pink": "identity.pink.text",
+	"text-pink-strong": "identity.pink.text-bold",
+	"text-on-pink-bold": "identity.slate.on-bold-pink",
+	"bg-surface-sunken": "surface.slate.sunken",
+	"fill-surface-sunken": "surface.slate.sunken",
+	"bg-surface-canvas": "surface.slate.canvas",
+	"fill-surface-canvas": "surface.slate.canvas",
+	"bg-surface-base": "surface.slate.base",
+	"fill-surface-base": "surface.slate.base",
 	"bg-surface-raised": "surface.slate.raised",
-	"bg-input": "surface.slate.raised",
+	"fill-surface-raised": "surface.slate.raised",
 	"bg-surface-overlay": "surface.slate.overlay",
-	"bg-tooltip": "surface.slate.overlay",
+	"fill-surface-overlay": "surface.slate.overlay",
 	"text-primary": "content.slate.primary",
+	"fill-primary": "content.slate.primary",
+	"stroke-primary": "content.slate.primary",
 	"text-secondary": "content.slate.secondary",
+	"fill-secondary": "content.slate.secondary",
+	"stroke-secondary": "content.slate.secondary",
 	"text-tertiary": "content.slate.tertiary",
+	"fill-tertiary": "content.slate.tertiary",
+	"stroke-tertiary": "content.slate.tertiary",
 	"text-disabled": "content.slate.disabled",
-	"icon-default": "content.slate.secondary",
-	"icon-muted": "content.slate.tertiary",
-	"text-on-solid": "content.slate.on-solid",
-	"text-on-bright": "content.slate.on-bright",
+	"fill-disabled": "content.slate.disabled",
+	"stroke-disabled": "content.slate.disabled",
 	"border-subtle": "line.slate.subtle",
+	"stroke-border-subtle": "line.slate.subtle",
 	"border-default": "line.slate.default",
+	"stroke-border-default": "line.slate.default",
 	"border-strong": "line.slate.strong",
+	"stroke-border-strong": "line.slate.strong",
 	"border-control": "line.slate.control",
-	"divider": "line.slate.subtle",
-	"scrollbar-thumb": "line.slate.strong",
-	"scrollbar-thumb-hover": "line.slate.control",
+	"stroke-border-control": "line.slate.control",
+	"border-control-hover": "content.slate.tertiary",
+	"bg-input": "surface.slate.raised",
 	"bg-hover": "state.slate.hover",
 	"bg-press": "state.slate.press",
 	"bg-press-strong": "state.slate.press-strong",
-	"bg-soft-hover": "state.slate.press",
-	"bg-soft-press": "state.slate.press-strong",
-	"bg-selection": "state.azure.selection",
-	"bg-selection-row": "state.azure.selection",
-	"scrim": "overlay.slate.scrim",
-	"shadow-color": "overlay.slate.shadow",
-	"media-scrim": "overlay.slate.media-scrim",
-	"media-chip": "overlay.slate.media-chip",
-	"media-fg": "overlay.slate.media-fg",
-	"bg-modal-backdrop": "overlay.slate.scrim",
-	"bg-brand": "brand.violet.9",
-	"text-brand": "brand.violet.11",
-	"bg-brand-soft": "brand.violet.3",
-	"border-brand-subtle": "brand.violet.6",
-	"border-brand": "brand.violet.11",
-	"text-accent": "brand.azure.11",
-	"bg-accent-soft": "brand.azure.3",
-	"bg-brand-ground-dark": "brand.slate.ground-dark",
-	"bg-brand-ground-light": "brand.slate.ground-light",
-	"text-on-brand-ground-dark": "brand.slate.ink-on-dark",
-	"fill-mark-on-dark": "brand.violet.mark-on-dark",
-	"fill-mark-on-light": "brand.violet.mark-on-light",
-	"bg-primary": "action.violet.primary",
-	"bg-primary-hover": "action.violet.primary-hover",
-	"border-primary": "action.violet.primary-ring",
-	"text-on-primary": "content.slate.on-solid",
-	"bg-secondary": "action.slate.secondary",
-	"text-on-secondary": "content.slate.primary",
-	"bg-destructive": "action.red.destructive",
-	"bg-destructive-press": "action.red.destructive-press",
-	"bg-ghost-hover": "state.slate.hover",
+	"bg-selected": "state.azure.selection",
+	"bg-here": "state.slate.press",
+	"bg-here-bold": "action.violet.primary",
+	"bg-active": "action.violet.primary",
+	"border-active": "action.violet.primary",
+	"ring-focus": "action.violet.focus",
+	"bg-match": "status.amber.3",
+	"border-match": "status.amber.7",
+	"bg-action-primary": "action.violet.primary",
+	"bg-action-primary-hover": "action.violet.primary-hover",
+	"bg-action-primary-press": "action.violet.primary-press",
+	"text-on-action-primary": "content.slate.on-solid",
+	"bg-action-destructive": "action.red.destructive",
+	"bg-action-destructive-hover": "action.red.destructive-hover",
+	"bg-action-destructive-press": "action.red.destructive-press",
+	"text-on-action-destructive": "content.slate.on-solid",
+	"border-action-primary": "action.violet.primary-ring",
+	"bg-action-secondary": "action.slate.secondary",
+	"bg-action-secondary-hover": "action.slate.secondary-hover",
+	"bg-action-secondary-press": "action.slate.secondary-press",
+	"border-action-secondary": "line.slate.default",
+	"text-on-action-secondary": "content.slate.primary",
 	"text-link": "action.violet.link",
 	"text-link-hover": "action.violet.link-hover",
-	"ring-focus": "action.violet.focus",
 	"bg-disabled": "action.slate.disabled",
 	"text-on-disabled": "action.slate.disabled-label",
-	"bg-success-soft": "status.green.3",
-	"text-success": "status.green.11",
-	"text-warning": "status.amber.11",
-	"bg-warning-solid": "status.amber.9",
-	"text-on-warning-solid": "content.slate.on-bright",
-	"bg-danger-soft": "status.red.3",
-	"border-danger": "status.red.7",
-	"bg-danger-solid": "status.red.9",
-	"text-on-danger-solid": "content.slate.on-solid",
-	"text-danger": "status.red.11",
-	"text-info": "status.azure.11",
-	"dot-running": "status.green.dot",
-	"dot-starting": "status.azure.dot",
-	"dot-idle": "status.slate.dot",
-	"dot-invalid": "status.amber.dot",
-	"dot-failed": "status.red.dot",
-	"bg-tag-red": "identity.red.subtler",
-	"bg-tag-goldenrod": "identity.goldenrod.subtler",
-	"bg-tag-lime": "identity.lime.subtler",
-	"bg-tag-emerald": "identity.emerald.subtler",
-	"bg-tag-sky": "identity.sky.subtler",
-	"bg-tag-cobalt": "identity.cobalt.subtler",
-	"bg-tag-iris": "identity.iris.subtler",
-	"bg-tag-purple": "identity.purple.subtler",
-	"bg-tag-pink": "identity.pink.subtler",
-	"bg-tag-red-hover": "identity.red.subtle",
-	"bg-tag-goldenrod-hover": "identity.goldenrod.subtle",
-	"bg-tag-lime-hover": "identity.lime.subtle",
-	"bg-tag-emerald-hover": "identity.emerald.subtle",
-	"bg-tag-sky-hover": "identity.sky.subtle",
-	"bg-tag-cobalt-hover": "identity.cobalt.subtle",
-	"bg-tag-iris-hover": "identity.iris.subtle",
-	"bg-tag-purple-hover": "identity.purple.subtle",
-	"bg-tag-pink-hover": "identity.pink.subtle",
-	"border-tag-red": "identity.red.subtle",
-	"border-tag-goldenrod": "identity.goldenrod.subtle",
-	"border-tag-lime": "identity.lime.subtle",
-	"border-tag-emerald": "identity.emerald.subtle",
-	"border-tag-sky": "identity.sky.subtle",
-	"border-tag-cobalt": "identity.cobalt.subtle",
-	"border-tag-iris": "identity.iris.subtle",
-	"border-tag-purple": "identity.purple.subtle",
-	"border-tag-pink": "identity.pink.subtle",
-	"text-tag-red": "identity.red.text",
-	"text-tag-goldenrod": "identity.goldenrod.text",
-	"text-tag-lime": "identity.lime.text",
-	"text-tag-emerald": "identity.emerald.text",
-	"text-tag-sky": "identity.sky.text",
-	"text-tag-cobalt": "identity.cobalt.text",
-	"text-tag-iris": "identity.iris.text",
-	"text-tag-purple": "identity.purple.text",
-	"text-tag-pink": "identity.pink.text",
-	"bg-tag-red-bold": "identity.red.bold",
-	"bg-tag-goldenrod-bold": "identity.goldenrod.bold",
-	"bg-tag-lime-bold": "identity.lime.bold",
-	"bg-tag-emerald-bold": "identity.emerald.bold",
-	"bg-tag-sky-bold": "identity.sky.bold",
-	"bg-tag-cobalt-bold": "identity.cobalt.bold",
-	"bg-tag-iris-bold": "identity.iris.bold",
-	"bg-tag-purple-bold": "identity.purple.bold",
-	"bg-tag-pink-bold": "identity.pink.bold",
-	"text-on-tag-bold-red": "identity.slate.on-bold-red",
-	"text-on-tag-bold-goldenrod": "identity.slate.on-bold-goldenrod",
-	"text-on-tag-bold-lime": "identity.slate.on-bold-lime",
-	"text-on-tag-bold-emerald": "identity.slate.on-bold-emerald",
-	"text-on-tag-bold-sky": "identity.slate.on-bold-sky",
-	"text-on-tag-bold-cobalt": "identity.slate.on-bold-cobalt",
-	"text-on-tag-bold-iris": "identity.slate.on-bold-iris",
-	"text-on-tag-bold-purple": "identity.slate.on-bold-purple",
-	"text-on-tag-bold-pink": "identity.slate.on-bold-pink",
-	"bg-avatar-red": "identity.red.bold",
-	"bg-avatar-goldenrod": "identity.goldenrod.bold",
-	"bg-avatar-lime": "identity.lime.bold",
-	"bg-avatar-emerald": "identity.emerald.bold",
-	"bg-avatar-sky": "identity.sky.bold",
-	"bg-avatar-cobalt": "identity.cobalt.bold",
-	"bg-avatar-iris": "identity.iris.bold",
-	"bg-avatar-purple": "identity.purple.bold",
-	"bg-avatar-pink": "identity.pink.bold",
-	"icon-identity-red": "identity.red.bold",
-	"icon-identity-goldenrod": "identity.goldenrod.bold",
-	"icon-identity-lime": "identity.lime.bold",
-	"icon-identity-emerald": "identity.emerald.bold",
-	"icon-identity-sky": "identity.sky.bold",
-	"icon-identity-cobalt": "identity.cobalt.bold",
-	"icon-identity-iris": "identity.iris.bold",
-	"icon-identity-purple": "identity.purple.bold",
-	"icon-identity-pink": "identity.pink.bold",
-	"bg-event-red": "identity.red.subtlest",
-	"bg-event-goldenrod": "identity.goldenrod.subtlest",
-	"bg-event-lime": "identity.lime.subtlest",
-	"bg-event-emerald": "identity.emerald.subtlest",
-	"bg-event-sky": "identity.sky.subtlest",
-	"bg-event-cobalt": "identity.cobalt.subtlest",
-	"bg-event-iris": "identity.iris.subtlest",
-	"bg-event-purple": "identity.purple.subtlest",
-	"bg-event-pink": "identity.pink.subtlest",
-	"bg-tag-neutral": "identity.slate.subtler",
-	"text-tag-neutral": "identity.slate.text",
-	"fill-chart-1": "data.cobalt.c1",
-	"stroke-chart-1": "data.cobalt.c1",
-	"fill-chart-2": "data.goldenrod.c2",
-	"fill-chart-3": "data.tomato.c3",
-	"fill-chart-10": "data.slate.c10",
-	"fill-sequential-1": "data.cobalt.s1",
-	"fill-sequential-9": "data.cobalt.s9",
-	"fill-diverging-below-4": "data.azure.below-4",
-	"fill-diverging-center": "data.slate.center",
-	"fill-diverging-above-4": "data.orange.above-4",
+	"border-disabled": "line.slate.subtle",
+	"bg-checked": "action.violet.primary",
+	"border-checked": "action.violet.primary",
+	"bg-checked-hover": "action.violet.primary-hover",
+	"border-checked-hover": "action.violet.primary-hover",
+	"bg-checked-press": "action.violet.primary-press",
+	"border-checked-press": "action.violet.primary-press",
+	"fill-on-checked": "content.slate.on-solid",
+	"stroke-on-checked": "content.slate.on-solid",
+	"bg-track": "state.slate.press",
+	"bg-track-strong": "state.slate.press-strong",
+	"stroke-track": "line.slate.subtle",
+	"fill-track": "line.slate.strong",
+	"bg-value": "action.violet.primary",
+	"fill-value": "action.violet.primary",
+	"fill-value-subtle": "content.slate.tertiary",
+	"bg-thumb": "surface.slate.overlay",
+	"bg-scrim": "overlay.slate.scrim",
+	"bg-scrim-media": "overlay.slate.media-scrim",
+	"bg-media-chip": "overlay.slate.media-chip",
+	"text-media": "overlay.slate.media-fg",
+	"bg-brand-ground-dark": "brand.slate.ground-dark",
+	"text-on-brand-ground-dark": "brand.slate.ink-on-dark",
+	"text-brand-on-brand-ground-dark": "brand.violet.text-on-dark",
+	"text-accent-on-brand-ground-dark": "brand.azure.text-on-dark",
+	"fill-mark-on-brand-ground-dark": "brand.violet.mark-on-dark",
+	"bg-brand-ground-light": "brand.slate.ground-light",
+	"text-on-brand-ground-light": "brand.slate.ink-on-light",
+	"text-brand-on-brand-ground-light": "brand.violet.text-on-light",
+	"text-accent-on-brand-ground-light": "brand.azure.text-on-light",
+	"fill-mark-on-brand-ground-light": "brand.violet.mark-on-light",
+	"fill-chart-c1": "data.cobalt.c1",
+	"stroke-chart-c1": "data.cobalt.c1",
+	"fill-chart-c2": "data.goldenrod.c2",
+	"stroke-chart-c2": "data.goldenrod.c2",
+	"fill-chart-c3": "data.tomato.c3",
+	"stroke-chart-c3": "data.tomato.c3",
+	"fill-chart-c4": "data.teal.c4",
+	"stroke-chart-c4": "data.teal.c4",
+	"fill-chart-c5": "data.green.c5",
+	"stroke-chart-c5": "data.green.c5",
+	"fill-chart-c6": "data.pink.c6",
+	"stroke-chart-c6": "data.pink.c6",
+	"fill-chart-c7": "data.violet.c7",
+	"stroke-chart-c7": "data.violet.c7",
+	"fill-chart-c8": "data.cobalt.c8",
+	"stroke-chart-c8": "data.cobalt.c8",
+	"fill-chart-c9": "data.copper.c9",
+	"stroke-chart-c9": "data.copper.c9",
+	"fill-chart-c10": "data.slate.c10",
+	"stroke-chart-c10": "data.slate.c10",
+	"fill-chart-s1": "data.cobalt.s1",
+	"bg-chart-s1": "data.cobalt.s1",
+	"fill-chart-s2": "data.cobalt.s2",
+	"bg-chart-s2": "data.cobalt.s2",
+	"fill-chart-s3": "data.cobalt.s3",
+	"bg-chart-s3": "data.cobalt.s3",
+	"fill-chart-s4": "data.cobalt.s4",
+	"bg-chart-s4": "data.cobalt.s4",
+	"fill-chart-s5": "data.cobalt.s5",
+	"bg-chart-s5": "data.cobalt.s5",
+	"fill-chart-s6": "data.cobalt.s6",
+	"bg-chart-s6": "data.cobalt.s6",
+	"fill-chart-s7": "data.cobalt.s7",
+	"bg-chart-s7": "data.cobalt.s7",
+	"fill-chart-s8": "data.cobalt.s8",
+	"bg-chart-s8": "data.cobalt.s8",
+	"fill-chart-s9": "data.cobalt.s9",
+	"bg-chart-s9": "data.cobalt.s9",
+	"fill-chart-below-4": "data.azure.below-4",
+	"fill-chart-below-3": "data.azure.below-3",
+	"fill-chart-below-2": "data.azure.below-2",
+	"fill-chart-below-1": "data.azure.below-1",
+	"fill-chart-center": "data.slate.center",
+	"fill-chart-above-1": "data.orange.above-1",
+	"fill-chart-above-2": "data.orange.above-2",
+	"fill-chart-above-3": "data.orange.above-3",
+	"fill-chart-above-4": "data.orange.above-4",
 	"text-delta-up": "data.orange.above-4",
 	"text-delta-down": "data.azure.below-4",
-	"text-delta-good": "status.green.11",
-	"text-delta-bad": "status.red.11",
-	"stroke-chart-grid": "line.slate.subtle",
-	"stroke-chart-axis": "line.slate.strong",
-	"text-chart-label": "content.slate.tertiary",
 	"bg-code": "code.slate.ground",
+	"bg-code-inline": "state.slate.hover",
 	"syntax-text": "code.slate.text",
 	"syntax-comment": "code.slate.comment",
 	"syntax-keyword": "code.red.keyword",
+	"syntax-invalid": "code.red.invalid",
 	"syntax-string": "code.azure.string",
 	"syntax-constant": "code.azure.constant",
 	"syntax-function": "code.violet.function",
 	"syntax-variable": "code.orange.variable",
 	"syntax-tag": "code.green.tag",
+	"syntax-heading": "code.cobalt.heading",
+	"syntax-list": "code.goldenrod.list",
+	"syntax-meta": "code.slate.comment",
+	"syntax-punctuation": "code.slate.text",
+	"syntax-type": "code.orange.variable",
 	"syntax-regexp": "code.green.tag",
-	"syntax-invalid": "code.red.invalid",
 	"bg-diff-added-line": "code.green.added-line",
-	"bg-diff-removed-word": "code.red.removed-word",
+	"bg-diff-added-word": "code.green.added-word",
+	"bg-diff-added-gutter": "code.green.added-gutter",
 	"text-diff-added-marker": "code.green.added-marker",
+	"bg-diff-removed-line": "code.red.removed-line",
+	"bg-diff-removed-word": "code.red.removed-word",
+	"bg-diff-removed-gutter": "code.red.removed-gutter",
+	"text-diff-removed-marker": "code.red.removed-marker",
+	"ansi-black": "code.slate.ansi-black",
+	"ansi-bright-black": "code.slate.ansi-bright-black",
 	"ansi-red": "code.red.ansi-red",
-	"ansi-bright-red": "code.red.ansi-bright-red"
+	"ansi-bright-red": "code.red.ansi-bright-red",
+	"ansi-green": "code.green.ansi-green",
+	"ansi-bright-green": "code.green.ansi-bright-green",
+	"ansi-yellow": "code.goldenrod.ansi-yellow",
+	"ansi-bright-yellow": "code.goldenrod.ansi-bright-yellow",
+	"ansi-blue": "code.azure.ansi-blue",
+	"ansi-bright-blue": "code.azure.ansi-bright-blue",
+	"ansi-magenta": "code.violet.ansi-magenta",
+	"ansi-bright-magenta": "code.violet.ansi-bright-magenta",
+	"ansi-cyan": "code.cyan.ansi-cyan",
+	"ansi-bright-cyan": "code.cyan.ansi-bright-cyan",
+	"ansi-white": "code.slate.ansi-white",
+	"ansi-bright-white": "code.slate.ansi-bright-white",
+	"bg-divider": "line.slate.subtle",
+	"bg-scrollbar": "line.slate.strong",
+	"bg-scrollbar-hover": "line.slate.control"
 };
 
 /** Roles resolved per mode. */
 export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 	"light-1": {
-		"bg-sunken": {
+		"bg-brand-subtle": {
+			"hex": "#ece6f8",
+			"alpha": 1,
+			"srgb": "#ece6f8",
+			"oklch": "oklch(0.9349 0.0249 301.06)"
+		},
+		"bg-brand-subtle-hover": {
+			"hex": "#e8e0f9",
+			"alpha": 1,
+			"srgb": "#e8e0f9",
+			"oklch": "oklch(0.9205 0.0346 300.3)"
+		},
+		"bg-brand-subtle-press": {
+			"hex": "#ded1f8",
+			"alpha": 1,
+			"srgb": "#ded1f8",
+			"oklch": "oklch(0.8834 0.0547 300.49)"
+		},
+		"border-brand-subtle": {
+			"hex": "#d1bdf8",
+			"alpha": 1,
+			"srgb": "#d1bdf8",
+			"oklch": "oklch(0.8349 0.0839 300.11)"
+		},
+		"border-brand": {
+			"hex": "#c1a1f8",
+			"alpha": 1,
+			"srgb": "#c1a1f8",
+			"oklch": "oklch(0.7697 0.1257 300.4)"
+		},
+		"border-brand-strong": {
+			"hex": "#b283f8",
+			"alpha": 1,
+			"srgb": "#b283f8",
+			"oklch": "oklch(0.7043 0.1702 300.65)"
+		},
+		"bg-brand-bold": {
+			"hex": "#8d40e1",
+			"alpha": 1,
+			"srgb": "#8d40e1",
+			"oklch": "oklch(0.5562 0.2297 300.9)"
+		},
+		"bg-brand-bold-hover": {
+			"hex": "#8333d2",
+			"alpha": 1,
+			"srgb": "#8333d2",
+			"oklch": "oklch(0.5193 0.2267 301.62)"
+		},
+		"fill-brand-bold": {
+			"hex": "#8d40e1",
+			"alpha": 1,
+			"srgb": "#8d40e1",
+			"oklch": "oklch(0.5562 0.2297 300.9)"
+		},
+		"text-brand": {
+			"hex": "#7a32c3",
+			"alpha": 1,
+			"srgb": "#7a32c3",
+			"oklch": "oklch(0.4956 0.211 301.57)"
+		},
+		"text-brand-strong": {
+			"hex": "#29153f",
+			"alpha": 1,
+			"srgb": "#29153f",
+			"oklch": "oklch(0.2477 0.078 303.1)"
+		},
+		"text-on-brand-bold": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-accent-subtle": {
+			"hex": "#ddebf8",
+			"alpha": 1,
+			"srgb": "#ddebf8",
+			"oklch": "oklch(0.9335 0.0231 246.04)"
+		},
+		"bg-accent-subtle-hover": {
+			"hex": "#d4e6f9",
+			"alpha": 1,
+			"srgb": "#d4e6f9",
+			"oklch": "oklch(0.9173 0.0323 249.63)"
+		},
+		"bg-accent-subtle-press": {
+			"hex": "#bddaf8",
+			"alpha": 1,
+			"srgb": "#bddaf8",
+			"oklch": "oklch(0.8769 0.0519 249.31)"
+		},
+		"border-accent-subtle": {
+			"hex": "#9ecbf8",
+			"alpha": 1,
+			"srgb": "#9ecbf8",
+			"oklch": "oklch(0.8261 0.0795 248.81)"
+		},
+		"border-accent": {
+			"hex": "#75b5f7",
+			"alpha": 1,
+			"srgb": "#75b5f7",
+			"oklch": "oklch(0.7564 0.1162 250.3)"
+		},
+		"border-accent-strong": {
+			"hex": "#429ef7",
+			"alpha": 1,
+			"srgb": "#429ef7",
+			"oklch": "oklch(0.6858 0.1575 250.65)"
+		},
+		"bg-accent-bold": {
+			"hex": "#0d77cf",
+			"alpha": 1,
+			"srgb": "#0d77cf",
+			"oklch": "oklch(0.5632 0.1602 251.24)"
+		},
+		"bg-accent-bold-hover": {
+			"hex": "#0b6bbe",
+			"alpha": 1,
+			"srgb": "#0b6bbe",
+			"oklch": "oklch(0.5242 0.1522 252)"
+		},
+		"fill-accent-bold": {
+			"hex": "#0d77cf",
+			"alpha": 1,
+			"srgb": "#0d77cf",
+			"oklch": "oklch(0.5632 0.1602 251.24)"
+		},
+		"text-accent": {
+			"hex": "#135ca2",
+			"alpha": 1,
+			"srgb": "#135ca2",
+			"oklch": "oklch(0.4713 0.1316 252.44)"
+		},
+		"text-accent-strong": {
+			"hex": "#0e2139",
+			"alpha": 1,
+			"srgb": "#0e2139",
+			"oklch": "oklch(0.2456 0.0524 255.22)"
+		},
+		"text-on-accent-bold": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-success-subtle": {
+			"hex": "#d2f1da",
+			"alpha": 1,
+			"srgb": "#d2f1da",
+			"oklch": "oklch(0.9295 0.0448 153.33)"
+		},
+		"bg-success-subtle-hover": {
+			"hex": "#cfebd5",
+			"alpha": 1,
+			"srgb": "#cfebd5",
+			"oklch": "oklch(0.9136 0.0418 151.79)"
+		},
+		"bg-success-subtle-press": {
+			"hex": "#b9e1c3",
+			"alpha": 1,
+			"srgb": "#b9e1c3",
+			"oklch": "oklch(0.873 0.0587 152.67)"
+		},
+		"border-success-subtle": {
+			"hex": "#97d4a7",
+			"alpha": 1,
+			"srgb": "#97d4a7",
+			"oklch": "oklch(0.8162 0.0889 152.26)"
+		},
+		"border-success": {
+			"hex": "#68c384",
+			"alpha": 1,
+			"srgb": "#68c384",
+			"oklch": "oklch(0.7441 0.1268 152.19)"
+		},
+		"border-success-strong": {
+			"hex": "#31af63",
+			"alpha": 1,
+			"srgb": "#31af63",
+			"oklch": "oklch(0.6681 0.1558 152.26)"
+		},
+		"bg-success-bold": {
+			"hex": "#0f8646",
+			"alpha": 1,
+			"srgb": "#0f8646",
+			"oklch": "oklch(0.545 0.1377 152.39)"
+		},
+		"bg-success-bold-hover": {
+			"hex": "#0c7a3f",
+			"alpha": 1,
+			"srgb": "#0c7a3f",
+			"oklch": "oklch(0.5093 0.129 152.36)"
+		},
+		"fill-success-bold": {
+			"hex": "#0f8646",
+			"alpha": 1,
+			"srgb": "#0f8646",
+			"oklch": "oklch(0.545 0.1377 152.39)"
+		},
+		"text-success": {
+			"hex": "#146837",
+			"alpha": 1,
+			"srgb": "#146837",
+			"oklch": "oklch(0.4569 0.1102 152.27)"
+		},
+		"text-success-strong": {
+			"hex": "#112617",
+			"alpha": 1,
+			"srgb": "#112617",
+			"oklch": "oklch(0.2458 0.0395 151.77)"
+		},
+		"text-on-success-bold": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-success-dot": {
+			"hex": "#0f8646",
+			"alpha": 1,
+			"srgb": "#0f8646",
+			"oklch": "oklch(0.545 0.1377 152.39)"
+		},
+		"bg-warning-subtle": {
+			"hex": "#fee6bf",
+			"alpha": 1,
+			"srgb": "#fee6bf",
+			"oklch": "oklch(0.9348 0.0572 79.88)"
+		},
+		"bg-warning-subtle-hover": {
+			"hex": "#f9e1b9",
+			"alpha": 1,
+			"srgb": "#f9e1b9",
+			"oklch": "oklch(0.9194 0.0585 80.45)"
+		},
+		"bg-warning-subtle-press": {
+			"hex": "#f0d3a6",
+			"alpha": 1,
+			"srgb": "#f0d3a6",
+			"oklch": "oklch(0.8802 0.0671 78.59)"
+		},
+		"border-warning-subtle": {
+			"hex": "#eacda0",
+			"alpha": 1,
+			"srgb": "#eacda0",
+			"oklch": "oklch(0.8618 0.0674 78.56)"
+		},
+		"border-warning": {
+			"hex": "#e4b876",
+			"alpha": 1,
+			"srgb": "#e4b876",
+			"oklch": "oklch(0.8075 0.0979 76.8)"
+		},
+		"border-warning-strong": {
+			"hex": "#d3a563",
+			"alpha": 1,
+			"srgb": "#d3a563",
+			"oklch": "oklch(0.7503 0.0999 75.23)"
+		},
+		"bg-warning-bold": {
+			"hex": "#fec15a",
+			"alpha": 1,
+			"srgb": "#fec15a",
+			"oklch": "oklch(0.8475 0.1376 78.04)"
+		},
+		"bg-warning-bold-hover": {
+			"hex": "#f9af1b",
+			"alpha": 1,
+			"srgb": "#f9af1b",
+			"oklch": "oklch(0.8044 0.1632 77.1)"
+		},
+		"fill-warning-bold": {
+			"hex": "#fec15a",
+			"alpha": 1,
+			"srgb": "#fec15a",
+			"oklch": "oklch(0.8475 0.1376 78.04)"
+		},
+		"text-warning": {
+			"hex": "#7e5112",
+			"alpha": 1,
+			"srgb": "#7e5112",
+			"oklch": "oklch(0.4747 0.0951 69.43)"
+		},
+		"text-warning-strong": {
+			"hex": "#2d1d0f",
+			"alpha": 1,
+			"srgb": "#2d1d0f",
+			"oklch": "oklch(0.2472 0.0347 61.33)"
+		},
+		"text-on-warning-bold": {
+			"hex": "#0e1623",
+			"alpha": 1,
+			"srgb": "#0e1623",
+			"oklch": "oklch(0.1993 0.029 259.85)"
+		},
+		"bg-warning-dot": {
+			"hex": "#bb7c10",
+			"alpha": 1,
+			"srgb": "#bb7c10",
+			"oklch": "oklch(0.6363 0.132 72.57)"
+		},
+		"bg-danger-subtle": {
+			"hex": "#fee3e0",
+			"alpha": 1,
+			"srgb": "#fee3e0",
+			"oklch": "oklch(0.937 0.0301 25.28)"
+		},
+		"bg-danger-subtle-hover": {
+			"hex": "#f9dedb",
+			"alpha": 1,
+			"srgb": "#f9dedb",
+			"oklch": "oklch(0.9219 0.0302 25.29)"
+		},
+		"bg-danger-subtle-press": {
+			"hex": "#f9cdc8",
+			"alpha": 1,
+			"srgb": "#f9cdc8",
+			"oklch": "oklch(0.8848 0.0505 25.72)"
+		},
+		"border-danger-subtle": {
+			"hex": "#f8b6af",
+			"alpha": 1,
+			"srgb": "#f8b6af",
+			"oklch": "oklch(0.8355 0.0779 25.7)"
+		},
+		"border-danger": {
+			"hex": "#f6978d",
+			"alpha": 1,
+			"srgb": "#f6978d",
+			"oklch": "oklch(0.7717 0.1161 26.54)"
+		},
+		"border-danger-strong": {
+			"hex": "#f47369",
+			"alpha": 1,
+			"srgb": "#f47369",
+			"oklch": "oklch(0.7063 0.1606 26.44)"
+		},
+		"bg-danger-bold": {
+			"hex": "#de2f30",
+			"alpha": 1,
+			"srgb": "#de2f30",
+			"oklch": "oklch(0.5876 0.2103 26.41)"
+		},
+		"bg-danger-bold-hover": {
+			"hex": "#cf1f25",
+			"alpha": 1,
+			"srgb": "#cf1f25",
+			"oklch": "oklch(0.5491 0.2076 26.38)"
+		},
+		"fill-danger-bold": {
+			"hex": "#de2f30",
+			"alpha": 1,
+			"srgb": "#de2f30",
+			"oklch": "oklch(0.5876 0.2103 26.41)"
+		},
+		"text-danger": {
+			"hex": "#b21b1f",
+			"alpha": 1,
+			"srgb": "#b21b1f",
+			"oklch": "oklch(0.4918 0.1844 26.47)"
+		},
+		"text-danger-strong": {
+			"hex": "#39120f",
+			"alpha": 1,
+			"srgb": "#39120f",
+			"oklch": "oklch(0.2447 0.0629 27.08)"
+		},
+		"text-on-danger-bold": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-danger-dot": {
+			"hex": "#de2f30",
+			"alpha": 1,
+			"srgb": "#de2f30",
+			"oklch": "oklch(0.5876 0.2103 26.41)"
+		},
+		"bg-info-subtle": {
+			"hex": "#d9ebff",
+			"alpha": 1,
+			"srgb": "#d9ebff",
+			"oklch": "oklch(0.9328 0.0333 250.99)"
+		},
+		"bg-info-subtle-hover": {
+			"hex": "#d4e6f9",
+			"alpha": 1,
+			"srgb": "#d4e6f9",
+			"oklch": "oklch(0.9173 0.0323 249.63)"
+		},
+		"bg-info-subtle-press": {
+			"hex": "#bddaf8",
+			"alpha": 1,
+			"srgb": "#bddaf8",
+			"oklch": "oklch(0.8769 0.0519 249.31)"
+		},
+		"border-info-subtle": {
+			"hex": "#9ecbf8",
+			"alpha": 1,
+			"srgb": "#9ecbf8",
+			"oklch": "oklch(0.8261 0.0795 248.81)"
+		},
+		"border-info": {
+			"hex": "#75b5f7",
+			"alpha": 1,
+			"srgb": "#75b5f7",
+			"oklch": "oklch(0.7564 0.1162 250.3)"
+		},
+		"border-info-strong": {
+			"hex": "#429ef7",
+			"alpha": 1,
+			"srgb": "#429ef7",
+			"oklch": "oklch(0.6858 0.1575 250.65)"
+		},
+		"bg-info-bold": {
+			"hex": "#0d77cf",
+			"alpha": 1,
+			"srgb": "#0d77cf",
+			"oklch": "oklch(0.5632 0.1602 251.24)"
+		},
+		"bg-info-bold-hover": {
+			"hex": "#0b6bbe",
+			"alpha": 1,
+			"srgb": "#0b6bbe",
+			"oklch": "oklch(0.5242 0.1522 252)"
+		},
+		"fill-info-bold": {
+			"hex": "#0d77cf",
+			"alpha": 1,
+			"srgb": "#0d77cf",
+			"oklch": "oklch(0.5632 0.1602 251.24)"
+		},
+		"text-info": {
+			"hex": "#135ca2",
+			"alpha": 1,
+			"srgb": "#135ca2",
+			"oklch": "oklch(0.4713 0.1316 252.44)"
+		},
+		"text-info-strong": {
+			"hex": "#0e2137",
+			"alpha": 1,
+			"srgb": "#0e2137",
+			"oklch": "oklch(0.2442 0.0491 253.43)"
+		},
+		"text-on-info-bold": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-info-dot": {
+			"hex": "#0d77cf",
+			"alpha": 1,
+			"srgb": "#0d77cf",
+			"oklch": "oklch(0.5632 0.1602 251.24)"
+		},
+		"bg-neutral-subtle": {
+			"hex": "#d7dfec",
+			"alpha": 1,
+			"srgb": "#d7dfec",
+			"oklch": "oklch(0.9014 0.0198 260.17)"
+		},
+		"bg-neutral-subtle-hover": {
+			"hex": "#abb2bf",
+			"alpha": 1,
+			"srgb": "#abb2bf",
+			"oklch": "oklch(0.7621 0.0202 262.99)"
+		},
+		"border-neutral-subtle": {
+			"hex": "#d9e1ee",
+			"alpha": 1,
+			"srgb": "#d9e1ee",
+			"oklch": "oklch(0.9075 0.0197 260.17)"
+		},
+		"border-neutral": {
+			"hex": "#c7cedc",
+			"alpha": 1,
+			"srgb": "#c7cedc",
+			"oklch": "oklch(0.8503 0.0209 264.46)"
+		},
+		"border-neutral-strong": {
+			"hex": "#a7afbb",
+			"alpha": 1,
+			"srgb": "#a7afbb",
+			"oklch": "oklch(0.7514 0.0194 258.36)"
+		},
+		"bg-neutral-bold": {
+			"hex": "#686f7a",
+			"alpha": 1,
+			"srgb": "#686f7a",
+			"oklch": "oklch(0.5395 0.0192 259.42)"
+		},
+		"fill-neutral-bold": {
+			"hex": "#686f7a",
+			"alpha": 1,
+			"srgb": "#686f7a",
+			"oklch": "oklch(0.5395 0.0192 259.42)"
+		},
+		"text-neutral": {
+			"hex": "#2d3a50",
+			"alpha": 1,
+			"srgb": "#2d3a50",
+			"oklch": "oklch(0.3469 0.0425 260.72)"
+		},
+		"text-neutral-strong": {
+			"hex": "#060f22",
+			"alpha": 1,
+			"srgb": "#060f22",
+			"oklch": "oklch(0.1717 0.0422 262.58)"
+		},
+		"text-on-neutral-bold": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-neutral-dot": {
+			"hex": "#828996",
+			"alpha": 1,
+			"srgb": "#828996",
+			"oklch": "oklch(0.6286 0.0212 262.96)"
+		},
+		"bg-red-subtlest": {
+			"hex": "#feedec",
+			"alpha": 1,
+			"srgb": "#feedec",
+			"oklch": "oklch(0.9593 0.0185 21.57)"
+		},
+		"bg-red-subtler": {
+			"hex": "#fdd6d3",
+			"alpha": 1,
+			"srgb": "#fdd6d3",
+			"oklch": "oklch(0.9082 0.044 23.19)"
+		},
+		"bg-red-subtle": {
+			"hex": "#f9988f",
+			"alpha": 1,
+			"srgb": "#f9988f",
+			"oklch": "oklch(0.7774 0.1181 25.81)"
+		},
+		"border-red": {
+			"hex": "#f9988f",
+			"alpha": 1,
+			"srgb": "#f9988f",
+			"oklch": "oklch(0.7774 0.1181 25.81)"
+		},
+		"bg-red-bold": {
+			"hex": "#c9372c",
+			"alpha": 1,
+			"srgb": "#c9372c",
+			"oklch": "oklch(0.557 0.1847 28.8)"
+		},
+		"fill-red-bold": {
+			"hex": "#c9372c",
+			"alpha": 1,
+			"srgb": "#c9372c",
+			"oklch": "oklch(0.557 0.1847 28.8)"
+		},
+		"fill-red-subtler": {
+			"hex": "#fdd6d3",
+			"alpha": 1,
+			"srgb": "#fdd6d3",
+			"oklch": "oklch(0.9082 0.044 23.19)"
+		},
+		"stroke-red-bold": {
+			"hex": "#c9372c",
+			"alpha": 1,
+			"srgb": "#c9372c",
+			"oklch": "oklch(0.557 0.1847 28.8)"
+		},
+		"text-red": {
+			"hex": "#af2c22",
+			"alpha": 1,
+			"srgb": "#af2c22",
+			"oklch": "oklch(0.4996 0.1692 29)"
+		},
+		"text-red-strong": {
+			"hex": "#330c09",
+			"alpha": 1,
+			"srgb": "#330c09",
+			"oklch": "oklch(0.2219 0.0638 27.84)"
+		},
+		"text-on-red-bold": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-goldenrod-subtlest": {
+			"hex": "#fef5dc",
+			"alpha": 1,
+			"srgb": "#fef5dc",
+			"oklch": "oklch(0.9706 0.0341 90.5)"
+		},
+		"bg-goldenrod-subtler": {
+			"hex": "#fce2a3",
+			"alpha": 1,
+			"srgb": "#fce2a3",
+			"oklch": "oklch(0.9196 0.0849 88.13)"
+		},
+		"bg-goldenrod-subtle": {
+			"hex": "#d8ac3f",
+			"alpha": 1,
+			"srgb": "#d8ac3f",
+			"oklch": "oklch(0.7652 0.1333 86.24)"
+		},
+		"border-goldenrod": {
+			"hex": "#d8ac3f",
+			"alpha": 1,
+			"srgb": "#d8ac3f",
+			"oklch": "oklch(0.7652 0.1333 86.24)"
+		},
+		"bg-goldenrod-bold": {
+			"hex": "#8e6d1e",
+			"alpha": 1,
+			"srgb": "#8e6d1e",
+			"oklch": "oklch(0.5535 0.1016 84.66)"
+		},
+		"fill-goldenrod-bold": {
+			"hex": "#8e6d1e",
+			"alpha": 1,
+			"srgb": "#8e6d1e",
+			"oklch": "oklch(0.5535 0.1016 84.66)"
+		},
+		"fill-goldenrod-subtler": {
+			"hex": "#fce2a3",
+			"alpha": 1,
+			"srgb": "#fce2a3",
+			"oklch": "oklch(0.9196 0.0849 88.13)"
+		},
+		"stroke-goldenrod-bold": {
+			"hex": "#8e6d1e",
+			"alpha": 1,
+			"srgb": "#8e6d1e",
+			"oklch": "oklch(0.5535 0.1016 84.66)"
+		},
+		"text-goldenrod": {
+			"hex": "#795d1e",
+			"alpha": 1,
+			"srgb": "#795d1e",
+			"oklch": "oklch(0.4948 0.0869 84.01)"
+		},
+		"text-goldenrod-strong": {
+			"hex": "#241904",
+			"alpha": 1,
+			"srgb": "#241904",
+			"oklch": "oklch(0.2219 0.0389 81.95)"
+		},
+		"text-on-goldenrod-bold": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-lime-subtlest": {
+			"hex": "#efffd8",
+			"alpha": 1,
+			"srgb": "#efffd8",
+			"oklch": "oklch(0.9782 0.0536 125.56)"
+		},
+		"bg-lime-subtler": {
+			"hex": "#c7f970",
+			"alpha": 1,
+			"srgb": "#c7f970",
+			"oklch": "oklch(0.9199 0.1735 126.33)"
+		},
+		"bg-lime-subtle": {
+			"hex": "#93c745",
+			"alpha": 1,
+			"srgb": "#93c745",
+			"oklch": "oklch(0.7676 0.1677 128.49)"
+		},
+		"border-lime": {
+			"hex": "#93c745",
+			"alpha": 1,
+			"srgb": "#93c745",
+			"oklch": "oklch(0.7676 0.1677 128.49)"
+		},
+		"bg-lime-bold": {
+			"hex": "#5b7f24",
+			"alpha": 1,
+			"srgb": "#5b7f24",
+			"oklch": "oklch(0.5503 0.1251 128.66)"
+		},
+		"fill-lime-bold": {
+			"hex": "#5b7f24",
+			"alpha": 1,
+			"srgb": "#5b7f24",
+			"oklch": "oklch(0.5503 0.1251 128.66)"
+		},
+		"fill-lime-subtler": {
+			"hex": "#c7f970",
+			"alpha": 1,
+			"srgb": "#c7f970",
+			"oklch": "oklch(0.9199 0.1735 126.33)"
+		},
+		"stroke-lime-bold": {
+			"hex": "#5b7f24",
+			"alpha": 1,
+			"srgb": "#5b7f24",
+			"oklch": "oklch(0.5503 0.1251 128.66)"
+		},
+		"text-lime": {
+			"hex": "#4c6b1f",
+			"alpha": 1,
+			"srgb": "#4c6b1f",
+			"oklch": "oklch(0.4871 0.1092 128.96)"
+		},
+		"text-lime-strong": {
+			"hex": "#222c13",
+			"alpha": 1,
+			"srgb": "#222c13",
+			"oklch": "oklch(0.2764 0.0446 126.99)"
+		},
+		"text-on-lime-bold": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-emerald-subtlest": {
+			"hex": "#e0fef2",
+			"alpha": 1,
+			"srgb": "#e0fef2",
+			"oklch": "oklch(0.9722 0.0349 169.56)"
+		},
+		"bg-emerald-subtler": {
+			"hex": "#c2f0dd",
+			"alpha": 1,
+			"srgb": "#c2f0dd",
+			"oklch": "oklch(0.9177 0.0539 168.09)"
+		},
+		"bg-emerald-subtle": {
+			"hex": "#5fcb9a",
+			"alpha": 1,
+			"srgb": "#5fcb9a",
+			"oklch": "oklch(0.7651 0.1236 161.73)"
+		},
+		"border-emerald": {
+			"hex": "#5fcb9a",
+			"alpha": 1,
+			"srgb": "#5fcb9a",
+			"oklch": "oklch(0.7651 0.1236 161.73)"
+		},
+		"bg-emerald-bold": {
+			"hex": "#1f845a",
+			"alpha": 1,
+			"srgb": "#1f845a",
+			"oklch": "oklch(0.5463 0.1118 160.46)"
+		},
+		"fill-emerald-bold": {
+			"hex": "#1f845a",
+			"alpha": 1,
+			"srgb": "#1f845a",
+			"oklch": "oklch(0.5463 0.1118 160.46)"
+		},
+		"fill-emerald-subtler": {
+			"hex": "#c2f0dd",
+			"alpha": 1,
+			"srgb": "#c2f0dd",
+			"oklch": "oklch(0.9177 0.0539 168.09)"
+		},
+		"stroke-emerald-bold": {
+			"hex": "#1f845a",
+			"alpha": 1,
+			"srgb": "#1f845a",
+			"oklch": "oklch(0.5463 0.1118 160.46)"
+		},
+		"text-emerald": {
+			"hex": "#216e4e",
+			"alpha": 1,
+			"srgb": "#216e4e",
+			"oklch": "oklch(0.4825 0.0911 161.78)"
+		},
+		"text-emerald-strong": {
+			"hex": "#142e22",
+			"alpha": 1,
+			"srgb": "#142e22",
+			"oklch": "oklch(0.2761 0.0395 162.28)"
+		},
+		"text-on-emerald-bold": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-sky-subtlest": {
+			"hex": "#e8f9fe",
+			"alpha": 1,
+			"srgb": "#e8f9fe",
+			"oklch": "oklch(0.971 0.0191 217.23)"
+		},
+		"bg-sky-subtler": {
+			"hex": "#c6edfb",
+			"alpha": 1,
+			"srgb": "#c6edfb",
+			"oklch": "oklch(0.9228 0.0447 221.59)"
+		},
+		"bg-sky-subtle": {
+			"hex": "#63c4e3",
+			"alpha": 1,
+			"srgb": "#63c4e3",
+			"oklch": "oklch(0.7732 0.1011 221.42)"
+		},
+		"border-sky": {
+			"hex": "#63c4e3",
+			"alpha": 1,
+			"srgb": "#63c4e3",
+			"oklch": "oklch(0.7732 0.1011 221.42)"
+		},
+		"bg-sky-bold": {
+			"hex": "#227d9b",
+			"alpha": 1,
+			"srgb": "#227d9b",
+			"oklch": "oklch(0.5515 0.0936 225)"
+		},
+		"fill-sky-bold": {
+			"hex": "#227d9b",
+			"alpha": 1,
+			"srgb": "#227d9b",
+			"oklch": "oklch(0.5515 0.0936 225)"
+		},
+		"fill-sky-subtler": {
+			"hex": "#c6edfb",
+			"alpha": 1,
+			"srgb": "#c6edfb",
+			"oklch": "oklch(0.9228 0.0447 221.59)"
+		},
+		"stroke-sky-bold": {
+			"hex": "#227d9b",
+			"alpha": 1,
+			"srgb": "#227d9b",
+			"oklch": "oklch(0.5515 0.0936 225)"
+		},
+		"text-sky": {
+			"hex": "#206a83",
+			"alpha": 1,
+			"srgb": "#206a83",
+			"oklch": "oklch(0.4911 0.0806 224.93)"
+		},
+		"text-sky-strong": {
+			"hex": "#132d37",
+			"alpha": 1,
+			"srgb": "#132d37",
+			"oklch": "oklch(0.2814 0.0368 225.54)"
+		},
+		"text-on-sky-bold": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-cobalt-subtlest": {
+			"hex": "#e9f2fe",
+			"alpha": 1,
+			"srgb": "#e9f2fe",
+			"oklch": "oklch(0.9579 0.0188 255.53)"
+		},
+		"bg-cobalt-subtler": {
+			"hex": "#d0e2f7",
+			"alpha": 1,
+			"srgb": "#d0e2f7",
+			"oklch": "oklch(0.9058 0.0347 252.27)"
+		},
+		"bg-cobalt-subtle": {
+			"hex": "#82b4f3",
+			"alpha": 1,
+			"srgb": "#82b4f3",
+			"oklch": "oklch(0.7592 0.1057 254.64)"
+		},
+		"border-cobalt": {
+			"hex": "#82b4f3",
+			"alpha": 1,
+			"srgb": "#82b4f3",
+			"oklch": "oklch(0.7592 0.1057 254.64)"
+		},
+		"bg-cobalt-bold": {
+			"hex": "#0e6bd4",
+			"alpha": 1,
+			"srgb": "#0e6bd4",
+			"oklch": "oklch(0.5402 0.1801 256.41)"
+		},
+		"fill-cobalt-bold": {
+			"hex": "#0e6bd4",
+			"alpha": 1,
+			"srgb": "#0e6bd4",
+			"oklch": "oklch(0.5402 0.1801 256.41)"
+		},
+		"fill-cobalt-subtler": {
+			"hex": "#d0e2f7",
+			"alpha": 1,
+			"srgb": "#d0e2f7",
+			"oklch": "oklch(0.9058 0.0347 252.27)"
+		},
+		"stroke-cobalt-bold": {
+			"hex": "#0e6bd4",
+			"alpha": 1,
+			"srgb": "#0e6bd4",
+			"oklch": "oklch(0.5402 0.1801 256.41)"
+		},
+		"text-cobalt": {
+			"hex": "#0a5ab8",
+			"alpha": 1,
+			"srgb": "#0a5ab8",
+			"oklch": "oklch(0.4814 0.1645 257.03)"
+		},
+		"text-cobalt-strong": {
+			"hex": "#05152f",
+			"alpha": 1,
+			"srgb": "#05152f",
+			"oklch": "oklch(0.1992 0.0568 258.84)"
+		},
+		"text-on-cobalt-bold": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-iris-subtlest": {
+			"hex": "#f4f4fe",
+			"alpha": 1,
+			"srgb": "#f4f4fe",
+			"oklch": "oklch(0.97 0.0133 286.15)"
+		},
+		"bg-iris-subtler": {
+			"hex": "#e1e2fb",
+			"alpha": 1,
+			"srgb": "#e1e2fb",
+			"oklch": "oklch(0.9196 0.0339 283.89)"
+		},
+		"bg-iris-subtle": {
+			"hex": "#adabf3",
+			"alpha": 1,
+			"srgb": "#adabf3",
+			"oklch": "oklch(0.7696 0.1022 285)"
+		},
+		"border-iris": {
+			"hex": "#adabf3",
+			"alpha": 1,
+			"srgb": "#adabf3",
+			"oklch": "oklch(0.7696 0.1022 285)"
+		},
+		"bg-iris-bold": {
+			"hex": "#6f53e4",
+			"alpha": 1,
+			"srgb": "#6f53e4",
+			"oklch": "oklch(0.5536 0.2092 286.24)"
+		},
+		"fill-iris-bold": {
+			"hex": "#6f53e4",
+			"alpha": 1,
+			"srgb": "#6f53e4",
+			"oklch": "oklch(0.5536 0.2092 286.24)"
+		},
+		"fill-iris-subtler": {
+			"hex": "#e1e2fb",
+			"alpha": 1,
+			"srgb": "#e1e2fb",
+			"oklch": "oklch(0.9196 0.0339 283.89)"
+		},
+		"stroke-iris-bold": {
+			"hex": "#6f53e4",
+			"alpha": 1,
+			"srgb": "#6f53e4",
+			"oklch": "oklch(0.5536 0.2092 286.24)"
+		},
+		"text-iris": {
+			"hex": "#6042cb",
+			"alpha": 1,
+			"srgb": "#6042cb",
+			"oklch": "oklch(0.4951 0.2004 286.64)"
+		},
+		"text-iris-strong": {
+			"hex": "#1a133a",
+			"alpha": 1,
+			"srgb": "#1a133a",
+			"oklch": "oklch(0.2214 0.0723 287.2)"
+		},
+		"text-on-iris-bold": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-purple-subtlest": {
+			"hex": "#f8eefe",
+			"alpha": 1,
+			"srgb": "#f8eefe",
+			"oklch": "oklch(0.9615 0.0237 313.14)"
+		},
+		"bg-purple-subtler": {
+			"hex": "#edd8fa",
+			"alpha": 1,
+			"srgb": "#edd8fa",
+			"oklch": "oklch(0.9096 0.0508 312.65)"
+		},
+		"bg-purple-subtle": {
+			"hex": "#d39bf4",
+			"alpha": 1,
+			"srgb": "#d39bf4",
+			"oklch": "oklch(0.7742 0.1362 312.3)"
+		},
+		"border-purple": {
+			"hex": "#d39bf4",
+			"alpha": 1,
+			"srgb": "#d39bf4",
+			"oklch": "oklch(0.7742 0.1362 312.3)"
+		},
+		"bg-purple-bold": {
+			"hex": "#9846c4",
+			"alpha": 1,
+			"srgb": "#9846c4",
+			"oklch": "oklch(0.5556 0.1951 311.66)"
+		},
+		"fill-purple-bold": {
+			"hex": "#9846c4",
+			"alpha": 1,
+			"srgb": "#9846c4",
+			"oklch": "oklch(0.5556 0.1951 311.66)"
+		},
+		"fill-purple-subtler": {
+			"hex": "#edd8fa",
+			"alpha": 1,
+			"srgb": "#edd8fa",
+			"oklch": "oklch(0.9096 0.0508 312.65)"
+		},
+		"stroke-purple-bold": {
+			"hex": "#9846c4",
+			"alpha": 1,
+			"srgb": "#9846c4",
+			"oklch": "oklch(0.5556 0.1951 311.66)"
+		},
+		"text-purple": {
+			"hex": "#8437ad",
+			"alpha": 1,
+			"srgb": "#8437ad",
+			"oklch": "oklch(0.497 0.1851 311.45)"
+		},
+		"text-purple-strong": {
+			"hex": "#200d2b",
+			"alpha": 1,
+			"srgb": "#200d2b",
+			"oklch": "oklch(0.2046 0.0612 311.4)"
+		},
+		"text-on-purple-bold": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-pink-subtlest": {
+			"hex": "#fef1f5",
+			"alpha": 1,
+			"srgb": "#fef1f5",
+			"oklch": "oklch(0.9694 0.0149 356.62)"
+		},
+		"bg-pink-subtler": {
+			"hex": "#fcd9e5",
+			"alpha": 1,
+			"srgb": "#fcd9e5",
+			"oklch": "oklch(0.9179 0.0417 355.28)"
+		},
+		"bg-pink-subtle": {
+			"hex": "#f594bb",
+			"alpha": 1,
+			"srgb": "#f594bb",
+			"oklch": "oklch(0.7778 0.1249 354.77)"
+		},
+		"border-pink": {
+			"hex": "#f594bb",
+			"alpha": 1,
+			"srgb": "#f594bb",
+			"oklch": "oklch(0.7778 0.1249 354.77)"
+		},
+		"bg-pink-bold": {
+			"hex": "#c13078",
+			"alpha": 1,
+			"srgb": "#c13078",
+			"oklch": "oklch(0.5542 0.1906 355.16)"
+		},
+		"fill-pink-bold": {
+			"hex": "#c13078",
+			"alpha": 1,
+			"srgb": "#c13078",
+			"oklch": "oklch(0.5542 0.1906 355.16)"
+		},
+		"fill-pink-subtler": {
+			"hex": "#fcd9e5",
+			"alpha": 1,
+			"srgb": "#fcd9e5",
+			"oklch": "oklch(0.9179 0.0417 355.28)"
+		},
+		"stroke-pink-bold": {
+			"hex": "#c13078",
+			"alpha": 1,
+			"srgb": "#c13078",
+			"oklch": "oklch(0.5542 0.1906 355.16)"
+		},
+		"text-pink": {
+			"hex": "#a62767",
+			"alpha": 1,
+			"srgb": "#a62767",
+			"oklch": "oklch(0.495 0.1716 354.8)"
+		},
+		"text-pink-strong": {
+			"hex": "#2a111b",
+			"alpha": 1,
+			"srgb": "#2a111b",
+			"oklch": "oklch(0.2191 0.0439 356)"
+		},
+		"text-on-pink-bold": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-surface-sunken": {
 			"hex": "#e9eef5",
 			"alpha": 1,
 			"srgb": "#e9eef5",
 			"oklch": "oklch(0.9473 0.0108 256.7)"
 		},
-		"bg-canvas": {
+		"fill-surface-sunken": {
+			"hex": "#e9eef5",
+			"alpha": 1,
+			"srgb": "#e9eef5",
+			"oklch": "oklch(0.9473 0.0108 256.7)"
+		},
+		"bg-surface-canvas": {
 			"hex": "#eef2f7",
 			"alpha": 1,
 			"srgb": "#eef2f7",
 			"oklch": "oklch(0.9595 0.008 253.85)"
 		},
-		"bg-base": {
+		"fill-surface-canvas": {
+			"hex": "#eef2f7",
+			"alpha": 1,
+			"srgb": "#eef2f7",
+			"oklch": "oklch(0.9595 0.008 253.85)"
+		},
+		"bg-surface-base": {
+			"hex": "#f3f6fa",
+			"alpha": 1,
+			"srgb": "#f3f6fa",
+			"oklch": "oklch(0.972 0.0062 255.47)"
+		},
+		"fill-surface-base": {
 			"hex": "#f3f6fa",
 			"alpha": 1,
 			"srgb": "#f3f6fa",
@@ -5227,7 +7073,7 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "#f8f9fc",
 			"oklch": "oklch(0.9822 0.0041 271.37)"
 		},
-		"bg-input": {
+		"fill-surface-raised": {
 			"hex": "#f8f9fc",
 			"alpha": 1,
 			"srgb": "#f8f9fc",
@@ -5239,7 +7085,7 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "#fcfdff",
 			"oklch": "oklch(0.9939 0.0029 264.54)"
 		},
-		"bg-tooltip": {
+		"fill-surface-overlay": {
 			"hex": "#fcfdff",
 			"alpha": 1,
 			"srgb": "#fcfdff",
@@ -5251,7 +7097,31 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "#060f22",
 			"oklch": "oklch(0.1717 0.0422 262.58)"
 		},
+		"fill-primary": {
+			"hex": "#060f22",
+			"alpha": 1,
+			"srgb": "#060f22",
+			"oklch": "oklch(0.1717 0.0422 262.58)"
+		},
+		"stroke-primary": {
+			"hex": "#060f22",
+			"alpha": 1,
+			"srgb": "#060f22",
+			"oklch": "oklch(0.1717 0.0422 262.58)"
+		},
 		"text-secondary": {
+			"hex": "#2d3a50",
+			"alpha": 1,
+			"srgb": "#2d3a50",
+			"oklch": "oklch(0.3469 0.0425 260.72)"
+		},
+		"fill-secondary": {
+			"hex": "#2d3a50",
+			"alpha": 1,
+			"srgb": "#2d3a50",
+			"oklch": "oklch(0.3469 0.0425 260.72)"
+		},
+		"stroke-secondary": {
 			"hex": "#2d3a50",
 			"alpha": 1,
 			"srgb": "#2d3a50",
@@ -5263,37 +7133,43 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "#536078",
 			"oklch": "oklch(0.4874 0.042 262.58)"
 		},
+		"fill-tertiary": {
+			"hex": "#536078",
+			"alpha": 1,
+			"srgb": "#536078",
+			"oklch": "oklch(0.4874 0.042 262.58)"
+		},
+		"stroke-tertiary": {
+			"hex": "#536078",
+			"alpha": 1,
+			"srgb": "#536078",
+			"oklch": "oklch(0.4874 0.042 262.58)"
+		},
 		"text-disabled": {
 			"hex": "#7b89a3",
 			"alpha": 1,
 			"srgb": "#7b89a3",
 			"oklch": "oklch(0.628 0.0426 262.8)"
 		},
-		"icon-default": {
-			"hex": "#2d3a50",
+		"fill-disabled": {
+			"hex": "#7b89a3",
 			"alpha": 1,
-			"srgb": "#2d3a50",
-			"oklch": "oklch(0.3469 0.0425 260.72)"
+			"srgb": "#7b89a3",
+			"oklch": "oklch(0.628 0.0426 262.8)"
 		},
-		"icon-muted": {
-			"hex": "#536078",
+		"stroke-disabled": {
+			"hex": "#7b89a3",
 			"alpha": 1,
-			"srgb": "#536078",
-			"oklch": "oklch(0.4874 0.042 262.58)"
-		},
-		"text-on-solid": {
-			"hex": "#ffffff",
-			"alpha": 1,
-			"srgb": "#ffffff",
-			"oklch": "oklch(1 0 0)"
-		},
-		"text-on-bright": {
-			"hex": "#0e1623",
-			"alpha": 1,
-			"srgb": "#0e1623",
-			"oklch": "oklch(0.1993 0.029 259.85)"
+			"srgb": "#7b89a3",
+			"oklch": "oklch(0.628 0.0426 262.8)"
 		},
 		"border-subtle": {
+			"hex": "#d9e1ee",
+			"alpha": 1,
+			"srgb": "#d9e1ee",
+			"oklch": "oklch(0.9075 0.0197 260.17)"
+		},
+		"stroke-border-subtle": {
 			"hex": "#d9e1ee",
 			"alpha": 1,
 			"srgb": "#d9e1ee",
@@ -5305,7 +7181,19 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "#c7cedc",
 			"oklch": "oklch(0.8503 0.0209 264.46)"
 		},
+		"stroke-border-default": {
+			"hex": "#c7cedc",
+			"alpha": 1,
+			"srgb": "#c7cedc",
+			"oklch": "oklch(0.8503 0.0209 264.46)"
+		},
 		"border-strong": {
+			"hex": "#a7afbb",
+			"alpha": 1,
+			"srgb": "#a7afbb",
+			"oklch": "oklch(0.7514 0.0194 258.36)"
+		},
+		"stroke-border-strong": {
 			"hex": "#a7afbb",
 			"alpha": 1,
 			"srgb": "#a7afbb",
@@ -5317,23 +7205,23 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "#828996",
 			"oklch": "oklch(0.6286 0.0212 262.96)"
 		},
-		"divider": {
-			"hex": "#d9e1ee",
-			"alpha": 1,
-			"srgb": "#d9e1ee",
-			"oklch": "oklch(0.9075 0.0197 260.17)"
-		},
-		"scrollbar-thumb": {
-			"hex": "#a7afbb",
-			"alpha": 1,
-			"srgb": "#a7afbb",
-			"oklch": "oklch(0.7514 0.0194 258.36)"
-		},
-		"scrollbar-thumb-hover": {
+		"stroke-border-control": {
 			"hex": "#828996",
 			"alpha": 1,
 			"srgb": "#828996",
 			"oklch": "oklch(0.6286 0.0212 262.96)"
+		},
+		"border-control-hover": {
+			"hex": "#536078",
+			"alpha": 1,
+			"srgb": "#536078",
+			"oklch": "oklch(0.4874 0.042 262.58)"
+		},
+		"bg-input": {
+			"hex": "#f8f9fc",
+			"alpha": 1,
+			"srgb": "#f8f9fc",
+			"oklch": "oklch(0.9822 0.0041 271.37)"
 		},
 		"bg-hover": {
 			"hex": "#060f22",
@@ -5353,191 +7241,137 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "rgb(6 15 34 / 0.123)",
 			"oklch": "oklch(0.1717 0.0422 262.58 / 0.123)"
 		},
-		"bg-soft-hover": {
+		"bg-selected": {
+			"hex": "#bfdefe",
+			"alpha": 1,
+			"srgb": "#bfdefe",
+			"oklch": "oklch(0.8885 0.0552 249.28)"
+		},
+		"bg-here": {
 			"hex": "#060f22",
 			"alpha": 0.084,
 			"srgb": "rgb(6 15 34 / 0.084)",
 			"oklch": "oklch(0.1717 0.0422 262.58 / 0.084)"
 		},
-		"bg-soft-press": {
-			"hex": "#060f22",
-			"alpha": 0.123,
-			"srgb": "rgb(6 15 34 / 0.123)",
-			"oklch": "oklch(0.1717 0.0422 262.58 / 0.123)"
-		},
-		"bg-selection": {
-			"hex": "#bfdefe",
-			"alpha": 1,
-			"srgb": "#bfdefe",
-			"oklch": "oklch(0.8885 0.0552 249.28)"
-		},
-		"bg-selection-row": {
-			"hex": "#bfdefe",
-			"alpha": 1,
-			"srgb": "#bfdefe",
-			"oklch": "oklch(0.8885 0.0552 249.28)"
-		},
-		"scrim": {
-			"hex": "#000418",
-			"alpha": 0.41,
-			"srgb": "rgb(0 4 24 / 0.41)",
-			"oklch": "oklch(0.1178 0.0503 260.82 / 0.41)"
-		},
-		"shadow-color": {
-			"hex": "#000418",
-			"alpha": 0.15,
-			"srgb": "rgb(0 4 24 / 0.15)",
-			"oklch": "oklch(0.1178 0.0503 260.82 / 0.15)"
-		},
-		"media-scrim": {
-			"hex": "#000418",
-			"alpha": 0.55,
-			"srgb": "rgb(0 4 24 / 0.55)",
-			"oklch": "oklch(0.1178 0.0503 260.82 / 0.55)"
-		},
-		"media-chip": {
-			"hex": "#212a39",
-			"alpha": 1,
-			"srgb": "#212a39",
-			"oklch": "oklch(0.2835 0.0305 260.48)"
-		},
-		"media-fg": {
-			"hex": "#ffffff",
-			"alpha": 1,
-			"srgb": "#ffffff",
-			"oklch": "oklch(1 0 0)"
-		},
-		"bg-modal-backdrop": {
-			"hex": "#000418",
-			"alpha": 0.41,
-			"srgb": "rgb(0 4 24 / 0.41)",
-			"oklch": "oklch(0.1178 0.0503 260.82 / 0.41)"
-		},
-		"bg-brand": {
-			"hex": "#8d40e1",
-			"alpha": 1,
-			"srgb": "#8d40e1",
-			"oklch": "oklch(0.5562 0.2297 300.9)"
-		},
-		"text-brand": {
-			"hex": "#7a32c3",
-			"alpha": 1,
-			"srgb": "#7a32c3",
-			"oklch": "oklch(0.4956 0.211 301.57)"
-		},
-		"bg-brand-soft": {
-			"hex": "#ece6f8",
-			"alpha": 1,
-			"srgb": "#ece6f8",
-			"oklch": "oklch(0.9349 0.0249 301.06)"
-		},
-		"border-brand-subtle": {
-			"hex": "#d1bdf8",
-			"alpha": 1,
-			"srgb": "#d1bdf8",
-			"oklch": "oklch(0.8349 0.0839 300.11)"
-		},
-		"border-brand": {
-			"hex": "#7a32c3",
-			"alpha": 1,
-			"srgb": "#7a32c3",
-			"oklch": "oklch(0.4956 0.211 301.57)"
-		},
-		"text-accent": {
-			"hex": "#135ca2",
-			"alpha": 1,
-			"srgb": "#135ca2",
-			"oklch": "oklch(0.4713 0.1316 252.44)"
-		},
-		"bg-accent-soft": {
-			"hex": "#ddebf8",
-			"alpha": 1,
-			"srgb": "#ddebf8",
-			"oklch": "oklch(0.9335 0.0231 246.04)"
-		},
-		"bg-brand-ground-dark": {
-			"hex": "#0f1826",
-			"alpha": 1,
-			"srgb": "#0f1826",
-			"oklch": "oklch(0.2078 0.0311 259)"
-		},
-		"bg-brand-ground-light": {
-			"hex": "#eef2f7",
-			"alpha": 1,
-			"srgb": "#eef2f7",
-			"oklch": "oklch(0.9595 0.008 253.85)"
-		},
-		"text-on-brand-ground-dark": {
-			"hex": "#e6ebf3",
-			"alpha": 1,
-			"srgb": "#e6ebf3",
-			"oklch": "oklch(0.9386 0.0121 259.82)"
-		},
-		"fill-mark-on-dark": {
-			"hex": "#984fed",
-			"alpha": 1,
-			"srgb": "#984fed",
-			"oklch": "oklch(0.5949 0.2264 300.87)"
-		},
-		"fill-mark-on-light": {
-			"hex": "#8d40e1",
-			"alpha": 1,
-			"srgb": "#8d40e1",
-			"oklch": "oklch(0.5562 0.2297 300.9)"
-		},
-		"bg-primary": {
+		"bg-here-bold": {
 			"hex": "#8f41e2",
 			"alpha": 1,
 			"srgb": "#8f41e2",
 			"oklch": "oklch(0.5603 0.2299 301.34)"
 		},
-		"bg-primary-hover": {
+		"bg-active": {
+			"hex": "#8f41e2",
+			"alpha": 1,
+			"srgb": "#8f41e2",
+			"oklch": "oklch(0.5603 0.2299 301.34)"
+		},
+		"border-active": {
+			"hex": "#8f41e2",
+			"alpha": 1,
+			"srgb": "#8f41e2",
+			"oklch": "oklch(0.5603 0.2299 301.34)"
+		},
+		"ring-focus": {
+			"hex": "#9d55f2",
+			"alpha": 1,
+			"srgb": "#9d55f2",
+			"oklch": "oklch(0.6114 0.2251 300.99)"
+		},
+		"bg-match": {
+			"hex": "#fee6bf",
+			"alpha": 1,
+			"srgb": "#fee6bf",
+			"oklch": "oklch(0.9348 0.0572 79.88)"
+		},
+		"border-match": {
+			"hex": "#e4b876",
+			"alpha": 1,
+			"srgb": "#e4b876",
+			"oklch": "oklch(0.8075 0.0979 76.8)"
+		},
+		"bg-action-primary": {
+			"hex": "#8f41e2",
+			"alpha": 1,
+			"srgb": "#8f41e2",
+			"oklch": "oklch(0.5603 0.2299 301.34)"
+		},
+		"bg-action-primary-hover": {
 			"hex": "#8535d5",
 			"alpha": 1,
 			"srgb": "#8535d5",
 			"oklch": "oklch(0.526 0.228 301.54)"
 		},
-		"border-primary": {
-			"hex": "#6b23b0",
+		"bg-action-primary-press": {
+			"hex": "#7a2cc6",
 			"alpha": 1,
-			"srgb": "#6b23b0",
-			"oklch": "oklch(0.4469 0.2044 301.33)"
+			"srgb": "#7a2cc6",
+			"oklch": "oklch(0.492 0.2202 301.44)"
 		},
-		"text-on-primary": {
+		"text-on-action-primary": {
 			"hex": "#ffffff",
 			"alpha": 1,
 			"srgb": "#ffffff",
 			"oklch": "oklch(1 0 0)"
 		},
-		"bg-secondary": {
-			"hex": "#dce1ea",
-			"alpha": 1,
-			"srgb": "#dce1ea",
-			"oklch": "oklch(0.9086 0.0134 262.38)"
-		},
-		"text-on-secondary": {
-			"hex": "#060f22",
-			"alpha": 1,
-			"srgb": "#060f22",
-			"oklch": "oklch(0.1717 0.0422 262.58)"
-		},
-		"bg-destructive": {
+		"bg-action-destructive": {
 			"hex": "#cf1e2a",
 			"alpha": 1,
 			"srgb": "#cf1e2a",
 			"oklch": "oklch(0.5491 0.2077 25.07)"
 		},
-		"bg-destructive-press": {
+		"bg-action-destructive-hover": {
+			"hex": "#c11022",
+			"alpha": 1,
+			"srgb": "#c11022",
+			"oklch": "oklch(0.5157 0.2024 25.08)"
+		},
+		"bg-action-destructive-press": {
 			"hex": "#af0c1e",
 			"alpha": 1,
 			"srgb": "#af0c1e",
 			"oklch": "oklch(0.479 0.1886 24.92)"
 		},
-		"bg-ghost-hover": {
+		"text-on-action-destructive": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"border-action-primary": {
+			"hex": "#6b23b0",
+			"alpha": 1,
+			"srgb": "#6b23b0",
+			"oklch": "oklch(0.4469 0.2044 301.33)"
+		},
+		"bg-action-secondary": {
+			"hex": "#dce1ea",
+			"alpha": 1,
+			"srgb": "#dce1ea",
+			"oklch": "oklch(0.9086 0.0134 262.38)"
+		},
+		"bg-action-secondary-hover": {
+			"hex": "#d0d8e5",
+			"alpha": 1,
+			"srgb": "#d0d8e5",
+			"oklch": "oklch(0.88 0.0199 260.17)"
+		},
+		"bg-action-secondary-press": {
+			"hex": "#c6cedb",
+			"alpha": 1,
+			"srgb": "#c6cedb",
+			"oklch": "oklch(0.8492 0.0201 260.17)"
+		},
+		"border-action-secondary": {
+			"hex": "#c7cedc",
+			"alpha": 1,
+			"srgb": "#c7cedc",
+			"oklch": "oklch(0.8503 0.0209 264.46)"
+		},
+		"text-on-action-secondary": {
 			"hex": "#060f22",
-			"alpha": 0.044,
-			"srgb": "rgb(6 15 34 / 0.044)",
-			"oklch": "oklch(0.1717 0.0422 262.58 / 0.044)"
+			"alpha": 1,
+			"srgb": "#060f22",
+			"oklch": "oklch(0.1717 0.0422 262.58)"
 		},
 		"text-link": {
 			"hex": "#7832c1",
@@ -5551,12 +7385,6 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "#562888",
 			"oklch": "oklch(0.393 0.1523 301.65)"
 		},
-		"ring-focus": {
-			"hex": "#9d55f2",
-			"alpha": 1,
-			"srgb": "#9d55f2",
-			"oklch": "oklch(0.6114 0.2251 300.99)"
-		},
 		"bg-disabled": {
 			"hex": "#e3e8f1",
 			"alpha": 1,
@@ -5569,655 +7397,469 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "#7e8592",
 			"oklch": "oklch(0.6152 0.0213 262.96)"
 		},
-		"bg-success-soft": {
-			"hex": "#d2f1da",
+		"border-disabled": {
+			"hex": "#d9e1ee",
 			"alpha": 1,
-			"srgb": "#d2f1da",
-			"oklch": "oklch(0.9295 0.0448 153.33)"
+			"srgb": "#d9e1ee",
+			"oklch": "oklch(0.9075 0.0197 260.17)"
 		},
-		"text-success": {
-			"hex": "#146837",
+		"bg-checked": {
+			"hex": "#8f41e2",
 			"alpha": 1,
-			"srgb": "#146837",
-			"oklch": "oklch(0.4569 0.1102 152.27)"
+			"srgb": "#8f41e2",
+			"oklch": "oklch(0.5603 0.2299 301.34)"
 		},
-		"text-warning": {
-			"hex": "#7e5112",
+		"border-checked": {
+			"hex": "#8f41e2",
 			"alpha": 1,
-			"srgb": "#7e5112",
-			"oklch": "oklch(0.4747 0.0951 69.43)"
+			"srgb": "#8f41e2",
+			"oklch": "oklch(0.5603 0.2299 301.34)"
 		},
-		"bg-warning-solid": {
-			"hex": "#fec15a",
+		"bg-checked-hover": {
+			"hex": "#8535d5",
 			"alpha": 1,
-			"srgb": "#fec15a",
-			"oklch": "oklch(0.8475 0.1376 78.04)"
+			"srgb": "#8535d5",
+			"oklch": "oklch(0.526 0.228 301.54)"
 		},
-		"text-on-warning-solid": {
-			"hex": "#0e1623",
+		"border-checked-hover": {
+			"hex": "#8535d5",
 			"alpha": 1,
-			"srgb": "#0e1623",
-			"oklch": "oklch(0.1993 0.029 259.85)"
+			"srgb": "#8535d5",
+			"oklch": "oklch(0.526 0.228 301.54)"
 		},
-		"bg-danger-soft": {
-			"hex": "#fee3e0",
+		"bg-checked-press": {
+			"hex": "#7a2cc6",
 			"alpha": 1,
-			"srgb": "#fee3e0",
-			"oklch": "oklch(0.937 0.0301 25.28)"
+			"srgb": "#7a2cc6",
+			"oklch": "oklch(0.492 0.2202 301.44)"
 		},
-		"border-danger": {
-			"hex": "#f6978d",
+		"border-checked-press": {
+			"hex": "#7a2cc6",
 			"alpha": 1,
-			"srgb": "#f6978d",
-			"oklch": "oklch(0.7717 0.1161 26.54)"
+			"srgb": "#7a2cc6",
+			"oklch": "oklch(0.492 0.2202 301.44)"
 		},
-		"bg-danger-solid": {
-			"hex": "#de2f30",
-			"alpha": 1,
-			"srgb": "#de2f30",
-			"oklch": "oklch(0.5876 0.2103 26.41)"
-		},
-		"text-on-danger-solid": {
+		"fill-on-checked": {
 			"hex": "#ffffff",
 			"alpha": 1,
 			"srgb": "#ffffff",
 			"oklch": "oklch(1 0 0)"
 		},
-		"text-danger": {
-			"hex": "#b21b1f",
+		"stroke-on-checked": {
+			"hex": "#ffffff",
 			"alpha": 1,
-			"srgb": "#b21b1f",
-			"oklch": "oklch(0.4918 0.1844 26.47)"
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
 		},
-		"text-info": {
+		"bg-track": {
+			"hex": "#060f22",
+			"alpha": 0.084,
+			"srgb": "rgb(6 15 34 / 0.084)",
+			"oklch": "oklch(0.1717 0.0422 262.58 / 0.084)"
+		},
+		"bg-track-strong": {
+			"hex": "#060f22",
+			"alpha": 0.123,
+			"srgb": "rgb(6 15 34 / 0.123)",
+			"oklch": "oklch(0.1717 0.0422 262.58 / 0.123)"
+		},
+		"stroke-track": {
+			"hex": "#d9e1ee",
+			"alpha": 1,
+			"srgb": "#d9e1ee",
+			"oklch": "oklch(0.9075 0.0197 260.17)"
+		},
+		"fill-track": {
+			"hex": "#a7afbb",
+			"alpha": 1,
+			"srgb": "#a7afbb",
+			"oklch": "oklch(0.7514 0.0194 258.36)"
+		},
+		"bg-value": {
+			"hex": "#8f41e2",
+			"alpha": 1,
+			"srgb": "#8f41e2",
+			"oklch": "oklch(0.5603 0.2299 301.34)"
+		},
+		"fill-value": {
+			"hex": "#8f41e2",
+			"alpha": 1,
+			"srgb": "#8f41e2",
+			"oklch": "oklch(0.5603 0.2299 301.34)"
+		},
+		"fill-value-subtle": {
+			"hex": "#536078",
+			"alpha": 1,
+			"srgb": "#536078",
+			"oklch": "oklch(0.4874 0.042 262.58)"
+		},
+		"bg-thumb": {
+			"hex": "#fcfdff",
+			"alpha": 1,
+			"srgb": "#fcfdff",
+			"oklch": "oklch(0.9939 0.0029 264.54)"
+		},
+		"bg-scrim": {
+			"hex": "#000418",
+			"alpha": 0.41,
+			"srgb": "rgb(0 4 24 / 0.41)",
+			"oklch": "oklch(0.1178 0.0503 260.82 / 0.41)"
+		},
+		"bg-scrim-media": {
+			"hex": "#000418",
+			"alpha": 0.55,
+			"srgb": "rgb(0 4 24 / 0.55)",
+			"oklch": "oklch(0.1178 0.0503 260.82 / 0.55)"
+		},
+		"bg-media-chip": {
+			"hex": "#212a39",
+			"alpha": 1,
+			"srgb": "#212a39",
+			"oklch": "oklch(0.2835 0.0305 260.48)"
+		},
+		"text-media": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-brand-ground-dark": {
+			"hex": "#0f1826",
+			"alpha": 1,
+			"srgb": "#0f1826",
+			"oklch": "oklch(0.2078 0.0311 259)"
+		},
+		"text-on-brand-ground-dark": {
+			"hex": "#e6ebf3",
+			"alpha": 1,
+			"srgb": "#e6ebf3",
+			"oklch": "oklch(0.9386 0.0121 259.82)"
+		},
+		"text-brand-on-brand-ground-dark": {
+			"hex": "#ceb8f8",
+			"alpha": 1,
+			"srgb": "#ceb8f8",
+			"oklch": "oklch(0.823 0.0913 300.16)"
+		},
+		"text-accent-on-brand-ground-dark": {
+			"hex": "#97c7f8",
+			"alpha": 1,
+			"srgb": "#97c7f8",
+			"oklch": "oklch(0.8135 0.0861 249.44)"
+		},
+		"fill-mark-on-brand-ground-dark": {
+			"hex": "#984fed",
+			"alpha": 1,
+			"srgb": "#984fed",
+			"oklch": "oklch(0.5949 0.2264 300.87)"
+		},
+		"bg-brand-ground-light": {
+			"hex": "#eef2f7",
+			"alpha": 1,
+			"srgb": "#eef2f7",
+			"oklch": "oklch(0.9595 0.008 253.85)"
+		},
+		"text-on-brand-ground-light": {
+			"hex": "#060f22",
+			"alpha": 1,
+			"srgb": "#060f22",
+			"oklch": "oklch(0.1717 0.0422 262.58)"
+		},
+		"text-brand-on-brand-ground-light": {
+			"hex": "#7a32c3",
+			"alpha": 1,
+			"srgb": "#7a32c3",
+			"oklch": "oklch(0.4956 0.211 301.57)"
+		},
+		"text-accent-on-brand-ground-light": {
 			"hex": "#135ca2",
 			"alpha": 1,
 			"srgb": "#135ca2",
 			"oklch": "oklch(0.4713 0.1316 252.44)"
 		},
-		"dot-running": {
-			"hex": "#0f8646",
+		"fill-mark-on-brand-ground-light": {
+			"hex": "#8d40e1",
 			"alpha": 1,
-			"srgb": "#0f8646",
-			"oklch": "oklch(0.545 0.1377 152.39)"
+			"srgb": "#8d40e1",
+			"oklch": "oklch(0.5562 0.2297 300.9)"
 		},
-		"dot-starting": {
-			"hex": "#0d77cf",
-			"alpha": 1,
-			"srgb": "#0d77cf",
-			"oklch": "oklch(0.5632 0.1602 251.24)"
-		},
-		"dot-idle": {
-			"hex": "#828996",
-			"alpha": 1,
-			"srgb": "#828996",
-			"oklch": "oklch(0.6286 0.0212 262.96)"
-		},
-		"dot-invalid": {
-			"hex": "#bb7c10",
-			"alpha": 1,
-			"srgb": "#bb7c10",
-			"oklch": "oklch(0.6363 0.132 72.57)"
-		},
-		"dot-failed": {
-			"hex": "#de2f30",
-			"alpha": 1,
-			"srgb": "#de2f30",
-			"oklch": "oklch(0.5876 0.2103 26.41)"
-		},
-		"bg-tag-red": {
-			"hex": "#fdd6d3",
-			"alpha": 1,
-			"srgb": "#fdd6d3",
-			"oklch": "oklch(0.9082 0.044 23.19)"
-		},
-		"bg-tag-goldenrod": {
-			"hex": "#fce2a3",
-			"alpha": 1,
-			"srgb": "#fce2a3",
-			"oklch": "oklch(0.9196 0.0849 88.13)"
-		},
-		"bg-tag-lime": {
-			"hex": "#c7f970",
-			"alpha": 1,
-			"srgb": "#c7f970",
-			"oklch": "oklch(0.9199 0.1735 126.33)"
-		},
-		"bg-tag-emerald": {
-			"hex": "#c2f0dd",
-			"alpha": 1,
-			"srgb": "#c2f0dd",
-			"oklch": "oklch(0.9177 0.0539 168.09)"
-		},
-		"bg-tag-sky": {
-			"hex": "#c6edfb",
-			"alpha": 1,
-			"srgb": "#c6edfb",
-			"oklch": "oklch(0.9228 0.0447 221.59)"
-		},
-		"bg-tag-cobalt": {
-			"hex": "#d0e2f7",
-			"alpha": 1,
-			"srgb": "#d0e2f7",
-			"oklch": "oklch(0.9058 0.0347 252.27)"
-		},
-		"bg-tag-iris": {
-			"hex": "#e1e2fb",
-			"alpha": 1,
-			"srgb": "#e1e2fb",
-			"oklch": "oklch(0.9196 0.0339 283.89)"
-		},
-		"bg-tag-purple": {
-			"hex": "#edd8fa",
-			"alpha": 1,
-			"srgb": "#edd8fa",
-			"oklch": "oklch(0.9096 0.0508 312.65)"
-		},
-		"bg-tag-pink": {
-			"hex": "#fcd9e5",
-			"alpha": 1,
-			"srgb": "#fcd9e5",
-			"oklch": "oklch(0.9179 0.0417 355.28)"
-		},
-		"bg-tag-red-hover": {
-			"hex": "#f9988f",
-			"alpha": 1,
-			"srgb": "#f9988f",
-			"oklch": "oklch(0.7774 0.1181 25.81)"
-		},
-		"bg-tag-goldenrod-hover": {
-			"hex": "#d8ac3f",
-			"alpha": 1,
-			"srgb": "#d8ac3f",
-			"oklch": "oklch(0.7652 0.1333 86.24)"
-		},
-		"bg-tag-lime-hover": {
-			"hex": "#93c745",
-			"alpha": 1,
-			"srgb": "#93c745",
-			"oklch": "oklch(0.7676 0.1677 128.49)"
-		},
-		"bg-tag-emerald-hover": {
-			"hex": "#5fcb9a",
-			"alpha": 1,
-			"srgb": "#5fcb9a",
-			"oklch": "oklch(0.7651 0.1236 161.73)"
-		},
-		"bg-tag-sky-hover": {
-			"hex": "#63c4e3",
-			"alpha": 1,
-			"srgb": "#63c4e3",
-			"oklch": "oklch(0.7732 0.1011 221.42)"
-		},
-		"bg-tag-cobalt-hover": {
-			"hex": "#82b4f3",
-			"alpha": 1,
-			"srgb": "#82b4f3",
-			"oklch": "oklch(0.7592 0.1057 254.64)"
-		},
-		"bg-tag-iris-hover": {
-			"hex": "#adabf3",
-			"alpha": 1,
-			"srgb": "#adabf3",
-			"oklch": "oklch(0.7696 0.1022 285)"
-		},
-		"bg-tag-purple-hover": {
-			"hex": "#d39bf4",
-			"alpha": 1,
-			"srgb": "#d39bf4",
-			"oklch": "oklch(0.7742 0.1362 312.3)"
-		},
-		"bg-tag-pink-hover": {
-			"hex": "#f594bb",
-			"alpha": 1,
-			"srgb": "#f594bb",
-			"oklch": "oklch(0.7778 0.1249 354.77)"
-		},
-		"border-tag-red": {
-			"hex": "#f9988f",
-			"alpha": 1,
-			"srgb": "#f9988f",
-			"oklch": "oklch(0.7774 0.1181 25.81)"
-		},
-		"border-tag-goldenrod": {
-			"hex": "#d8ac3f",
-			"alpha": 1,
-			"srgb": "#d8ac3f",
-			"oklch": "oklch(0.7652 0.1333 86.24)"
-		},
-		"border-tag-lime": {
-			"hex": "#93c745",
-			"alpha": 1,
-			"srgb": "#93c745",
-			"oklch": "oklch(0.7676 0.1677 128.49)"
-		},
-		"border-tag-emerald": {
-			"hex": "#5fcb9a",
-			"alpha": 1,
-			"srgb": "#5fcb9a",
-			"oklch": "oklch(0.7651 0.1236 161.73)"
-		},
-		"border-tag-sky": {
-			"hex": "#63c4e3",
-			"alpha": 1,
-			"srgb": "#63c4e3",
-			"oklch": "oklch(0.7732 0.1011 221.42)"
-		},
-		"border-tag-cobalt": {
-			"hex": "#82b4f3",
-			"alpha": 1,
-			"srgb": "#82b4f3",
-			"oklch": "oklch(0.7592 0.1057 254.64)"
-		},
-		"border-tag-iris": {
-			"hex": "#adabf3",
-			"alpha": 1,
-			"srgb": "#adabf3",
-			"oklch": "oklch(0.7696 0.1022 285)"
-		},
-		"border-tag-purple": {
-			"hex": "#d39bf4",
-			"alpha": 1,
-			"srgb": "#d39bf4",
-			"oklch": "oklch(0.7742 0.1362 312.3)"
-		},
-		"border-tag-pink": {
-			"hex": "#f594bb",
-			"alpha": 1,
-			"srgb": "#f594bb",
-			"oklch": "oklch(0.7778 0.1249 354.77)"
-		},
-		"text-tag-red": {
-			"hex": "#af2c22",
-			"alpha": 1,
-			"srgb": "#af2c22",
-			"oklch": "oklch(0.4996 0.1692 29)"
-		},
-		"text-tag-goldenrod": {
-			"hex": "#795d1e",
-			"alpha": 1,
-			"srgb": "#795d1e",
-			"oklch": "oklch(0.4948 0.0869 84.01)"
-		},
-		"text-tag-lime": {
-			"hex": "#4c6b1f",
-			"alpha": 1,
-			"srgb": "#4c6b1f",
-			"oklch": "oklch(0.4871 0.1092 128.96)"
-		},
-		"text-tag-emerald": {
-			"hex": "#216e4e",
-			"alpha": 1,
-			"srgb": "#216e4e",
-			"oklch": "oklch(0.4825 0.0911 161.78)"
-		},
-		"text-tag-sky": {
-			"hex": "#206a83",
-			"alpha": 1,
-			"srgb": "#206a83",
-			"oklch": "oklch(0.4911 0.0806 224.93)"
-		},
-		"text-tag-cobalt": {
-			"hex": "#0a5ab8",
-			"alpha": 1,
-			"srgb": "#0a5ab8",
-			"oklch": "oklch(0.4814 0.1645 257.03)"
-		},
-		"text-tag-iris": {
-			"hex": "#6042cb",
-			"alpha": 1,
-			"srgb": "#6042cb",
-			"oklch": "oklch(0.4951 0.2004 286.64)"
-		},
-		"text-tag-purple": {
-			"hex": "#8437ad",
-			"alpha": 1,
-			"srgb": "#8437ad",
-			"oklch": "oklch(0.497 0.1851 311.45)"
-		},
-		"text-tag-pink": {
-			"hex": "#a62767",
-			"alpha": 1,
-			"srgb": "#a62767",
-			"oklch": "oklch(0.495 0.1716 354.8)"
-		},
-		"bg-tag-red-bold": {
-			"hex": "#c9372c",
-			"alpha": 1,
-			"srgb": "#c9372c",
-			"oklch": "oklch(0.557 0.1847 28.8)"
-		},
-		"bg-tag-goldenrod-bold": {
-			"hex": "#8e6d1e",
-			"alpha": 1,
-			"srgb": "#8e6d1e",
-			"oklch": "oklch(0.5535 0.1016 84.66)"
-		},
-		"bg-tag-lime-bold": {
-			"hex": "#5b7f24",
-			"alpha": 1,
-			"srgb": "#5b7f24",
-			"oklch": "oklch(0.5503 0.1251 128.66)"
-		},
-		"bg-tag-emerald-bold": {
-			"hex": "#1f845a",
-			"alpha": 1,
-			"srgb": "#1f845a",
-			"oklch": "oklch(0.5463 0.1118 160.46)"
-		},
-		"bg-tag-sky-bold": {
-			"hex": "#227d9b",
-			"alpha": 1,
-			"srgb": "#227d9b",
-			"oklch": "oklch(0.5515 0.0936 225)"
-		},
-		"bg-tag-cobalt-bold": {
-			"hex": "#0e6bd4",
-			"alpha": 1,
-			"srgb": "#0e6bd4",
-			"oklch": "oklch(0.5402 0.1801 256.41)"
-		},
-		"bg-tag-iris-bold": {
-			"hex": "#6f53e4",
-			"alpha": 1,
-			"srgb": "#6f53e4",
-			"oklch": "oklch(0.5536 0.2092 286.24)"
-		},
-		"bg-tag-purple-bold": {
-			"hex": "#9846c4",
-			"alpha": 1,
-			"srgb": "#9846c4",
-			"oklch": "oklch(0.5556 0.1951 311.66)"
-		},
-		"bg-tag-pink-bold": {
-			"hex": "#c13078",
-			"alpha": 1,
-			"srgb": "#c13078",
-			"oklch": "oklch(0.5542 0.1906 355.16)"
-		},
-		"text-on-tag-bold-red": {
-			"hex": "#ffffff",
-			"alpha": 1,
-			"srgb": "#ffffff",
-			"oklch": "oklch(1 0 0)"
-		},
-		"text-on-tag-bold-goldenrod": {
-			"hex": "#ffffff",
-			"alpha": 1,
-			"srgb": "#ffffff",
-			"oklch": "oklch(1 0 0)"
-		},
-		"text-on-tag-bold-lime": {
-			"hex": "#ffffff",
-			"alpha": 1,
-			"srgb": "#ffffff",
-			"oklch": "oklch(1 0 0)"
-		},
-		"text-on-tag-bold-emerald": {
-			"hex": "#ffffff",
-			"alpha": 1,
-			"srgb": "#ffffff",
-			"oklch": "oklch(1 0 0)"
-		},
-		"text-on-tag-bold-sky": {
-			"hex": "#ffffff",
-			"alpha": 1,
-			"srgb": "#ffffff",
-			"oklch": "oklch(1 0 0)"
-		},
-		"text-on-tag-bold-cobalt": {
-			"hex": "#ffffff",
-			"alpha": 1,
-			"srgb": "#ffffff",
-			"oklch": "oklch(1 0 0)"
-		},
-		"text-on-tag-bold-iris": {
-			"hex": "#ffffff",
-			"alpha": 1,
-			"srgb": "#ffffff",
-			"oklch": "oklch(1 0 0)"
-		},
-		"text-on-tag-bold-purple": {
-			"hex": "#ffffff",
-			"alpha": 1,
-			"srgb": "#ffffff",
-			"oklch": "oklch(1 0 0)"
-		},
-		"text-on-tag-bold-pink": {
-			"hex": "#ffffff",
-			"alpha": 1,
-			"srgb": "#ffffff",
-			"oklch": "oklch(1 0 0)"
-		},
-		"bg-avatar-red": {
-			"hex": "#c9372c",
-			"alpha": 1,
-			"srgb": "#c9372c",
-			"oklch": "oklch(0.557 0.1847 28.8)"
-		},
-		"bg-avatar-goldenrod": {
-			"hex": "#8e6d1e",
-			"alpha": 1,
-			"srgb": "#8e6d1e",
-			"oklch": "oklch(0.5535 0.1016 84.66)"
-		},
-		"bg-avatar-lime": {
-			"hex": "#5b7f24",
-			"alpha": 1,
-			"srgb": "#5b7f24",
-			"oklch": "oklch(0.5503 0.1251 128.66)"
-		},
-		"bg-avatar-emerald": {
-			"hex": "#1f845a",
-			"alpha": 1,
-			"srgb": "#1f845a",
-			"oklch": "oklch(0.5463 0.1118 160.46)"
-		},
-		"bg-avatar-sky": {
-			"hex": "#227d9b",
-			"alpha": 1,
-			"srgb": "#227d9b",
-			"oklch": "oklch(0.5515 0.0936 225)"
-		},
-		"bg-avatar-cobalt": {
-			"hex": "#0e6bd4",
-			"alpha": 1,
-			"srgb": "#0e6bd4",
-			"oklch": "oklch(0.5402 0.1801 256.41)"
-		},
-		"bg-avatar-iris": {
-			"hex": "#6f53e4",
-			"alpha": 1,
-			"srgb": "#6f53e4",
-			"oklch": "oklch(0.5536 0.2092 286.24)"
-		},
-		"bg-avatar-purple": {
-			"hex": "#9846c4",
-			"alpha": 1,
-			"srgb": "#9846c4",
-			"oklch": "oklch(0.5556 0.1951 311.66)"
-		},
-		"bg-avatar-pink": {
-			"hex": "#c13078",
-			"alpha": 1,
-			"srgb": "#c13078",
-			"oklch": "oklch(0.5542 0.1906 355.16)"
-		},
-		"icon-identity-red": {
-			"hex": "#c9372c",
-			"alpha": 1,
-			"srgb": "#c9372c",
-			"oklch": "oklch(0.557 0.1847 28.8)"
-		},
-		"icon-identity-goldenrod": {
-			"hex": "#8e6d1e",
-			"alpha": 1,
-			"srgb": "#8e6d1e",
-			"oklch": "oklch(0.5535 0.1016 84.66)"
-		},
-		"icon-identity-lime": {
-			"hex": "#5b7f24",
-			"alpha": 1,
-			"srgb": "#5b7f24",
-			"oklch": "oklch(0.5503 0.1251 128.66)"
-		},
-		"icon-identity-emerald": {
-			"hex": "#1f845a",
-			"alpha": 1,
-			"srgb": "#1f845a",
-			"oklch": "oklch(0.5463 0.1118 160.46)"
-		},
-		"icon-identity-sky": {
-			"hex": "#227d9b",
-			"alpha": 1,
-			"srgb": "#227d9b",
-			"oklch": "oklch(0.5515 0.0936 225)"
-		},
-		"icon-identity-cobalt": {
-			"hex": "#0e6bd4",
-			"alpha": 1,
-			"srgb": "#0e6bd4",
-			"oklch": "oklch(0.5402 0.1801 256.41)"
-		},
-		"icon-identity-iris": {
-			"hex": "#6f53e4",
-			"alpha": 1,
-			"srgb": "#6f53e4",
-			"oklch": "oklch(0.5536 0.2092 286.24)"
-		},
-		"icon-identity-purple": {
-			"hex": "#9846c4",
-			"alpha": 1,
-			"srgb": "#9846c4",
-			"oklch": "oklch(0.5556 0.1951 311.66)"
-		},
-		"icon-identity-pink": {
-			"hex": "#c13078",
-			"alpha": 1,
-			"srgb": "#c13078",
-			"oklch": "oklch(0.5542 0.1906 355.16)"
-		},
-		"bg-event-red": {
-			"hex": "#feedec",
-			"alpha": 1,
-			"srgb": "#feedec",
-			"oklch": "oklch(0.9593 0.0185 21.57)"
-		},
-		"bg-event-goldenrod": {
-			"hex": "#fef5dc",
-			"alpha": 1,
-			"srgb": "#fef5dc",
-			"oklch": "oklch(0.9706 0.0341 90.5)"
-		},
-		"bg-event-lime": {
-			"hex": "#efffd8",
-			"alpha": 1,
-			"srgb": "#efffd8",
-			"oklch": "oklch(0.9782 0.0536 125.56)"
-		},
-		"bg-event-emerald": {
-			"hex": "#e0fef2",
-			"alpha": 1,
-			"srgb": "#e0fef2",
-			"oklch": "oklch(0.9722 0.0349 169.56)"
-		},
-		"bg-event-sky": {
-			"hex": "#e8f9fe",
-			"alpha": 1,
-			"srgb": "#e8f9fe",
-			"oklch": "oklch(0.971 0.0191 217.23)"
-		},
-		"bg-event-cobalt": {
-			"hex": "#e9f2fe",
-			"alpha": 1,
-			"srgb": "#e9f2fe",
-			"oklch": "oklch(0.9579 0.0188 255.53)"
-		},
-		"bg-event-iris": {
-			"hex": "#f4f4fe",
-			"alpha": 1,
-			"srgb": "#f4f4fe",
-			"oklch": "oklch(0.97 0.0133 286.15)"
-		},
-		"bg-event-purple": {
-			"hex": "#f8eefe",
-			"alpha": 1,
-			"srgb": "#f8eefe",
-			"oklch": "oklch(0.9615 0.0237 313.14)"
-		},
-		"bg-event-pink": {
-			"hex": "#fef1f5",
-			"alpha": 1,
-			"srgb": "#fef1f5",
-			"oklch": "oklch(0.9694 0.0149 356.62)"
-		},
-		"bg-tag-neutral": {
-			"hex": "#d7dfec",
-			"alpha": 1,
-			"srgb": "#d7dfec",
-			"oklch": "oklch(0.9014 0.0198 260.17)"
-		},
-		"text-tag-neutral": {
-			"hex": "#4c535e",
-			"alpha": 1,
-			"srgb": "#4c535e",
-			"oklch": "oklch(0.4401 0.0202 259.41)"
-		},
-		"fill-chart-1": {
+		"fill-chart-c1": {
 			"hex": "#3a6bd0",
 			"alpha": 1,
 			"srgb": "#3a6bd0",
 			"oklch": "oklch(0.5486 0.1652 262.74)"
 		},
-		"stroke-chart-1": {
+		"stroke-chart-c1": {
 			"hex": "#3a6bd0",
 			"alpha": 1,
 			"srgb": "#3a6bd0",
 			"oklch": "oklch(0.5486 0.1652 262.74)"
 		},
-		"fill-chart-2": {
+		"fill-chart-c2": {
 			"hex": "#ae8210",
 			"alpha": 1,
 			"srgb": "#ae8210",
 			"oklch": "oklch(0.6328 0.1262 83.77)"
 		},
-		"fill-chart-3": {
+		"stroke-chart-c2": {
+			"hex": "#ae8210",
+			"alpha": 1,
+			"srgb": "#ae8210",
+			"oklch": "oklch(0.6328 0.1262 83.77)"
+		},
+		"fill-chart-c3": {
 			"hex": "#e25f4c",
 			"alpha": 1,
 			"srgb": "#e25f4c",
 			"oklch": "oklch(0.6479 0.1674 30.51)"
 		},
-		"fill-chart-10": {
+		"stroke-chart-c3": {
+			"hex": "#e25f4c",
+			"alpha": 1,
+			"srgb": "#e25f4c",
+			"oklch": "oklch(0.6479 0.1674 30.51)"
+		},
+		"fill-chart-c4": {
+			"hex": "#389885",
+			"alpha": 1,
+			"srgb": "#389885",
+			"oklch": "oklch(0.618 0.0941 177.53)"
+		},
+		"stroke-chart-c4": {
+			"hex": "#389885",
+			"alpha": 1,
+			"srgb": "#389885",
+			"oklch": "oklch(0.618 0.0941 177.53)"
+		},
+		"fill-chart-c5": {
+			"hex": "#2d9c45",
+			"alpha": 1,
+			"srgb": "#2d9c45",
+			"oklch": "oklch(0.6114 0.1596 146.99)"
+		},
+		"stroke-chart-c5": {
+			"hex": "#2d9c45",
+			"alpha": 1,
+			"srgb": "#2d9c45",
+			"oklch": "oklch(0.6114 0.1596 146.99)"
+		},
+		"fill-chart-c6": {
+			"hex": "#dc5c91",
+			"alpha": 1,
+			"srgb": "#dc5c91",
+			"oklch": "oklch(0.6512 0.1684 356.97)"
+		},
+		"stroke-chart-c6": {
+			"hex": "#dc5c91",
+			"alpha": 1,
+			"srgb": "#dc5c91",
+			"oklch": "oklch(0.6512 0.1684 356.97)"
+		},
+		"fill-chart-c7": {
+			"hex": "#a463f2",
+			"alpha": 1,
+			"srgb": "#a463f2",
+			"oklch": "oklch(0.6376 0.2077 301.73)"
+		},
+		"stroke-chart-c7": {
+			"hex": "#a463f2",
+			"alpha": 1,
+			"srgb": "#a463f2",
+			"oklch": "oklch(0.6376 0.2077 301.73)"
+		},
+		"fill-chart-c8": {
+			"hex": "#5387e4",
+			"alpha": 1,
+			"srgb": "#5387e4",
+			"oklch": "oklch(0.6316 0.1511 261.13)"
+		},
+		"stroke-chart-c8": {
+			"hex": "#5387e4",
+			"alpha": 1,
+			"srgb": "#5387e4",
+			"oklch": "oklch(0.6316 0.1511 261.13)"
+		},
+		"fill-chart-c9": {
+			"hex": "#9a6d4a",
+			"alpha": 1,
+			"srgb": "#9a6d4a",
+			"oklch": "oklch(0.5729 0.0758 58.38)"
+		},
+		"stroke-chart-c9": {
+			"hex": "#9a6d4a",
+			"alpha": 1,
+			"srgb": "#9a6d4a",
+			"oklch": "oklch(0.5729 0.0758 58.38)"
+		},
+		"fill-chart-c10": {
 			"hex": "#858991",
 			"alpha": 1,
 			"srgb": "#858991",
 			"oklch": "oklch(0.6293 0.0129 264.48)"
 		},
-		"fill-sequential-1": {
+		"stroke-chart-c10": {
+			"hex": "#858991",
+			"alpha": 1,
+			"srgb": "#858991",
+			"oklch": "oklch(0.6293 0.0129 264.48)"
+		},
+		"fill-chart-s1": {
 			"hex": "#e5f0ff",
 			"alpha": 1,
 			"srgb": "#e5f0ff",
 			"oklch": "oklch(0.9513 0.0234 256.1)"
 		},
-		"fill-sequential-9": {
+		"bg-chart-s1": {
+			"hex": "#e5f0ff",
+			"alpha": 1,
+			"srgb": "#e5f0ff",
+			"oklch": "oklch(0.9513 0.0234 256.1)"
+		},
+		"fill-chart-s2": {
+			"hex": "#c1d7f6",
+			"alpha": 1,
+			"srgb": "#c1d7f6",
+			"oklch": "oklch(0.8728 0.0492 256.95)"
+		},
+		"bg-chart-s2": {
+			"hex": "#c1d7f6",
+			"alpha": 1,
+			"srgb": "#c1d7f6",
+			"oklch": "oklch(0.8728 0.0492 256.95)"
+		},
+		"fill-chart-s3": {
+			"hex": "#98bef5",
+			"alpha": 1,
+			"srgb": "#98bef5",
+			"oklch": "oklch(0.7941 0.0888 257.57)"
+		},
+		"bg-chart-s3": {
+			"hex": "#98bef5",
+			"alpha": 1,
+			"srgb": "#98bef5",
+			"oklch": "oklch(0.7941 0.0888 257.57)"
+		},
+		"fill-chart-s4": {
+			"hex": "#6da5f7",
+			"alpha": 1,
+			"srgb": "#6da5f7",
+			"oklch": "oklch(0.7183 0.1342 257.83)"
+		},
+		"bg-chart-s4": {
+			"hex": "#6da5f7",
+			"alpha": 1,
+			"srgb": "#6da5f7",
+			"oklch": "oklch(0.7183 0.1342 257.83)"
+		},
+		"fill-chart-s5": {
+			"hex": "#4489f4",
+			"alpha": 1,
+			"srgb": "#4489f4",
+			"oklch": "oklch(0.6395 0.1749 259)"
+		},
+		"bg-chart-s5": {
+			"hex": "#4489f4",
+			"alpha": 1,
+			"srgb": "#4489f4",
+			"oklch": "oklch(0.6395 0.1749 259)"
+		},
+		"fill-chart-s6": {
+			"hex": "#246fe2",
+			"alpha": 1,
+			"srgb": "#246fe2",
+			"oklch": "oklch(0.5629 0.1898 259.33)"
+		},
+		"bg-chart-s6": {
+			"hex": "#246fe2",
+			"alpha": 1,
+			"srgb": "#246fe2",
+			"oklch": "oklch(0.5629 0.1898 259.33)"
+		},
+		"fill-chart-s7": {
+			"hex": "#1257c2",
+			"alpha": 1,
+			"srgb": "#1257c2",
+			"oklch": "oklch(0.4841 0.1802 259.91)"
+		},
+		"bg-chart-s7": {
+			"hex": "#1257c2",
+			"alpha": 1,
+			"srgb": "#1257c2",
+			"oklch": "oklch(0.4841 0.1802 259.91)"
+		},
+		"fill-chart-s8": {
+			"hex": "#0e439b",
+			"alpha": 1,
+			"srgb": "#0e439b",
+			"oklch": "oklch(0.4081 0.1537 260.51)"
+		},
+		"bg-chart-s8": {
+			"hex": "#0e439b",
+			"alpha": 1,
+			"srgb": "#0e439b",
+			"oklch": "oklch(0.4081 0.1537 260.51)"
+		},
+		"fill-chart-s9": {
 			"hex": "#0e3170",
 			"alpha": 1,
 			"srgb": "#0e3170",
 			"oklch": "oklch(0.3306 0.1165 261.09)"
 		},
-		"fill-diverging-below-4": {
+		"bg-chart-s9": {
+			"hex": "#0e3170",
+			"alpha": 1,
+			"srgb": "#0e3170",
+			"oklch": "oklch(0.3306 0.1165 261.09)"
+		},
+		"fill-chart-below-4": {
 			"hex": "#1e5791",
 			"alpha": 1,
 			"srgb": "#1e5791",
 			"oklch": "oklch(0.4507 0.1116 252.08)"
 		},
-		"fill-diverging-center": {
+		"fill-chart-below-3": {
+			"hex": "#2c7ac6",
+			"alpha": 1,
+			"srgb": "#2c7ac6",
+			"oklch": "oklch(0.5701 0.1394 251.26)"
+		},
+		"fill-chart-below-2": {
+			"hex": "#3d9ffc",
+			"alpha": 1,
+			"srgb": "#3d9ffc",
+			"oklch": "oklch(0.6894 0.1642 250.6)"
+		},
+		"fill-chart-below-1": {
+			"hex": "#90c6fd",
+			"alpha": 1,
+			"srgb": "#90c6fd",
+			"oklch": "oklch(0.8095 0.0965 249.54)"
+		},
+		"fill-chart-center": {
 			"hex": "#e3e8f1",
 			"alpha": 1,
 			"srgb": "#e3e8f1",
 			"oklch": "oklch(0.9298 0.0133 262.38)"
 		},
-		"fill-diverging-above-4": {
+		"fill-chart-above-1": {
+			"hex": "#f3b083",
+			"alpha": 1,
+			"srgb": "#f3b083",
+			"oklch": "oklch(0.81 0.0986 54.74)"
+		},
+		"fill-chart-above-2": {
+			"hex": "#e77a1d",
+			"alpha": 1,
+			"srgb": "#e77a1d",
+			"oklch": "oklch(0.6904 0.1641 53.88)"
+		},
+		"fill-chart-above-3": {
+			"hex": "#b55c0c",
+			"alpha": 1,
+			"srgb": "#b55c0c",
+			"oklch": "oklch(0.5712 0.1398 53.59)"
+		},
+		"fill-chart-above-4": {
 			"hex": "#834006",
 			"alpha": 1,
 			"srgb": "#834006",
@@ -6235,41 +7877,17 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "#1e5791",
 			"oklch": "oklch(0.4507 0.1116 252.08)"
 		},
-		"text-delta-good": {
-			"hex": "#146837",
-			"alpha": 1,
-			"srgb": "#146837",
-			"oklch": "oklch(0.4569 0.1102 152.27)"
-		},
-		"text-delta-bad": {
-			"hex": "#b21b1f",
-			"alpha": 1,
-			"srgb": "#b21b1f",
-			"oklch": "oklch(0.4918 0.1844 26.47)"
-		},
-		"stroke-chart-grid": {
-			"hex": "#d9e1ee",
-			"alpha": 1,
-			"srgb": "#d9e1ee",
-			"oklch": "oklch(0.9075 0.0197 260.17)"
-		},
-		"stroke-chart-axis": {
-			"hex": "#a7afbb",
-			"alpha": 1,
-			"srgb": "#a7afbb",
-			"oklch": "oklch(0.7514 0.0194 258.36)"
-		},
-		"text-chart-label": {
-			"hex": "#536078",
-			"alpha": 1,
-			"srgb": "#536078",
-			"oklch": "oklch(0.4874 0.042 262.58)"
-		},
 		"bg-code": {
 			"hex": "#fcfdff",
 			"alpha": 1,
 			"srgb": "#fcfdff",
 			"oklch": "oklch(0.9939 0.0029 264.54)"
+		},
+		"bg-code-inline": {
+			"hex": "#060f22",
+			"alpha": 0.044,
+			"srgb": "rgb(6 15 34 / 0.044)",
+			"oklch": "oklch(0.1717 0.0422 262.58 / 0.044)"
 		},
 		"syntax-text": {
 			"hex": "#1d283d",
@@ -6288,6 +7906,12 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"alpha": 1,
 			"srgb": "#cf222e",
 			"oklch": "oklch(0.5517 0.2051 24.53)"
+		},
+		"syntax-invalid": {
+			"hex": "#82071e",
+			"alpha": 1,
+			"srgb": "#82071e",
+			"oklch": "oklch(0.387 0.1507 20.77)"
 		},
 		"syntax-string": {
 			"hex": "#123162",
@@ -6319,17 +7943,41 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "#116329",
 			"oklch": "oklch(0.4391 0.1179 148.07)"
 		},
+		"syntax-heading": {
+			"hex": "#0550ae",
+			"alpha": 1,
+			"srgb": "#0550ae",
+			"oklch": "oklch(0.4509 0.1641 258.18)"
+		},
+		"syntax-list": {
+			"hex": "#372503",
+			"alpha": 1,
+			"srgb": "#372503",
+			"oklch": "oklch(0.2795 0.0547 79.06)"
+		},
+		"syntax-meta": {
+			"hex": "#606d86",
+			"alpha": 1,
+			"srgb": "#606d86",
+			"oklch": "oklch(0.5334 0.0425 263.39)"
+		},
+		"syntax-punctuation": {
+			"hex": "#1d283d",
+			"alpha": 1,
+			"srgb": "#1d283d",
+			"oklch": "oklch(0.2772 0.0421 262.74)"
+		},
+		"syntax-type": {
+			"hex": "#8f3e07",
+			"alpha": 1,
+			"srgb": "#8f3e07",
+			"oklch": "oklch(0.4649 0.1245 47.07)"
+		},
 		"syntax-regexp": {
 			"hex": "#116329",
 			"alpha": 1,
 			"srgb": "#116329",
 			"oklch": "oklch(0.4391 0.1179 148.07)"
-		},
-		"syntax-invalid": {
-			"hex": "#82071e",
-			"alpha": 1,
-			"srgb": "#82071e",
-			"oklch": "oklch(0.387 0.1507 20.77)"
 		},
 		"bg-diff-added-line": {
 			"hex": "#e9feee",
@@ -6337,17 +7985,59 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "#e9feee",
 			"oklch": "oklch(0.9773 0.0304 152.9)"
 		},
-		"bg-diff-removed-word": {
-			"hex": "#ffcecb",
+		"bg-diff-added-word": {
+			"hex": "#c3eacb",
 			"alpha": 1,
-			"srgb": "#ffcecb",
-			"oklch": "oklch(0.8931 0.0558 22.34)"
+			"srgb": "#c3eacb",
+			"oklch": "oklch(0.9008 0.0585 151.16)"
+		},
+		"bg-diff-added-gutter": {
+			"hex": "#dff8e4",
+			"alpha": 1,
+			"srgb": "#dff8e4",
+			"oklch": "oklch(0.9555 0.0373 151.41)"
 		},
 		"text-diff-added-marker": {
 			"hex": "#116329",
 			"alpha": 1,
 			"srgb": "#116329",
 			"oklch": "oklch(0.4391 0.1179 148.07)"
+		},
+		"bg-diff-removed-line": {
+			"hex": "#ffebe9",
+			"alpha": 1,
+			"srgb": "#ffebe9",
+			"oklch": "oklch(0.9555 0.022 24.44)"
+		},
+		"bg-diff-removed-word": {
+			"hex": "#ffcecb",
+			"alpha": 1,
+			"srgb": "#ffcecb",
+			"oklch": "oklch(0.8931 0.0558 22.34)"
+		},
+		"bg-diff-removed-gutter": {
+			"hex": "#ffd7d5",
+			"alpha": 1,
+			"srgb": "#ffd7d5",
+			"oklch": "oklch(0.9124 0.045 21.39)"
+		},
+		"text-diff-removed-marker": {
+			"hex": "#82071e",
+			"alpha": 1,
+			"srgb": "#82071e",
+			"oklch": "oklch(0.387 0.1507 20.77)"
+		},
+		"ansi-black": {
+			"hex": "#1d283d",
+			"alpha": 1,
+			"srgb": "#1d283d",
+			"oklch": "oklch(0.2772 0.0421 262.74)"
+		},
+		"ansi-bright-black": {
+			"hex": "#525f77",
+			"alpha": 1,
+			"srgb": "#525f77",
+			"oklch": "oklch(0.4839 0.042 262.58)"
 		},
 		"ansi-red": {
 			"hex": "#a40e26",
@@ -6360,22 +8050,1246 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"alpha": 1,
 			"srgb": "#cf222e",
 			"oklch": "oklch(0.5517 0.2051 24.53)"
+		},
+		"ansi-green": {
+			"hex": "#116329",
+			"alpha": 1,
+			"srgb": "#116329",
+			"oklch": "oklch(0.4391 0.1179 148.07)"
+		},
+		"ansi-bright-green": {
+			"hex": "#1a7f37",
+			"alpha": 1,
+			"srgb": "#1a7f37",
+			"oklch": "oklch(0.5244 0.1401 148.04)"
+		},
+		"ansi-yellow": {
+			"hex": "#473102",
+			"alpha": 1,
+			"srgb": "#473102",
+			"oklch": "oklch(0.3304 0.0667 80.49)"
+		},
+		"ansi-bright-yellow": {
+			"hex": "#5b4104",
+			"alpha": 1,
+			"srgb": "#5b4104",
+			"oklch": "oklch(0.3939 0.0789 81.92)"
+		},
+		"ansi-blue": {
+			"hex": "#0f63cc",
+			"alpha": 1,
+			"srgb": "#0f63cc",
+			"oklch": "oklch(0.517 0.1791 257.65)"
+		},
+		"ansi-bright-blue": {
+			"hex": "#0d74de",
+			"alpha": 1,
+			"srgb": "#0d74de",
+			"oklch": "oklch(0.5668 0.1824 255.21)"
+		},
+		"ansi-magenta": {
+			"hex": "#7b47d5",
+			"alpha": 1,
+			"srgb": "#7b47d5",
+			"oklch": "oklch(0.5361 0.2062 295.38)"
+		},
+		"ansi-bright-magenta": {
+			"hex": "#8b59de",
+			"alpha": 1,
+			"srgb": "#8b59de",
+			"oklch": "oklch(0.5843 0.1946 297.34)"
+		},
+		"ansi-cyan": {
+			"hex": "#0c727b",
+			"alpha": 1,
+			"srgb": "#0c727b",
+			"oklch": "oklch(0.5048 0.0835 204.73)"
+		},
+		"ansi-bright-cyan": {
+			"hex": "#0f8190",
+			"alpha": 1,
+			"srgb": "#0f8190",
+			"oklch": "oklch(0.5536 0.0927 209.46)"
+		},
+		"ansi-white": {
+			"hex": "#68768f",
+			"alpha": 1,
+			"srgb": "#68768f",
+			"oklch": "oklch(0.5636 0.0423 261.99)"
+		},
+		"ansi-bright-white": {
+			"hex": "#8d94a1",
+			"alpha": 1,
+			"srgb": "#8d94a1",
+			"oklch": "oklch(0.6651 0.0209 262.97)"
+		},
+		"bg-divider": {
+			"hex": "#d9e1ee",
+			"alpha": 1,
+			"srgb": "#d9e1ee",
+			"oklch": "oklch(0.9075 0.0197 260.17)"
+		},
+		"bg-scrollbar": {
+			"hex": "#a7afbb",
+			"alpha": 1,
+			"srgb": "#a7afbb",
+			"oklch": "oklch(0.7514 0.0194 258.36)"
+		},
+		"bg-scrollbar-hover": {
+			"hex": "#828996",
+			"alpha": 1,
+			"srgb": "#828996",
+			"oklch": "oklch(0.6286 0.0212 262.96)"
 		}
 	},
 	"dark-1": {
-		"bg-sunken": {
+		"bg-brand-subtle": {
+			"hex": "#331a50",
+			"alpha": 1,
+			"srgb": "#331a50",
+			"oklch": "oklch(0.2831 0.0956 301.93)"
+		},
+		"bg-brand-subtle-hover": {
+			"hex": "#3f1f64",
+			"alpha": 1,
+			"srgb": "#3f1f64",
+			"oklch": "oklch(0.3226 0.1167 301.43)"
+		},
+		"bg-brand-subtle-press": {
+			"hex": "#4c2477",
+			"alpha": 1,
+			"srgb": "#4c2477",
+			"oklch": "oklch(0.3615 0.1356 302.12)"
+		},
+		"border-brand-subtle": {
+			"hex": "#5b2a8e",
+			"alpha": 1,
+			"srgb": "#5b2a8e",
+			"oklch": "oklch(0.4065 0.1575 302.26)"
+		},
+		"border-brand": {
+			"hex": "#6a2ea8",
+			"alpha": 1,
+			"srgb": "#6a2ea8",
+			"oklch": "oklch(0.4504 0.1843 301.79)"
+		},
+		"border-brand-strong": {
+			"hex": "#7a32c3",
+			"alpha": 1,
+			"srgb": "#7a32c3",
+			"oklch": "oklch(0.4956 0.211 301.57)"
+		},
+		"bg-brand-bold": {
+			"hex": "#8d40e1",
+			"alpha": 1,
+			"srgb": "#8d40e1",
+			"oklch": "oklch(0.5562 0.2297 300.9)"
+		},
+		"bg-brand-bold-hover": {
+			"hex": "#974cec",
+			"alpha": 1,
+			"srgb": "#974cec",
+			"oklch": "oklch(0.5894 0.2288 301.05)"
+		},
+		"fill-brand-bold": {
+			"hex": "#8d40e1",
+			"alpha": 1,
+			"srgb": "#8d40e1",
+			"oklch": "oklch(0.5562 0.2297 300.9)"
+		},
+		"text-brand": {
+			"hex": "#ceb8f8",
+			"alpha": 1,
+			"srgb": "#ceb8f8",
+			"oklch": "oklch(0.823 0.0913 300.16)"
+		},
+		"text-brand-strong": {
+			"hex": "#ece7fa",
+			"alpha": 1,
+			"srgb": "#ece7fa",
+			"oklch": "oklch(0.9375 0.026 297.92)"
+		},
+		"text-on-brand-bold": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-accent-subtle": {
+			"hex": "#102843",
+			"alpha": 1,
+			"srgb": "#102843",
+			"oklch": "oklch(0.273 0.0587 253.08)"
+		},
+		"bg-accent-subtle-hover": {
+			"hex": "#113154",
+			"alpha": 1,
+			"srgb": "#113154",
+			"oklch": "oklch(0.3095 0.0734 253.01)"
+		},
+		"bg-accent-subtle-press": {
+			"hex": "#113a66",
+			"alpha": 1,
+			"srgb": "#113a66",
+			"oklch": "oklch(0.3456 0.0891 253.22)"
+		},
+		"border-accent-subtle": {
+			"hex": "#164677",
+			"alpha": 1,
+			"srgb": "#164677",
+			"oklch": "oklch(0.3893 0.0976 252.22)"
+		},
+		"border-accent": {
+			"hex": "#16508c",
+			"alpha": 1,
+			"srgb": "#16508c",
+			"oklch": "oklch(0.4282 0.1151 253.02)"
+		},
+		"border-accent-strong": {
+			"hex": "#135ca1",
+			"alpha": 1,
+			"srgb": "#135ca1",
+			"oklch": "oklch(0.4706 0.1303 252.15)"
+		},
+		"bg-accent-bold": {
+			"hex": "#0b6cc0",
+			"alpha": 1,
+			"srgb": "#0b6cc0",
+			"oklch": "oklch(0.5279 0.1536 252.06)"
+		},
+		"bg-accent-bold-hover": {
+			"hex": "#0d77cf",
+			"alpha": 1,
+			"srgb": "#0d77cf",
+			"oklch": "oklch(0.5632 0.1602 251.24)"
+		},
+		"fill-accent-bold": {
+			"hex": "#0b6cc0",
+			"alpha": 1,
+			"srgb": "#0b6cc0",
+			"oklch": "oklch(0.5279 0.1536 252.06)"
+		},
+		"text-accent": {
+			"hex": "#97c7f8",
+			"alpha": 1,
+			"srgb": "#97c7f8",
+			"oklch": "oklch(0.8135 0.0861 249.44)"
+		},
+		"text-accent-strong": {
+			"hex": "#ddecfa",
+			"alpha": 1,
+			"srgb": "#ddecfa",
+			"oklch": "oklch(0.9361 0.0249 246.21)"
+		},
+		"text-on-accent-bold": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-success-subtle": {
+			"hex": "#152c1b",
+			"alpha": 1,
+			"srgb": "#152c1b",
+			"oklch": "oklch(0.2684 0.0431 151)"
+		},
+		"bg-success-subtle-hover": {
+			"hex": "#163720",
+			"alpha": 1,
+			"srgb": "#163720",
+			"oklch": "oklch(0.3046 0.057 151.53)"
+		},
+		"bg-success-subtle-press": {
+			"hex": "#164225",
+			"alpha": 1,
+			"srgb": "#164225",
+			"oklch": "oklch(0.3397 0.0703 151.95)"
+		},
+		"border-success-subtle": {
+			"hex": "#174e2b",
+			"alpha": 1,
+			"srgb": "#174e2b",
+			"oklch": "oklch(0.378 0.0827 152.09)"
+		},
+		"border-success": {
+			"hex": "#175b31",
+			"alpha": 1,
+			"srgb": "#175b31",
+			"oklch": "oklch(0.4181 0.0963 152.03)"
+		},
+		"border-success-strong": {
+			"hex": "#146937",
+			"alpha": 1,
+			"srgb": "#146937",
+			"oklch": "oklch(0.4598 0.1116 152.04)"
+		},
+		"bg-success-bold": {
+			"hex": "#0c7b40",
+			"alpha": 1,
+			"srgb": "#0c7b40",
+			"oklch": "oklch(0.5123 0.1294 152.53)"
+		},
+		"bg-success-bold-hover": {
+			"hex": "#0f8646",
+			"alpha": 1,
+			"srgb": "#0f8646",
+			"oklch": "oklch(0.545 0.1377 152.39)"
+		},
+		"fill-success-bold": {
+			"hex": "#0c7b40",
+			"alpha": 1,
+			"srgb": "#0c7b40",
+			"oklch": "oklch(0.5123 0.1294 152.53)"
+		},
+		"text-success": {
+			"hex": "#8ed1a0",
+			"alpha": 1,
+			"srgb": "#8ed1a0",
+			"oklch": "oklch(0.8026 0.0971 152.2)"
+		},
+		"text-success-strong": {
+			"hex": "#d7f0dc",
+			"alpha": 1,
+			"srgb": "#d7f0dc",
+			"oklch": "oklch(0.9314 0.0375 151.39)"
+		},
+		"text-on-success-bold": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-success-dot": {
+			"hex": "#26b261",
+			"alpha": 1,
+			"srgb": "#26b261",
+			"oklch": "oklch(0.6735 0.1647 152.15)"
+		},
+		"bg-warning-subtle": {
+			"hex": "#322416",
+			"alpha": 1,
+			"srgb": "#322416",
+			"oklch": "oklch(0.273 0.032 65.81)"
+		},
+		"bg-warning-subtle-hover": {
+			"hex": "#402c19",
+			"alpha": 1,
+			"srgb": "#402c19",
+			"oklch": "oklch(0.3118 0.0426 63.75)"
+		},
+		"bg-warning-subtle-press": {
+			"hex": "#4d341b",
+			"alpha": 1,
+			"srgb": "#4d341b",
+			"oklch": "oklch(0.3482 0.0525 64.59)"
+		},
+		"border-warning-subtle": {
+			"hex": "#5d3e1a",
+			"alpha": 1,
+			"srgb": "#5d3e1a",
+			"oklch": "oklch(0.3917 0.0666 67.61)"
+		},
+		"border-warning": {
+			"hex": "#6e4715",
+			"alpha": 1,
+			"srgb": "#6e4715",
+			"oklch": "oklch(0.4331 0.0828 68.42)"
+		},
+		"border-warning-strong": {
+			"hex": "#7e5112",
+			"alpha": 1,
+			"srgb": "#7e5112",
+			"oklch": "oklch(0.4747 0.0951 69.43)"
+		},
+		"bg-warning-bold": {
+			"hex": "#fec15a",
+			"alpha": 1,
+			"srgb": "#fec15a",
+			"oklch": "oklch(0.8475 0.1376 78.04)"
+		},
+		"bg-warning-bold-hover": {
+			"hex": "#fed48e",
+			"alpha": 1,
+			"srgb": "#fed48e",
+			"oklch": "oklch(0.8906 0.0995 79.71)"
+		},
+		"fill-warning-bold": {
+			"hex": "#fec15a",
+			"alpha": 1,
+			"srgb": "#fec15a",
+			"oklch": "oklch(0.8475 0.1376 78.04)"
+		},
+		"text-warning": {
+			"hex": "#f8b640",
+			"alpha": 1,
+			"srgb": "#f8b640",
+			"oklch": "oklch(0.8182 0.1489 77.89)"
+		},
+		"text-warning-strong": {
+			"hex": "#fae8c8",
+			"alpha": 1,
+			"srgb": "#fae8c8",
+			"oklch": "oklch(0.9373 0.0463 82.03)"
+		},
+		"text-on-warning-bold": {
+			"hex": "#0e1623",
+			"alpha": 1,
+			"srgb": "#0e1623",
+			"oklch": "oklch(0.1993 0.029 259.85)"
+		},
+		"bg-warning-dot": {
+			"hex": "#fec15a",
+			"alpha": 1,
+			"srgb": "#fec15a",
+			"oklch": "oklch(0.8475 0.1376 78.04)"
+		},
+		"bg-danger-subtle": {
+			"hex": "#481613",
+			"alpha": 1,
+			"srgb": "#481613",
+			"oklch": "oklch(0.2805 0.0773 26.67)"
+		},
+		"bg-danger-subtle-hover": {
+			"hex": "#5b1917",
+			"alpha": 1,
+			"srgb": "#5b1917",
+			"oklch": "oklch(0.3216 0.0971 25.93)"
+		},
+		"bg-danger-subtle-press": {
+			"hex": "#6c1c1a",
+			"alpha": 1,
+			"srgb": "#6c1c1a",
+			"oklch": "oklch(0.3582 0.1134 26.16)"
+		},
+		"border-danger-subtle": {
+			"hex": "#821f1d",
+			"alpha": 1,
+			"srgb": "#821f1d",
+			"oklch": "oklch(0.4035 0.1345 26.52)"
+		},
+		"border-danger": {
+			"hex": "#991e1e",
+			"alpha": 1,
+			"srgb": "#991e1e",
+			"oklch": "oklch(0.4463 0.1588 26.56)"
+		},
+		"border-danger-strong": {
+			"hex": "#b21b1f",
+			"alpha": 1,
+			"srgb": "#b21b1f",
+			"oklch": "oklch(0.4918 0.1844 26.47)"
+		},
+		"bg-danger-bold": {
+			"hex": "#d12126",
+			"alpha": 1,
+			"srgb": "#d12126",
+			"oklch": "oklch(0.554 0.2082 26.45)"
+		},
+		"bg-danger-bold-hover": {
+			"hex": "#de2f30",
+			"alpha": 1,
+			"srgb": "#de2f30",
+			"oklch": "oklch(0.5876 0.2103 26.41)"
+		},
+		"fill-danger-bold": {
+			"hex": "#d12126",
+			"alpha": 1,
+			"srgb": "#d12126",
+			"oklch": "oklch(0.554 0.2082 26.45)"
+		},
+		"text-danger": {
+			"hex": "#f7b1a8",
+			"alpha": 1,
+			"srgb": "#f7b1a8",
+			"oklch": "oklch(0.8238 0.0835 27.22)"
+		},
+		"text-danger-strong": {
+			"hex": "#fae5e2",
+			"alpha": 1,
+			"srgb": "#fae5e2",
+			"oklch": "oklch(0.938 0.0234 27.35)"
+		},
+		"text-on-danger-bold": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-danger-dot": {
+			"hex": "#fa8277",
+			"alpha": 1,
+			"srgb": "#fa8277",
+			"oklch": "oklch(0.7389 0.1483 26.67)"
+		},
+		"bg-info-subtle": {
+			"hex": "#102843",
+			"alpha": 1,
+			"srgb": "#102843",
+			"oklch": "oklch(0.273 0.0587 253.08)"
+		},
+		"bg-info-subtle-hover": {
+			"hex": "#113154",
+			"alpha": 1,
+			"srgb": "#113154",
+			"oklch": "oklch(0.3095 0.0734 253.01)"
+		},
+		"bg-info-subtle-press": {
+			"hex": "#113a66",
+			"alpha": 1,
+			"srgb": "#113a66",
+			"oklch": "oklch(0.3456 0.0891 253.22)"
+		},
+		"border-info-subtle": {
+			"hex": "#164677",
+			"alpha": 1,
+			"srgb": "#164677",
+			"oklch": "oklch(0.3893 0.0976 252.22)"
+		},
+		"border-info": {
+			"hex": "#16508c",
+			"alpha": 1,
+			"srgb": "#16508c",
+			"oklch": "oklch(0.4282 0.1151 253.02)"
+		},
+		"border-info-strong": {
+			"hex": "#135ca1",
+			"alpha": 1,
+			"srgb": "#135ca1",
+			"oklch": "oklch(0.4706 0.1303 252.15)"
+		},
+		"bg-info-bold": {
+			"hex": "#0b6cc0",
+			"alpha": 1,
+			"srgb": "#0b6cc0",
+			"oklch": "oklch(0.5279 0.1536 252.06)"
+		},
+		"bg-info-bold-hover": {
+			"hex": "#0d77cf",
+			"alpha": 1,
+			"srgb": "#0d77cf",
+			"oklch": "oklch(0.5632 0.1602 251.24)"
+		},
+		"fill-info-bold": {
+			"hex": "#0b6cc0",
+			"alpha": 1,
+			"srgb": "#0b6cc0",
+			"oklch": "oklch(0.5279 0.1536 252.06)"
+		},
+		"text-info": {
+			"hex": "#97c7f8",
+			"alpha": 1,
+			"srgb": "#97c7f8",
+			"oklch": "oklch(0.8135 0.0861 249.44)"
+		},
+		"text-info-strong": {
+			"hex": "#ddecfa",
+			"alpha": 1,
+			"srgb": "#ddecfa",
+			"oklch": "oklch(0.9361 0.0249 246.21)"
+		},
+		"text-on-info-bold": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-info-dot": {
+			"hex": "#3da0fc",
+			"alpha": 1,
+			"srgb": "#3da0fc",
+			"oklch": "oklch(0.6916 0.1632 250.16)"
+		},
+		"bg-neutral-subtle": {
+			"hex": "#444e5d",
+			"alpha": 1,
+			"srgb": "#444e5d",
+			"oklch": "oklch(0.421 0.0282 258.37)"
+		},
+		"bg-neutral-subtle-hover": {
+			"hex": "#5d6676",
+			"alpha": 1,
+			"srgb": "#5d6676",
+			"oklch": "oklch(0.5084 0.0278 262)"
+		},
+		"border-neutral-subtle": {
+			"hex": "#2a3341",
+			"alpha": 1,
+			"srgb": "#2a3341",
+			"oklch": "oklch(0.3188 0.028 259.13)"
+		},
+		"border-neutral": {
+			"hex": "#363f4d",
+			"alpha": 1,
+			"srgb": "#363f4d",
+			"oklch": "oklch(0.3652 0.0271 259.15)"
+		},
+		"border-neutral-strong": {
+			"hex": "#4b5564",
+			"alpha": 1,
+			"srgb": "#4b5564",
+			"oklch": "oklch(0.4465 0.0278 258.37)"
+		},
+		"bg-neutral-bold": {
+			"hex": "#a8b3c4",
+			"alpha": 1,
+			"srgb": "#a8b3c4",
+			"oklch": "oklch(0.7635 0.0273 259.05)"
+		},
+		"fill-neutral-bold": {
+			"hex": "#a8b3c4",
+			"alpha": 1,
+			"srgb": "#a8b3c4",
+			"oklch": "oklch(0.7635 0.0273 259.05)"
+		},
+		"text-neutral": {
+			"hex": "#cdd2d9",
+			"alpha": 1,
+			"srgb": "#cdd2d9",
+			"oklch": "oklch(0.862 0.0111 256.7)"
+		},
+		"text-neutral-strong": {
+			"hex": "#e6ebf3",
+			"alpha": 1,
+			"srgb": "#e6ebf3",
+			"oklch": "oklch(0.9386 0.0121 259.82)"
+		},
+		"text-on-neutral-bold": {
+			"hex": "#0e1623",
+			"alpha": 1,
+			"srgb": "#0e1623",
+			"oklch": "oklch(0.1993 0.029 259.85)"
+		},
+		"bg-neutral-dot": {
+			"hex": "#989da4",
+			"alpha": 1,
+			"srgb": "#989da4",
+			"oklch": "oklch(0.6941 0.0117 256.71)"
+		},
+		"bg-red-subtlest": {
+			"hex": "#4f1614",
+			"alpha": 1,
+			"srgb": "#4f1614",
+			"oklch": "oklch(0.2941 0.0862 25.9)"
+		},
+		"bg-red-subtler": {
+			"hex": "#611a15",
+			"alpha": 1,
+			"srgb": "#611a15",
+			"oklch": "oklch(0.334 0.1035 28.06)"
+		},
+		"bg-red-subtle": {
+			"hex": "#af2c22",
+			"alpha": 1,
+			"srgb": "#af2c22",
+			"oklch": "oklch(0.4996 0.1692 29)"
+		},
+		"border-red": {
+			"hex": "#af2c22",
+			"alpha": 1,
+			"srgb": "#af2c22",
+			"oklch": "oklch(0.4996 0.1692 29)"
+		},
+		"bg-red-bold": {
+			"hex": "#f8968d",
+			"alpha": 1,
+			"srgb": "#f8968d",
+			"oklch": "oklch(0.7724 0.1195 25.81)"
+		},
+		"fill-red-bold": {
+			"hex": "#f8968d",
+			"alpha": 1,
+			"srgb": "#f8968d",
+			"oklch": "oklch(0.7724 0.1195 25.81)"
+		},
+		"fill-red-subtler": {
+			"hex": "#611a15",
+			"alpha": 1,
+			"srgb": "#611a15",
+			"oklch": "oklch(0.334 0.1035 28.06)"
+		},
+		"stroke-red-bold": {
+			"hex": "#f8968d",
+			"alpha": 1,
+			"srgb": "#f8968d",
+			"oklch": "oklch(0.7724 0.1195 25.81)"
+		},
+		"text-red": {
+			"hex": "#fba8a1",
+			"alpha": 1,
+			"srgb": "#fba8a1",
+			"oklch": "oklch(0.8107 0.0993 24.79)"
+		},
+		"text-red-strong": {
+			"hex": "#fdd6d3",
+			"alpha": 1,
+			"srgb": "#fdd6d3",
+			"oklch": "oklch(0.9082 0.044 23.19)"
+		},
+		"text-on-red-bold": {
+			"hex": "#0e1623",
+			"alpha": 1,
+			"srgb": "#0e1623",
+			"oklch": "oklch(0.1993 0.029 259.85)"
+		},
+		"bg-goldenrod-subtlest": {
+			"hex": "#392b0d",
+			"alpha": 1,
+			"srgb": "#392b0d",
+			"oklch": "oklch(0.2982 0.049 83.7)"
+		},
+		"bg-goldenrod-subtler": {
+			"hex": "#4f3b12",
+			"alpha": 1,
+			"srgb": "#4f3b12",
+			"oklch": "oklch(0.3657 0.0629 82.14)"
+		},
+		"bg-goldenrod-subtle": {
+			"hex": "#795d1e",
+			"alpha": 1,
+			"srgb": "#795d1e",
+			"oklch": "oklch(0.4948 0.0869 84.01)"
+		},
+		"border-goldenrod": {
+			"hex": "#795d1e",
+			"alpha": 1,
+			"srgb": "#795d1e",
+			"oklch": "oklch(0.4948 0.0869 84.01)"
+		},
+		"bg-goldenrod-bold": {
+			"hex": "#d8ac3f",
+			"alpha": 1,
+			"srgb": "#d8ac3f",
+			"oklch": "oklch(0.7652 0.1333 86.24)"
+		},
+		"fill-goldenrod-bold": {
+			"hex": "#d8ac3f",
+			"alpha": 1,
+			"srgb": "#d8ac3f",
+			"oklch": "oklch(0.7652 0.1333 86.24)"
+		},
+		"fill-goldenrod-subtler": {
+			"hex": "#4f3b12",
+			"alpha": 1,
+			"srgb": "#4f3b12",
+			"oklch": "oklch(0.3657 0.0629 82.14)"
+		},
+		"stroke-goldenrod-bold": {
+			"hex": "#d8ac3f",
+			"alpha": 1,
+			"srgb": "#d8ac3f",
+			"oklch": "oklch(0.7652 0.1333 86.24)"
+		},
+		"text-goldenrod": {
+			"hex": "#f4c443",
+			"alpha": 1,
+			"srgb": "#f4c443",
+			"oklch": "oklch(0.841 0.15 87.63)"
+		},
+		"text-goldenrod-strong": {
+			"hex": "#fce2a3",
+			"alpha": 1,
+			"srgb": "#fce2a3",
+			"oklch": "oklch(0.9196 0.0849 88.13)"
+		},
+		"text-on-goldenrod-bold": {
+			"hex": "#0e1623",
+			"alpha": 1,
+			"srgb": "#0e1623",
+			"oklch": "oklch(0.1993 0.029 259.85)"
+		},
+		"bg-lime-subtlest": {
+			"hex": "#28311a",
+			"alpha": 1,
+			"srgb": "#28311a",
+			"oklch": "oklch(0.2977 0.0409 126.18)"
+		},
+		"bg-lime-subtler": {
+			"hex": "#37471f",
+			"alpha": 1,
+			"srgb": "#37471f",
+			"oklch": "oklch(0.3735 0.0654 127.29)"
+		},
+		"bg-lime-subtle": {
+			"hex": "#4c6b1f",
+			"alpha": 1,
+			"srgb": "#4c6b1f",
+			"oklch": "oklch(0.4871 0.1092 128.96)"
+		},
+		"border-lime": {
+			"hex": "#4c6b1f",
+			"alpha": 1,
+			"srgb": "#4c6b1f",
+			"oklch": "oklch(0.4871 0.1092 128.96)"
+		},
+		"bg-lime-bold": {
+			"hex": "#93c745",
+			"alpha": 1,
+			"srgb": "#93c745",
+			"oklch": "oklch(0.7676 0.1677 128.49)"
+		},
+		"fill-lime-bold": {
+			"hex": "#93c745",
+			"alpha": 1,
+			"srgb": "#93c745",
+			"oklch": "oklch(0.7676 0.1677 128.49)"
+		},
+		"fill-lime-subtler": {
+			"hex": "#37471f",
+			"alpha": 1,
+			"srgb": "#37471f",
+			"oklch": "oklch(0.3735 0.0654 127.29)"
+		},
+		"stroke-lime-bold": {
+			"hex": "#93c745",
+			"alpha": 1,
+			"srgb": "#93c745",
+			"oklch": "oklch(0.7676 0.1677 128.49)"
+		},
+		"text-lime": {
+			"hex": "#ace350",
+			"alpha": 1,
+			"srgb": "#ace350",
+			"oklch": "oklch(0.8497 0.1832 127.48)"
+		},
+		"text-lime-strong": {
+			"hex": "#c7f970",
+			"alpha": 1,
+			"srgb": "#c7f970",
+			"oklch": "oklch(0.9199 0.1735 126.33)"
+		},
+		"text-on-lime-bold": {
+			"hex": "#0e1623",
+			"alpha": 1,
+			"srgb": "#0e1623",
+			"oklch": "oklch(0.1993 0.029 259.85)"
+		},
+		"bg-emerald-subtlest": {
+			"hex": "#1a3329",
+			"alpha": 1,
+			"srgb": "#1a3329",
+			"oklch": "oklch(0.2972 0.0364 166.37)"
+		},
+		"bg-emerald-subtler": {
+			"hex": "#164b35",
+			"alpha": 1,
+			"srgb": "#164b35",
+			"oklch": "oklch(0.3711 0.0678 162.26)"
+		},
+		"bg-emerald-subtle": {
+			"hex": "#216e4e",
+			"alpha": 1,
+			"srgb": "#216e4e",
+			"oklch": "oklch(0.4825 0.0911 161.78)"
+		},
+		"border-emerald": {
+			"hex": "#216e4e",
+			"alpha": 1,
+			"srgb": "#216e4e",
+			"oklch": "oklch(0.4825 0.0911 161.78)"
+		},
+		"bg-emerald-bold": {
+			"hex": "#5fcb9a",
+			"alpha": 1,
+			"srgb": "#5fcb9a",
+			"oklch": "oklch(0.7651 0.1236 161.73)"
+		},
+		"fill-emerald-bold": {
+			"hex": "#5fcb9a",
+			"alpha": 1,
+			"srgb": "#5fcb9a",
+			"oklch": "oklch(0.7651 0.1236 161.73)"
+		},
+		"fill-emerald-subtler": {
+			"hex": "#164b35",
+			"alpha": 1,
+			"srgb": "#164b35",
+			"oklch": "oklch(0.3711 0.0678 162.26)"
+		},
+		"stroke-emerald-bold": {
+			"hex": "#5fcb9a",
+			"alpha": 1,
+			"srgb": "#5fcb9a",
+			"oklch": "oklch(0.7651 0.1236 161.73)"
+		},
+		"text-emerald": {
+			"hex": "#91debc",
+			"alpha": 1,
+			"srgb": "#91debc",
+			"oklch": "oklch(0.841 0.0905 164.79)"
+		},
+		"text-emerald-strong": {
+			"hex": "#c2f0dd",
+			"alpha": 1,
+			"srgb": "#c2f0dd",
+			"oklch": "oklch(0.9177 0.0539 168.09)"
+		},
+		"text-on-emerald-bold": {
+			"hex": "#0e1623",
+			"alpha": 1,
+			"srgb": "#0e1623",
+			"oklch": "oklch(0.1993 0.029 259.85)"
+		},
+		"bg-sky-subtlest": {
+			"hex": "#1a3139",
+			"alpha": 1,
+			"srgb": "#1a3139",
+			"oklch": "oklch(0.2979 0.0323 222.33)"
+		},
+		"bg-sky-subtler": {
+			"hex": "#164555",
+			"alpha": 1,
+			"srgb": "#164555",
+			"oklch": "oklch(0.3664 0.0567 224.29)"
+		},
+		"bg-sky-subtle": {
+			"hex": "#206a83",
+			"alpha": 1,
+			"srgb": "#206a83",
+			"oklch": "oklch(0.4911 0.0806 224.93)"
+		},
+		"border-sky": {
+			"hex": "#206a83",
+			"alpha": 1,
+			"srgb": "#206a83",
+			"oklch": "oklch(0.4911 0.0806 224.93)"
+		},
+		"bg-sky-bold": {
+			"hex": "#63c4e3",
+			"alpha": 1,
+			"srgb": "#63c4e3",
+			"oklch": "oklch(0.7732 0.1011 221.42)"
+		},
+		"fill-sky-bold": {
+			"hex": "#63c4e3",
+			"alpha": 1,
+			"srgb": "#63c4e3",
+			"oklch": "oklch(0.7732 0.1011 221.42)"
+		},
+		"fill-sky-subtler": {
+			"hex": "#164555",
+			"alpha": 1,
+			"srgb": "#164555",
+			"oklch": "oklch(0.3664 0.0567 224.29)"
+		},
+		"stroke-sky-bold": {
+			"hex": "#63c4e3",
+			"alpha": 1,
+			"srgb": "#63c4e3",
+			"oklch": "oklch(0.7732 0.1011 221.42)"
+		},
+		"text-sky": {
+			"hex": "#98daf1",
+			"alpha": 1,
+			"srgb": "#98daf1",
+			"oklch": "oklch(0.852 0.0737 221.71)"
+		},
+		"text-sky-strong": {
+			"hex": "#c6edfb",
+			"alpha": 1,
+			"srgb": "#c6edfb",
+			"oklch": "oklch(0.9228 0.0447 221.59)"
+		},
+		"text-on-sky-bold": {
+			"hex": "#0e1623",
+			"alpha": 1,
+			"srgb": "#0e1623",
+			"oklch": "oklch(0.1993 0.029 259.85)"
+		},
+		"bg-cobalt-subtlest": {
+			"hex": "#0d2953",
+			"alpha": 1,
+			"srgb": "#0d2953",
+			"oklch": "oklch(0.2863 0.0837 258.64)"
+		},
+		"bg-cobalt-subtler": {
+			"hex": "#0e3265",
+			"alpha": 1,
+			"srgb": "#0e3265",
+			"oklch": "oklch(0.3237 0.0988 258.04)"
+		},
+		"bg-cobalt-subtle": {
+			"hex": "#0a5ab8",
+			"alpha": 1,
+			"srgb": "#0a5ab8",
+			"oklch": "oklch(0.4814 0.1645 257.03)"
+		},
+		"border-cobalt": {
+			"hex": "#0a5ab8",
+			"alpha": 1,
+			"srgb": "#0a5ab8",
+			"oklch": "oklch(0.4814 0.1645 257.03)"
+		},
+		"bg-cobalt-bold": {
+			"hex": "#82b4f3",
+			"alpha": 1,
+			"srgb": "#82b4f3",
+			"oklch": "oklch(0.7592 0.1057 254.64)"
+		},
+		"fill-cobalt-bold": {
+			"hex": "#82b4f3",
+			"alpha": 1,
+			"srgb": "#82b4f3",
+			"oklch": "oklch(0.7592 0.1057 254.64)"
+		},
+		"fill-cobalt-subtler": {
+			"hex": "#0e3265",
+			"alpha": 1,
+			"srgb": "#0e3265",
+			"oklch": "oklch(0.3237 0.0988 258.04)"
+		},
+		"stroke-cobalt-bold": {
+			"hex": "#82b4f3",
+			"alpha": 1,
+			"srgb": "#82b4f3",
+			"oklch": "oklch(0.7592 0.1057 254.64)"
+		},
+		"text-cobalt": {
+			"hex": "#97c0f4",
+			"alpha": 1,
+			"srgb": "#97c0f4",
+			"oklch": "oklch(0.7972 0.0864 254.64)"
+		},
+		"text-cobalt-strong": {
+			"hex": "#d0e2f7",
+			"alpha": 1,
+			"srgb": "#d0e2f7",
+			"oklch": "oklch(0.9058 0.0347 252.27)"
+		},
+		"text-on-cobalt-bold": {
+			"hex": "#0e1623",
+			"alpha": 1,
+			"srgb": "#0e1623",
+			"oklch": "oklch(0.1993 0.029 259.85)"
+		},
+		"bg-iris-subtlest": {
+			"hex": "#2c225a",
+			"alpha": 1,
+			"srgb": "#2c225a",
+			"oklch": "oklch(0.2979 0.0965 287.23)"
+		},
+		"bg-iris-subtler": {
+			"hex": "#3e2986",
+			"alpha": 1,
+			"srgb": "#3e2986",
+			"oklch": "oklch(0.3662 0.1469 287.13)"
+		},
+		"bg-iris-subtle": {
+			"hex": "#6042cb",
+			"alpha": 1,
+			"srgb": "#6042cb",
+			"oklch": "oklch(0.4951 0.2004 286.64)"
+		},
+		"border-iris": {
+			"hex": "#6042cb",
+			"alpha": 1,
+			"srgb": "#6042cb",
+			"oklch": "oklch(0.4951 0.2004 286.64)"
+		},
+		"bg-iris-bold": {
+			"hex": "#adabf3",
+			"alpha": 1,
+			"srgb": "#adabf3",
+			"oklch": "oklch(0.7696 0.1022 285)"
+		},
+		"fill-iris-bold": {
+			"hex": "#adabf3",
+			"alpha": 1,
+			"srgb": "#adabf3",
+			"oklch": "oklch(0.7696 0.1022 285)"
+		},
+		"fill-iris-subtler": {
+			"hex": "#3e2986",
+			"alpha": 1,
+			"srgb": "#3e2986",
+			"oklch": "oklch(0.3662 0.1469 287.13)"
+		},
+		"stroke-iris-bold": {
+			"hex": "#adabf3",
+			"alpha": 1,
+			"srgb": "#adabf3",
+			"oklch": "oklch(0.7696 0.1022 285)"
+		},
+		"text-iris": {
+			"hex": "#c5c5f7",
+			"alpha": 1,
+			"srgb": "#c5c5f7",
+			"oklch": "oklch(0.8402 0.0695 284.81)"
+		},
+		"text-iris-strong": {
+			"hex": "#e1e2fb",
+			"alpha": 1,
+			"srgb": "#e1e2fb",
+			"oklch": "oklch(0.9196 0.0339 283.89)"
+		},
+		"text-on-iris-bold": {
+			"hex": "#0e1623",
+			"alpha": 1,
+			"srgb": "#0e1623",
+			"oklch": "oklch(0.1993 0.029 259.85)"
+		},
+		"bg-purple-subtlest": {
+			"hex": "#3c1b4d",
+			"alpha": 1,
+			"srgb": "#3c1b4d",
+			"oklch": "oklch(0.2947 0.093 312.54)"
+		},
+		"bg-purple-subtler": {
+			"hex": "#4a2062",
+			"alpha": 1,
+			"srgb": "#4a2062",
+			"oklch": "oklch(0.337 0.1159 311.01)"
+		},
+		"bg-purple-subtle": {
+			"hex": "#8437ad",
+			"alpha": 1,
+			"srgb": "#8437ad",
+			"oklch": "oklch(0.497 0.1851 311.45)"
+		},
+		"border-purple": {
+			"hex": "#8437ad",
+			"alpha": 1,
+			"srgb": "#8437ad",
+			"oklch": "oklch(0.497 0.1851 311.45)"
+		},
+		"bg-purple-bold": {
+			"hex": "#d39bf4",
+			"alpha": 1,
+			"srgb": "#d39bf4",
+			"oklch": "oklch(0.7742 0.1362 312.3)"
+		},
+		"fill-purple-bold": {
+			"hex": "#d39bf4",
+			"alpha": 1,
+			"srgb": "#d39bf4",
+			"oklch": "oklch(0.7742 0.1362 312.3)"
+		},
+		"fill-purple-subtler": {
+			"hex": "#4a2062",
+			"alpha": 1,
+			"srgb": "#4a2062",
+			"oklch": "oklch(0.337 0.1159 311.01)"
+		},
+		"stroke-purple-bold": {
+			"hex": "#d39bf4",
+			"alpha": 1,
+			"srgb": "#d39bf4",
+			"oklch": "oklch(0.7742 0.1362 312.3)"
+		},
+		"text-purple": {
+			"hex": "#daadf4",
+			"alpha": 1,
+			"srgb": "#daadf4",
+			"oklch": "oklch(0.8121 0.1086 312.79)"
+		},
+		"text-purple-strong": {
+			"hex": "#edd8fa",
+			"alpha": 1,
+			"srgb": "#edd8fa",
+			"oklch": "oklch(0.9096 0.0508 312.65)"
+		},
+		"text-on-purple-bold": {
+			"hex": "#0e1623",
+			"alpha": 1,
+			"srgb": "#0e1623",
+			"oklch": "oklch(0.1993 0.029 259.85)"
+		},
+		"bg-pink-subtlest": {
+			"hex": "#461d2f",
+			"alpha": 1,
+			"srgb": "#461d2f",
+			"oklch": "oklch(0.2967 0.0671 354.38)"
+		},
+		"bg-pink-subtler": {
+			"hex": "#682042",
+			"alpha": 1,
+			"srgb": "#682042",
+			"oklch": "oklch(0.3665 0.109 354.67)"
+		},
+		"bg-pink-subtle": {
+			"hex": "#a62767",
+			"alpha": 1,
+			"srgb": "#a62767",
+			"oklch": "oklch(0.495 0.1716 354.8)"
+		},
+		"border-pink": {
+			"hex": "#a62767",
+			"alpha": 1,
+			"srgb": "#a62767",
+			"oklch": "oklch(0.495 0.1716 354.8)"
+		},
+		"bg-pink-bold": {
+			"hex": "#f594bb",
+			"alpha": 1,
+			"srgb": "#f594bb",
+			"oklch": "oklch(0.7778 0.1249 354.77)"
+		},
+		"fill-pink-bold": {
+			"hex": "#f594bb",
+			"alpha": 1,
+			"srgb": "#f594bb",
+			"oklch": "oklch(0.7778 0.1249 354.77)"
+		},
+		"fill-pink-subtler": {
+			"hex": "#682042",
+			"alpha": 1,
+			"srgb": "#682042",
+			"oklch": "oklch(0.3665 0.109 354.67)"
+		},
+		"stroke-pink-bold": {
+			"hex": "#f594bb",
+			"alpha": 1,
+			"srgb": "#f594bb",
+			"oklch": "oklch(0.7778 0.1249 354.77)"
+		},
+		"text-pink": {
+			"hex": "#f9b3cd",
+			"alpha": 1,
+			"srgb": "#f9b3cd",
+			"oklch": "oklch(0.8394 0.0874 355.11)"
+		},
+		"text-pink-strong": {
+			"hex": "#fcd9e5",
+			"alpha": 1,
+			"srgb": "#fcd9e5",
+			"oklch": "oklch(0.9179 0.0417 355.28)"
+		},
+		"text-on-pink-bold": {
+			"hex": "#0e1623",
+			"alpha": 1,
+			"srgb": "#0e1623",
+			"oklch": "oklch(0.1993 0.029 259.85)"
+		},
+		"bg-surface-sunken": {
 			"hex": "#0b1421",
 			"alpha": 1,
 			"srgb": "#0b1421",
 			"oklch": "oklch(0.1897 0.0299 257.54)"
 		},
-		"bg-canvas": {
+		"fill-surface-sunken": {
+			"hex": "#0b1421",
+			"alpha": 1,
+			"srgb": "#0b1421",
+			"oklch": "oklch(0.1897 0.0299 257.54)"
+		},
+		"bg-surface-canvas": {
 			"hex": "#0f1826",
 			"alpha": 1,
 			"srgb": "#0f1826",
 			"oklch": "oklch(0.2078 0.0311 259)"
 		},
-		"bg-base": {
+		"fill-surface-canvas": {
+			"hex": "#0f1826",
+			"alpha": 1,
+			"srgb": "#0f1826",
+			"oklch": "oklch(0.2078 0.0311 259)"
+		},
+		"bg-surface-base": {
+			"hex": "#141c2b",
+			"alpha": 1,
+			"srgb": "#141c2b",
+			"oklch": "oklch(0.2264 0.0317 262.51)"
+		},
+		"fill-surface-base": {
 			"hex": "#141c2b",
 			"alpha": 1,
 			"srgb": "#141c2b",
@@ -6387,7 +9301,7 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "#192231",
 			"oklch": "oklch(0.2507 0.0315 260.41)"
 		},
-		"bg-input": {
+		"fill-surface-raised": {
 			"hex": "#192231",
 			"alpha": 1,
 			"srgb": "#192231",
@@ -6399,7 +9313,7 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "#212a39",
 			"oklch": "oklch(0.2835 0.0305 260.48)"
 		},
-		"bg-tooltip": {
+		"fill-surface-overlay": {
 			"hex": "#212a39",
 			"alpha": 1,
 			"srgb": "#212a39",
@@ -6411,7 +9325,31 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "#e6ebf3",
 			"oklch": "oklch(0.9386 0.0121 259.82)"
 		},
+		"fill-primary": {
+			"hex": "#e6ebf3",
+			"alpha": 1,
+			"srgb": "#e6ebf3",
+			"oklch": "oklch(0.9386 0.0121 259.82)"
+		},
+		"stroke-primary": {
+			"hex": "#e6ebf3",
+			"alpha": 1,
+			"srgb": "#e6ebf3",
+			"oklch": "oklch(0.9386 0.0121 259.82)"
+		},
 		"text-secondary": {
+			"hex": "#cdd2d9",
+			"alpha": 1,
+			"srgb": "#cdd2d9",
+			"oklch": "oklch(0.862 0.0111 256.7)"
+		},
+		"fill-secondary": {
+			"hex": "#cdd2d9",
+			"alpha": 1,
+			"srgb": "#cdd2d9",
+			"oklch": "oklch(0.862 0.0111 256.7)"
+		},
+		"stroke-secondary": {
 			"hex": "#cdd2d9",
 			"alpha": 1,
 			"srgb": "#cdd2d9",
@@ -6423,37 +9361,43 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "#bbc0c8",
 			"oklch": "oklch(0.8063 0.0125 259.82)"
 		},
+		"fill-tertiary": {
+			"hex": "#bbc0c8",
+			"alpha": 1,
+			"srgb": "#bbc0c8",
+			"oklch": "oklch(0.8063 0.0125 259.82)"
+		},
+		"stroke-tertiary": {
+			"hex": "#bbc0c8",
+			"alpha": 1,
+			"srgb": "#bbc0c8",
+			"oklch": "oklch(0.8063 0.0125 259.82)"
+		},
 		"text-disabled": {
 			"hex": "#989da4",
 			"alpha": 1,
 			"srgb": "#989da4",
 			"oklch": "oklch(0.6941 0.0117 256.71)"
 		},
-		"icon-default": {
-			"hex": "#cdd2d9",
+		"fill-disabled": {
+			"hex": "#989da4",
 			"alpha": 1,
-			"srgb": "#cdd2d9",
-			"oklch": "oklch(0.862 0.0111 256.7)"
+			"srgb": "#989da4",
+			"oklch": "oklch(0.6941 0.0117 256.71)"
 		},
-		"icon-muted": {
-			"hex": "#bbc0c8",
+		"stroke-disabled": {
+			"hex": "#989da4",
 			"alpha": 1,
-			"srgb": "#bbc0c8",
-			"oklch": "oklch(0.8063 0.0125 259.82)"
-		},
-		"text-on-solid": {
-			"hex": "#ffffff",
-			"alpha": 1,
-			"srgb": "#ffffff",
-			"oklch": "oklch(1 0 0)"
-		},
-		"text-on-bright": {
-			"hex": "#0e1623",
-			"alpha": 1,
-			"srgb": "#0e1623",
-			"oklch": "oklch(0.1993 0.029 259.85)"
+			"srgb": "#989da4",
+			"oklch": "oklch(0.6941 0.0117 256.71)"
 		},
 		"border-subtle": {
+			"hex": "#2a3341",
+			"alpha": 1,
+			"srgb": "#2a3341",
+			"oklch": "oklch(0.3188 0.028 259.13)"
+		},
+		"stroke-border-subtle": {
 			"hex": "#2a3341",
 			"alpha": 1,
 			"srgb": "#2a3341",
@@ -6465,7 +9409,19 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "#363f4d",
 			"oklch": "oklch(0.3652 0.0271 259.15)"
 		},
+		"stroke-border-default": {
+			"hex": "#363f4d",
+			"alpha": 1,
+			"srgb": "#363f4d",
+			"oklch": "oklch(0.3652 0.0271 259.15)"
+		},
 		"border-strong": {
+			"hex": "#4b5564",
+			"alpha": 1,
+			"srgb": "#4b5564",
+			"oklch": "oklch(0.4465 0.0278 258.37)"
+		},
+		"stroke-border-strong": {
 			"hex": "#4b5564",
 			"alpha": 1,
 			"srgb": "#4b5564",
@@ -6477,23 +9433,23 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "#747f8f",
 			"oklch": "oklch(0.593 0.0277 257.67)"
 		},
-		"divider": {
-			"hex": "#2a3341",
-			"alpha": 1,
-			"srgb": "#2a3341",
-			"oklch": "oklch(0.3188 0.028 259.13)"
-		},
-		"scrollbar-thumb": {
-			"hex": "#4b5564",
-			"alpha": 1,
-			"srgb": "#4b5564",
-			"oklch": "oklch(0.4465 0.0278 258.37)"
-		},
-		"scrollbar-thumb-hover": {
+		"stroke-border-control": {
 			"hex": "#747f8f",
 			"alpha": 1,
 			"srgb": "#747f8f",
 			"oklch": "oklch(0.593 0.0277 257.67)"
+		},
+		"border-control-hover": {
+			"hex": "#bbc0c8",
+			"alpha": 1,
+			"srgb": "#bbc0c8",
+			"oklch": "oklch(0.8063 0.0125 259.82)"
+		},
+		"bg-input": {
+			"hex": "#192231",
+			"alpha": 1,
+			"srgb": "#192231",
+			"oklch": "oklch(0.2507 0.0315 260.41)"
 		},
 		"bg-hover": {
 			"hex": "#e6ebf3",
@@ -6513,191 +9469,137 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "rgb(230 235 243 / 0.133)",
 			"oklch": "oklch(0.9386 0.0121 259.82 / 0.133)"
 		},
-		"bg-soft-hover": {
+		"bg-selected": {
+			"hex": "#043768",
+			"alpha": 1,
+			"srgb": "#043768",
+			"oklch": "oklch(0.3361 0.0992 252.96)"
+		},
+		"bg-here": {
 			"hex": "#e6ebf3",
 			"alpha": 0.093,
 			"srgb": "rgb(230 235 243 / 0.093)",
 			"oklch": "oklch(0.9386 0.0121 259.82 / 0.093)"
 		},
-		"bg-soft-press": {
-			"hex": "#e6ebf3",
-			"alpha": 0.133,
-			"srgb": "rgb(230 235 243 / 0.133)",
-			"oklch": "oklch(0.9386 0.0121 259.82 / 0.133)"
-		},
-		"bg-selection": {
-			"hex": "#043768",
-			"alpha": 1,
-			"srgb": "#043768",
-			"oklch": "oklch(0.3361 0.0992 252.96)"
-		},
-		"bg-selection-row": {
-			"hex": "#043768",
-			"alpha": 1,
-			"srgb": "#043768",
-			"oklch": "oklch(0.3361 0.0992 252.96)"
-		},
-		"scrim": {
-			"hex": "#000418",
-			"alpha": 0.38,
-			"srgb": "rgb(0 4 24 / 0.38)",
-			"oklch": "oklch(0.1178 0.0503 260.82 / 0.38)"
-		},
-		"shadow-color": {
-			"hex": "#000418",
-			"alpha": 0.63,
-			"srgb": "rgb(0 4 24 / 0.63)",
-			"oklch": "oklch(0.1178 0.0503 260.82 / 0.63)"
-		},
-		"media-scrim": {
-			"hex": "#000418",
-			"alpha": 0.55,
-			"srgb": "rgb(0 4 24 / 0.55)",
-			"oklch": "oklch(0.1178 0.0503 260.82 / 0.55)"
-		},
-		"media-chip": {
-			"hex": "#212a39",
-			"alpha": 1,
-			"srgb": "#212a39",
-			"oklch": "oklch(0.2835 0.0305 260.48)"
-		},
-		"media-fg": {
-			"hex": "#ffffff",
-			"alpha": 1,
-			"srgb": "#ffffff",
-			"oklch": "oklch(1 0 0)"
-		},
-		"bg-modal-backdrop": {
-			"hex": "#000418",
-			"alpha": 0.38,
-			"srgb": "rgb(0 4 24 / 0.38)",
-			"oklch": "oklch(0.1178 0.0503 260.82 / 0.38)"
-		},
-		"bg-brand": {
-			"hex": "#8d40e1",
-			"alpha": 1,
-			"srgb": "#8d40e1",
-			"oklch": "oklch(0.5562 0.2297 300.9)"
-		},
-		"text-brand": {
-			"hex": "#ceb8f8",
-			"alpha": 1,
-			"srgb": "#ceb8f8",
-			"oklch": "oklch(0.823 0.0913 300.16)"
-		},
-		"bg-brand-soft": {
-			"hex": "#331a50",
-			"alpha": 1,
-			"srgb": "#331a50",
-			"oklch": "oklch(0.2831 0.0956 301.93)"
-		},
-		"border-brand-subtle": {
-			"hex": "#5b2a8e",
-			"alpha": 1,
-			"srgb": "#5b2a8e",
-			"oklch": "oklch(0.4065 0.1575 302.26)"
-		},
-		"border-brand": {
-			"hex": "#ceb8f8",
-			"alpha": 1,
-			"srgb": "#ceb8f8",
-			"oklch": "oklch(0.823 0.0913 300.16)"
-		},
-		"text-accent": {
-			"hex": "#97c7f8",
-			"alpha": 1,
-			"srgb": "#97c7f8",
-			"oklch": "oklch(0.8135 0.0861 249.44)"
-		},
-		"bg-accent-soft": {
-			"hex": "#102843",
-			"alpha": 1,
-			"srgb": "#102843",
-			"oklch": "oklch(0.273 0.0587 253.08)"
-		},
-		"bg-brand-ground-dark": {
-			"hex": "#0f1826",
-			"alpha": 1,
-			"srgb": "#0f1826",
-			"oklch": "oklch(0.2078 0.0311 259)"
-		},
-		"bg-brand-ground-light": {
-			"hex": "#eef2f7",
-			"alpha": 1,
-			"srgb": "#eef2f7",
-			"oklch": "oklch(0.9595 0.008 253.85)"
-		},
-		"text-on-brand-ground-dark": {
-			"hex": "#e6ebf3",
-			"alpha": 1,
-			"srgb": "#e6ebf3",
-			"oklch": "oklch(0.9386 0.0121 259.82)"
-		},
-		"fill-mark-on-dark": {
-			"hex": "#984fed",
-			"alpha": 1,
-			"srgb": "#984fed",
-			"oklch": "oklch(0.5949 0.2264 300.87)"
-		},
-		"fill-mark-on-light": {
-			"hex": "#8d40e1",
-			"alpha": 1,
-			"srgb": "#8d40e1",
-			"oklch": "oklch(0.5562 0.2297 300.9)"
-		},
-		"bg-primary": {
+		"bg-here-bold": {
 			"hex": "#8f41e2",
 			"alpha": 1,
 			"srgb": "#8f41e2",
 			"oklch": "oklch(0.5603 0.2299 301.34)"
 		},
-		"bg-primary-hover": {
+		"bg-active": {
+			"hex": "#8f41e2",
+			"alpha": 1,
+			"srgb": "#8f41e2",
+			"oklch": "oklch(0.5603 0.2299 301.34)"
+		},
+		"border-active": {
+			"hex": "#8f41e2",
+			"alpha": 1,
+			"srgb": "#8f41e2",
+			"oklch": "oklch(0.5603 0.2299 301.34)"
+		},
+		"ring-focus": {
+			"hex": "#ba90fd",
+			"alpha": 1,
+			"srgb": "#ba90fd",
+			"oklch": "oklch(0.7361 0.1577 300.34)"
+		},
+		"bg-match": {
+			"hex": "#322416",
+			"alpha": 1,
+			"srgb": "#322416",
+			"oklch": "oklch(0.273 0.032 65.81)"
+		},
+		"border-match": {
+			"hex": "#6e4715",
+			"alpha": 1,
+			"srgb": "#6e4715",
+			"oklch": "oklch(0.4331 0.0828 68.42)"
+		},
+		"bg-action-primary": {
+			"hex": "#8f41e2",
+			"alpha": 1,
+			"srgb": "#8f41e2",
+			"oklch": "oklch(0.5603 0.2299 301.34)"
+		},
+		"bg-action-primary-hover": {
 			"hex": "#8535d5",
 			"alpha": 1,
 			"srgb": "#8535d5",
 			"oklch": "oklch(0.526 0.228 301.54)"
 		},
-		"border-primary": {
-			"hex": "#6b23b0",
+		"bg-action-primary-press": {
+			"hex": "#7a2cc6",
 			"alpha": 1,
-			"srgb": "#6b23b0",
-			"oklch": "oklch(0.4469 0.2044 301.33)"
+			"srgb": "#7a2cc6",
+			"oklch": "oklch(0.492 0.2202 301.44)"
 		},
-		"text-on-primary": {
+		"text-on-action-primary": {
 			"hex": "#ffffff",
 			"alpha": 1,
 			"srgb": "#ffffff",
 			"oklch": "oklch(1 0 0)"
 		},
-		"bg-secondary": {
-			"hex": "#293342",
-			"alpha": 1,
-			"srgb": "#293342",
-			"oklch": "oklch(0.3185 0.0302 258.34)"
-		},
-		"text-on-secondary": {
-			"hex": "#e6ebf3",
-			"alpha": 1,
-			"srgb": "#e6ebf3",
-			"oklch": "oklch(0.9386 0.0121 259.82)"
-		},
-		"bg-destructive": {
+		"bg-action-destructive": {
 			"hex": "#cf1e2a",
 			"alpha": 1,
 			"srgb": "#cf1e2a",
 			"oklch": "oklch(0.5491 0.2077 25.07)"
 		},
-		"bg-destructive-press": {
+		"bg-action-destructive-hover": {
+			"hex": "#c11022",
+			"alpha": 1,
+			"srgb": "#c11022",
+			"oklch": "oklch(0.5157 0.2024 25.08)"
+		},
+		"bg-action-destructive-press": {
 			"hex": "#af0c1e",
 			"alpha": 1,
 			"srgb": "#af0c1e",
 			"oklch": "oklch(0.479 0.1886 24.92)"
 		},
-		"bg-ghost-hover": {
+		"text-on-action-destructive": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"border-action-primary": {
+			"hex": "#6b23b0",
+			"alpha": 1,
+			"srgb": "#6b23b0",
+			"oklch": "oklch(0.4469 0.2044 301.33)"
+		},
+		"bg-action-secondary": {
+			"hex": "#293342",
+			"alpha": 1,
+			"srgb": "#293342",
+			"oklch": "oklch(0.3185 0.0302 258.34)"
+		},
+		"bg-action-secondary-hover": {
+			"hex": "#313a49",
+			"alpha": 1,
+			"srgb": "#313a49",
+			"oklch": "oklch(0.3466 0.029 260.57)"
+		},
+		"bg-action-secondary-press": {
+			"hex": "#394251",
+			"alpha": 1,
+			"srgb": "#394251",
+			"oklch": "oklch(0.3771 0.0284 260.6)"
+		},
+		"border-action-secondary": {
+			"hex": "#363f4d",
+			"alpha": 1,
+			"srgb": "#363f4d",
+			"oklch": "oklch(0.3652 0.0271 259.15)"
+		},
+		"text-on-action-secondary": {
 			"hex": "#e6ebf3",
-			"alpha": 0.055,
-			"srgb": "rgb(230 235 243 / 0.055)",
-			"oklch": "oklch(0.9386 0.0121 259.82 / 0.055)"
+			"alpha": 1,
+			"srgb": "#e6ebf3",
+			"oklch": "oklch(0.9386 0.0121 259.82)"
 		},
 		"text-link": {
 			"hex": "#d7c5fc",
@@ -6711,12 +9613,6 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "#e4d9fa",
 			"oklch": "oklch(0.9042 0.0461 300.67)"
 		},
-		"ring-focus": {
-			"hex": "#ba90fd",
-			"alpha": 1,
-			"srgb": "#ba90fd",
-			"oklch": "oklch(0.7361 0.1577 300.34)"
-		},
 		"bg-disabled": {
 			"hex": "#242e3d",
 			"alpha": 1,
@@ -6729,655 +9625,469 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "#9a9ea5",
 			"oklch": "oklch(0.6982 0.0112 261.78)"
 		},
-		"bg-success-soft": {
-			"hex": "#152c1b",
+		"border-disabled": {
+			"hex": "#2a3341",
 			"alpha": 1,
-			"srgb": "#152c1b",
-			"oklch": "oklch(0.2684 0.0431 151)"
+			"srgb": "#2a3341",
+			"oklch": "oklch(0.3188 0.028 259.13)"
 		},
-		"text-success": {
-			"hex": "#8ed1a0",
+		"bg-checked": {
+			"hex": "#8f41e2",
 			"alpha": 1,
-			"srgb": "#8ed1a0",
-			"oklch": "oklch(0.8026 0.0971 152.2)"
+			"srgb": "#8f41e2",
+			"oklch": "oklch(0.5603 0.2299 301.34)"
 		},
-		"text-warning": {
-			"hex": "#f8b640",
+		"border-checked": {
+			"hex": "#8f41e2",
 			"alpha": 1,
-			"srgb": "#f8b640",
-			"oklch": "oklch(0.8182 0.1489 77.89)"
+			"srgb": "#8f41e2",
+			"oklch": "oklch(0.5603 0.2299 301.34)"
 		},
-		"bg-warning-solid": {
-			"hex": "#fec15a",
+		"bg-checked-hover": {
+			"hex": "#8535d5",
 			"alpha": 1,
-			"srgb": "#fec15a",
-			"oklch": "oklch(0.8475 0.1376 78.04)"
+			"srgb": "#8535d5",
+			"oklch": "oklch(0.526 0.228 301.54)"
 		},
-		"text-on-warning-solid": {
-			"hex": "#0e1623",
+		"border-checked-hover": {
+			"hex": "#8535d5",
 			"alpha": 1,
-			"srgb": "#0e1623",
-			"oklch": "oklch(0.1993 0.029 259.85)"
+			"srgb": "#8535d5",
+			"oklch": "oklch(0.526 0.228 301.54)"
 		},
-		"bg-danger-soft": {
-			"hex": "#481613",
+		"bg-checked-press": {
+			"hex": "#7a2cc6",
 			"alpha": 1,
-			"srgb": "#481613",
-			"oklch": "oklch(0.2805 0.0773 26.67)"
+			"srgb": "#7a2cc6",
+			"oklch": "oklch(0.492 0.2202 301.44)"
 		},
-		"border-danger": {
-			"hex": "#991e1e",
+		"border-checked-press": {
+			"hex": "#7a2cc6",
 			"alpha": 1,
-			"srgb": "#991e1e",
-			"oklch": "oklch(0.4463 0.1588 26.56)"
+			"srgb": "#7a2cc6",
+			"oklch": "oklch(0.492 0.2202 301.44)"
 		},
-		"bg-danger-solid": {
-			"hex": "#d12126",
-			"alpha": 1,
-			"srgb": "#d12126",
-			"oklch": "oklch(0.554 0.2082 26.45)"
-		},
-		"text-on-danger-solid": {
+		"fill-on-checked": {
 			"hex": "#ffffff",
 			"alpha": 1,
 			"srgb": "#ffffff",
 			"oklch": "oklch(1 0 0)"
 		},
-		"text-danger": {
-			"hex": "#f7b1a8",
+		"stroke-on-checked": {
+			"hex": "#ffffff",
 			"alpha": 1,
-			"srgb": "#f7b1a8",
-			"oklch": "oklch(0.8238 0.0835 27.22)"
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
 		},
-		"text-info": {
+		"bg-track": {
+			"hex": "#e6ebf3",
+			"alpha": 0.093,
+			"srgb": "rgb(230 235 243 / 0.093)",
+			"oklch": "oklch(0.9386 0.0121 259.82 / 0.093)"
+		},
+		"bg-track-strong": {
+			"hex": "#e6ebf3",
+			"alpha": 0.133,
+			"srgb": "rgb(230 235 243 / 0.133)",
+			"oklch": "oklch(0.9386 0.0121 259.82 / 0.133)"
+		},
+		"stroke-track": {
+			"hex": "#2a3341",
+			"alpha": 1,
+			"srgb": "#2a3341",
+			"oklch": "oklch(0.3188 0.028 259.13)"
+		},
+		"fill-track": {
+			"hex": "#4b5564",
+			"alpha": 1,
+			"srgb": "#4b5564",
+			"oklch": "oklch(0.4465 0.0278 258.37)"
+		},
+		"bg-value": {
+			"hex": "#8f41e2",
+			"alpha": 1,
+			"srgb": "#8f41e2",
+			"oklch": "oklch(0.5603 0.2299 301.34)"
+		},
+		"fill-value": {
+			"hex": "#8f41e2",
+			"alpha": 1,
+			"srgb": "#8f41e2",
+			"oklch": "oklch(0.5603 0.2299 301.34)"
+		},
+		"fill-value-subtle": {
+			"hex": "#bbc0c8",
+			"alpha": 1,
+			"srgb": "#bbc0c8",
+			"oklch": "oklch(0.8063 0.0125 259.82)"
+		},
+		"bg-thumb": {
+			"hex": "#212a39",
+			"alpha": 1,
+			"srgb": "#212a39",
+			"oklch": "oklch(0.2835 0.0305 260.48)"
+		},
+		"bg-scrim": {
+			"hex": "#000418",
+			"alpha": 0.38,
+			"srgb": "rgb(0 4 24 / 0.38)",
+			"oklch": "oklch(0.1178 0.0503 260.82 / 0.38)"
+		},
+		"bg-scrim-media": {
+			"hex": "#000418",
+			"alpha": 0.55,
+			"srgb": "rgb(0 4 24 / 0.55)",
+			"oklch": "oklch(0.1178 0.0503 260.82 / 0.55)"
+		},
+		"bg-media-chip": {
+			"hex": "#212a39",
+			"alpha": 1,
+			"srgb": "#212a39",
+			"oklch": "oklch(0.2835 0.0305 260.48)"
+		},
+		"text-media": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-brand-ground-dark": {
+			"hex": "#0f1826",
+			"alpha": 1,
+			"srgb": "#0f1826",
+			"oklch": "oklch(0.2078 0.0311 259)"
+		},
+		"text-on-brand-ground-dark": {
+			"hex": "#e6ebf3",
+			"alpha": 1,
+			"srgb": "#e6ebf3",
+			"oklch": "oklch(0.9386 0.0121 259.82)"
+		},
+		"text-brand-on-brand-ground-dark": {
+			"hex": "#ceb8f8",
+			"alpha": 1,
+			"srgb": "#ceb8f8",
+			"oklch": "oklch(0.823 0.0913 300.16)"
+		},
+		"text-accent-on-brand-ground-dark": {
 			"hex": "#97c7f8",
 			"alpha": 1,
 			"srgb": "#97c7f8",
 			"oklch": "oklch(0.8135 0.0861 249.44)"
 		},
-		"dot-running": {
-			"hex": "#26b261",
+		"fill-mark-on-brand-ground-dark": {
+			"hex": "#984fed",
 			"alpha": 1,
-			"srgb": "#26b261",
-			"oklch": "oklch(0.6735 0.1647 152.15)"
+			"srgb": "#984fed",
+			"oklch": "oklch(0.5949 0.2264 300.87)"
 		},
-		"dot-starting": {
-			"hex": "#3da0fc",
+		"bg-brand-ground-light": {
+			"hex": "#eef2f7",
 			"alpha": 1,
-			"srgb": "#3da0fc",
-			"oklch": "oklch(0.6916 0.1632 250.16)"
+			"srgb": "#eef2f7",
+			"oklch": "oklch(0.9595 0.008 253.85)"
 		},
-		"dot-idle": {
-			"hex": "#989da4",
+		"text-on-brand-ground-light": {
+			"hex": "#060f22",
 			"alpha": 1,
-			"srgb": "#989da4",
-			"oklch": "oklch(0.6941 0.0117 256.71)"
+			"srgb": "#060f22",
+			"oklch": "oklch(0.1717 0.0422 262.58)"
 		},
-		"dot-invalid": {
-			"hex": "#fec15a",
+		"text-brand-on-brand-ground-light": {
+			"hex": "#7a32c3",
 			"alpha": 1,
-			"srgb": "#fec15a",
-			"oklch": "oklch(0.8475 0.1376 78.04)"
+			"srgb": "#7a32c3",
+			"oklch": "oklch(0.4956 0.211 301.57)"
 		},
-		"dot-failed": {
-			"hex": "#fa8277",
+		"text-accent-on-brand-ground-light": {
+			"hex": "#135ca2",
 			"alpha": 1,
-			"srgb": "#fa8277",
-			"oklch": "oklch(0.7389 0.1483 26.67)"
+			"srgb": "#135ca2",
+			"oklch": "oklch(0.4713 0.1316 252.44)"
 		},
-		"bg-tag-red": {
-			"hex": "#611a15",
+		"fill-mark-on-brand-ground-light": {
+			"hex": "#8d40e1",
 			"alpha": 1,
-			"srgb": "#611a15",
-			"oklch": "oklch(0.334 0.1035 28.06)"
+			"srgb": "#8d40e1",
+			"oklch": "oklch(0.5562 0.2297 300.9)"
 		},
-		"bg-tag-goldenrod": {
-			"hex": "#4f3b12",
-			"alpha": 1,
-			"srgb": "#4f3b12",
-			"oklch": "oklch(0.3657 0.0629 82.14)"
-		},
-		"bg-tag-lime": {
-			"hex": "#37471f",
-			"alpha": 1,
-			"srgb": "#37471f",
-			"oklch": "oklch(0.3735 0.0654 127.29)"
-		},
-		"bg-tag-emerald": {
-			"hex": "#164b35",
-			"alpha": 1,
-			"srgb": "#164b35",
-			"oklch": "oklch(0.3711 0.0678 162.26)"
-		},
-		"bg-tag-sky": {
-			"hex": "#164555",
-			"alpha": 1,
-			"srgb": "#164555",
-			"oklch": "oklch(0.3664 0.0567 224.29)"
-		},
-		"bg-tag-cobalt": {
-			"hex": "#0e3265",
-			"alpha": 1,
-			"srgb": "#0e3265",
-			"oklch": "oklch(0.3237 0.0988 258.04)"
-		},
-		"bg-tag-iris": {
-			"hex": "#3e2986",
-			"alpha": 1,
-			"srgb": "#3e2986",
-			"oklch": "oklch(0.3662 0.1469 287.13)"
-		},
-		"bg-tag-purple": {
-			"hex": "#4a2062",
-			"alpha": 1,
-			"srgb": "#4a2062",
-			"oklch": "oklch(0.337 0.1159 311.01)"
-		},
-		"bg-tag-pink": {
-			"hex": "#682042",
-			"alpha": 1,
-			"srgb": "#682042",
-			"oklch": "oklch(0.3665 0.109 354.67)"
-		},
-		"bg-tag-red-hover": {
-			"hex": "#af2c22",
-			"alpha": 1,
-			"srgb": "#af2c22",
-			"oklch": "oklch(0.4996 0.1692 29)"
-		},
-		"bg-tag-goldenrod-hover": {
-			"hex": "#795d1e",
-			"alpha": 1,
-			"srgb": "#795d1e",
-			"oklch": "oklch(0.4948 0.0869 84.01)"
-		},
-		"bg-tag-lime-hover": {
-			"hex": "#4c6b1f",
-			"alpha": 1,
-			"srgb": "#4c6b1f",
-			"oklch": "oklch(0.4871 0.1092 128.96)"
-		},
-		"bg-tag-emerald-hover": {
-			"hex": "#216e4e",
-			"alpha": 1,
-			"srgb": "#216e4e",
-			"oklch": "oklch(0.4825 0.0911 161.78)"
-		},
-		"bg-tag-sky-hover": {
-			"hex": "#206a83",
-			"alpha": 1,
-			"srgb": "#206a83",
-			"oklch": "oklch(0.4911 0.0806 224.93)"
-		},
-		"bg-tag-cobalt-hover": {
-			"hex": "#0a5ab8",
-			"alpha": 1,
-			"srgb": "#0a5ab8",
-			"oklch": "oklch(0.4814 0.1645 257.03)"
-		},
-		"bg-tag-iris-hover": {
-			"hex": "#6042cb",
-			"alpha": 1,
-			"srgb": "#6042cb",
-			"oklch": "oklch(0.4951 0.2004 286.64)"
-		},
-		"bg-tag-purple-hover": {
-			"hex": "#8437ad",
-			"alpha": 1,
-			"srgb": "#8437ad",
-			"oklch": "oklch(0.497 0.1851 311.45)"
-		},
-		"bg-tag-pink-hover": {
-			"hex": "#a62767",
-			"alpha": 1,
-			"srgb": "#a62767",
-			"oklch": "oklch(0.495 0.1716 354.8)"
-		},
-		"border-tag-red": {
-			"hex": "#af2c22",
-			"alpha": 1,
-			"srgb": "#af2c22",
-			"oklch": "oklch(0.4996 0.1692 29)"
-		},
-		"border-tag-goldenrod": {
-			"hex": "#795d1e",
-			"alpha": 1,
-			"srgb": "#795d1e",
-			"oklch": "oklch(0.4948 0.0869 84.01)"
-		},
-		"border-tag-lime": {
-			"hex": "#4c6b1f",
-			"alpha": 1,
-			"srgb": "#4c6b1f",
-			"oklch": "oklch(0.4871 0.1092 128.96)"
-		},
-		"border-tag-emerald": {
-			"hex": "#216e4e",
-			"alpha": 1,
-			"srgb": "#216e4e",
-			"oklch": "oklch(0.4825 0.0911 161.78)"
-		},
-		"border-tag-sky": {
-			"hex": "#206a83",
-			"alpha": 1,
-			"srgb": "#206a83",
-			"oklch": "oklch(0.4911 0.0806 224.93)"
-		},
-		"border-tag-cobalt": {
-			"hex": "#0a5ab8",
-			"alpha": 1,
-			"srgb": "#0a5ab8",
-			"oklch": "oklch(0.4814 0.1645 257.03)"
-		},
-		"border-tag-iris": {
-			"hex": "#6042cb",
-			"alpha": 1,
-			"srgb": "#6042cb",
-			"oklch": "oklch(0.4951 0.2004 286.64)"
-		},
-		"border-tag-purple": {
-			"hex": "#8437ad",
-			"alpha": 1,
-			"srgb": "#8437ad",
-			"oklch": "oklch(0.497 0.1851 311.45)"
-		},
-		"border-tag-pink": {
-			"hex": "#a62767",
-			"alpha": 1,
-			"srgb": "#a62767",
-			"oklch": "oklch(0.495 0.1716 354.8)"
-		},
-		"text-tag-red": {
-			"hex": "#fba8a1",
-			"alpha": 1,
-			"srgb": "#fba8a1",
-			"oklch": "oklch(0.8107 0.0993 24.79)"
-		},
-		"text-tag-goldenrod": {
-			"hex": "#f4c443",
-			"alpha": 1,
-			"srgb": "#f4c443",
-			"oklch": "oklch(0.841 0.15 87.63)"
-		},
-		"text-tag-lime": {
-			"hex": "#ace350",
-			"alpha": 1,
-			"srgb": "#ace350",
-			"oklch": "oklch(0.8497 0.1832 127.48)"
-		},
-		"text-tag-emerald": {
-			"hex": "#91debc",
-			"alpha": 1,
-			"srgb": "#91debc",
-			"oklch": "oklch(0.841 0.0905 164.79)"
-		},
-		"text-tag-sky": {
-			"hex": "#98daf1",
-			"alpha": 1,
-			"srgb": "#98daf1",
-			"oklch": "oklch(0.852 0.0737 221.71)"
-		},
-		"text-tag-cobalt": {
-			"hex": "#97c0f4",
-			"alpha": 1,
-			"srgb": "#97c0f4",
-			"oklch": "oklch(0.7972 0.0864 254.64)"
-		},
-		"text-tag-iris": {
-			"hex": "#c5c5f7",
-			"alpha": 1,
-			"srgb": "#c5c5f7",
-			"oklch": "oklch(0.8402 0.0695 284.81)"
-		},
-		"text-tag-purple": {
-			"hex": "#daadf4",
-			"alpha": 1,
-			"srgb": "#daadf4",
-			"oklch": "oklch(0.8121 0.1086 312.79)"
-		},
-		"text-tag-pink": {
-			"hex": "#f9b3cd",
-			"alpha": 1,
-			"srgb": "#f9b3cd",
-			"oklch": "oklch(0.8394 0.0874 355.11)"
-		},
-		"bg-tag-red-bold": {
-			"hex": "#f8968d",
-			"alpha": 1,
-			"srgb": "#f8968d",
-			"oklch": "oklch(0.7724 0.1195 25.81)"
-		},
-		"bg-tag-goldenrod-bold": {
-			"hex": "#d8ac3f",
-			"alpha": 1,
-			"srgb": "#d8ac3f",
-			"oklch": "oklch(0.7652 0.1333 86.24)"
-		},
-		"bg-tag-lime-bold": {
-			"hex": "#93c745",
-			"alpha": 1,
-			"srgb": "#93c745",
-			"oklch": "oklch(0.7676 0.1677 128.49)"
-		},
-		"bg-tag-emerald-bold": {
-			"hex": "#5fcb9a",
-			"alpha": 1,
-			"srgb": "#5fcb9a",
-			"oklch": "oklch(0.7651 0.1236 161.73)"
-		},
-		"bg-tag-sky-bold": {
-			"hex": "#63c4e3",
-			"alpha": 1,
-			"srgb": "#63c4e3",
-			"oklch": "oklch(0.7732 0.1011 221.42)"
-		},
-		"bg-tag-cobalt-bold": {
-			"hex": "#82b4f3",
-			"alpha": 1,
-			"srgb": "#82b4f3",
-			"oklch": "oklch(0.7592 0.1057 254.64)"
-		},
-		"bg-tag-iris-bold": {
-			"hex": "#adabf3",
-			"alpha": 1,
-			"srgb": "#adabf3",
-			"oklch": "oklch(0.7696 0.1022 285)"
-		},
-		"bg-tag-purple-bold": {
-			"hex": "#d39bf4",
-			"alpha": 1,
-			"srgb": "#d39bf4",
-			"oklch": "oklch(0.7742 0.1362 312.3)"
-		},
-		"bg-tag-pink-bold": {
-			"hex": "#f594bb",
-			"alpha": 1,
-			"srgb": "#f594bb",
-			"oklch": "oklch(0.7778 0.1249 354.77)"
-		},
-		"text-on-tag-bold-red": {
-			"hex": "#0e1623",
-			"alpha": 1,
-			"srgb": "#0e1623",
-			"oklch": "oklch(0.1993 0.029 259.85)"
-		},
-		"text-on-tag-bold-goldenrod": {
-			"hex": "#0e1623",
-			"alpha": 1,
-			"srgb": "#0e1623",
-			"oklch": "oklch(0.1993 0.029 259.85)"
-		},
-		"text-on-tag-bold-lime": {
-			"hex": "#0e1623",
-			"alpha": 1,
-			"srgb": "#0e1623",
-			"oklch": "oklch(0.1993 0.029 259.85)"
-		},
-		"text-on-tag-bold-emerald": {
-			"hex": "#0e1623",
-			"alpha": 1,
-			"srgb": "#0e1623",
-			"oklch": "oklch(0.1993 0.029 259.85)"
-		},
-		"text-on-tag-bold-sky": {
-			"hex": "#0e1623",
-			"alpha": 1,
-			"srgb": "#0e1623",
-			"oklch": "oklch(0.1993 0.029 259.85)"
-		},
-		"text-on-tag-bold-cobalt": {
-			"hex": "#0e1623",
-			"alpha": 1,
-			"srgb": "#0e1623",
-			"oklch": "oklch(0.1993 0.029 259.85)"
-		},
-		"text-on-tag-bold-iris": {
-			"hex": "#0e1623",
-			"alpha": 1,
-			"srgb": "#0e1623",
-			"oklch": "oklch(0.1993 0.029 259.85)"
-		},
-		"text-on-tag-bold-purple": {
-			"hex": "#0e1623",
-			"alpha": 1,
-			"srgb": "#0e1623",
-			"oklch": "oklch(0.1993 0.029 259.85)"
-		},
-		"text-on-tag-bold-pink": {
-			"hex": "#0e1623",
-			"alpha": 1,
-			"srgb": "#0e1623",
-			"oklch": "oklch(0.1993 0.029 259.85)"
-		},
-		"bg-avatar-red": {
-			"hex": "#f8968d",
-			"alpha": 1,
-			"srgb": "#f8968d",
-			"oklch": "oklch(0.7724 0.1195 25.81)"
-		},
-		"bg-avatar-goldenrod": {
-			"hex": "#d8ac3f",
-			"alpha": 1,
-			"srgb": "#d8ac3f",
-			"oklch": "oklch(0.7652 0.1333 86.24)"
-		},
-		"bg-avatar-lime": {
-			"hex": "#93c745",
-			"alpha": 1,
-			"srgb": "#93c745",
-			"oklch": "oklch(0.7676 0.1677 128.49)"
-		},
-		"bg-avatar-emerald": {
-			"hex": "#5fcb9a",
-			"alpha": 1,
-			"srgb": "#5fcb9a",
-			"oklch": "oklch(0.7651 0.1236 161.73)"
-		},
-		"bg-avatar-sky": {
-			"hex": "#63c4e3",
-			"alpha": 1,
-			"srgb": "#63c4e3",
-			"oklch": "oklch(0.7732 0.1011 221.42)"
-		},
-		"bg-avatar-cobalt": {
-			"hex": "#82b4f3",
-			"alpha": 1,
-			"srgb": "#82b4f3",
-			"oklch": "oklch(0.7592 0.1057 254.64)"
-		},
-		"bg-avatar-iris": {
-			"hex": "#adabf3",
-			"alpha": 1,
-			"srgb": "#adabf3",
-			"oklch": "oklch(0.7696 0.1022 285)"
-		},
-		"bg-avatar-purple": {
-			"hex": "#d39bf4",
-			"alpha": 1,
-			"srgb": "#d39bf4",
-			"oklch": "oklch(0.7742 0.1362 312.3)"
-		},
-		"bg-avatar-pink": {
-			"hex": "#f594bb",
-			"alpha": 1,
-			"srgb": "#f594bb",
-			"oklch": "oklch(0.7778 0.1249 354.77)"
-		},
-		"icon-identity-red": {
-			"hex": "#f8968d",
-			"alpha": 1,
-			"srgb": "#f8968d",
-			"oklch": "oklch(0.7724 0.1195 25.81)"
-		},
-		"icon-identity-goldenrod": {
-			"hex": "#d8ac3f",
-			"alpha": 1,
-			"srgb": "#d8ac3f",
-			"oklch": "oklch(0.7652 0.1333 86.24)"
-		},
-		"icon-identity-lime": {
-			"hex": "#93c745",
-			"alpha": 1,
-			"srgb": "#93c745",
-			"oklch": "oklch(0.7676 0.1677 128.49)"
-		},
-		"icon-identity-emerald": {
-			"hex": "#5fcb9a",
-			"alpha": 1,
-			"srgb": "#5fcb9a",
-			"oklch": "oklch(0.7651 0.1236 161.73)"
-		},
-		"icon-identity-sky": {
-			"hex": "#63c4e3",
-			"alpha": 1,
-			"srgb": "#63c4e3",
-			"oklch": "oklch(0.7732 0.1011 221.42)"
-		},
-		"icon-identity-cobalt": {
-			"hex": "#82b4f3",
-			"alpha": 1,
-			"srgb": "#82b4f3",
-			"oklch": "oklch(0.7592 0.1057 254.64)"
-		},
-		"icon-identity-iris": {
-			"hex": "#adabf3",
-			"alpha": 1,
-			"srgb": "#adabf3",
-			"oklch": "oklch(0.7696 0.1022 285)"
-		},
-		"icon-identity-purple": {
-			"hex": "#d39bf4",
-			"alpha": 1,
-			"srgb": "#d39bf4",
-			"oklch": "oklch(0.7742 0.1362 312.3)"
-		},
-		"icon-identity-pink": {
-			"hex": "#f594bb",
-			"alpha": 1,
-			"srgb": "#f594bb",
-			"oklch": "oklch(0.7778 0.1249 354.77)"
-		},
-		"bg-event-red": {
-			"hex": "#4f1614",
-			"alpha": 1,
-			"srgb": "#4f1614",
-			"oklch": "oklch(0.2941 0.0862 25.9)"
-		},
-		"bg-event-goldenrod": {
-			"hex": "#392b0d",
-			"alpha": 1,
-			"srgb": "#392b0d",
-			"oklch": "oklch(0.2982 0.049 83.7)"
-		},
-		"bg-event-lime": {
-			"hex": "#28311a",
-			"alpha": 1,
-			"srgb": "#28311a",
-			"oklch": "oklch(0.2977 0.0409 126.18)"
-		},
-		"bg-event-emerald": {
-			"hex": "#1a3329",
-			"alpha": 1,
-			"srgb": "#1a3329",
-			"oklch": "oklch(0.2972 0.0364 166.37)"
-		},
-		"bg-event-sky": {
-			"hex": "#1a3139",
-			"alpha": 1,
-			"srgb": "#1a3139",
-			"oklch": "oklch(0.2979 0.0323 222.33)"
-		},
-		"bg-event-cobalt": {
-			"hex": "#0d2953",
-			"alpha": 1,
-			"srgb": "#0d2953",
-			"oklch": "oklch(0.2863 0.0837 258.64)"
-		},
-		"bg-event-iris": {
-			"hex": "#2c225a",
-			"alpha": 1,
-			"srgb": "#2c225a",
-			"oklch": "oklch(0.2979 0.0965 287.23)"
-		},
-		"bg-event-purple": {
-			"hex": "#3c1b4d",
-			"alpha": 1,
-			"srgb": "#3c1b4d",
-			"oklch": "oklch(0.2947 0.093 312.54)"
-		},
-		"bg-event-pink": {
-			"hex": "#461d2f",
-			"alpha": 1,
-			"srgb": "#461d2f",
-			"oklch": "oklch(0.2967 0.0671 354.38)"
-		},
-		"bg-tag-neutral": {
-			"hex": "#444e5d",
-			"alpha": 1,
-			"srgb": "#444e5d",
-			"oklch": "oklch(0.421 0.0282 258.37)"
-		},
-		"text-tag-neutral": {
-			"hex": "#c0ccde",
-			"alpha": 1,
-			"srgb": "#c0ccde",
-			"oklch": "oklch(0.8416 0.0284 258.37)"
-		},
-		"fill-chart-1": {
+		"fill-chart-c1": {
 			"hex": "#467ae0",
 			"alpha": 1,
 			"srgb": "#467ae0",
 			"oklch": "oklch(0.5959 0.1651 262.26)"
 		},
-		"stroke-chart-1": {
+		"stroke-chart-c1": {
 			"hex": "#467ae0",
 			"alpha": 1,
 			"srgb": "#467ae0",
 			"oklch": "oklch(0.5959 0.1651 262.26)"
 		},
-		"fill-chart-2": {
+		"fill-chart-c2": {
 			"hex": "#ebb31b",
 			"alpha": 1,
 			"srgb": "#ebb31b",
 			"oklch": "oklch(0.7967 0.1583 84.97)"
 		},
-		"fill-chart-3": {
+		"stroke-chart-c2": {
+			"hex": "#ebb31b",
+			"alpha": 1,
+			"srgb": "#ebb31b",
+			"oklch": "oklch(0.7967 0.1583 84.97)"
+		},
+		"fill-chart-c3": {
 			"hex": "#fb7661",
 			"alpha": 1,
 			"srgb": "#fb7661",
 			"oklch": "oklch(0.7189 0.1669 30.76)"
 		},
-		"fill-chart-10": {
+		"stroke-chart-c3": {
+			"hex": "#fb7661",
+			"alpha": 1,
+			"srgb": "#fb7661",
+			"oklch": "oklch(0.7189 0.1669 30.76)"
+		},
+		"fill-chart-c4": {
+			"hex": "#6cc5b0",
+			"alpha": 1,
+			"srgb": "#6cc5b0",
+			"oklch": "oklch(0.7618 0.0918 176.59)"
+		},
+		"stroke-chart-c4": {
+			"hex": "#6cc5b0",
+			"alpha": 1,
+			"srgb": "#6cc5b0",
+			"oklch": "oklch(0.7618 0.0918 176.59)"
+		},
+		"fill-chart-c5": {
+			"hex": "#3ca951",
+			"alpha": 1,
+			"srgb": "#3ca951",
+			"oklch": "oklch(0.6521 0.1604 147)"
+		},
+		"stroke-chart-c5": {
+			"hex": "#3ca951",
+			"alpha": 1,
+			"srgb": "#3ca951",
+			"oklch": "oklch(0.6521 0.1604 147)"
+		},
+		"fill-chart-c6": {
+			"hex": "#fd8cb7",
+			"alpha": 1,
+			"srgb": "#fd8cb7",
+			"oklch": "oklch(0.7738 0.1441 356.8)"
+		},
+		"stroke-chart-c6": {
+			"hex": "#fd8cb7",
+			"alpha": 1,
+			"srgb": "#fd8cb7",
+			"oklch": "oklch(0.7738 0.1441 356.8)"
+		},
+		"fill-chart-c7": {
+			"hex": "#a463f2",
+			"alpha": 1,
+			"srgb": "#a463f2",
+			"oklch": "oklch(0.6376 0.2077 301.73)"
+		},
+		"stroke-chart-c7": {
+			"hex": "#a463f2",
+			"alpha": 1,
+			"srgb": "#a463f2",
+			"oklch": "oklch(0.6376 0.2077 301.73)"
+		},
+		"fill-chart-c8": {
+			"hex": "#97bbf5",
+			"alpha": 1,
+			"srgb": "#97bbf5",
+			"oklch": "oklch(0.7872 0.092 259.77)"
+		},
+		"stroke-chart-c8": {
+			"hex": "#97bbf5",
+			"alpha": 1,
+			"srgb": "#97bbf5",
+			"oklch": "oklch(0.7872 0.092 259.77)"
+		},
+		"fill-chart-c9": {
+			"hex": "#a27451",
+			"alpha": 1,
+			"srgb": "#a27451",
+			"oklch": "oklch(0.5973 0.0762 57.92)"
+		},
+		"stroke-chart-c9": {
+			"hex": "#a27451",
+			"alpha": 1,
+			"srgb": "#a27451",
+			"oklch": "oklch(0.5973 0.0762 57.92)"
+		},
+		"fill-chart-c10": {
 			"hex": "#9498a0",
 			"alpha": 1,
 			"srgb": "#9498a0",
 			"oklch": "oklch(0.6789 0.0126 264.48)"
 		},
-		"fill-sequential-1": {
+		"stroke-chart-c10": {
+			"hex": "#9498a0",
+			"alpha": 1,
+			"srgb": "#9498a0",
+			"oklch": "oklch(0.6789 0.0126 264.48)"
+		},
+		"fill-chart-s1": {
 			"hex": "#0d2a60",
 			"alpha": 1,
 			"srgb": "#0d2a60",
 			"oklch": "oklch(0.2998 0.1024 261.42)"
 		},
-		"fill-sequential-9": {
+		"bg-chart-s1": {
+			"hex": "#0d2a60",
+			"alpha": 1,
+			"srgb": "#0d2a60",
+			"oklch": "oklch(0.2998 0.1024 261.42)"
+		},
+		"fill-chart-s2": {
+			"hex": "#0e3c8a",
+			"alpha": 1,
+			"srgb": "#0e3c8a",
+			"oklch": "oklch(0.3781 0.1392 260.61)"
+		},
+		"bg-chart-s2": {
+			"hex": "#0e3c8a",
+			"alpha": 1,
+			"srgb": "#0e3c8a",
+			"oklch": "oklch(0.3781 0.1392 260.61)"
+		},
+		"fill-chart-s3": {
+			"hex": "#0f4fb4",
+			"alpha": 1,
+			"srgb": "#0f4fb4",
+			"oklch": "oklch(0.4552 0.1721 260.13)"
+		},
+		"bg-chart-s3": {
+			"hex": "#0f4fb4",
+			"alpha": 1,
+			"srgb": "#0f4fb4",
+			"oklch": "oklch(0.4552 0.1721 260.13)"
+		},
+		"fill-chart-s4": {
+			"hex": "#1b65d7",
+			"alpha": 1,
+			"srgb": "#1b65d7",
+			"oklch": "oklch(0.5318 0.1892 259.61)"
+		},
+		"bg-chart-s4": {
+			"hex": "#1b65d7",
+			"alpha": 1,
+			"srgb": "#1b65d7",
+			"oklch": "oklch(0.5318 0.1892 259.61)"
+		},
+		"fill-chart-s5": {
+			"hex": "#367fef",
+			"alpha": 1,
+			"srgb": "#367fef",
+			"oklch": "oklch(0.6105 0.1838 259)"
+		},
+		"bg-chart-s5": {
+			"hex": "#367fef",
+			"alpha": 1,
+			"srgb": "#367fef",
+			"oklch": "oklch(0.6105 0.1838 259)"
+		},
+		"fill-chart-s6": {
+			"hex": "#5c9af7",
+			"alpha": 1,
+			"srgb": "#5c9af7",
+			"oklch": "oklch(0.6869 0.1522 258.32)"
+		},
+		"bg-chart-s6": {
+			"hex": "#5c9af7",
+			"alpha": 1,
+			"srgb": "#5c9af7",
+			"oklch": "oklch(0.6869 0.1522 258.32)"
+		},
+		"fill-chart-s7": {
+			"hex": "#87b5f6",
+			"alpha": 1,
+			"srgb": "#87b5f6",
+			"oklch": "oklch(0.7655 0.1062 257.07)"
+		},
+		"bg-chart-s7": {
+			"hex": "#87b5f6",
+			"alpha": 1,
+			"srgb": "#87b5f6",
+			"oklch": "oklch(0.7655 0.1062 257.07)"
+		},
+		"fill-chart-s8": {
+			"hex": "#b1cdf5",
+			"alpha": 1,
+			"srgb": "#b1cdf5",
+			"oklch": "oklch(0.8411 0.0639 257.28)"
+		},
+		"bg-chart-s8": {
+			"hex": "#b1cdf5",
+			"alpha": 1,
+			"srgb": "#b1cdf5",
+			"oklch": "oklch(0.8411 0.0639 257.28)"
+		},
+		"fill-chart-s9": {
 			"hex": "#d7e6fa",
 			"alpha": 1,
 			"srgb": "#d7e6fa",
 			"oklch": "oklch(0.9198 0.0317 255.59)"
 		},
-		"fill-diverging-below-4": {
+		"bg-chart-s9": {
+			"hex": "#d7e6fa",
+			"alpha": 1,
+			"srgb": "#d7e6fa",
+			"oklch": "oklch(0.9198 0.0317 255.59)"
+		},
+		"fill-chart-below-4": {
 			"hex": "#8ac3fd",
 			"alpha": 1,
 			"srgb": "#8ac3fd",
 			"oklch": "oklch(0.7998 0.1019 249.62)"
 		},
-		"fill-diverging-center": {
+		"fill-chart-below-3": {
+			"hex": "#389cfa",
+			"alpha": 1,
+			"srgb": "#389cfa",
+			"oklch": "oklch(0.6803 0.1661 250.66)"
+		},
+		"fill-chart-below-2": {
+			"hex": "#2b77c2",
+			"alpha": 1,
+			"srgb": "#2b77c2",
+			"oklch": "oklch(0.5606 0.1377 251.51)"
+		},
+		"fill-chart-below-1": {
+			"hex": "#1d548d",
+			"alpha": 1,
+			"srgb": "#1d548d",
+			"oklch": "oklch(0.4405 0.1099 252.42)"
+		},
+		"fill-chart-center": {
 			"hex": "#2a3343",
 			"alpha": 1,
 			"srgb": "#2a3343",
 			"oklch": "oklch(0.3198 0.0313 261.79)"
 		},
-		"fill-diverging-above-4": {
+		"fill-chart-above-1": {
+			"hex": "#7f3e06",
+			"alpha": 1,
+			"srgb": "#7f3e06",
+			"oklch": "oklch(0.4396 0.1082 52.95)"
+		},
+		"fill-chart-above-2": {
+			"hex": "#b0590c",
+			"alpha": 1,
+			"srgb": "#b0590c",
+			"oklch": "oklch(0.559 0.137 53.34)"
+		},
+		"fill-chart-above-3": {
+			"hex": "#e47613",
+			"alpha": 1,
+			"srgb": "#e47613",
+			"oklch": "oklch(0.6796 0.1658 53.74)"
+		},
+		"fill-chart-above-4": {
 			"hex": "#f2ac7d",
 			"alpha": 1,
 			"srgb": "#f2ac7d",
@@ -7395,41 +10105,17 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "#8ac3fd",
 			"oklch": "oklch(0.7998 0.1019 249.62)"
 		},
-		"text-delta-good": {
-			"hex": "#8ed1a0",
-			"alpha": 1,
-			"srgb": "#8ed1a0",
-			"oklch": "oklch(0.8026 0.0971 152.2)"
-		},
-		"text-delta-bad": {
-			"hex": "#f7b1a8",
-			"alpha": 1,
-			"srgb": "#f7b1a8",
-			"oklch": "oklch(0.8238 0.0835 27.22)"
-		},
-		"stroke-chart-grid": {
-			"hex": "#2a3341",
-			"alpha": 1,
-			"srgb": "#2a3341",
-			"oklch": "oklch(0.3188 0.028 259.13)"
-		},
-		"stroke-chart-axis": {
-			"hex": "#4b5564",
-			"alpha": 1,
-			"srgb": "#4b5564",
-			"oklch": "oklch(0.4465 0.0278 258.37)"
-		},
-		"text-chart-label": {
-			"hex": "#bbc0c8",
-			"alpha": 1,
-			"srgb": "#bbc0c8",
-			"oklch": "oklch(0.8063 0.0125 259.82)"
-		},
 		"bg-code": {
 			"hex": "#0b1421",
 			"alpha": 1,
 			"srgb": "#0b1421",
 			"oklch": "oklch(0.1897 0.0299 257.54)"
+		},
+		"bg-code-inline": {
+			"hex": "#e6ebf3",
+			"alpha": 0.055,
+			"srgb": "rgb(230 235 243 / 0.055)",
+			"oklch": "oklch(0.9386 0.0121 259.82 / 0.055)"
 		},
 		"syntax-text": {
 			"hex": "#ccd1d8",
@@ -7448,6 +10134,12 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"alpha": 1,
 			"srgb": "#fb978d",
 			"oklch": "oklch(0.7777 0.1219 26.33)"
+		},
+		"syntax-invalid": {
+			"hex": "#fcb1a7",
+			"alpha": 1,
+			"srgb": "#fcb1a7",
+			"oklch": "oklch(0.8289 0.0896 27.61)"
 		},
 		"syntax-string": {
 			"hex": "#a5d6ff",
@@ -7479,17 +10171,41 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "#a7dba9",
 			"oklch": "oklch(0.8421 0.0874 145.71)"
 		},
+		"syntax-heading": {
+			"hex": "#8ab4f7",
+			"alpha": 1,
+			"srgb": "#8ab4f7",
+			"oklch": "oklch(0.7656 0.107 259.51)"
+		},
+		"syntax-list": {
+			"hex": "#f3cc60",
+			"alpha": 1,
+			"srgb": "#f3cc60",
+			"oklch": "oklch(0.8584 0.1333 89.47)"
+		},
+		"syntax-meta": {
+			"hex": "#aeb3ba",
+			"alpha": 1,
+			"srgb": "#aeb3ba",
+			"oklch": "oklch(0.7649 0.0114 256.71)"
+		},
+		"syntax-punctuation": {
+			"hex": "#ccd1d8",
+			"alpha": 1,
+			"srgb": "#ccd1d8",
+			"oklch": "oklch(0.8589 0.0111 256.7)"
+		},
+		"syntax-type": {
+			"hex": "#f7aa68",
+			"alpha": 1,
+			"srgb": "#f7aa68",
+			"oklch": "oklch(0.7992 0.1226 60.29)"
+		},
 		"syntax-regexp": {
 			"hex": "#a7dba9",
 			"alpha": 1,
 			"srgb": "#a7dba9",
 			"oklch": "oklch(0.8421 0.0874 145.71)"
-		},
-		"syntax-invalid": {
-			"hex": "#fcb1a7",
-			"alpha": 1,
-			"srgb": "#fcb1a7",
-			"oklch": "oklch(0.8289 0.0896 27.61)"
 		},
 		"bg-diff-added-line": {
 			"hex": "#2ea043",
@@ -7497,17 +10213,59 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"srgb": "rgb(46 160 67 / 0.15)",
 			"oklch": "oklch(0.6222 0.1661 146.22 / 0.15)"
 		},
-		"bg-diff-removed-word": {
-			"hex": "#f2594f",
+		"bg-diff-added-word": {
+			"hex": "#2ea043",
 			"alpha": 0.4,
-			"srgb": "rgb(242 89 79 / 0.4)",
-			"oklch": "oklch(0.6653 0.19 27.19 / 0.4)"
+			"srgb": "rgb(46 160 67 / 0.4)",
+			"oklch": "oklch(0.6222 0.1661 146.22 / 0.4)"
+		},
+		"bg-diff-added-gutter": {
+			"hex": "#52b65d",
+			"alpha": 0.3,
+			"srgb": "rgb(82 182 93 / 0.3)",
+			"oklch": "oklch(0.6953 0.1573 145.76 / 0.3)"
 		},
 		"text-diff-added-marker": {
 			"hex": "#7fca83",
 			"alpha": 1,
 			"srgb": "#7fca83",
 			"oklch": "oklch(0.7719 0.1248 145.45)"
+		},
+		"bg-diff-removed-line": {
+			"hex": "#f2594f",
+			"alpha": 0.1,
+			"srgb": "rgb(242 89 79 / 0.1)",
+			"oklch": "oklch(0.6653 0.19 27.19 / 0.1)"
+		},
+		"bg-diff-removed-word": {
+			"hex": "#f2594f",
+			"alpha": 0.4,
+			"srgb": "rgb(242 89 79 / 0.4)",
+			"oklch": "oklch(0.6653 0.19 27.19 / 0.4)"
+		},
+		"bg-diff-removed-gutter": {
+			"hex": "#f2594f",
+			"alpha": 0.3,
+			"srgb": "rgb(242 89 79 / 0.3)",
+			"oklch": "oklch(0.6653 0.19 27.19 / 0.3)"
+		},
+		"text-diff-removed-marker": {
+			"hex": "#fca39a",
+			"alpha": 1,
+			"srgb": "#fca39a",
+			"oklch": "oklch(0.8017 0.1073 26.01)"
+		},
+		"ansi-black": {
+			"hex": "#454f5e",
+			"alpha": 1,
+			"srgb": "#454f5e",
+			"oklch": "oklch(0.4246 0.0281 258.37)"
+		},
+		"ansi-bright-black": {
+			"hex": "#92979e",
+			"alpha": 1,
+			"srgb": "#92979e",
+			"oklch": "oklch(0.6745 0.0118 256.72)"
 		},
 		"ansi-red": {
 			"hex": "#fb978d",
@@ -7520,6 +10278,96 @@ export const roles: Record<ModeId, Record<RoleName, ColorValue>> = {
 			"alpha": 1,
 			"srgb": "#fcada4",
 			"oklch": "oklch(0.8212 0.0945 26.51)"
+		},
+		"ansi-green": {
+			"hex": "#72c478",
+			"alpha": 1,
+			"srgb": "#72c478",
+			"oklch": "oklch(0.7488 0.1344 145.69)"
+		},
+		"ansi-bright-green": {
+			"hex": "#8ccf90",
+			"alpha": 1,
+			"srgb": "#8ccf90",
+			"oklch": "oklch(0.7934 0.1113 145.85)"
+		},
+		"ansi-yellow": {
+			"hex": "#dbab34",
+			"alpha": 1,
+			"srgb": "#dbab34",
+			"oklch": "oklch(0.7655 0.1404 85.45)"
+		},
+		"ansi-bright-yellow": {
+			"hex": "#ebbc4b",
+			"alpha": 1,
+			"srgb": "#ebbc4b",
+			"oklch": "oklch(0.817 0.1385 85.92)"
+		},
+		"ansi-blue": {
+			"hex": "#79b6fd",
+			"alpha": 1,
+			"srgb": "#79b6fd",
+			"oklch": "oklch(0.7633 0.1207 253.04)"
+		},
+		"ansi-bright-blue": {
+			"hex": "#8ac7fd",
+			"alpha": 1,
+			"srgb": "#8ac7fd",
+			"oklch": "oklch(0.8083 0.0992 246.13)"
+		},
+		"ansi-magenta": {
+			"hex": "#c6a1fd",
+			"alpha": 1,
+			"srgb": "#c6a1fd",
+			"oklch": "oklch(0.7765 0.1332 301.89)"
+		},
+		"ansi-bright-magenta": {
+			"hex": "#d5b2fd",
+			"alpha": 1,
+			"srgb": "#d5b2fd",
+			"oklch": "oklch(0.8201 0.1094 305.46)"
+		},
+		"ansi-cyan": {
+			"hex": "#39c5cf",
+			"alpha": 1,
+			"srgb": "#39c5cf",
+			"oklch": "oklch(0.7555 0.1155 202.14)"
+		},
+		"ansi-bright-cyan": {
+			"hex": "#69d2da",
+			"alpha": 1,
+			"srgb": "#69d2da",
+			"oklch": "oklch(0.8044 0.0977 202.03)"
+		},
+		"ansi-white": {
+			"hex": "#b5b9c1",
+			"alpha": 1,
+			"srgb": "#b5b9c1",
+			"oklch": "oklch(0.785 0.0122 264.5)"
+		},
+		"ansi-bright-white": {
+			"hex": "#ffffff",
+			"alpha": 1,
+			"srgb": "#ffffff",
+			"oklch": "oklch(1 0 0)"
+		},
+		"bg-divider": {
+			"hex": "#2a3341",
+			"alpha": 1,
+			"srgb": "#2a3341",
+			"oklch": "oklch(0.3188 0.028 259.13)"
+		},
+		"bg-scrollbar": {
+			"hex": "#4b5564",
+			"alpha": 1,
+			"srgb": "#4b5564",
+			"oklch": "oklch(0.4465 0.0278 258.37)"
+		},
+		"bg-scrollbar-hover": {
+			"hex": "#747f8f",
+			"alpha": 1,
+			"srgb": "#747f8f",
+			"oklch": "oklch(0.593 0.0277 257.67)"
 		}
 	}
 };

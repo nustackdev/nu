@@ -93,7 +93,7 @@ export function emitTs(doc: TokenDocument): string {
 		"",
 		union("TokenPath", allPaths, "Every token path in the document."),
 		union("ColorPath", colorTokens.map(tailOf), "Color primitives: {domain}.{sub}.{index}."),
-		union("RoleName", roles.map(tailOf), "Roles (draft names)."),
+		union("RoleName", roles.map(tailOf), "Color roles, from the role formula."),
 		union("BasePath", baseOther.map(path), "Foundation tokens that no scope changes."),
 		union("ModePath", modeOther.map(path), "Foundation tokens that change with mode."),
 		union("PointerPath", pointerSet.map(path), "Tokens that change with pointer."),

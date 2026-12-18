@@ -1,9 +1,10 @@
 // tailwind.css: roles and foundations mapped into Tailwind v4 theme namespaces (checked against tailwindcss 4.3).
+// Each role lands in the namespace of its property only, so the class is the role name (04-roles.md rule 6).
 // tailwind.strict.css: the same theme over a reset of every namespace Nu owns, so off-system utilities
 // (bg-red-500, shadow-md, rounded-3xl) stop compiling.
 
 import { aliasOf, DEFAULT_CONTEXT, flatten, Resolved, sets } from "../document/tree.ts";
-import type { TokenDocument } from "../types.ts";
+import { BARE_ROLE_HEADS, type RoleProperty, type TokenDocument } from "../types.ts";
 import { CSS_HEADER } from "./css.ts";
 import { cssName, TYPO_FIELDS, valueCss } from "./format.ts";
 
@@ -19,7 +20,6 @@ interface Entry {
 
 /** Token path prefix to Tailwind namespace. Tailwind reads durations from --transition-duration-* and z from --z-index-*. */
 const NAMESPACES: [string, string][] = [
-	["role", "--color"],
 	["font", "--font"],
 	["weight", "--font-weight"],
 	["text", "--text"],
@@ -32,6 +32,24 @@ const NAMESPACES: [string, string][] = [
 	["z", "--z-index"],
 	["width", "--container"],
 ];
+
+/**
+ * A role's property (the first part of its name) to the Tailwind namespaces its class reads. bg-surface-canvas
+ * becomes --background-color-surface-canvas, so bg-surface-canvas paints a background and text-surface-canvas
+ * does not compile. Text roles also color the caret (caret-primary); border roles also color outlines and
+ * rings (outline-subtle, ring-subtle); ring roles also color outlines (outline-focus).
+ */
+const ROLE_NAMESPACES: Record<RoleProperty, string[]> = {
+	bg: ["--background-color"],
+	text: ["--text-color", "--caret-color"],
+	border: ["--border-color", "--outline-color", "--ring-color"],
+	ring: ["--ring-color", "--outline-color"],
+	fill: ["--fill"],
+	stroke: ["--stroke"],
+};
+
+const isBare = (role: string) =>
+	(BARE_ROLE_HEADS as readonly string[]).includes(role.split("-")[0] as string);
 
 /**
  * Tailwind names that would collide with a static Tailwind utility, which always wins over the theme
@@ -61,6 +79,13 @@ function entries(doc: TokenDocument, r: Resolved): Entry[] {
 	const under = (head: string) =>
 		[...paths].filter((p) => p.startsWith(`${head}.`)).map((p) => p.slice(head.length + 1));
 	const out: Entry[] = [];
+	for (const role of under("role")) {
+		if (isBare(role)) continue;
+		const [property, ...rest] = role.split("-");
+		const spaces = ROLE_NAMESPACES[property as RoleProperty];
+		if (!spaces || !rest.length) throw new Error(`tailwind: role ${role} names no property`);
+		for (const ns of spaces) out.push({ name: `${ns}-${rest.join("-")}`, path: `role.${role}` });
+	}
 	for (const [head, ns] of NAMESPACES) {
 		for (const key of under(head)) {
 			if (key.includes(".")) continue;
@@ -100,7 +125,27 @@ function entries(doc: TokenDocument, r: Resolved): Entry[] {
 	// Tailwind multiplies one spacing unit (p-4 is 4 units); the 4px step makes every Nu step a utility
 	// (p-px 1, p-0.5 2, p-1.5 6, p-4 16).
 	out.push({ name: "--spacing", path: "space.4" });
+	const names = new Set<string>();
+	for (const e of out) {
+		if (names.has(e.name)) throw new Error(`tailwind: ${e.name} is mapped twice`);
+		names.add(e.name);
+	}
+	// text-{x} reads --text-color-x for a color and --text-x for a size; a role and a text step of one name
+	// would both apply.
+	for (const e of out)
+		if (e.name.startsWith("--text-color-") && names.has(`--text-${e.name.slice(13)}`))
+			throw new Error(
+				`tailwind: ${e.name} shares its class with the text size --text-${e.name.slice(13)}`,
+			);
 	return out;
+}
+
+/** syntax-* and ansi-* keep their names as classes (rule 7): each is a utility that sets the text color. */
+function bareRoleUtilities(doc: TokenDocument): string[] {
+	const paths = sets(doc).flatMap((s) => flatten(s.group).map((f) => f.path));
+	return paths
+		.filter((p) => p.startsWith("role.") && isBare(p.slice(5)))
+		.map((p) => `@utility ${p.slice(5)} {\n\tcolor: var(${cssName(p)});\n}\n`);
 }
 
 const roleKeys = (paths: Set<string>) =>
@@ -144,11 +189,12 @@ function body(doc: TokenDocument): string[] {
 		`@theme inline {\n${inline.join("\n")}\n}\n`,
 		`/* Literal values: the token's own name, or a namespace Tailwind needs literal (containers). Scope-free only, so each equals tokens.css. */\n@theme {\n${own.join("\n")}\n}\n`,
 		...familyUtilities(doc, r),
+		...bareRoleUtilities(doc),
 	];
 }
 
 /**
- * "@theme inline" maps each Tailwind name to the token's custom property, so utilities write var(--bg-canvas)
+ * "@theme inline" maps each Tailwind name to the token's custom property, so utilities write var(--role-bg-input)
  * and re-resolve per subtree. Where Tailwind's name is the token's own name (--radius-md), a var() would
  * reference itself; those, and the container widths, go in a plain "@theme" with the value.
  */

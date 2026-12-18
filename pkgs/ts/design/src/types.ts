@@ -50,11 +50,39 @@ export interface ColorGroup {
 	fn?: (t: number) => string;
 }
 
+// ---------- color roles (design-next 03-tokens/04-roles.md) ----------
+
+/** What a role name starts with: the CSS property family it paints. */
+export const ROLE_PROPERTIES = ["bg", "text", "border", "ring", "fill", "stroke"] as const;
+export type RoleProperty = (typeof ROLE_PROPERTIES)[number];
+
+/** The two families that drop the property; their names are a contract code tools read. Both are text colors. */
+export const BARE_ROLE_HEADS = ["syntax", "ansi"] as const;
+
+/** The families the formula crosses, in its order. */
+export const ROLE_FAMILIES = [
+	"emphasis",
+	"identity",
+	"structure",
+	"interaction",
+	"action",
+	"controls",
+	"overlay",
+	"brand-grounds",
+	"data",
+	"code",
+	"exception",
+] as const;
+export type RoleFamily = (typeof ROLE_FAMILIES)[number];
+
+/** A role from the formula: a name bound to one address. */
 export interface ColorRole {
-	role: string;
-	/** Always the full address: [domain, sub-sphere, index]. */
+	name: string;
+	family: RoleFamily;
+	/** The full address: [domain, sub-sphere, index]. */
 	ref: readonly [string, string, string];
-	use: string;
+	/** The form within the family (emphasis, identity), or the job of a named exception. */
+	job?: string;
 }
 
 export interface RuleResult {
@@ -73,7 +101,6 @@ export interface ColorDomain {
 	job: string;
 	subspheres: { sub: string; why: string }[];
 	groups: Record<ModeId, ColorGroup[]>;
-	roles: ColorRole[];
 	rules: ColorRule[];
 	decisions: string[];
 	proposals: string[];

@@ -54,19 +54,6 @@ export function load(): void {
 				})),
 			},
 		],
-		roles: [
-			{
-				role: "bg-sunken",
-				ref: ["slate", "sunken"],
-				use: "sidebars, wells, disabled inputs, inset code",
-			},
-			{ role: "bg-canvas", ref: ["slate", "canvas"], use: "the page" },
-			{ role: "bg-base", ref: ["slate", "base"], use: "the app main beside a sidebar" },
-			{ role: "bg-surface-raised", ref: ["slate", "raised"], use: "cards, panels" },
-			{ role: "bg-input", ref: ["slate", "raised"], use: "text fields, selects" },
-			{ role: "bg-surface-overlay", ref: ["slate", "overlay"], use: "menus, popovers, dialogs" },
-			{ role: "bg-tooltip", ref: ["slate", "overlay"], use: "tooltips (same level as menus)" },
-		],
 		rules: [
 			{
 				text: "each level at least 0.01 L above the one below",
@@ -168,28 +155,6 @@ export function load(): void {
 						note: "label on bright solids (amber, goldenrod, yellow, lime); the same in both modes",
 					},
 				],
-			},
-		],
-		roles: [
-			{ role: "text-primary", ref: ["slate", "primary"], use: "body, headings" },
-			{ role: "text-secondary", ref: ["slate", "secondary"], use: "supporting text, metadata" },
-			{
-				role: "text-tertiary",
-				ref: ["slate", "tertiary"],
-				use: "labels, hints, timestamps, placeholders",
-			},
-			{ role: "text-disabled", ref: ["slate", "disabled"], use: "disabled controls" },
-			{ role: "icon-default", ref: ["slate", "secondary"], use: "icons beside text" },
-			{ role: "icon-muted", ref: ["slate", "tertiary"], use: "decorative and trailing icons" },
-			{
-				role: "text-on-solid",
-				ref: ["slate", "on-solid"],
-				use: "labels on violet, red, green, azure solids",
-			},
-			{
-				role: "text-on-bright",
-				ref: ["slate", "on-bright"],
-				use: "labels on amber and yellow solids",
 			},
 		],
 		rules: [
@@ -303,31 +268,6 @@ export function load(): void {
 				}),
 			},
 		],
-		roles: [
-			{
-				role: "border-subtle",
-				ref: ["slate", "subtle"],
-				use: "hairlines inside a surface, table rows",
-			},
-			{
-				role: "border-default",
-				ref: ["slate", "default"],
-				use: "cards, panels, dividers between regions",
-			},
-			{ role: "border-strong", ref: ["slate", "strong"], use: "emphasis dividers, table headers" },
-			{
-				role: "border-control",
-				ref: ["slate", "control"],
-				use: "inputs, checkboxes, radios, outline buttons",
-			},
-			{ role: "divider", ref: ["slate", "subtle"], use: "menu separators, list dividers" },
-			{ role: "scrollbar-thumb", ref: ["slate", "strong"], use: "thin scrollbars at rest" },
-			{
-				role: "scrollbar-thumb-hover",
-				ref: ["slate", "control"],
-				use: "thin scrollbars under the pointer",
-			},
-		],
 		rules: [
 			{
 				text: "control at least 3:1 on raised",
@@ -425,39 +365,6 @@ export function load(): void {
 				kind: "set",
 				note: "opaque; the most visible azure that keeps tertiary ink at 4.5:1 and Lc 60",
 				items: [{ idx: "selection", hex: selection(m), note: "selected text, cells, rows" }],
-			},
-		],
-		roles: [
-			{
-				role: "bg-hover",
-				ref: ["slate", "hover"],
-				use: "every hover; a row holding keyboard focus",
-			},
-			{
-				role: "bg-press",
-				ref: ["slate", "press"],
-				use: "pressed, active tab, current nav, toggles on, selected rows in lists",
-			},
-			{
-				role: "bg-press-strong",
-				ref: ["slate", "press-strong"],
-				use: "press on something already washed at rest",
-			},
-			{
-				role: "bg-soft-hover",
-				ref: ["slate", "press"],
-				use: "soft controls: rest on hover, hover on press",
-			},
-			{ role: "bg-soft-press", ref: ["slate", "press-strong"], use: "soft controls pressed" },
-			{
-				role: "bg-selection",
-				ref: ["azure", "selection"],
-				use: "selected text, selected table cells",
-			},
-			{
-				role: "bg-selection-row",
-				ref: ["azure", "selection"],
-				use: "multi-select rows in tables and trees",
 			},
 		],
 		rules: [
@@ -612,22 +519,6 @@ export function load(): void {
 					},
 					{ idx: "media-fg", hex: "#ffffff", note: "text and glyphs on a picture" },
 				],
-			},
-		],
-		roles: [
-			{ role: "scrim", ref: ["slate", "scrim"], use: "behind modals and drawers" },
-			{ role: "shadow-color", ref: ["slate", "shadow"], use: "base color for elevation shadows" },
-			{
-				role: "media-scrim",
-				ref: ["slate", "media-scrim"],
-				use: "legibility layer under video controls and captions",
-			},
-			{ role: "media-chip", ref: ["slate", "media-chip"], use: "chips and menus on a picture" },
-			{ role: "media-fg", ref: ["slate", "media-fg"], use: "text and icons on a picture" },
-			{
-				role: "bg-modal-backdrop",
-				ref: ["slate", "scrim"],
-				use: "command palette and dialog backdrop",
 			},
 		],
 		rules: [

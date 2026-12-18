@@ -3,10 +3,13 @@
 import { aliasOf, type FlatToken } from "../document/tree.ts";
 import type { DtcgColor, DtcgDimension, DtcgDuration, TokenType } from "../types.ts";
 
-/** A token path as a CSS custom property: joined by "-", without the color. and role. heads. */
+/**
+ * A token path as a CSS custom property: joined by "-", without the color. head. Roles keep theirs, so each
+ * role's own variable is --role-{name} (04-roles.md rule 6).
+ */
 export function cssName(path: string): string {
 	const parts = path.split(".");
-	if (parts[0] === "color" || parts[0] === "role") parts.shift();
+	if (parts[0] === "color") parts.shift();
 	return `--${parts.join("-")}`;
 }
 

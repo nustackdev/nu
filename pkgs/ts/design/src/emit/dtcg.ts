@@ -39,7 +39,7 @@ function resolver(doc: TokenDocument): object {
 		name: "Nu",
 		version: "2025.10",
 		description:
-			"The Nu design language: color primitives and roles, and every foundation. Roles are draft aliases.",
+			"The Nu design language: color primitives and roles, and every foundation. Roles are aliases of primitives.",
 		sets: {
 			base: {
 				description: "Scope-free tokens: the roles and every foundation value that does not vary.",

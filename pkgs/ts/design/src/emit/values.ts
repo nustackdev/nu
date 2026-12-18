@@ -70,7 +70,7 @@ export function emitValues(doc: TokenDocument): string {
 		"",
 		"- Colors show the sRGB fallback (hex, or rgb() with alpha) and the canonical OKLCH",
 		"- An alias shows its target in braces, then the value it resolves to",
-		"- Status: locked (the docs decide it), proposed (a value the docs ask for, derived here), draft (names not yet approved)",
+		"- Status: locked (the docs decide it), proposed (a value the docs ask for, derived here), draft (not yet approved)",
 		`- Defaults: ${(Object.keys(SCOPES) as ScopeName[]).map((s) => `${s} ${SCOPES[s].default}`).join(", ")}`,
 		"",
 	];

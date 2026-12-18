@@ -8,7 +8,8 @@ Products import outputs only. The generator runs at build time and never ships t
 
 ```
 src/
-  color/          the color generator: engine (OKLCH, WCAG, APCA, CVD), laws, the 25 sub-spheres, eleven domains
+  color/          the color generator: engine (OKLCH, WCAG, APCA, CVD), laws, the 25 sub-spheres, eleven domains,
+                  and the role formula (roles.ts)
   foundations/    type, space, shape, elevation, motion, input: token sources, one file per foundation
   document/       the token document: one DTCG tree from color and foundations, with its scopes
   emit/           translators from the document: css, tailwind, ts, values table (python later)
@@ -21,6 +22,7 @@ scripts/
   build.ts        node scripts/build.ts: checks color, builds the document and writes every output
   golden.ts       npm run golden: rewrites test/fixtures/color-golden.json from the TS generator (per intended color change)
   golden.cjs      the original dump of the color experiment the golden came from, kept as provenance
+  roles.cjs       dumps the role formula experiment to test/fixtures/roles-formula.json, the contract roles.ts matches
 generated/        tokens/ (DTCG), tokens.css, tailwind.css, tailwind.strict.css, values.md, written by the build, committed
 test/             golden values, the color checker, emitter contracts, outputs up to date
 ```
@@ -30,10 +32,10 @@ test/             golden values, the color checker, emitter contracts, outputs u
 One neutral token document, in the [DTCG 2025.10](https://www.designtokens.org/tr/2025.10/) format. Emitters only translate it; no emitter computes a value or knows a rule.
 
 - Token paths: `color.{domain}.{sub-sphere}.{index}` for primitives (`color.status.red.9`), `role.{role}` for roles, `{foundation}.{...}` for the rest (`space.4`, `radius.md`, `duration.fast`, `elevation.raised`)
-- Role templates (`bg-tag-{hue}`) expand over the nine identity hues (`bg-tag-cobalt`); DTCG names cannot hold braces
+- Roles come from the formula in `src/color/roles.ts`, a port of the one 03-tokens/04-roles.md specifies: closed vocabularies crossed per family, 371 roles, each bound to one address. Domains hold no roles
 - Colors: `$value` is `{ colorSpace: "oklch", components: [L, C, h], alpha, hex }`. OKLCH is canonical, at 4, 4 and 2 decimals (the least that converts back to the same hex for every color, plus one on h); `hex` is the sRGB fallback the generator produced. Alpha values (washes, scrims, shadows) keep their alpha; they are never composited
 - Roles are aliases (`"{color.status.red.9}"`). A role never holds a value of its own
-- Status per token in `$extensions["dev.nustack"].status`: `locked` (decided in the docs), `proposed` (a value the docs ask for but have not fixed), `draft` (names not yet approved, roles today)
+- Status per token in `$extensions["dev.nustack"].status`: `locked` (decided in the docs), `proposed` (a value the docs ask for but have not fixed), `draft` (names not yet approved). Roles are locked, citing 04-roles.md
 
 ## Scopes
 
@@ -54,12 +56,12 @@ A value can depend on scopes. Two exist:
 |---|---|
 | `generated/tokens/*.tokens.json` + `generated/tokens/nu.resolver.json` | the contract: DTCG sets per scope value, and the resolver that combines them |
 | `generated/tokens.css` | custom properties. Defaults on `:root`, each scope value on its attribute selector. Hex first, OKLCH inside `@supports (color: oklch(0 0 0))` |
-| `generated/tailwind.css` | a Tailwind v4 theme that maps roles and foundations into Tailwind's namespaces, next to Tailwind's defaults |
+| `generated/tailwind.css` | a Tailwind v4 theme that maps roles and foundations into Tailwind's namespaces, next to Tailwind's defaults. Each role goes into the namespace of its property only, so the class is the role name: `bg-*` background, `text-*` text and caret, `border-*` border, outline and ring, `ring-*` ring and outline, `fill-*`, `stroke-*`; `syntax-*` and `ansi-*` are utilities that set the text color |
 | `generated/tailwind.strict.css` | the same theme with Tailwind's defaults cleared in every namespace Nu owns (`bg-red-500`, `shadow-md`, `rounded-3xl`, `@md` stop compiling). Meant for the kit, where an off-system value should fail to compile |
 | `src/generated/tokens.ts` | typed names and per-scope values for JS consumers (canvas charts, ECharts), plus the data ramps as samples |
 | `generated/values.md` | every value in a table, for people and agents reading values without running anything |
 
-CSS names: a token path joined by `-`, without the `color.` and `role.` heads: `--status-red-9`, `--bg-canvas`, `--space-4`.
+CSS names: a token path joined by `-`, without the `color.` head: `--status-red-9`, `--role-bg-surface-canvas`, `--space-4`. Each role's own variable is `--role-{name}`, for arbitrary values and JS themes.
 
 CSS rules the emitter keeps:
 
@@ -75,7 +77,8 @@ CSS rules the emitter keeps:
 
 - any color primitive differs from `test/fixtures/color-golden.json` (the experiment the generator was ported from), hex for hex, per mode
 - any domain rule fails in any mode, or any value sits outside its sub-sphere
-- any role points at an address that does not exist
+- any role points at an address that does not exist, in any mode
+- the roles differ from the formula's dump (`test/fixtures/roles-formula.json`): count per family, names, addresses, values
 - a token is locked while its source doc says `Status: proposed` or `draft`
 
 `npm run build` runs the same color checks (`checkColor`) and writes nothing when one fails.
@@ -84,5 +87,6 @@ CSS rules the emitter keeps:
 ## Changing a value
 
 - Colors: change the law or the domain in `src/color`, with the doc that decides it. The golden test then fails on purpose; look at what moved, and when it is intended, rewrite the golden from the TS generator (`npm run golden`). The first golden came from the experiment the generator was ported from. `buildColor()` replays the experiment's call order to fill the gamut memo, then seals it; a later call never adds a key, so ramps and `inTube` give the same answer whatever ran before.
+- Roles: change the formula in `src/color/roles.ts` with 04-roles.md. A role is renamed only as a breaking change; a closed gap adds roles. When the formula experiment moves too, dump it again (`node scripts/roles.cjs`)
 - Foundations: change the source in `src/foundations` with the doc that decides it
 - A value is never typed into an output; run `npm run build`

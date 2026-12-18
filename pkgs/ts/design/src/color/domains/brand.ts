@@ -165,64 +165,6 @@ export function load(): void {
 				},
 			];
 		},
-		roles: [
-			{
-				role: "bg-brand",
-				ref: ["violet", "9"],
-				use: "brand fills: a brand badge, the hero chip, a highlighted plan",
-			},
-			{
-				role: "text-brand",
-				ref: ["violet", "11"],
-				use: "brand words on any surface: product name, an emphasized term",
-			},
-			{
-				role: "bg-brand-soft",
-				ref: ["violet", "3"],
-				use: 'a quiet brand tint behind a callout or a "new" badge',
-			},
-			{
-				role: "border-brand-subtle",
-				ref: ["violet", "6"],
-				use: "the edge of a brand-soft callout",
-			},
-			{
-				role: "border-brand",
-				ref: ["violet", "11"],
-				use: "a brand outline that must be found: a featured card (the text position: it clears 3:1 on every level in both modes; 8 is a strong border, under 3:1 by the step law)",
-			},
-			{
-				role: "text-accent",
-				ref: ["azure", "11"],
-				use: 'the system speaking: an inline note, a "from nu" tag',
-			},
-			{ role: "bg-accent-soft", ref: ["azure", "3"], use: "a system callout ground" },
-			{
-				role: "bg-brand-ground-dark",
-				ref: ["slate", "ground-dark"],
-				use: "dark brand surfaces: OG images, banners, deck slides, the site hero",
-			},
-			{
-				role: "bg-brand-ground-light",
-				ref: ["slate", "ground-light"],
-				use: "light brand surfaces: docs headers, print, light slides",
-			},
-			{
-				role: "text-on-brand-ground-dark",
-				ref: ["slate", "ink-on-dark"],
-				use: "words on ground-dark",
-			},
-			{
-				role: "fill-mark-on-dark",
-				ref: ["violet", "mark-on-dark"],
-				use: "the mark on ground-dark",
-			},
-			{
-				role: "fill-mark-on-light",
-				ref: ["violet", "mark-on-light"],
-				use: "the mark on ground-light",
-			},
-		],
 		rules: [
 			{
 				text: "white on violet 9 and 10 at least 4.5:1 and Lc 60",

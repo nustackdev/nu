@@ -788,22 +788,15 @@ export const REF: {
 };
 
 // ---------- the domain registry ----------
-// domain({ name, job, file, subspheres: [{ sub, why }], build(mode) -> groups, roles: [...], rules: [...], decisions: [...], proposals: [...] })
+// domain({ name, job, file, subspheres: [{ sub, why }], build(mode) -> groups, rules: [...], decisions: [...], proposals: [...] })
 //   group:  { sub, name, kind: 'scale' | 'set' | 'spectrum', note, items: [{ idx, hex } | { idx, alpha: [hex, a] }], fn?: t => hex (spectrum only) }
-//   role:   { role, ref: [domain, sub, idx] | [sub, idx] (own domain), use }
 //   rule:   { text, why, check: (mode) => ({ ok, value }) }    use get inside
-export interface RoleDef {
-	role: string;
-	ref: readonly [string, string] | readonly [string, string, string];
-	use: string;
-}
 export interface DomainDef {
 	name: string;
 	job: string;
 	file?: string;
 	subspheres: { sub: string; why: string }[];
 	build: (mode: ModeId) => ColorGroup[];
-	roles: RoleDef[];
 	rules: ColorRule[];
 	decisions: string[];
 	proposals: string[];

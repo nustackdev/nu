@@ -164,48 +164,6 @@ export function load(): void {
 				};
 			}),
 		],
-		roles: [
-			{
-				role: "bg-success-soft",
-				ref: ["green", "3"],
-				use: "success badge, banner, field message background",
-			},
-			{ role: "text-success", ref: ["green", "11"], use: "success text and its glyph" },
-			{ role: "text-warning", ref: ["amber", "11"], use: "warning text and its glyph" },
-			{
-				role: "bg-warning-solid",
-				ref: ["amber", "9"],
-				use: "solid warning badge, carries the dark label",
-			},
-			{
-				role: "text-on-warning-solid",
-				ref: ["content", "slate", "on-bright"],
-				use: "label on the amber solid",
-			},
-			{
-				role: "bg-danger-soft",
-				ref: ["red", "3"],
-				use: "error banner, invalid field message background",
-			},
-			{ role: "border-danger", ref: ["red", "7"], use: "border of a danger banner or callout" },
-			{ role: "bg-danger-solid", ref: ["red", "9"], use: "solid error badge, count of failures" },
-			{
-				role: "text-on-danger-solid",
-				ref: ["content", "slate", "on-solid"],
-				use: "label on red, green and azure solids",
-			},
-			{ role: "text-danger", ref: ["red", "11"], use: "error text, invalid field message" },
-			{ role: "text-info", ref: ["azure", "11"], use: "info text and its glyph" },
-			{ role: "dot-running", ref: ["green", "dot"], use: "running: filled circle" },
-			{ role: "dot-starting", ref: ["azure", "dot"], use: "starting: filled circle, pulsing" },
-			{
-				role: "dot-idle",
-				ref: ["slate", "dot"],
-				use: "idle: hollow circle; stopped takes the same value as a filled square",
-			},
-			{ role: "dot-invalid", ref: ["amber", "dot"], use: "invalid: filled triangle" },
-			{ role: "dot-failed", ref: ["red", "dot"], use: "failed: filled diamond" },
-		],
 		rules: [
 			{
 				text: "every 11 at least 4.5:1 and Lc 60 on every surface level",

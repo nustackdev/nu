@@ -44,11 +44,6 @@ export function buildColor(): ColorModel {
 			ModeId,
 			ColorDomain["groups"][ModeId]
 		>,
-		roles: d.roles.map((r) => ({
-			role: r.role,
-			ref: r.ref.length === 2 ? ([d.name, r.ref[0], r.ref[1]] as const) : r.ref,
-			use: r.use,
-		})),
 		rules: d.rules,
 		decisions: d.decisions,
 		proposals: d.proposals,

@@ -19,7 +19,6 @@ interface GoldenGroup {
 interface GoldenDomain {
 	groups: Record<ModeId, GoldenGroup[]>;
 	rules: { text: string; results: Record<ModeId, { ok: boolean; value: string }> }[];
-	roles: { role: string; ref: [string, string, string] }[];
 }
 const golden: { modes: ModeId[]; domains: Record<string, GoldenDomain> } = JSON.parse(
 	readFileSync(new URL("./fixtures/color-golden.json", import.meta.url), "utf8"),
@@ -75,10 +74,6 @@ describe("color golden", () => {
 					});
 				});
 			}
-
-			it("roles equal the golden, as full refs", () => {
-				expect(d.roles.map((r) => ({ role: r.role, ref: [...r.ref] }))).toEqual(g.roles);
-			});
 		});
 	}
 

@@ -53,7 +53,6 @@ const colorStub: ColorModel = {
 			job: "",
 			subspheres: [],
 			groups: d.groups,
-			roles: [],
 			rules: [],
 			decisions: [],
 			proposals: [],

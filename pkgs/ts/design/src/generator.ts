@@ -2,6 +2,7 @@
 
 export { checkColor } from "./color/check.ts";
 export { buildColor, ramps } from "./color/index.ts";
+export { ROLES } from "./color/roles.ts";
 export { buildDocument } from "./document/index.ts";
 export { emitAll } from "./emit/index.ts";
 export { foundations } from "./foundations/index.ts";

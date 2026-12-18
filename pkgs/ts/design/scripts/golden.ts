@@ -39,7 +39,6 @@ const out = {
 						}),
 					),
 				})),
-				roles: d.roles.map((r) => ({ role: r.role, ref: [...r.ref] })),
 			},
 		]),
 	),

@@ -264,50 +264,6 @@ export function load(): void {
 				],
 			},
 		],
-		roles: [
-			{ role: "bg-primary", ref: ["violet", "primary"], use: "the one primary button per view" },
-			{
-				role: "bg-primary-hover",
-				ref: ["violet", "primary-hover"],
-				use: "primary under the pointer",
-			},
-			{
-				role: "border-primary",
-				ref: ["violet", "primary-ring"],
-				use: "1px edge inside a primary fill",
-			},
-			{
-				role: "text-on-primary",
-				ref: ["content", "slate", "on-solid"],
-				use: "label and icon on primary and destructive fills",
-			},
-			{ role: "bg-secondary", ref: ["slate", "secondary"], use: "the default button" },
-			{
-				role: "text-on-secondary",
-				ref: ["content", "slate", "primary"],
-				use: "label on secondary and ghost buttons",
-			},
-			{ role: "bg-destructive", ref: ["red", "destructive"], use: "delete, discard, revoke" },
-			{
-				role: "bg-destructive-press",
-				ref: ["red", "destructive-press"],
-				use: "destructive pressed",
-			},
-			{
-				role: "bg-ghost-hover",
-				ref: ["state", "slate", "hover"],
-				use: "ghost (quiet) button: transparent at rest, the state wash on hover",
-			},
-			{ role: "text-link", ref: ["violet", "link"], use: "links, underlined" },
-			{ role: "text-link-hover", ref: ["violet", "link-hover"], use: "link under the pointer" },
-			{ role: "ring-focus", ref: ["violet", "focus"], use: "keyboard focus on any control" },
-			{ role: "bg-disabled", ref: ["slate", "disabled"], use: "any disabled button fill" },
-			{
-				role: "text-on-disabled",
-				ref: ["slate", "disabled-label"],
-				use: "label on a disabled button",
-			},
-		],
 		rules: [
 			{
 				text: "white label at least 4.5:1 on primary and destructive, at rest, hover and press",

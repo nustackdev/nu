@@ -13,19 +13,19 @@ import {
 import { colorTree, roleTree } from "./color.ts";
 import { DEFAULT_CONTEXT, flatten, merge, Resolved } from "./tree.ts";
 
-export { dtcgColor, PRECISION, type RoleEntry, roleList } from "./color.ts";
+export { dtcgColor, PRECISION, ROLES_SOURCE, roleTree } from "./color.ts";
 export * from "./tree.ts";
 
 const empty = <K extends string>(keys: readonly K[]) =>
 	Object.fromEntries(keys.map((k) => [k, {} as TokenGroup])) as Record<K, TokenGroup>;
 
 /**
- * Colors go per mode, roles into base (an alias holds no value; the mode in effect resolves it), and each
+ * Colors go per mode, the formula's roles into base (an alias holds no value; the mode in effect resolves it), and each
  * foundation's base and scoped trees into the matching sets. A path defined twice anywhere throws.
  */
 export function buildDocument(color: ColorModel, foundations: FoundationSource[]): TokenDocument {
 	const doc: TokenDocument = {
-		base: { role: roleTree(color) },
+		base: { role: roleTree() },
 		scoped: { mode: empty(MODES), pointer: empty(POINTERS) },
 		ramps: Object.fromEntries(
 			MODES.map((m) => {

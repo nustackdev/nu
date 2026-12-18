@@ -18,7 +18,7 @@ const NU = ctx.NU,
 		domains: {},
 	};
 for (const d of NU.DOMAINS) {
-	const dom = { groups: {}, rules: [], roles: [] };
+	const dom = { groups: {}, rules: [] };
 	out.domains[d.name] = dom;
 	for (const m of modes)
 		dom.groups[m] = NU.groups(d.name, m).map((g) => ({
@@ -42,7 +42,5 @@ for (const d of NU.DOMAINS) {
 				}),
 			),
 		});
-	for (const r of d.roles || [])
-		dom.roles.push({ role: r.role, ref: r.ref.length === 2 ? [d.name, ...r.ref] : [...r.ref] });
 }
 process.stdout.write(`${JSON.stringify(out, null, "\t")}\n`);

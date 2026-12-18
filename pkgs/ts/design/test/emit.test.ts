@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { hex } from "../src/color/engine.ts";
 import { buildColor, ramps as generatorRamps } from "../src/color/index.ts";
+import { ROLES } from "../src/color/roles.ts";
 import {
 	buildDocument,
 	type Context,
@@ -10,7 +11,7 @@ import {
 	flatten,
 	isToken,
 	Resolved,
-	roleList,
+	ROLES_SOURCE,
 	sets,
 } from "../src/document/index.ts";
 import { declarations, TYPO_FIELDS } from "../src/emit/format.ts";
@@ -114,11 +115,14 @@ describe("color in the document", () => {
 describe("roles", () => {
 	const roles = flatten(doc.base).filter((f) => f.path.startsWith("role."));
 
-	it("have unique names, all valid DTCG names", () => {
-		const names = roleList(color).map((r) => r.role);
-		expect(new Set(names).size).toBe(names.length);
-		expect(roles.length).toBe(names.length);
-		for (const n of names) expect(n).toMatch(/^[a-z0-9-]+$/);
+	it("are the formula's roles, in its order, under valid DTCG names", () => {
+		expect(roles.map((f) => f.path.slice(5))).toEqual(ROLES.map((r) => r.name));
+		for (const f of roles) expect(f.path.slice(5)).toMatch(/^[a-z0-9-]+$/);
+	});
+
+	it("alias the address the formula binds", () => {
+		for (const [i, f] of roles.entries())
+			expect(f.token.$value).toBe(`{color.${ROLES[i]?.ref.join(".")}}`);
 	});
 
 	it("alias a color primitive that exists in every mode, and hold no value of their own", () => {
@@ -133,8 +137,12 @@ describe("roles", () => {
 		}
 	});
 
-	it("are draft", () => {
-		for (const f of roles) expect(f.token.$extensions?.["dev.nustack"].status).toBe("draft");
+	it("are locked, citing the roles doc", () => {
+		for (const f of roles)
+			expect(f.token.$extensions?.["dev.nustack"]).toEqual({
+				status: "locked",
+				source: ROLES_SOURCE,
+			});
 	});
 });
 
@@ -147,6 +155,12 @@ describe("tokens.css", () => {
 		expect(new Set(names).size).toBe(names.length);
 	});
 
+	it("gives each role its own variable --role-{name}, in every mode block", () => {
+		for (const sel of [":root", ...MODES.map((m) => `[data-mode="${m}"]`)])
+			for (const { name } of ROLES)
+				expect(declared.get(sel)?.has(`--role-${name}`), `${sel} ${name}`).toBe(true);
+	});
+
 	it("declares every token on :root", () => {
 		const r = new Resolved(doc, DEFAULT_CONTEXT);
 		const root = declared.get(":root") as Set<string>;
@@ -157,7 +171,7 @@ describe("tokens.css", () => {
 	it("declares every scoped alias again in each block of its scope", () => {
 		const again = redeclared(doc);
 		// The roles reach mode values, so they must be among them.
-		expect(again.mode.length).toBeGreaterThanOrEqual(roleList(color).length);
+		expect(again.mode.length).toBeGreaterThanOrEqual(ROLES.length);
 		for (const s of Object.keys(SCOPES) as ScopeName[]) {
 			for (const v of SCOPES[s].values) {
 				const block = declared.get(`[${SCOPES[s].attribute}="${v}"]`);
@@ -194,9 +208,30 @@ describe("tailwind.css", () => {
 			expect(root.has(m[1] as string)).toBe(true);
 	});
 
-	it("gives every role a color utility", () => {
-		for (const r of roleList(color))
-			expect(tailwind).toContain(`--color-${r.role}: var(--${r.role});`);
+	it("maps each role into the namespaces of its property only, never into --color", () => {
+		const spaces: Record<string, string[]> = {
+			bg: ["--background-color"],
+			text: ["--text-color", "--caret-color"],
+			border: ["--border-color", "--outline-color", "--ring-color"],
+			ring: ["--ring-color", "--outline-color"],
+			fill: ["--fill"],
+			stroke: ["--stroke"],
+		};
+		for (const { name } of ROLES) {
+			const [head, ...rest] = name.split("-");
+			const reads =
+				tailwind.match(new RegExp(`^\\t--[\\w-]+: var\\(--role-${name}\\);$`, "gm")) ?? [];
+			if (head === "syntax" || head === "ansi") {
+				expect(reads, name).toEqual([]);
+				expect(tailwind, name).toContain(`@utility ${name} {\n\tcolor: var(--role-${name});\n}`);
+				continue;
+			}
+			const want = (spaces[head as string] ?? []).map(
+				(ns) => `\t${ns}-${rest.join("-")}: var(--role-${name});`,
+			);
+			expect(reads.sort(), name).toEqual(want.sort());
+		}
+		expect(tailwind).not.toMatch(/^\t--color-/m);
 	});
 });
 
@@ -331,7 +366,7 @@ describe("generated tokens.ts", () => {
 
 	it("names custom properties the way tokens.css does", () => {
 		expect(cssName("color.status.red.9")).toBe("--status-red-9");
-		expect(cssName("role.bg-canvas")).toBe("--bg-canvas");
+		expect(cssName("role.bg-surface-canvas")).toBe("--role-bg-surface-canvas");
 		expect(cssName("space.4")).toBe("--space-4");
 	});
 });

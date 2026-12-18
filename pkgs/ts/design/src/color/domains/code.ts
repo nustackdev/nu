@@ -474,40 +474,6 @@ export function load(): void {
 			},
 		],
 		build,
-		roles: [
-			{ role: "bg-code", ref: ["slate", "ground"], use: "code blocks, editor, terminal" },
-			{ role: "syntax-text", ref: ["slate", "text"], use: "identifiers, punctuation, plain code" },
-			{ role: "syntax-comment", ref: ["slate", "comment"], use: "comments, docstrings" },
-			{ role: "syntax-keyword", ref: ["red", "keyword"], use: "keywords, storage, operators" },
-			{ role: "syntax-string", ref: ["azure", "string"], use: "strings" },
-			{
-				role: "syntax-constant",
-				ref: ["azure", "constant"],
-				use: "numbers, constants, attributes, properties",
-			},
-			{
-				role: "syntax-function",
-				ref: ["violet", "function"],
-				use: "functions, classes, types (GitHub entity)",
-			},
-			{ role: "syntax-variable", ref: ["orange", "variable"], use: "parameters, variables" },
-			{ role: "syntax-tag", ref: ["green", "tag"], use: "HTML and JSX tags" },
-			{
-				role: "syntax-regexp",
-				ref: ["green", "tag"],
-				use: "regular expressions (GitHub reuses the tag green)",
-			},
-			{ role: "syntax-invalid", ref: ["red", "invalid"], use: "invalid and deprecated code" },
-			{ role: "bg-diff-added-line", ref: ["green", "added-line"], use: "added line" },
-			{
-				role: "bg-diff-removed-word",
-				ref: ["red", "removed-word"],
-				use: "removed characters inside a line",
-			},
-			{ role: "text-diff-added-marker", ref: ["green", "added-marker"], use: "the + sign" },
-			{ role: "ansi-red", ref: ["red", "ansi-red"], use: "terminal red" },
-			{ role: "ansi-bright-red", ref: ["red", "ansi-bright-red"], use: "terminal bright red" },
-		],
 		rules: [
 			{
 				text: "every syntax color at least 4.5:1 and Lc 60 on the code ground",

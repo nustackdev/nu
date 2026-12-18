@@ -260,43 +260,6 @@ export function load(): void {
 				},
 			];
 		},
-		roles: [
-			{
-				role: "bg-tag-{hue}",
-				ref: ["cobalt", "subtler"],
-				use: "tag and chip fill (shown for cobalt)",
-			},
-			{
-				role: "bg-tag-{hue}-hover",
-				ref: ["cobalt", "subtle"],
-				use: "hover and selected interactive tag",
-			},
-			{ role: "border-tag-{hue}", ref: ["cobalt", "subtle"], use: "outlined tag" },
-			{
-				role: "text-tag-{hue}",
-				ref: ["cobalt", "text"],
-				use: "tag text on its fill, also colored text",
-			},
-			{ role: "bg-tag-{hue}-bold", ref: ["cobalt", "bold"], use: "bold tag" },
-			{
-				role: "text-on-tag-bold-{hue}",
-				ref: ["slate", "on-bold-cobalt"],
-				use: "label on a bold tag or avatar",
-			},
-			{ role: "bg-avatar-{hue}", ref: ["pink", "bold"], use: "avatar fill (shown for pink)" },
-			{
-				role: "icon-identity-{hue}",
-				ref: ["emerald", "bold"],
-				use: "project dot, label swatch (shown for emerald)",
-			},
-			{
-				role: "bg-event-{hue}",
-				ref: ["sky", "subtlest"],
-				use: "calendar event, large quiet area (shown for sky)",
-			},
-			{ role: "bg-tag-neutral", ref: ["slate", "subtler"], use: "tag with no color chosen" },
-			{ role: "text-tag-neutral", ref: ["slate", "text"], use: "its text" },
-		],
 		rules: [
 			{
 				text: "tag text at least 4.5:1 and Lc 60 on subtlest and subtler",
