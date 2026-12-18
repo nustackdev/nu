@@ -48,13 +48,11 @@ export function load(): void {
 	const lv = (m: ModeId) => NU.levels(m),
 		wg = (m: ModeId) => NU.washGrounds(m),
 		body = (m: ModeId) => [NU.level(m, "canvas"), NU.level(m, "base")];
-	// NEUTRAL has no share in either mode, so this is undefined and fit falls back to its own k; kept for value identity
-	const slateK = (m: ModeId) => NU.NEUTRAL[NU.base(m)].share;
-	// a value one lightness step past another, kept inside its sub-sphere
+	// a value one lightness step past another, kept inside its sub-sphere. Slate takes the neutral law's band at that
+	// lightness, which is inside slate by construction; a chroma share of the slate cap would tint it past its band
 	const stepFrom = (sub: string, m: ModeId, L: number, n: number, s = ACT.step): Hex => {
-		const L1 = L - n * s,
-			spec = sub === "slate" ? { k: slateK(m) } : {};
-		return NU.fit(sub, sub === "slate" ? NU.neutral(m, L1) : NU.at(sub, L1), L1, spec, m);
+		const L1 = L - n * s;
+		return sub === "slate" ? NU.neutral(m, L1) : NU.fit(sub, NU.at(sub, L1), L1, {}, m);
 	};
 	// white-label fills: identical in both modes, because a solid button is the same object everywhere
 	const fill = (sub: string): Hex[] =>
