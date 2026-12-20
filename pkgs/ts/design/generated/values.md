@@ -589,7 +589,7 @@ Values no scope changes.
 
 | token | CSS | value | status |
 | --- | --- | --- | --- |
-| reduced.duration | `--reduced-duration` | `0.01ms` | proposed |
+| reduced.duration | `--reduced-duration` | `0.01ms` | locked |
 
 ### timing
 

@@ -1,7 +1,7 @@
 // Motion: the duration and easing scales, the pattern values and the holds that sit outside the scale.
 
 import type { FoundationTokens, TokenGroup } from "../types.ts";
-import { locked, ms, proposed, rem } from "./make.ts";
+import { locked, ms, rem } from "./make.ts";
 
 const RULES = "02-foundations/07-motion/01-rules.md";
 const PATTERNS = "02-foundations/07-motion/02-patterns.md";
@@ -34,11 +34,10 @@ const base: TokenGroup = {
 	// Outside the four steps: what every transition becomes under reduced motion.
 	reduced: {
 		$type: "duration",
-		duration: proposed(
-			ms(0.01),
-			RULES,
-			"the doc asks for a near-zero duration, not none, so exits still complete; 0.01ms as the kit uses: under a frame, yet transition end events still fire",
-		),
+		duration: locked(ms(0.01), RULES, {
+			description:
+				"near zero, not none, so exits still complete: under a frame, yet transition end events still fire",
+		}),
 	},
 	// Holds and delays, not transitions: they sit outside the duration scale.
 	timing: {

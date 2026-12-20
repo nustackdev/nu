@@ -5182,10 +5182,10 @@
 				"value": 0.01,
 				"unit": "ms"
 			},
-			"$description": "the doc asks for a near-zero duration, not none, so exits still complete; 0.01ms as the kit uses: under a frame, yet transition end events still fire",
+			"$description": "near zero, not none, so exits still complete: under a frame, yet transition end events still fire",
 			"$extensions": {
 				"dev.nustack": {
-					"status": "proposed",
+					"status": "locked",
 					"source": "02-foundations/07-motion/01-rules.md"
 				}
 			}
