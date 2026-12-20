@@ -36,11 +36,12 @@ function Separator({
 			>
 				<div
 					aria-hidden="true"
-					className={cn("h-px bg-border-subtle", labelAlign === "start" ? "w-4 shrink-0" : "flex-1")}
+					className={cn(
+						"h-px bg-border-subtle",
+						labelAlign === "start" ? "w-4 shrink-0" : "flex-1",
+					)}
 				/>
-				<span className="text-xs text-text-secondary font-display shrink-0">
-					{label}
-				</span>
+				<span className="text-xs text-text-secondary font-display shrink-0">{label}</span>
 				<div
 					aria-hidden="true"
 					className={cn("h-px bg-border-subtle", labelAlign === "end" ? "w-4 shrink-0" : "flex-1")}

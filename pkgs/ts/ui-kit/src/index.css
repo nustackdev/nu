@@ -101,192 +101,192 @@
 :root {
 	/* ground: Dawn, white with the faintest cool lean (hue 264, chroma
 	 * 0.003). The document, cards and menus are pure white. */
-	--ground-deep:            #f7f8fa;
-	--ground:                 #f9fafc;
-	--ground-raised:          #ffffff;
-	--ground-card:            #ffffff;
-	--ground-overlay:         #ffffff;
-	--ground-hover:           #f1f2f4;
+	--ground-deep: #f7f8fa;
+	--ground: #f9fafc;
+	--ground-raised: #ffffff;
+	--ground-card: #ffffff;
+	--ground-overlay: #ffffff;
+	--ground-hover: #f1f2f4;
 
 	/* lines */
-	--line-subtle:            #e5e6e8;
-	--line:                   #d9dadc;
-	--line-strong:            #b3b4b6;
+	--line-subtle: #e5e6e8;
+	--line: #d9dadc;
+	--line-strong: #b3b4b6;
 
 	/* ink: near black, the same faint cool lean */
-	--ink-1:                  #1a1d24;
-	--ink-2:                  #4e5158;
-	--ink-3:                  #6a6d74;
-	--ink-4:                  #8a8e94;
-	--ink-twilight:           #5758af;
+	--ink-1: #1a1d24;
+	--ink-2: #4e5158;
+	--ink-3: #6a6d74;
+	--ink-4: #8a8e94;
+	--ink-twilight: #5758af;
 
 	/* Afterglow Violet: the primary. Hover and pressed go darker in light. */
-	--afterglow:              #8946db;
-	--afterglow-hover:        #7f3ccd;
-	--afterglow-pressed:      #7335bc;
-	--afterglow-ring:         #6e34b3;
-	--afterglow-text:         #7638c0;
-	--afterglow-focus:        #7638c0; /* focus ring */
-	--afterglow-soft:         #ede5fe;
+	--afterglow: #8946db;
+	--afterglow-hover: #7f3ccd;
+	--afterglow-pressed: #7335bc;
+	--afterglow-ring: #6e34b3;
+	--afterglow-text: #7638c0;
+	--afterglow-focus: #7638c0; /* focus ring */
+	--afterglow-soft: #ede5fe;
 
 	/* Starlight Blue: the accent */
-	--starlight:              #1e63b8;
-	--starlight-soft:         #ddebfe;
-	--starlight-line:         #b1cdf4;
+	--starlight: #1e63b8;
+	--starlight-soft: #ddebfe;
+	--starlight-line: #b1cdf4;
 
 	/* secondary states: color, soft, soft-hover, line */
-	--aurora:                 #00713f;
-	--aurora-soft:            #ddf6e4;
-	--aurora-soft-hover:      #cff0d9;
-	--aurora-line:            #a4dab5;
+	--aurora: #00713f;
+	--aurora-soft: #ddf6e4;
+	--aurora-soft-hover: #cff0d9;
+	--aurora-line: #a4dab5;
 
-	--sunset:                 #8d5401;
-	--sunset-soft:            #ffeed4;
-	--sunset-soft-hover:      #fbe4c2;
-	--sunset-line:            #efc68f;
-	--sunset-solid:           #f5a939;
+	--sunset: #8d5401;
+	--sunset-soft: #ffeed4;
+	--sunset-soft-hover: #fbe4c2;
+	--sunset-line: #efc68f;
+	--sunset-solid: #f5a939;
 
-	--ember:                  #bb262c;
-	--ember-soft:             #fee9e7;
-	--ember-soft-hover:       #fededb;
-	--ember-line:             #f5b9b4;
+	--ember: #bb262c;
+	--ember-soft: #fee9e7;
+	--ember-soft-hover: #fededb;
+	--ember-line: #f5b9b4;
 
-	--moonlight:              #1961aa;
-	--moonlight-soft:         #e3f0ff;
-	--moonlight-soft-hover:   #d5e8ff;
-	--moonlight-line:         #afcef3;
+	--moonlight: #1961aa;
+	--moonlight-soft: #e3f0ff;
+	--moonlight-soft-hover: #d5e8ff;
+	--moonlight-line: #afcef3;
 
 	/* destructive fill, white label */
-	--ember-solid:            #bb262c;
-	--ember-solid-hover:      #ae1b24;
-	--ember-solid-pressed:    #a0171f;
-	--ember-solid-ring:       #94151d;
+	--ember-solid: #bb262c;
+	--ember-solid-hover: #ae1b24;
+	--ember-solid-pressed: #a0171f;
+	--ember-solid-ring: #94151d;
 
 	/* chart categorical, Observable 10 with purple and blue first. Use in order */
-	--chart-1:                #a463f2; /* purple */
-	--chart-2:                #4269d0; /* blue */
-	--chart-3:                #bf8c05; /* yellow */
-	--chart-4:                #f46853; /* red */
-	--chart-5:                #49a490; /* cyan */
-	--chart-6:                #3ca951; /* green */
-	--chart-7:                #e16f9d; /* pink */
-	--chart-8:                #7395cd; /* light blue */
-	--chart-9:                #9c6b4e; /* brown */
-	--chart-10:               #91959d; /* gray */
+	--chart-1: #a463f2; /* purple */
+	--chart-2: #4269d0; /* blue */
+	--chart-3: #bf8c05; /* yellow */
+	--chart-4: #f46853; /* red */
+	--chart-5: #49a490; /* cyan */
+	--chart-6: #3ca951; /* green */
+	--chart-7: #e16f9d; /* pink */
+	--chart-8: #7395cd; /* light blue */
+	--chart-9: #9c6b4e; /* brown */
+	--chart-10: #91959d; /* gray */
 
 	/* chart sequential, one blue (hue 266), low to high */
-	--chart-seq-1:            #dee8ff;
-	--chart-seq-2:            #b6caf9;
-	--chart-seq-3:            #8aa9f1;
-	--chart-seq-4:            #5f87e7;
-	--chart-seq-5:            #3a67d0;
-	--chart-seq-6:            #234ca4;
-	--chart-seq-7:            #153470;
+	--chart-seq-1: #dee8ff;
+	--chart-seq-2: #b6caf9;
+	--chart-seq-3: #8aa9f1;
+	--chart-seq-4: #5f87e7;
+	--chart-seq-5: #3a67d0;
+	--chart-seq-6: #234ca4;
+	--chart-seq-7: #153470;
 
 	/* chart diverging, blue to amber through a neutral middle, low to high */
-	--chart-div-1:            #1f3c9c;
-	--chart-div-2:            #466fcb;
-	--chart-div-3:            #8aace4;
-	--chart-div-4:            #e2e5e9;
-	--chart-div-5:            #e4bd81;
-	--chart-div-6:            #cb7e19;
-	--chart-div-7:            #944e00;
+	--chart-div-1: #1f3c9c;
+	--chart-div-2: #466fcb;
+	--chart-div-3: #8aace4;
+	--chart-div-4: #e2e5e9;
+	--chart-div-5: #e4bd81;
+	--chart-div-6: #cb7e19;
+	--chart-div-7: #944e00;
 }
 
 .dark {
 	/* ground: Dusk, hue 264 at half the brand's chroma (0.014 to 0.018).
 	 * Lightness climbs in even steps. */
-	--ground-deep:            #13161d;
-	--ground:                 #15181f;
-	--ground-raised:          #191c24;
-	--ground-card:            #1e222a;
-	--ground-overlay:         #292e37;
-	--ground-hover:           #2e333d;
+	--ground-deep: #13161d;
+	--ground: #15181f;
+	--ground-raised: #191c24;
+	--ground-card: #1e222a;
+	--ground-overlay: #292e37;
+	--ground-hover: #2e333d;
 
 	/* lines */
-	--line-subtle:            #232831;
-	--line:                   #2d323d;
-	--line-strong:            #444a57;
+	--line-subtle: #232831;
+	--line: #2d323d;
+	--line-strong: #444a57;
 
 	/* ink: a faint tint of the ground */
-	--ink-1:                  #eceef4;
-	--ink-2:                  #bcc1cc;
-	--ink-3:                  #9ba2ae;
-	--ink-4:                  #777d8a;
-	--ink-twilight:           #abb2e3;
+	--ink-1: #eceef4;
+	--ink-2: #bcc1cc;
+	--ink-3: #9ba2ae;
+	--ink-4: #777d8a;
+	--ink-twilight: #abb2e3;
 
 	/* Afterglow Violet: the fill is the same in both themes, and so are its
 	 * steps: hover and pressed go darker, so the white label only gains */
-	--afterglow:              #8946db;
-	--afterglow-hover:        #7f3ccd;
-	--afterglow-pressed:      #7335bc;
-	--afterglow-ring:         #6d37ae;
-	--afterglow-text:         #cbaeff;
-	--afterglow-focus:        #a274ec; /* focus ring: brand violet, 4:1 on every surface */
-	--afterglow-soft:         #3e2a5d;
+	--afterglow: #8946db;
+	--afterglow-hover: #7f3ccd;
+	--afterglow-pressed: #7335bc;
+	--afterglow-ring: #6d37ae;
+	--afterglow-text: #cbaeff;
+	--afterglow-focus: #a274ec; /* focus ring: brand violet, 4:1 on every surface */
+	--afterglow-soft: #3e2a5d;
 
 	/* Starlight Blue */
-	--starlight:              #8cbcff;
-	--starlight-soft:         #1e3457;
-	--starlight-line:         #305486;
+	--starlight: #8cbcff;
+	--starlight-soft: #1e3457;
+	--starlight-line: #305486;
 
 	/* secondary states */
-	--aurora:                 #65d391;
-	--aurora-soft:            #153522;
-	--aurora-soft-hover:      #194029;
-	--aurora-line:            #1f613c;
+	--aurora: #65d391;
+	--aurora-soft: #153522;
+	--aurora-soft-hover: #194029;
+	--aurora-line: #1f613c;
 
-	--sunset:                 #f4b353;
-	--sunset-soft:            #3f2b0d;
-	--sunset-soft-hover:      #4a330f;
-	--sunset-line:            #714d14;
-	--sunset-solid:           #f4b353;
+	--sunset: #f4b353;
+	--sunset-soft: #3f2b0d;
+	--sunset-soft-hover: #4a330f;
+	--sunset-line: #714d14;
+	--sunset-solid: #f4b353;
 
-	--ember:                  #ff8781;
-	--ember-soft:             #47201f;
-	--ember-soft-hover:       #542725;
-	--ember-line:             #813937;
+	--ember: #ff8781;
+	--ember-soft: #47201f;
+	--ember-soft-hover: #542725;
+	--ember-line: #813937;
 
-	--moonlight:              #87bffe;
-	--moonlight-soft:         #15304d;
-	--moonlight-soft-hover:   #1a395b;
-	--moonlight-line:         #2a5685;
+	--moonlight: #87bffe;
+	--moonlight-soft: #15304d;
+	--moonlight-soft-hover: #1a395b;
+	--moonlight-line: #2a5685;
 
 	/* destructive fill: hover and pressed go darker, as in light */
-	--ember-solid:            #c72c34;
-	--ember-solid-hover:      #b82530;
-	--ember-solid-pressed:    #a51d27;
-	--ember-solid-ring:       #a01722;
+	--ember-solid: #c72c34;
+	--ember-solid-hover: #b82530;
+	--ember-solid-pressed: #a51d27;
+	--ember-solid-ring: #a01722;
 
 	/* chart categorical, Observable 10 with purple and blue first. Use in order */
-	--chart-1:                #a463f2; /* purple */
-	--chart-2:                #4269d0; /* blue */
-	--chart-3:                #efb118; /* yellow */
-	--chart-4:                #ff725c; /* red */
-	--chart-5:                #6cc5b0; /* cyan */
-	--chart-6:                #3ca951; /* green */
-	--chart-7:                #ff8ab7; /* pink */
-	--chart-8:                #97bbf5; /* light blue */
-	--chart-9:                #9c6b4e; /* brown */
-	--chart-10:               #9498a0; /* gray */
+	--chart-1: #a463f2; /* purple */
+	--chart-2: #4269d0; /* blue */
+	--chart-3: #efb118; /* yellow */
+	--chart-4: #ff725c; /* red */
+	--chart-5: #6cc5b0; /* cyan */
+	--chart-6: #3ca951; /* green */
+	--chart-7: #ff8ab7; /* pink */
+	--chart-8: #97bbf5; /* light blue */
+	--chart-9: #9c6b4e; /* brown */
+	--chart-10: #9498a0; /* gray */
 
 	/* chart sequential, one blue (hue 266), low to high */
-	--chart-seq-1:            #27365c;
-	--chart-seq-2:            #314a83;
-	--chart-seq-3:            #3d63b0;
-	--chart-seq-4:            #4b7dd9;
-	--chart-seq-5:            #669bf1;
-	--chart-seq-6:            #8cb9fe;
-	--chart-seq-7:            #bad6fe;
+	--chart-seq-1: #27365c;
+	--chart-seq-2: #314a83;
+	--chart-seq-3: #3d63b0;
+	--chart-seq-4: #4b7dd9;
+	--chart-seq-5: #669bf1;
+	--chart-seq-6: #8cb9fe;
+	--chart-seq-7: #bad6fe;
 
 	/* chart diverging, blue to amber through a neutral middle, low to high */
-	--chart-div-1:            #9bbeff;
-	--chart-div-2:            #688fe8;
-	--chart-div-3:            #4b66a8;
-	--chart-div-4:            #4b4d52;
-	--chart-div-5:            #986528;
-	--chart-div-6:            #d28a21;
-	--chart-div-7:            #ffb845;
+	--chart-div-1: #9bbeff;
+	--chart-div-2: #688fe8;
+	--chart-div-3: #4b66a8;
+	--chart-div-4: #4b4d52;
+	--chart-div-5: #986528;
+	--chart-div-6: #d28a21;
+	--chart-div-7: #ffb845;
 }
 
 /* ============================== L2: kit roles =============================
@@ -298,96 +298,96 @@
 :root,
 .dark {
 	/* backgrounds */
-	--bg-canvas:              var(--ground);
-	--bg-surface:             var(--ground-card);
-	--bg-elevated:            var(--ground-overlay);
-	--bg-sunken:              var(--ground-deep);
+	--bg-canvas: var(--ground);
+	--bg-surface: var(--ground-card);
+	--bg-elevated: var(--ground-overlay);
+	--bg-sunken: var(--ground-deep);
 
 	/* text */
-	--text-primary:           var(--ink-1);
-	--text-secondary:         var(--ink-2);
-	--text-muted:             var(--ink-3);
-	--text-inverse:           #ffffff;
+	--text-primary: var(--ink-1);
+	--text-secondary: var(--ink-2);
+	--text-muted: var(--ink-3);
+	--text-inverse: #ffffff;
 
 	/* borders: solid tinted lines in both themes */
-	--border-subtle:          var(--line-subtle);
-	--border-default:         var(--line);
-	--border-strong:          var(--line-strong);
+	--border-subtle: var(--line-subtle);
+	--border-default: var(--line);
+	--border-strong: var(--line-strong);
 
 	/* accent: Afterglow Violet. Fill as text fails on dark, so text and
 	 * icons use accent-text. */
-	--accent:                 var(--afterglow);
-	--accent-hover:           var(--afterglow-hover);
-	--accent-pressed:         var(--afterglow-pressed);
-	--accent-fg:              #ffffff;
-	--accent-text:            var(--afterglow-text);
-	--accent-soft:            var(--afterglow-soft);
-	--accent-line:            color-mix(in oklab, var(--afterglow) 44%, transparent);
+	--accent: var(--afterglow);
+	--accent-hover: var(--afterglow-hover);
+	--accent-pressed: var(--afterglow-pressed);
+	--accent-fg: #ffffff;
+	--accent-text: var(--afterglow-text);
+	--accent-soft: var(--afterglow-soft);
+	--accent-line: color-mix(in oklab, var(--afterglow) 44%, transparent);
 
 	/* accent-2: Starlight Blue */
-	--accent-2:               var(--starlight);
-	--accent-2-soft:          var(--starlight-soft);
-	--accent-2-wash:          var(--starlight-soft);
-	--accent-2-line:          var(--starlight-line);
-	--accent-2-hover:         color-mix(in oklab, var(--starlight) 70%, var(--ink-1));
+	--accent-2: var(--starlight);
+	--accent-2-soft: var(--starlight-soft);
+	--accent-2-wash: var(--starlight-soft);
+	--accent-2-line: var(--starlight-line);
+	--accent-2-hover: color-mix(in oklab, var(--starlight) 70%, var(--ink-1));
 
 	/* status: color is text and icons, wash is the soft fill, line borders it */
-	--status-ok:              var(--aurora);
-	--status-ok-wash:         var(--aurora-soft);
-	--status-ok-line:         var(--aurora-line);
+	--status-ok: var(--aurora);
+	--status-ok-wash: var(--aurora-soft);
+	--status-ok-line: var(--aurora-line);
 
-	--status-warn:            var(--sunset);
-	--status-warn-wash:       var(--sunset-soft);
-	--status-warn-line:       var(--sunset-line);
+	--status-warn: var(--sunset);
+	--status-warn-wash: var(--sunset-soft);
+	--status-warn-line: var(--sunset-line);
 
-	--status-danger:          var(--ember);
-	--status-danger-wash:     var(--ember-soft);
-	--status-danger-line:     var(--ember-line);
+	--status-danger: var(--ember);
+	--status-danger-wash: var(--ember-soft);
+	--status-danger-line: var(--ember-line);
 
-	--status-info:            var(--moonlight);
-	--status-info-wash:       var(--moonlight-soft);
-	--status-info-line:       var(--moonlight-line);
+	--status-info: var(--moonlight);
+	--status-info-wash: var(--moonlight-soft);
+	--status-info-line: var(--moonlight-line);
 
 	/* destructive fill, white label (text-inverse) */
-	--status-danger-solid:         var(--ember-solid);
-	--status-danger-solid-hover:   var(--ember-solid-hover);
+	--status-danger-solid: var(--ember-solid);
+	--status-danger-solid-hover: var(--ember-solid-hover);
 	--status-danger-solid-pressed: var(--ember-solid-pressed);
 
 	/* focus ring */
-	--ring:                   var(--afterglow-focus);
+	--ring: var(--afterglow-focus);
 
 	/* tree geometry. One left edge per depth: pad + depth * indent, then the
 	 * icon lane, then the title. An app retunes a tree by overriding these. */
-	--tree-row:               1.75rem;   /* 28  row height */
-	--tree-row-gap:           1px;       /* between rows, so two fills never touch */
-	--tree-row-pad:           0.375rem;  /* 6   before the lane */
-	--tree-row-pad-end:       0.25rem;   /* 4   after the actions */
-	--tree-lane:              1.25rem;   /* 20  icon / chevron lane */
-	--tree-gap:               0.375rem;  /* 6   lane to title */
-	--tree-indent:            1rem;      /* 16  per level */
+	--tree-row: 1.75rem; /* 28  row height */
+	--tree-row-gap: 1px; /* between rows, so two fills never touch */
+	--tree-row-pad: 0.375rem; /* 6   before the lane */
+	--tree-row-pad-end: 0.25rem; /* 4   after the actions */
+	--tree-lane: 1.25rem; /* 20  icon / chevron lane */
+	--tree-gap: 0.375rem; /* 6   lane to title */
+	--tree-indent: 1rem; /* 16  per level */
 
 	/* media: what sits on a picture (the video controls). The picture is the
 	 * same in both themes, so these are too: white on a fixed Dusk scrim, and
 	 * the played run in Afterglow, which already holds one value in both. */
-	--media-fg:               #ffffff;
-	--media-fg-muted:         rgb(255 255 255 / 0.72);
-	--media-track:            rgb(255 255 255 / 0.26);
-	--media-buffer:           rgb(255 255 255 / 0.44);
-	--media-hover:            rgb(255 255 255 / 0.14);
-	--media-scrim:            rgb(19 22 29 / 0.74);   /* Dusk ground-deep */
-	--media-chip:             #292e37;                /* Dusk ground-overlay */
-	--media-chip-line:        rgb(255 255 255 / 0.12);
+	--media-fg: #ffffff;
+	--media-fg-muted: rgb(255 255 255 / 0.72);
+	--media-track: rgb(255 255 255 / 0.26);
+	--media-buffer: rgb(255 255 255 / 0.44);
+	--media-hover: rgb(255 255 255 / 0.14);
+	--media-scrim: rgb(19 22 29 / 0.74); /* Dusk ground-deep */
+	--media-chip: #292e37; /* Dusk ground-overlay */
+	--media-chip-line: rgb(255 255 255 / 0.12);
 
 	/* syntax: what a code view colors by role. Eight roles and no more, so
 	 * code reads as text with a few accents rather than a fruit salad. */
-	--syntax-keyword:         var(--afterglow-text);
-	--syntax-string:          var(--aurora);
-	--syntax-constant:        var(--starlight);
-	--syntax-function:        var(--starlight);
-	--syntax-type:            var(--sunset);
-	--syntax-meta:            var(--sunset);
-	--syntax-comment:         var(--ink-3);
-	--syntax-punct:           var(--ink-2);
+	--syntax-keyword: var(--afterglow-text);
+	--syntax-string: var(--aurora);
+	--syntax-constant: var(--starlight);
+	--syntax-function: var(--starlight);
+	--syntax-type: var(--sunset);
+	--syntax-meta: var(--sunset);
+	--syntax-comment: var(--ink-3);
+	--syntax-punct: var(--ink-2);
 }
 
 /* ============================== L2: light (Dawn) ========================== */
@@ -398,41 +398,41 @@
 	 * the tokens. */
 	color-scheme: light;
 
-	--bg-overlay:             color-mix(in oklab, var(--ink-1) 24%, transparent);
+	--bg-overlay: color-mix(in oklab, var(--ink-1) 24%, transparent);
 
 	/* elevation, three levels over flat (level 0 has no shadow, a border only).
 	 * Soft, tinted by the ink. Each level: a tight contact shadow plus an
 	 * ambient one, both growing with height. */
-	--elevation-raised:       0 1px 1px rgb(26 29 36 / 0.04), 0 1px 3px rgb(26 29 36 / 0.06);
-	--elevation-floating:     0 2px 4px rgb(26 29 36 / 0.05), 0 6px 16px rgb(26 29 36 / 0.08);
-	--elevation-modal:        0 4px 8px rgb(26 29 36 / 0.05), 0 20px 48px rgb(26 29 36 / 0.12);
+	--elevation-raised: 0 1px 1px rgb(26 29 36 / 0.04), 0 1px 3px rgb(26 29 36 / 0.06);
+	--elevation-floating: 0 2px 4px rgb(26 29 36 / 0.05), 0 6px 16px rgb(26 29 36 / 0.08);
+	--elevation-modal: 0 4px 8px rgb(26 29 36 / 0.05), 0 20px 48px rgb(26 29 36 / 0.12);
 
 	/* one hover and one press for every surface: a wash of ink, so it shares
 	 * the ground's tint, reads on any surface and stacks (a chevron hovered
 	 * on a hovered row still shows). Never a hue. */
-	--bg-hover:               color-mix(in oklab, var(--ink-1) 5%, transparent);
-	--bg-press:               color-mix(in oklab, var(--ink-1) 9%, transparent);
+	--bg-hover: color-mix(in oklab, var(--ink-1) 5%, transparent);
+	--bg-press: color-mix(in oklab, var(--ink-1) 9%, transparent);
 	/* the third step, for things already washed at rest (soft buttons) */
-	--bg-press-strong:        color-mix(in oklab, var(--ink-1) 13%, transparent);
+	--bg-press-strong: color-mix(in oklab, var(--ink-1) 13%, transparent);
 	/* the same steps baked onto an elevated fill (secondary buttons), opaque
 	 * so the control keeps its own surface while it reacts */
-	--bg-elevated-hover:      color-mix(in oklab, var(--bg-elevated), var(--ink-1) 5%);
-	--bg-elevated-press:      color-mix(in oklab, var(--bg-elevated), var(--ink-1) 9%);
+	--bg-elevated-hover: color-mix(in oklab, var(--bg-elevated), var(--ink-1) 5%);
+	--bg-elevated-press: color-mix(in oklab, var(--bg-elevated), var(--ink-1) 9%);
 	/* selected text and cells: a Starlight tint, the one hue a selection may carry */
-	--bg-selection:           color-mix(in oklab, var(--starlight) 18%, transparent);
+	--bg-selection: color-mix(in oklab, var(--starlight) 18%, transparent);
 
 	/* labels on solid fills */
-	--accent-2-fg:            #ffffff;
-	--status-ok-fg:           var(--ground-overlay);
-	--status-warn-fg:         var(--ink-1);
-	--status-danger-fg:       var(--ground-overlay);
-	--status-info-fg:         var(--ground-overlay);
+	--accent-2-fg: #ffffff;
+	--status-ok-fg: var(--ground-overlay);
+	--status-warn-fg: var(--ink-1);
+	--status-danger-fg: var(--ground-overlay);
+	--status-info-fg: var(--ground-overlay);
 
 	/* tree rows (components/data/tree.tsx): ground steps like every other
 	 * hover. Hover, a highlighted row (eg open elsewhere), the selected row. */
-	--tree-hover:             var(--bg-hover);
-	--tree-highlight:         color-mix(in oklab, var(--bg-hover) 50%, transparent);
-	--tree-selected:          var(--bg-press);
+	--tree-hover: var(--bg-hover);
+	--tree-highlight: color-mix(in oklab, var(--bg-hover) 50%, transparent);
+	--tree-selected: var(--bg-press);
 }
 
 /* ============================== L2: dark (Dusk) =========================== */
@@ -440,32 +440,35 @@
 	/* See :root. Without it a dark page gets a white scrollbar. */
 	color-scheme: dark;
 
-	--bg-overlay:             color-mix(in oklab, var(--ground-deep) 65%, transparent);
+	--bg-overlay: color-mix(in oklab, var(--ground-deep) 65%, transparent);
 
 	/* elevation in dark: the same three levels, shadows far heavier to read
 	 * on a dark ground, plus a faint top highlight that catches the edge */
-	--elevation-raised:       inset 0 1px 0 rgb(255 255 255 / 0.03), 0 1px 2px rgb(0 0 0 / 0.3);
-	--elevation-floating:     inset 0 1px 0 rgb(255 255 255 / 0.05), 0 2px 4px rgb(0 0 0 / 0.24), 0 8px 20px rgb(0 0 0 / 0.3);
-	--elevation-modal:        inset 0 1px 0 rgb(255 255 255 / 0.05), 0 8px 16px rgb(0 0 0 / 0.26), 0 24px 56px rgb(0 0 0 / 0.34);
+	--elevation-raised: inset 0 1px 0 rgb(255 255 255 / 0.03), 0 1px 2px rgb(0 0 0 / 0.3);
+	--elevation-floating:
+		inset 0 1px 0 rgb(255 255 255 / 0.05), 0 2px 4px rgb(0 0 0 / 0.24), 0 8px 20px rgb(0 0 0 / 0.3);
+	--elevation-modal:
+		inset 0 1px 0 rgb(255 255 255 / 0.05), 0 8px 16px rgb(0 0 0 / 0.26),
+		0 24px 56px rgb(0 0 0 / 0.34);
 
 	/* hover and press washes, a little stronger on a dark ground */
-	--bg-hover:               color-mix(in oklab, var(--ink-1) 7%, transparent);
-	--bg-press:               color-mix(in oklab, var(--ink-1) 11%, transparent);
-	--bg-press-strong:        color-mix(in oklab, var(--ink-1) 15%, transparent);
-	--bg-elevated-hover:      color-mix(in oklab, var(--bg-elevated), var(--ink-1) 7%);
-	--bg-elevated-press:      color-mix(in oklab, var(--bg-elevated), var(--ink-1) 11%);
-	--bg-selection:           color-mix(in oklab, var(--starlight) 24%, transparent);
+	--bg-hover: color-mix(in oklab, var(--ink-1) 7%, transparent);
+	--bg-press: color-mix(in oklab, var(--ink-1) 11%, transparent);
+	--bg-press-strong: color-mix(in oklab, var(--ink-1) 15%, transparent);
+	--bg-elevated-hover: color-mix(in oklab, var(--bg-elevated), var(--ink-1) 7%);
+	--bg-elevated-press: color-mix(in oklab, var(--bg-elevated), var(--ink-1) 11%);
+	--bg-selection: color-mix(in oklab, var(--starlight) 24%, transparent);
 
 	/* labels on solid fills */
-	--accent-2-fg:            var(--ground);
-	--status-ok-fg:           var(--ground-deep);
-	--status-warn-fg:         var(--ground-deep);
-	--status-danger-fg:       var(--ground-deep);
-	--status-info-fg:         var(--ground-deep);
+	--accent-2-fg: var(--ground);
+	--status-ok-fg: var(--ground-deep);
+	--status-warn-fg: var(--ground-deep);
+	--status-danger-fg: var(--ground-deep);
+	--status-info-fg: var(--ground-deep);
 
-	--tree-hover:             var(--bg-hover);
-	--tree-highlight:         color-mix(in oklab, var(--bg-hover) 50%, transparent);
-	--tree-selected:          var(--bg-press);
+	--tree-hover: var(--bg-hover);
+	--tree-highlight: color-mix(in oklab, var(--bg-hover) 50%, transparent);
+	--tree-selected: var(--bg-press);
 }
 
 /* ============================== on-media ==================================
@@ -475,19 +478,19 @@
  * Menus and tooltips portal out of it and keep the page theme.
  * ==========================================================================*/
 .on-media {
-	--text-primary:           var(--media-fg);
-	--text-secondary:         var(--media-fg-muted);
-	--text-muted:             var(--media-fg);   /* a lone glyph rests white on a picture */
-	--bg-canvas:              transparent;       /* ring offsets */
-	--bg-surface:             var(--media-fg);   /* slider thumb */
-	--bg-hover:               var(--media-hover);
-	--bg-press:               var(--media-track);
-	--bg-press-strong:        var(--media-buffer);
-	--bg-elevated:            var(--media-chip);
-	--border-subtle:          var(--media-chip-line);
-	--border-default:         var(--media-chip-line);
-	--border-strong:          var(--media-fg);
-	--ring:                   var(--media-fg);
+	--text-primary: var(--media-fg);
+	--text-secondary: var(--media-fg-muted);
+	--text-muted: var(--media-fg); /* a lone glyph rests white on a picture */
+	--bg-canvas: transparent; /* ring offsets */
+	--bg-surface: var(--media-fg); /* slider thumb */
+	--bg-hover: var(--media-hover);
+	--bg-press: var(--media-track);
+	--bg-press-strong: var(--media-buffer);
+	--bg-elevated: var(--media-chip);
+	--border-subtle: var(--media-chip-line);
+	--border-default: var(--media-chip-line);
+	--border-strong: var(--media-fg);
+	--ring: var(--media-fg);
 	color: var(--text-primary);
 }
 
@@ -646,13 +649,21 @@ body {
 [data-slot="table-frame"][data-pinned] > table:not([data-unpinned]) {
 	overflow: clip;
 }
-[data-slot="table-frame"][data-pinned] > table:not([data-unpinned]) > * > tr > :first-child:not([colspan]) {
+[data-slot="table-frame"][data-pinned]
+	> table:not([data-unpinned])
+	> *
+	> tr
+	> :first-child:not([colspan]) {
 	position: sticky;
 	inset-inline-start: 0;
 	z-index: 1;
 }
 /* Over a sticky header's other cells, which sit over the body. */
-[data-slot="table-frame"][data-pinned] > table:not([data-unpinned]) > thead > tr > :first-child:not([colspan]) {
+[data-slot="table-frame"][data-pinned]
+	> table:not([data-unpinned])
+	> thead
+	> tr
+	> :first-child:not([colspan]) {
 	z-index: 3;
 }
 
@@ -660,25 +671,47 @@ body {
  * ladder as `table.row` in lib/recipes.ts), so the row still reads as one.
  * In the components layer, so a cell's own fill (the header's tint) wins. */
 @layer components {
-	[data-slot="table-frame"][data-pinned] > table:not([data-unpinned]) > * > tr > :first-child:not([colspan]) {
+	[data-slot="table-frame"][data-pinned]
+		> table:not([data-unpinned])
+		> *
+		> tr
+		> :first-child:not([colspan]) {
 		background-color: var(--table-ground, var(--bg-canvas));
-		background-image: linear-gradient(var(--table-wash, transparent), var(--table-wash, transparent));
+		background-image: linear-gradient(
+			var(--table-wash, transparent),
+			var(--table-wash, transparent)
+		);
 	}
-	[data-slot="table-frame"][data-pinned] > table[data-variant="striped"] > tbody > tr:nth-child(even) {
+	[data-slot="table-frame"][data-pinned]
+		> table[data-variant="striped"]
+		> tbody
+		> tr:nth-child(even) {
 		--table-wash: color-mix(in oklab, var(--bg-hover) 50%, transparent);
 	}
 	[data-slot="table-frame"][data-pinned] > table > tbody > tr:hover,
-	[data-slot="table-frame"][data-pinned] > table > tbody > tr:has(> [role="gridcell"]:focus-visible) {
+	[data-slot="table-frame"][data-pinned]
+		> table
+		> tbody
+		> tr:has(> [role="gridcell"]:focus-visible) {
 		--table-wash: var(--bg-hover);
 	}
 	[data-slot="table-frame"][data-pinned] > table > tbody > tr[data-state="selected"] {
 		--table-wash: var(--bg-press);
 	}
 	/* Once the columns slide under it, a line marks where they go. */
-	[data-slot="table-frame"][data-pinned][data-scrolled] > table:not([data-unpinned]) > * > tr > :first-child:not([colspan]) {
+	[data-slot="table-frame"][data-pinned][data-scrolled]
+		> table:not([data-unpinned])
+		> *
+		> tr
+		> :first-child:not([colspan]) {
 		box-shadow: inset -1px 0 0 var(--border-default);
 	}
-	[dir="rtl"] [data-slot="table-frame"][data-pinned][data-scrolled] > table:not([data-unpinned]) > * > tr > :first-child:not([colspan]) {
+	[dir="rtl"]
+		[data-slot="table-frame"][data-pinned][data-scrolled]
+		> table:not([data-unpinned])
+		> *
+		> tr
+		> :first-child:not([colspan]) {
 		box-shadow: inset 1px 0 0 var(--border-default);
 	}
 }

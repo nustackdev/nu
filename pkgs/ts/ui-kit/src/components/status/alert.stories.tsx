@@ -20,18 +20,18 @@ function Sample({ tone }: { tone?: "neutral" | "info" | "ok" | "warn" | "danger"
 export const Default: StoryObj = {
 	render: () => (
 		<div className="p-8 max-w-lg">
-				<Sample tone="info" />
-			</div>
+			<Sample tone="info" />
+		</div>
 	),
 };
 
 export const Matrix: StoryObj = {
 	render: () => (
 		<div className="p-8 max-w-lg space-y-3">
-				{TONES.map((t) => (
-					<Sample key={t} tone={t} />
-				))}
-			</div>
+			{TONES.map((t) => (
+				<Sample key={t} tone={t} />
+			))}
+		</div>
 	),
 };
 

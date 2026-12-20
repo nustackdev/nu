@@ -71,10 +71,7 @@ function useFold(nav: React.RefObject<HTMLElement | null>) {
 	}, [nav]);
 }
 
-export function Breadcrumb({
-	className,
-	...props
-}: React.HTMLAttributes<HTMLElement>) {
+export function Breadcrumb({ className, ...props }: React.HTMLAttributes<HTMLElement>) {
 	const ref = useRef<HTMLElement>(null);
 	useFold(ref);
 	return (
@@ -88,10 +85,7 @@ export function Breadcrumb({
 	);
 }
 
-export function BreadcrumbList({
-	className,
-	...props
-}: React.OlHTMLAttributes<HTMLOListElement>) {
+export function BreadcrumbList({ className, ...props }: React.OlHTMLAttributes<HTMLOListElement>) {
 	return (
 		<ol
 			data-slot="breadcrumb-list"
@@ -110,8 +104,7 @@ export function BreadcrumbList({
 	);
 }
 
-export interface BreadcrumbItemProps
-	extends React.LiHTMLAttributes<HTMLLIElement> {
+export interface BreadcrumbItemProps extends React.LiHTMLAttributes<HTMLLIElement> {
 	/**
 	 * What the crumb is, before its text: a 16px glyph (an `Icon`, a lucide
 	 * svg, an emoji) or a small control holding one. It never shrinks, so a
@@ -121,12 +114,7 @@ export interface BreadcrumbItemProps
 	icon?: React.ReactNode;
 }
 
-export function BreadcrumbItem({
-	className,
-	icon,
-	children,
-	...props
-}: BreadcrumbItemProps) {
+export function BreadcrumbItem({ className, icon, children, ...props }: BreadcrumbItemProps) {
 	return (
 		<li
 			data-slot="breadcrumb-item"
@@ -146,16 +134,11 @@ export function BreadcrumbItem({
 	);
 }
 
-export interface BreadcrumbLinkProps
-	extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
+export interface BreadcrumbLinkProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
 	asChild?: boolean;
 }
 
-export function BreadcrumbLink({
-	className,
-	asChild = false,
-	...props
-}: BreadcrumbLinkProps) {
+export function BreadcrumbLink({ className, asChild = false, ...props }: BreadcrumbLinkProps) {
 	const Comp = asChild ? SlotPrimitive.Root : "a";
 	return (
 		<Comp
@@ -174,10 +157,7 @@ export function BreadcrumbLink({
 
 // Current page: rendered as non-link, aria-current="page". Reads as the terminal
 // crumb in the trail.
-export function BreadcrumbPage({
-	className,
-	...props
-}: React.HTMLAttributes<HTMLSpanElement>) {
+export function BreadcrumbPage({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>) {
 	return (
 		<span
 			role="link"
@@ -190,25 +170,17 @@ export function BreadcrumbPage({
 	);
 }
 
-export interface BreadcrumbSeparatorProps
-	extends React.HTMLAttributes<HTMLLIElement> {
+export interface BreadcrumbSeparatorProps extends React.HTMLAttributes<HTMLLIElement> {
 	children?: React.ReactNode;
 }
 
-export function BreadcrumbSeparator({
-	className,
-	children,
-	...props
-}: BreadcrumbSeparatorProps) {
+export function BreadcrumbSeparator({ className, children, ...props }: BreadcrumbSeparatorProps) {
 	return (
 		<li
 			role="presentation"
 			aria-hidden="true"
 			data-slot="breadcrumb-separator"
-			className={cn(
-				"inline-flex items-center text-text-muted [&>svg]:size-3.5",
-				className,
-			)}
+			className={cn("inline-flex items-center text-text-muted [&>svg]:size-3.5", className)}
 			{...props}
 		>
 			{children ?? <ChevronRight />}
@@ -218,19 +190,13 @@ export function BreadcrumbSeparator({
 
 // Ellipsis condenses middle crumbs. Non-interactive by default; a Popover
 // integration can layer on later per primitives.md §Breadcrumb.
-export function BreadcrumbEllipsis({
-	className,
-	...props
-}: React.HTMLAttributes<HTMLSpanElement>) {
+export function BreadcrumbEllipsis({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>) {
 	return (
 		<span
 			role="presentation"
 			aria-hidden="true"
 			data-slot="breadcrumb-ellipsis"
-			className={cn(
-				"inline-flex size-4 items-center justify-center text-text-muted",
-				className,
-			)}
+			className={cn("inline-flex size-4 items-center justify-center text-text-muted", className)}
 			{...props}
 		>
 			<MoreHorizontal className="size-3.5" />

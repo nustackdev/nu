@@ -48,41 +48,41 @@ function BasicSelect(props: {
 export const Default: StoryObj = {
 	render: () => (
 		<div className="p-8">
-				<BasicSelect />
-			</div>
+			<BasicSelect />
+		</div>
 	),
 };
 
 export const Matrix: StoryObj = {
 	render: () => (
 		<div className="p-8 space-y-6">
-				<div>
-					<div className="mb-3 font-mono text-xs uppercase tracking-widest text-text-muted">
-						variants x sizes
-					</div>
-					<div className="space-y-3">
-						{VARIANTS.map((v) => (
-							<div key={v} className="flex items-start gap-3">
-								<div className="w-20 pt-2 font-mono text-xs text-text-muted">{v}</div>
-								{SIZES.map((s) => (
-									<BasicSelect key={s} size={s} variant={v} />
-								))}
-							</div>
-						))}
-					</div>
+			<div>
+				<div className="mb-3 font-mono text-xs uppercase tracking-widest text-text-muted">
+					variants x sizes
 				</div>
-
-				<div>
-					<div className="mb-3 font-mono text-xs uppercase tracking-widest text-text-muted">
-						states
-					</div>
-					<div className="flex flex-wrap gap-3">
-						<BasicSelect />
-						<BasicSelect disabled />
-						<BasicSelect invalid />
-					</div>
+				<div className="space-y-3">
+					{VARIANTS.map((v) => (
+						<div key={v} className="flex items-start gap-3">
+							<div className="w-20 pt-2 font-mono text-xs text-text-muted">{v}</div>
+							{SIZES.map((s) => (
+								<BasicSelect key={s} size={s} variant={v} />
+							))}
+						</div>
+					))}
 				</div>
 			</div>
+
+			<div>
+				<div className="mb-3 font-mono text-xs uppercase tracking-widest text-text-muted">
+					states
+				</div>
+				<div className="flex flex-wrap gap-3">
+					<BasicSelect />
+					<BasicSelect disabled />
+					<BasicSelect invalid />
+				</div>
+			</div>
+		</div>
 	),
 };
 

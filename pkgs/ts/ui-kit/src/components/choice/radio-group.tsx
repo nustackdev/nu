@@ -56,12 +56,7 @@ export interface RadioGroupItemProps
 	invalid?: boolean;
 }
 
-export function RadioGroupItem({
-	className,
-	size,
-	invalid,
-	...props
-}: RadioGroupItemProps) {
+export function RadioGroupItem({ className, size, invalid, ...props }: RadioGroupItemProps) {
 	const dotSize = radioIndicatorSizes[size ?? "md"];
 	return (
 		<RadioGroupPrimitive.Item

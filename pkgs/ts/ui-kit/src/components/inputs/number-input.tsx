@@ -45,10 +45,7 @@ const stepperSizes = {
 } as const;
 
 export interface NumberInputProps
-	extends Omit<
-			React.InputHTMLAttributes<HTMLInputElement>,
-			"value" | "onChange" | "type" | "size"
-		>,
+	extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type" | "size">,
 		VariantProps<typeof numberInputVariants> {
 	value?: number | null;
 	onValueChange?: (value: number | null) => void;
@@ -141,8 +138,7 @@ export function NumberInput({
 
 	const bump = (delta: number) => {
 		if (disabled || props.readOnly) return;
-		const base =
-			draft === "" || draft === "-" ? 0 : Number(draft);
+		const base = draft === "" || draft === "-" ? 0 : Number(draft);
 		if (!Number.isFinite(base)) return;
 		const next = clamp(base + delta);
 		setDraft(String(next));

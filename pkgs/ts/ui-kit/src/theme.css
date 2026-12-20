@@ -15,83 +15,83 @@
 /* ============================== L3: Tailwind v4 =========================== */
 @theme inline {
 	/* backgrounds */
-	--color-bg-canvas:            var(--bg-canvas);
-	--color-bg-surface:           var(--bg-surface);
-	--color-bg-elevated:          var(--bg-elevated);
-	--color-bg-sunken:            var(--bg-sunken);
-	--color-bg-overlay:           var(--bg-overlay);
-	--color-bg-hover:             var(--bg-hover);
-	--color-bg-press:             var(--bg-press);
-	--color-bg-press-strong:      var(--bg-press-strong);
-	--color-bg-elevated-hover:    var(--bg-elevated-hover);
-	--color-bg-elevated-press:    var(--bg-elevated-press);
-	--color-bg-selection:         var(--bg-selection);
+	--color-bg-canvas: var(--bg-canvas);
+	--color-bg-surface: var(--bg-surface);
+	--color-bg-elevated: var(--bg-elevated);
+	--color-bg-sunken: var(--bg-sunken);
+	--color-bg-overlay: var(--bg-overlay);
+	--color-bg-hover: var(--bg-hover);
+	--color-bg-press: var(--bg-press);
+	--color-bg-press-strong: var(--bg-press-strong);
+	--color-bg-elevated-hover: var(--bg-elevated-hover);
+	--color-bg-elevated-press: var(--bg-elevated-press);
+	--color-bg-selection: var(--bg-selection);
 
 	/* elevation: shadow-raised / -floating / -modal, per theme. Components use
 	 * these three and nothing else (no shadow-sm/md/lg). */
-	--shadow-raised:              var(--elevation-raised);
-	--shadow-floating:            var(--elevation-floating);
-	--shadow-modal:               var(--elevation-modal);
+	--shadow-raised: var(--elevation-raised);
+	--shadow-floating: var(--elevation-floating);
+	--shadow-modal: var(--elevation-modal);
 
 	/* text */
-	--color-text-primary:         var(--text-primary);
-	--color-text-secondary:       var(--text-secondary);
-	--color-text-muted:           var(--text-muted);
-	--color-text-inverse:         var(--text-inverse);
+	--color-text-primary: var(--text-primary);
+	--color-text-secondary: var(--text-secondary);
+	--color-text-muted: var(--text-muted);
+	--color-text-inverse: var(--text-inverse);
 
 	/* borders */
-	--color-border-subtle:        var(--border-subtle);
-	--color-border-default:       var(--border-default);
-	--color-border-strong:        var(--border-strong);
+	--color-border-subtle: var(--border-subtle);
+	--color-border-default: var(--border-default);
+	--color-border-strong: var(--border-strong);
 
 	/* accent (Afterglow Violet): fills on accent, text and icons on accent-text */
-	--color-accent:               var(--accent);
-	--color-accent-fg:            var(--accent-fg);
-	--color-accent-text:          var(--accent-text);
-	--color-accent-soft:          var(--accent-soft);
-	--color-accent-line:          var(--accent-line);
-	--color-accent-hover:         var(--accent-hover);
-	--color-accent-pressed:       var(--accent-pressed);
+	--color-accent: var(--accent);
+	--color-accent-fg: var(--accent-fg);
+	--color-accent-text: var(--accent-text);
+	--color-accent-soft: var(--accent-soft);
+	--color-accent-line: var(--accent-line);
+	--color-accent-hover: var(--accent-hover);
+	--color-accent-pressed: var(--accent-pressed);
 
 	/* accent-2 (Starlight Blue) */
-	--color-accent-2:             var(--accent-2);
-	--color-accent-2-fg:          var(--accent-2-fg);
-	--color-accent-2-wash:        var(--accent-2-wash);
-	--color-accent-2-soft:        var(--accent-2-soft);
-	--color-accent-2-line:        var(--accent-2-line);
-	--color-accent-2-hover:       var(--accent-2-hover);
+	--color-accent-2: var(--accent-2);
+	--color-accent-2-fg: var(--accent-2-fg);
+	--color-accent-2-wash: var(--accent-2-wash);
+	--color-accent-2-soft: var(--accent-2-soft);
+	--color-accent-2-line: var(--accent-2-line);
+	--color-accent-2-hover: var(--accent-2-hover);
 
 	/* media: on a picture, the same in both themes (see .on-media) */
-	--color-media-fg:             var(--media-fg);
-	--color-media-fg-muted:       var(--media-fg-muted);
-	--color-media-scrim:          var(--media-scrim);
+	--color-media-fg: var(--media-fg);
+	--color-media-fg-muted: var(--media-fg-muted);
+	--color-media-scrim: var(--media-scrim);
 
 	/* status */
-	--color-status-danger:        var(--status-danger);
-	--color-status-danger-fg:     var(--status-danger-fg);
-	--color-status-danger-wash:   var(--status-danger-wash);
-	--color-status-danger-line:   var(--status-danger-line);
-	--color-status-danger-solid:         var(--status-danger-solid);
-	--color-status-danger-solid-hover:   var(--status-danger-solid-hover);
+	--color-status-danger: var(--status-danger);
+	--color-status-danger-fg: var(--status-danger-fg);
+	--color-status-danger-wash: var(--status-danger-wash);
+	--color-status-danger-line: var(--status-danger-line);
+	--color-status-danger-solid: var(--status-danger-solid);
+	--color-status-danger-solid-hover: var(--status-danger-solid-hover);
 	--color-status-danger-solid-pressed: var(--status-danger-solid-pressed);
 
-	--color-status-warn:          var(--status-warn);
-	--color-status-warn-fg:       var(--status-warn-fg);
-	--color-status-warn-wash:     var(--status-warn-wash);
-	--color-status-warn-line:     var(--status-warn-line);
+	--color-status-warn: var(--status-warn);
+	--color-status-warn-fg: var(--status-warn-fg);
+	--color-status-warn-wash: var(--status-warn-wash);
+	--color-status-warn-line: var(--status-warn-line);
 
-	--color-status-ok:            var(--status-ok);
-	--color-status-ok-fg:         var(--status-ok-fg);
-	--color-status-ok-wash:       var(--status-ok-wash);
-	--color-status-ok-line:       var(--status-ok-line);
+	--color-status-ok: var(--status-ok);
+	--color-status-ok-fg: var(--status-ok-fg);
+	--color-status-ok-wash: var(--status-ok-wash);
+	--color-status-ok-line: var(--status-ok-line);
 
-	--color-status-info:          var(--status-info);
-	--color-status-info-fg:       var(--status-info-fg);
-	--color-status-info-wash:     var(--status-info-wash);
-	--color-status-info-line:     var(--status-info-line);
+	--color-status-info: var(--status-info);
+	--color-status-info-fg: var(--status-info-fg);
+	--color-status-info-wash: var(--status-info-wash);
+	--color-status-info-line: var(--status-info-line);
 
 	/* focus */
-	--color-ring:                 var(--ring);
+	--color-ring: var(--ring);
 
 	/* chart categorical */
 	--color-chart-1: var(--chart-1);
@@ -124,85 +124,82 @@
 
 	/* font stacks */
 	--font-display:
-		"Inter", "InterVariable",
-		ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+		"Inter", "InterVariable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
 		"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 	--font-mono:
-		"JetBrains Mono",
-		ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Monaco, Consolas,
+		"JetBrains Mono", ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Monaco, Consolas,
 		"Liberation Mono", "Courier New", monospace;
 	/* an emoji as an icon: the platform's colour font, never the text face's */
-	--font-emoji:
-		"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+	--font-emoji: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
 
 	/* type scale: size, line-height, letter-spacing per step */
-	--text-xs:                 0.6875rem;
-	--text-xs--line-height:    1.45;
+	--text-xs: 0.6875rem;
+	--text-xs--line-height: 1.45;
 	--text-xs--letter-spacing: 0.01em;
 
-	--text-sm:                 0.75rem;
-	--text-sm--line-height:    1.4;
+	--text-sm: 0.75rem;
+	--text-sm--line-height: 1.4;
 	--text-sm--letter-spacing: 0.005em;
 
-	--text-base:                 0.8125rem;
-	--text-base--line-height:    1.5;
+	--text-base: 0.8125rem;
+	--text-base--line-height: 1.5;
 	--text-base--letter-spacing: 0;
 
-	--text-lg:                 0.875rem;
-	--text-lg--line-height:    1.45;
+	--text-lg: 0.875rem;
+	--text-lg--line-height: 1.45;
 	--text-lg--letter-spacing: -0.003em;
 
-	--text-xl:                 1rem;
-	--text-xl--line-height:    1.55;
+	--text-xl: 1rem;
+	--text-xl--line-height: 1.55;
 	--text-xl--letter-spacing: -0.006em;
 
-	--text-2xl:                 1.25rem;
-	--text-2xl--line-height:    1.4;
+	--text-2xl: 1.25rem;
+	--text-2xl--line-height: 1.4;
 	--text-2xl--letter-spacing: -0.01em;
 
-	--text-3xl:                 1.5rem;
-	--text-3xl--line-height:    1.3;
+	--text-3xl: 1.5rem;
+	--text-3xl--line-height: 1.3;
 	--text-3xl--letter-spacing: -0.015em;
 
-	--text-display:                 2rem;
-	--text-display--line-height:    1.2;
+	--text-display: 2rem;
+	--text-display--line-height: 1.2;
 	--text-display--letter-spacing: -0.02em;
 
 	/* weight scale */
-	--font-weight-regular:  400;
-	--font-weight-medium:   500;
+	--font-weight-regular: 400;
+	--font-weight-medium: 500;
 	--font-weight-semibold: 600;
-	--font-weight-bold:     700;
+	--font-weight-bold: 700;
 
 	/* spacing base; Tailwind v4 generates p-*, m-*, gap-*, w-*, h-* off this */
 	--spacing: 0.25rem;
 
 	/* radius scale */
 	--radius-none: 0;
-	--radius-sm:   0.25rem;
-	--radius-md:   0.375rem;
-	--radius-lg:   0.5rem;
-	--radius-xl:   0.75rem;
+	--radius-sm: 0.25rem;
+	--radius-md: 0.375rem;
+	--radius-lg: 0.5rem;
+	--radius-xl: 0.75rem;
 	--radius-full: 9999px;
 
 	/* container widths */
-	--container-prose:     40rem;
-	--container-form:      30rem;
-	--container-panel:     60rem;
-	--container-main:      75rem;
+	--container-prose: 40rem;
+	--container-form: 30rem;
+	--container-panel: 60rem;
+	--container-main: 75rem;
 	--container-dashboard: 87.5rem;
 	/* 560: placed layouts stack below it (`@max-stack:`). lib/stack.ts STACK_WIDTH */
-	--container-stack:     35rem;
+	--container-stack: 35rem;
 
 	/* motion durations */
 	--duration-instant: 0ms;
-	--duration-fast:    120ms;
-	--duration-base:    180ms;
-	--duration-slow:    280ms;
+	--duration-fast: 120ms;
+	--duration-base: 180ms;
+	--duration-slow: 280ms;
 
 	/* easings; one family, enter/exit/cross-fade/linear */
-	--ease-out:    cubic-bezier(0.2, 0, 0, 1);
-	--ease-in:     cubic-bezier(0.4, 0, 1, 1);
+	--ease-out: cubic-bezier(0.2, 0, 0, 1);
+	--ease-in: cubic-bezier(0.4, 0, 1, 1);
 	--ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
 	--ease-linear: linear;
 }

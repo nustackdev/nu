@@ -69,70 +69,70 @@ function Sample({
 export const Default: StoryObj = {
 	render: () => (
 		<div className="p-8">
-				<Sample />
-			</div>
+			<Sample />
+		</div>
 	),
 };
 
 export const Matrix: StoryObj = {
 	render: () => (
 		<div className="p-8 space-y-8">
-				<div>
-					<div className="mb-3 font-mono text-xs uppercase tracking-widest text-text-muted">
-						variants
-					</div>
-					<div className="space-y-6">
-						{VARIANTS.map((v) => (
-							<div key={v}>
-								<div className="mb-2 font-mono text-xs text-text-muted">{v}</div>
-								<Sample variant={v} />
-							</div>
-						))}
-					</div>
+			<div>
+				<div className="mb-3 font-mono text-xs uppercase tracking-widest text-text-muted">
+					variants
 				</div>
-
-				<div>
-					<div className="mb-3 font-mono text-xs uppercase tracking-widest text-text-muted">
-						densities
-					</div>
-					<div className="space-y-6">
-						{DENSITIES.map((d) => (
-							<div key={d}>
-								<div className="mb-2 font-mono text-xs text-text-muted">{d}</div>
-								<Sample density={d} />
-							</div>
-						))}
-					</div>
-				</div>
-
-				<div>
-					<div className="mb-3 font-mono text-xs uppercase tracking-widest text-text-muted">
-						selected row
-					</div>
-					<Table>
-						<TableHeader>
-							<TableRow>
-								<TableHead>Name</TableHead>
-								<TableHead>Kind</TableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							<TableRow>
-								<TableCell>Row A</TableCell>
-								<TableCell>Trace</TableCell>
-							</TableRow>
-							<TableRow selected>
-								<TableCell>Row B</TableCell>
-								<TableCell>Trace</TableCell>
-							</TableRow>
-							<TableRow>
-								<TableCell>Row C</TableCell>
-								<TableCell>Trace</TableCell>
-							</TableRow>
-						</TableBody>
-					</Table>
+				<div className="space-y-6">
+					{VARIANTS.map((v) => (
+						<div key={v}>
+							<div className="mb-2 font-mono text-xs text-text-muted">{v}</div>
+							<Sample variant={v} />
+						</div>
+					))}
 				</div>
 			</div>
+
+			<div>
+				<div className="mb-3 font-mono text-xs uppercase tracking-widest text-text-muted">
+					densities
+				</div>
+				<div className="space-y-6">
+					{DENSITIES.map((d) => (
+						<div key={d}>
+							<div className="mb-2 font-mono text-xs text-text-muted">{d}</div>
+							<Sample density={d} />
+						</div>
+					))}
+				</div>
+			</div>
+
+			<div>
+				<div className="mb-3 font-mono text-xs uppercase tracking-widest text-text-muted">
+					selected row
+				</div>
+				<Table>
+					<TableHeader>
+						<TableRow>
+							<TableHead>Name</TableHead>
+							<TableHead>Kind</TableHead>
+						</TableRow>
+					</TableHeader>
+					<TableBody>
+						<TableRow>
+							<TableCell>Row A</TableCell>
+							<TableCell>Trace</TableCell>
+						</TableRow>
+						<TableRow selected>
+							<TableCell>Row B</TableCell>
+							<TableCell>Trace</TableCell>
+						</TableRow>
+						<TableRow>
+							<TableCell>Row C</TableCell>
+							<TableCell>Trace</TableCell>
+						</TableRow>
+					</TableBody>
+				</Table>
+			</div>
+		</div>
 	),
 };
 

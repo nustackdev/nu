@@ -67,8 +67,7 @@ function Gauge({
 	const arcLength = Math.PI * 40;
 	const offset = arcLength * (1 - ratio);
 
-	const effectiveSize: NonNullable<VariantProps<typeof gaugeVariants>["size"]> =
-		size ?? "md";
+	const effectiveSize: NonNullable<VariantProps<typeof gaugeVariants>["size"]> = size ?? "md";
 	const display = formatValue ? formatValue(clamped) : String(Math.round(clamped));
 
 	return (
@@ -82,12 +81,7 @@ function Gauge({
 			className={cn(gaugeVariants({ size: effectiveSize }), className)}
 			{...props}
 		>
-			<svg
-				viewBox="0 0 100 60"
-				className="w-full h-auto"
-				fill="none"
-				aria-hidden="true"
-			>
+			<svg viewBox="0 0 100 60" className="w-full h-auto" fill="none" aria-hidden="true">
 				{/* Track arc: bg-sunken tone */}
 				<path
 					d="M 10 50 A 40 40 0 0 1 90 50"

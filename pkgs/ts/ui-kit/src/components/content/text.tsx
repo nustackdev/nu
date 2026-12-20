@@ -49,16 +49,7 @@ export interface TextProps
 	children?: React.ReactNode;
 }
 
-function Text({
-	className,
-	size,
-	tone,
-	weight,
-	mono,
-	as = "p",
-	children,
-	...props
-}: TextProps) {
+function Text({ className, size, tone, weight, mono, as = "p", children, ...props }: TextProps) {
 	const Comp = as;
 	return (
 		<Comp

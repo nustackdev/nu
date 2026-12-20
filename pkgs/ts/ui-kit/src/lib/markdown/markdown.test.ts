@@ -38,7 +38,8 @@ function settles(md: string): string {
 
 describe("empty lines", () => {
 	const { schema, nodeType } = proseSchema;
-	const p = (text?: string) => nodeType.paragraph.create(null, text ? schema.text(text) : undefined);
+	const p = (text?: string) =>
+		nodeType.paragraph.create(null, text ? schema.text(text) : undefined);
 	const doc = (...blocks: ReturnType<typeof p>[]) => schema.node("doc", null, blocks);
 	const shape = (md: string) => parseMarkdown(md).doc.toString();
 
@@ -46,7 +47,9 @@ describe("empty lines", () => {
 		expect(serializeMarkdown(doc(p("one"), p(), p(), p("two")))).toBe("one\n\n\n\ntwo\n"));
 
 	it("reads extra blank lines back as empty paragraphs", () =>
-		expect(shape("one\n\n\n\ntwo\n")).toBe('doc(paragraph("one"), paragraph, paragraph, paragraph("two"))'));
+		expect(shape("one\n\n\n\ntwo\n")).toBe(
+			'doc(paragraph("one"), paragraph, paragraph, paragraph("two"))',
+		));
 
 	it("keeps empty lines between paragraphs", () => stable("one\n\n\ntwo\n"));
 

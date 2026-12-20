@@ -8,7 +8,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { controlSize } from "../../lib/recipes";
 import { TouchProvider } from "../../lib/touch";
 import { Popover, PopoverTrigger } from "../overlays/popover";
-import { IconPicker, IconPickerContent, IconPickerField, type IconPickerProps } from "./icon-picker";
+import {
+	IconPicker,
+	IconPickerContent,
+	IconPickerField,
+	type IconPickerProps,
+} from "./icon-picker";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

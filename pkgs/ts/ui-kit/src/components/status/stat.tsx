@@ -9,13 +9,7 @@ import type * as React from "react";
 import { cn } from "../../lib/utils";
 
 function Stat({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-	return (
-		<div
-			data-slot="stat"
-			className={cn("flex flex-col gap-1", className)}
-			{...props}
-		/>
-	);
+	return <div data-slot="stat" className={cn("flex flex-col gap-1", className)} {...props} />;
 }
 
 function StatLabel({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

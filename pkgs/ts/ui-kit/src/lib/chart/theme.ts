@@ -33,7 +33,18 @@ export type ChartTokens = {
 // Dawn values, for a chart drawn where the kit stylesheet is not loaded (a
 // test, a bare page). Same names as index.css.
 const FALLBACK: ChartTokens = {
-	palette: ["#a463f2", "#4269d0", "#bf8c05", "#f46853", "#49a490", "#3ca951", "#e16f9d", "#7395cd", "#9c6b4e", "#91959d"],
+	palette: [
+		"#a463f2",
+		"#4269d0",
+		"#bf8c05",
+		"#f46853",
+		"#49a490",
+		"#3ca951",
+		"#e16f9d",
+		"#7395cd",
+		"#9c6b4e",
+		"#91959d",
+	],
 	sequential: ["#dee8ff", "#b6caf9", "#8aa9f1", "#5f87e7", "#3a67d0", "#234ca4", "#153470"],
 	diverging: ["#1f3c9c", "#466fcb", "#8aace4", "#e2e5e9", "#e4bd81", "#cb7e19", "#944e00"],
 	text: "#1a1d24",

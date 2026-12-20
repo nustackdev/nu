@@ -25,8 +25,7 @@ const FIT_CLASSES = {
 	"scale-down": "object-scale-down",
 } as const;
 
-export interface ImageProps
-	extends Omit<React.ImgHTMLAttributes<HTMLImageElement>, "alt"> {
+export interface ImageProps extends Omit<React.ImgHTMLAttributes<HTMLImageElement>, "alt"> {
 	alt: string;
 	radius?: keyof typeof RADIUS_CLASSES;
 	fit?: keyof typeof FIT_CLASSES;

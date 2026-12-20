@@ -47,14 +47,7 @@ export interface TextAreaProps
 	invalid?: boolean;
 }
 
-export function TextArea({
-	className,
-	variant,
-	size,
-	ring,
-	invalid,
-	...props
-}: TextAreaProps) {
+export function TextArea({ className, variant, size, ring, invalid, ...props }: TextAreaProps) {
 	const resolvedVariant = invalid ? "invalid" : variant;
 	return (
 		<textarea

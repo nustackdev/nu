@@ -48,8 +48,8 @@ function Sample({ seed = "", open }: { seed?: string; open?: boolean }) {
 export const Default: StoryObj = {
 	render: () => (
 		<div className="p-8">
-				<Sample />
-			</div>
+			<Sample />
+		</div>
 	),
 };
 

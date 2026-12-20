@@ -23,8 +23,7 @@ const toggleVariants = cva(
 		variants: {
 			variant: {
 				default: "bg-transparent border border-transparent",
-				outline:
-					"bg-transparent border border-border-default hover:border-border-strong",
+				outline: "bg-transparent border border-border-default hover:border-border-strong",
 			},
 			size: {
 				sm: `${controlSize.height.sm} min-w-6 px-1.5 text-sm [&_svg]:size-3.5`,
@@ -45,13 +44,7 @@ export interface ToggleProps
 	extends React.ComponentPropsWithoutRef<typeof TogglePrimitive.Root>,
 		VariantProps<typeof toggleVariants> {}
 
-export function Toggle({
-	className,
-	variant,
-	size,
-	ring,
-	...props
-}: ToggleProps) {
+export function Toggle({ className, variant, size, ring, ...props }: ToggleProps) {
 	return (
 		<TogglePrimitive.Root
 			data-slot="toggle"

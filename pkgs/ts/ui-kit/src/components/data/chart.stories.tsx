@@ -70,7 +70,12 @@ export const Full: StoryObj = {
 					polar: {},
 					tooltip: {},
 					series: [
-						{ type: "bar", coordinateSystem: "polar", name: "wind", data: [4, 7, 12, 9, 5, 3, 6, 8] },
+						{
+							type: "bar",
+							coordinateSystem: "polar",
+							name: "wind",
+							data: [4, 7, 12, 9, 5, 3, 6, 8],
+						},
 					],
 				}}
 			/>
@@ -85,7 +90,10 @@ function Streaming() {
 		let t = 0;
 		const id = setInterval(() => {
 			t += 1;
-			data.current = [...data.current, [t, Math.round(50 + 30 * Math.sin(t / 5))] as [number, number]].slice(-60);
+			data.current = [
+				...data.current,
+				[t, Math.round(50 + 30 * Math.sin(t / 5))] as [number, number],
+			].slice(-60);
 			chart.current?.patch({ series: [{ id: "s", data: data.current }] });
 		}, 250);
 		return () => clearInterval(id);

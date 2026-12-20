@@ -40,42 +40,42 @@ function Sample({
 export const Default: StoryObj = {
 	render: () => (
 		<div className="p-8 max-w-md">
-				<Sample />
-			</div>
+			<Sample />
+		</div>
 	),
 };
 
 export const Matrix: StoryObj = {
 	render: () => (
 		<div className="p-8 space-y-8 max-w-2xl">
-				<div>
-					<div className="mb-3 font-mono text-xs uppercase tracking-widest text-text-muted">
-						variants
-					</div>
-					<div className="space-y-6">
-						{VARIANTS.map((v) => (
-							<div key={v}>
-								<div className="mb-2 font-mono text-xs text-text-muted">{v}</div>
-								<Sample variant={v} />
-							</div>
-						))}
-					</div>
+			<div>
+				<div className="mb-3 font-mono text-xs uppercase tracking-widest text-text-muted">
+					variants
 				</div>
-
-				<div>
-					<div className="mb-3 font-mono text-xs uppercase tracking-widest text-text-muted">
-						sizes (line variant)
-					</div>
-					<div className="space-y-6">
-						{SIZES.map((s) => (
-							<div key={s}>
-								<div className="mb-2 font-mono text-xs text-text-muted">{s}</div>
-								<Sample size={s} />
-							</div>
-						))}
-					</div>
+				<div className="space-y-6">
+					{VARIANTS.map((v) => (
+						<div key={v}>
+							<div className="mb-2 font-mono text-xs text-text-muted">{v}</div>
+							<Sample variant={v} />
+						</div>
+					))}
 				</div>
 			</div>
+
+			<div>
+				<div className="mb-3 font-mono text-xs uppercase tracking-widest text-text-muted">
+					sizes (line variant)
+				</div>
+				<div className="space-y-6">
+					{SIZES.map((s) => (
+						<div key={s}>
+							<div className="mb-2 font-mono text-xs text-text-muted">{s}</div>
+							<Sample size={s} />
+						</div>
+					))}
+				</div>
+			</div>
+		</div>
 	),
 };
 
