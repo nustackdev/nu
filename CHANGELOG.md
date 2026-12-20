@@ -11,6 +11,10 @@
 
 Below is the changelog for **nu** - the full commit stream. Newest first.
 
+## Unreleased
+
+- Dev runs take virtuals and invisibles from their sibling checkouts
+
 ## 0.10.0 - 2026-12-20
 
 - Release nu 0.10.0, nudle 0.3.0, ui-core 0.3.0, ui-kit 0.6.0
