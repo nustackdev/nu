@@ -2,17 +2,18 @@
 
 ## Packages shipped from this repo
 
-- **nucore** (kernel) — 0.9.2
-- **nustd** (fabrics) — 0.9.2
-- **nudle** — 0.2.1
+- **nucore** (kernel) — 0.10.0
+- **nustd** (fabrics) — 0.10.0
+- **nudle** — 0.3.0
 - **ui-core** — 0.3.0
-- **design** — 0.1.0 (unreleased)
+- **design** — 0.1.0
 - **ui-kit** — 0.6.0
 
 Below is the changelog for **nu** - the full commit stream. Newest first.
 
-## Unreleased
+## 0.10.0 - 2026-12-20
 
+- Release nu 0.10.0, nudle 0.3.0, ui-core 0.3.0, ui-kit 0.6.0
 - The design package publishes to npm from its own release tag
 - Kit, nudle and a law test pass the formatter and import order checks again
 - Resizing the window no longer crashes the app through the floating windows layer
