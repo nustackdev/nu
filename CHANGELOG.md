@@ -13,6 +13,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- The design package publishes to npm from its own release tag
 - Kit, nudle and a law test pass the formatter and import order checks again
 - Resizing the window no longer crashes the app through the floating windows layer
 - Skeletons wait a short moment by default, so quick loads never flash them

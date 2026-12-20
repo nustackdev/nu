@@ -1,0 +1,88 @@
+# Publishes @nustackdev/design to npm on a tag push like `design@0.1.0`.
+# Manual "Run workflow" dispatch typechecks, tests and packs but does NOT publish.
+#
+# Design has no runtime dependencies on the other packages, so it publishes
+# on its own. The package ships its TypeScript source plus the generated
+# token files, so the generated files must be fresh before the tag.
+#
+# Setup once: on npmjs.com, @nustackdev/design -> Settings -> Trusted
+# publishing, add GitHub Actions with repo nustackdev/nu and workflow
+# publish-design.yml. No token or secret needed.
+name: Publish @nustackdev/design
+
+on:
+  push:
+    tags: ["design@*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-design
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: pkgs/ts
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: pkgs/ts/package-lock.json
+          registry-url: "https://registry.npmjs.org"
+
+      - name: install
+        run: npm ci
+
+      - name: typecheck
+        run: npm run typecheck --workspace @nustackdev/design
+
+      - name: test
+        run: npm test --workspace @nustackdev/design
+
+      # The generated files are committed and shipped as they are; a stale
+      # copy would publish tokens that disagree with the source.
+      - name: verify generated files are fresh
+        run: |
+          npm run build --workspace @nustackdev/design
+          git diff --exit-code -- design/generated design/src/generated || {
+            echo "generated files are stale, run the design build and commit"
+            exit 1
+          }
+
+      - name: verify tarball ships the source and tokens
+        run: |
+          FILES=$(npm pack --dry-run --json --workspace @nustackdev/design | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s)[0].files.map(f=>f.path).join("\n")))')
+          for f in src/index.ts generated/tokens.css generated/tailwind.css generated/tokens/base.tokens.json; do
+            echo "$FILES" | grep -qx "$f" || { echo "tarball is missing $f"; exit 1; }
+          done
+
+      - name: verify tag matches package.json version
+        if: startsWith(github.ref, 'refs/tags/design@')
+        run: |
+          TAG_VERSION="${GITHUB_REF#refs/tags/design@}"
+          PKG_VERSION=$(node -p "require('./design/package.json').version")
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "tag design@$TAG_VERSION does not match design/package.json $PKG_VERSION"
+            exit 1
+          fi
+
+      # Trusted publishing: npm trades the job's OIDC token for a one-off
+      # publish credential, no stored secret. Needs npm 11.5.1 or newer, and
+      # signs provenance on its own since the repo is public.
+      - name: npm with trusted publishing
+        if: startsWith(github.ref, 'refs/tags/design@')
+        run: npm install -g npm@latest
+
+      - name: publish
+        if: startsWith(github.ref, 'refs/tags/design@')
+        run: npm publish --workspace @nustackdev/design --access public
