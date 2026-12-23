@@ -101,7 +101,7 @@ class ClearPrimitivesUnsafeCmd(Command):
             primitives.
 
     Notes:
-        - Declares slot 0 as a mutation position, so ``auto_flow_atomic``
+        - Declares slot 0 as a mutation position, so ``atomic_steps``
           braces the branch in a Transaction.
         - Unlike ``ScanPrimitivesUnsafe`` it does not absorb a navigation
           failure: a missing address along the Ref's path raises KeyError or

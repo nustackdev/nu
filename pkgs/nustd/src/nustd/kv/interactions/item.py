@@ -18,7 +18,7 @@ with ``UnsafePrimitiveOpsBase`` in its MRO. A view without it fails at the
 attribute, not at a check.
 
 Sorts: ``ItemPrimitiveGetUnsafe`` is a ScalarQuery. The rest are Commands and
-declare slot 0 as a mutation position, so ``auto_flow_atomic`` sees them as
+declare slot 0 as a mutation position, so ``atomic_steps`` sees them as
 writes and braces them in a Transaction.
 """
 
@@ -203,7 +203,7 @@ class ItemPrimitiveSetUnsafeCmd(_UnsafeSetBase):
             container lands as one opaque blob.
 
     Notes:
-        - Declares slot 0 as a mutation position, so ``auto_flow_atomic``
+        - Declares slot 0 as a mutation position, so ``atomic_steps``
           braces the branch in a Transaction.
         - The value is evaluated after the parent view and address resolve.
         - Raises ``ValueError`` when the value slot evaluates to NULL;
@@ -245,7 +245,7 @@ class ItemPrimitiveSetUnsafeParentSkipCmd(_UnsafeSetBase):
         value: evaluated then stored as-is, with no decomposition.
 
     Notes:
-        - Declares slot 0 as a mutation position, so ``auto_flow_atomic``
+        - Declares slot 0 as a mutation position, so ``atomic_steps``
           braces the branch in a Transaction.
         - Raises ``ValueError`` when the value slot evaluates to NULL;
           NULL is never stored.
@@ -282,7 +282,7 @@ class ItemPrimitiveDeleteUnsafeCmd(Command):
         ref: the leaf Ref whose value is removed.
 
     Notes:
-        - Declares slot 0 as a mutation position, so ``auto_flow_atomic``
+        - Declares slot 0 as a mutation position, so ``atomic_steps``
           braces the branch in a Transaction.
         - Deleting an address that holds nothing is a no-op, not an error.
         - Removes only the leaf. The containers above it stay, so the parent
@@ -342,7 +342,7 @@ class ItemPrimitiveSetCmd(Command):
         value: evaluated then stored whole, whatever its structure.
 
     Notes:
-        - Declares slot 0 as a mutation position, so ``auto_flow_atomic``
+        - Declares slot 0 as a mutation position, so ``atomic_steps``
           braces the branch in a Transaction.
         - The value is evaluated before the parent view resolves, the reverse
           of the unsafe writers' order.

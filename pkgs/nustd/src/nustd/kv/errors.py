@@ -7,10 +7,13 @@ errors for a lost commit.
 
 from __future__ import annotations
 
+from virtuals.tkv.storage import StorageTransactionError
+
 
 __all__ = [
     "BracketError",
     "NullAddressError",
+    "PartialCommitError",
 ]
 
 
@@ -29,13 +32,19 @@ class NullAddressError(LookupError):
 
 
 class BracketError(ValueError):
-    """``atomic`` was handed a term it cannot make one commit per store.
+    """``atomic`` was handed a term that writes two stores, which no one commit can cover.
 
-    Raised at build, while the bracket is being placed, for one of two terms:
+    Raised when it runs, before anything is read or written: a Shape is only a
+    label, and which store it means is known then. Two Shapes on one store are
+    one commit and fine. Two stores are two commits: bracket each write on its
+    own.
+    """
 
-    - one that writes two stores. One bracket commits to one store, so
-      writing both is two commits: bracket each write on its own.
-    - one that holds a write bracket on the store it also writes outside that
-      bracket. Two transactions on one store never join, so the outer one
-      could not take in what the inner one commits.
+
+class PartialCommitError(StorageTransactionError):
+    """A transaction over several shards lost one shard's commit after another had landed.
+
+    One commit covers one shard, so the shards already committed stay
+    committed and the rest were aborted. Never retried: a rerun would apply
+    the landed writes twice. The lost commit is its cause.
     """

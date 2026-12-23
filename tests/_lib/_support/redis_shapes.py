@@ -30,13 +30,13 @@ class Seen(nu.Shape):
 
 
 # B: on every change of Store.value, count the wake and keep the value seen.
-B_BODY = nustd.kv.auto_flow_atomic(
+B_BODY = nustd.kv.atomic_steps(
     nu.ReactEvery(
         Store.value.on_change(),
         Seen.wakes.inc() >> Seen.last.set(Store.value),
     ),
 )
-B_INIT = nustd.kv.auto_flow_atomic(Seen.wakes.set(0) >> Seen.last.set(-1))
+B_INIT = nustd.kv.atomic_steps(Seen.wakes.set(0) >> Seen.last.set(-1))
 READ_WAKES = nustd.kv.Snapshot(Seen.wakes)
 READ_LAST = nustd.kv.Snapshot(Seen.last)
 

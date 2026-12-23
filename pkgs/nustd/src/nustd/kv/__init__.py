@@ -15,7 +15,7 @@ Usage::
 
 import nustd.kv._compat  # noqa: F401  (register the virtuals views with Extractable)
 from nustd.kv import errors, fabrics, interactions, paths, presets, refs, tree, views
-from nustd.kv.errors import BracketError, NullAddressError
+from nustd.kv.errors import BracketError, NullAddressError, PartialCommitError
 from nustd.kv.interactions import (
     CONFLICT_ERRORS,
     Atomic,
@@ -78,7 +78,7 @@ from nustd.kv.refs import (
     ShapeRef,
     StrRef,
 )
-from nustd.kv.tree import atomic, auto_flow_atomic
+from nustd.kv.tree import atomic, atomic_steps
 
 
 __all__ = [  # noqa: RUF022
@@ -120,10 +120,11 @@ __all__ = [  # noqa: RUF022
     "CONFLICT_ERRORS",
     # Tree
     "atomic",
-    "auto_flow_atomic",
+    "atomic_steps",
     # Errors
     "BracketError",
     "NullAddressError",
+    "PartialCommitError",
     # Paths
     "ValuePathSer",
     "ViewPathSer",

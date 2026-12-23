@@ -29,8 +29,8 @@ tick = Counter.value.init(0) >> nu.ForeverDo(Counter.value.inc() >> nu.Delay(1.0
 app = nu.With(
     nustd.kv.rocksdb_navigator(".dbcounter"),
     body=nu.ParallelAsync(
-        nustd.ui.serve(nustd.ui.boot(App.home) >> nustd.kv.auto_flow_atomic(ui)),
-        nustd.kv.auto_flow_atomic(tick),
+        nustd.ui.serve(nustd.ui.boot(App.home) >> nustd.kv.atomic_steps(ui)),
+        nustd.kv.atomic_steps(tick),
     ),
 )
 

@@ -7,12 +7,13 @@ own storage under its own tag, the way nuspace binds its files. Checks:
   read gets a Snapshot; a read-only term gets Snapshots only.
 - a key read from another store inside a write comes from that store's
   snapshot, and nothing else of that store is bracketed.
-- a term writing two stores raises at build.
+- a term writing two stores raises when it runs, before it writes; two Shapes
+  on one store are one commit.
 - all writes of a term land together or none do.
-- nesting: an atomic term inside another is kept; an inner write bracket on
-  another store stays its own commit; one on the written store raises.
-- flows: atomic brackets a whole flow once, where auto_flow_atomic brackets
-  each branch, and the two compose.
+- nesting: brackets inside the term join its commit; one that writes another
+  store is refused like a bare write there.
+- flows: atomic brackets a whole flow once, where atomic_steps brackets each
+  step, and the two compose.
 - mem refs never count, and a term with no store refs is left as is.
 """
 
@@ -22,6 +23,7 @@ import asyncio
 from typing import TYPE_CHECKING
 
 import pytest
+from _support.kv_handles import held_on
 
 import nu
 from nu import Context, Shape, arun, run
@@ -36,17 +38,14 @@ from nustd.kv import (
     Snapshot,
     Transaction,
     atomic,
-    auto_flow_atomic,
+    atomic_steps,
     sqlite_navigator,
 )
+from nustd.kv.handles import OpenSnapshot, OpenTransaction
 from virtuals import Navigator
 from virtuals.codecs import NoOpCodec
 from virtuals.storages.mem import InMemoryStorage
-from virtuals.tkv.storage import (
-    SnapshotProtocol,
-    StorageTransactionConflictError,
-    TransactionProtocol,
-)
+from virtuals.tkv.storage import StorageTransactionConflictError
 
 
 if TYPE_CHECKING:
@@ -118,18 +117,12 @@ class _Probe(ScalarQuery):
 
 
 def _bound(seen: dict) -> _Probe:
-    """Record which store brackets the body sees."""
+    """Record what is open on each store where the body runs."""
+    kinds = {OpenTransaction: "tx", OpenSnapshot: "snap", type(None): None}
 
     def fn(rt: Runtime) -> None:
-        fabrics = rt.ctx
         for store in (Space, State):
-            seen[store.__name__] = (
-                "tx"
-                if fabrics.has(TransactionProtocol, store)
-                else "snap"
-                if fabrics.has(SnapshotProtocol, store)
-                else None
-            )
+            seen[store.__name__] = kinds[type(held_on(rt, store))]
 
     return _Probe(fn)
 
@@ -161,14 +154,10 @@ def test_a_value_from_another_store_is_a_read() -> None:
     )
 
 
-def test_a_term_writing_two_stores_raises_at_build() -> None:
-    with pytest.raises(BracketError, match=r"writes 2 stores \(State, Space\)"):
-        atomic(State.m.set(1) >> Space.n.set(2))
-
-
-def test_a_term_writing_two_stores_in_flows_raises_too() -> None:
-    with pytest.raises(BracketError):
-        atomic(nu.IfDo(State.m.exists(), Space.n.set(1), State.m.set(1)))
+def test_a_term_writing_two_shapes_gets_a_transaction_each_and_one_retry() -> None:
+    assert _sig(atomic(State.m.set(1) >> Space.n.set(2))) == (
+        "Retry[Transaction(State)[Transaction(Space)[Sequential]]]"
+    )
 
 
 def test_mem_writes_do_not_count() -> None:
@@ -210,6 +199,30 @@ def test_all_writes_land_together_or_none(ctx) -> None:
     assert run(atomic(State.m.exists().or_(State.log.exists())), ctx)[0] is False
     run(atomic(writes), ctx)
     assert run(atomic(State.log["a"]), ctx)[0] == 2
+
+
+def test_a_term_writing_two_stores_raises_before_it_writes(ctx) -> None:
+    for term in (
+        State.m.set(1) >> Space.n.set(2),
+        nu.IfDo(True, Space.n.set(1) >> State.m.set(1)),
+        atomic(Space.n.set(1)) >> State.m.set(2),
+    ):
+        with pytest.raises(BracketError, match="different stores"):
+            run(atomic(term), ctx)
+        with pytest.raises(BracketError, match="different stores"):
+            asyncio.run(arun(atomic(term), ctx))
+    assert run(atomic(State.m.exists().or_(Space.n.exists())), ctx)[0] is False
+
+
+def test_two_shapes_on_one_store_are_one_commit() -> None:
+    with InMemoryStorage(codec=NoOpCodec()) as storage:
+        ctx = Context().bind(Navigator, Navigator(storage))
+        writes = State.m.set(1) >> Space.n.set(2)
+        with pytest.raises(ValueError, match="boom"):
+            run(atomic(writes >> nu.raise_(ValueError, "boom")), ctx)
+        assert run(atomic(State.m.exists().or_(Space.n.exists())), ctx)[0] is False
+        run(atomic(writes), ctx)
+        assert run(atomic(State.m + Space.n), ctx)[0] == 3
 
 
 def test_a_lost_commit_is_retried(ctx) -> None:
@@ -291,24 +304,44 @@ def test_atomic_of_an_atomic_term_is_that_term() -> None:
     assert atomic(read) is read
 
 
-def test_an_inner_write_on_another_store_stays_its_own_commit(ctx) -> None:
-    term = atomic(atomic(Space.n.set(1)) >> State.m.set(2))
+def test_atomic_around_atomic_terms_is_one_commit(ctx) -> None:
+    term = atomic(atomic(State.m.set(1)) >> atomic(State.log["a"].set(2)))
     assert _sig(term) == "Retry[Transaction(State)[Sequential]]"
+    with pytest.raises(ValueError, match="boom"):
+        run(atomic(term >> nu.raise_(ValueError, "boom")), ctx)
+    assert run(atomic(State.m.exists()), ctx)[0] is False
     run(term, ctx)
-    assert run(atomic(Space.n), ctx)[0] == 1
-    assert run(atomic(State.m), ctx)[0] == 2
+    assert run(atomic(State.m + State.log["a"]), ctx)[0] == 3
 
 
-def test_an_inner_write_bracket_on_the_written_store_raises() -> None:
-    with pytest.raises(BracketError, match="never join"):
-        atomic(atomic(State.m.set(1)) >> State.log["a"].set(2))
-    with pytest.raises(BracketError):
-        atomic(Transaction(State.m.set(1), scope=State) >> State.log["a"].set(2))
+def test_only_the_outermost_atomic_retries(ctx) -> None:
+    attempts: list[int] = []
+
+    def always_lose(rt: Runtime) -> None:
+        attempts.append(1)
+        raise StorageTransactionConflictError("lost the commit")
+
+    op = atomic(nu.let(lambda _: State.m.set(3), _=_Probe(always_lose)))
+    with pytest.raises(StorageTransactionConflictError):
+        run(atomic(atomic(op >> State.log["a"].set(1)) >> State.log["b"].set(1)), ctx)
+    assert len(attempts) == 5
 
 
-def test_an_inner_untagged_write_bracket_raises() -> None:
-    with pytest.raises(BracketError):
-        atomic(Transaction(Space.n.set(1)) >> State.m.set(2))
+def test_a_handwritten_retry_inside_is_kept() -> None:
+    mine = RetryOnConflict(Transaction(State.m.set(1), scope=State), max_attempts=20)
+    assert _count(atomic(mine >> State.log["a"].set(1)), RetryOnConflict) == 2
+
+
+def test_a_handwritten_transaction_gets_what_it_leaves_out_and_no_retry() -> None:
+    mine = Transaction(State.m.set(Space.n), scope=State)
+    assert _sig(atomic(mine)) == "Snapshot(Space)[Transaction(State)[SetCmd]]"
+    untagged = Transaction(State.m.set(1))
+    assert _sig(atomic(untagged)) == "Transaction(State)[Transaction(None)[SetCmd]]"
+
+
+def test_a_write_in_a_handwritten_snapshot_gets_its_transaction(ctx) -> None:
+    run(atomic(Snapshot(State.m.set(4), scope=State)), ctx)
+    assert run(atomic(State.m), ctx)[0] == 4
 
 
 def test_an_inner_read_bracket_reads_through_the_write(ctx) -> None:
@@ -328,7 +361,7 @@ def _count(term: object, cls: type) -> int:
 def test_a_flow_gets_one_bracket_around_all_of_it() -> None:
     flow = State.m.set(1) >> nu.ForEachDo(nu.List(["a", "b"]), lambda k: State.log[k].set(1))
     assert _count(atomic(flow), Transaction) == 1
-    assert _count(auto_flow_atomic(flow), Transaction) == 2
+    assert _count(atomic_steps(flow), Transaction) == 2
 
 
 def test_a_flow_commits_once(ctx) -> None:
@@ -340,17 +373,22 @@ def test_a_flow_commits_once(ctx) -> None:
     assert run(atomic(State.log["c"]), ctx)[0] == 1
 
 
-def test_auto_flow_atomic_keeps_an_atomic_branch() -> None:
+def test_atomic_steps_keeps_an_atomic_branch() -> None:
     branch = atomic(State.m.set(1))
-    wrapped = auto_flow_atomic(branch >> Space.n.set(2))
+    wrapped = atomic_steps(branch >> Space.n.set(2))
     first, second = nu.tree.children(wrapped)
     assert first is branch
-    assert isinstance(second, Transaction)
+    assert _sig(second) == "Retry[Transaction(Space)[SetCmd]]"
 
 
-def test_atomic_over_auto_flow_atomic_adds_nothing() -> None:
-    flow = auto_flow_atomic(State.m.set(1) >> Space.n.set(2))
-    assert atomic(flow) is flow
+def test_atomic_over_atomic_steps_makes_it_one_commit(ctx) -> None:
+    steps = atomic_steps(State.m.set(1) >> State.log["a"].set(2) >> nu.raise_(ValueError, "boom"))
+    with pytest.raises(ValueError, match="boom"):
+        run(atomic(steps), ctx)
+    assert run(atomic(State.m.exists()), ctx)[0] is False
+    with pytest.raises(ValueError, match="boom"):
+        run(steps, ctx)
+    assert run(atomic(State.m.exists()), ctx)[0] is True
 
 
 def test_a_read_under_a_null_key_raises_inside_its_bracket(ctx) -> None:
@@ -377,9 +415,9 @@ def _writes(term: object) -> bool:
 
 
 @pytest.mark.parametrize("name", AGREE)
-def test_atomic_atomic_and_auto_flow_atomic_agree_on_a_write(name) -> None:
+def test_atomic_atomic_and_atomic_steps_agree_on_a_write(name) -> None:
     term = AGREE[name]
-    assert _writes(Atomic(term)) == _writes(atomic(term)) == _writes(auto_flow_atomic(term))
+    assert _writes(Atomic(term)) == _writes(atomic(term)) == _writes(atomic_steps(term))
 
 
 def test_a_form_around_a_ref_in_a_write_slot_is_no_store_write() -> None:

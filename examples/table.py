@@ -286,7 +286,7 @@ ui = (
 app = nu.With(
     nustd.kv.memory_navigator(),
     body=nustd.ui.serve(
-        nustd.ui.boot(App.title, App.watchlist) >> nustd.kv.auto_flow_atomic(ui), port=8092
+        nustd.ui.boot(App.title, App.watchlist) >> nustd.kv.atomic_steps(ui), port=8092
     ),
 )
 

@@ -44,7 +44,7 @@ op = DB.hits.init(0) >> DB.hits.inc() >> nu.print(nu.str(DB.hits))
 
 app = nu.With(
     nustd.kv.rocksdb_navigator(".db"),
-    body=nustd.kv.auto_flow_atomic(op),
+    body=nustd.kv.atomic_steps(op),
 )
 
 nu.run(app)  # 1, then 2 on the next run, then 3

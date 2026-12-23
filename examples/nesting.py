@@ -160,7 +160,7 @@ program = (Store.jobs.init(0) >> Store.refreshes.init(0) >> seed) >> nu.Parallel
 
 app = nu.With(
     nustd.kv.memory_navigator(),
-    body=ui.serve(ui.boot(App.home) >> nustd.kv.auto_flow_atomic(program), port=8097),
+    body=ui.serve(ui.boot(App.home) >> nustd.kv.atomic_steps(program), port=8097),
 )
 
 

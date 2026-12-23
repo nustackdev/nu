@@ -35,7 +35,7 @@ Gotchas:
 - MEval is opaque to the static effect walk (``COMPOSITION_EFFECTS``).
   Consumers that need to gate on possible dynamic effects read
   ``HAS_DYNAMIC`` and handle the subtree conservatively (see ``is_pure``,
-  ``program_mutates``, ``auto_flow_atomic``).
+  ``program_mutates``, ``atomic_steps``).
 - Sync entry (``run``, ``eval``) driving an MEval whose inner tree turns out
   to hold an async-only atom raises deep in dispatch. Pin
   ``has_async_only_atom=False`` on the promise to surface it earlier.
@@ -126,7 +126,7 @@ class MEval(Interaction):
         - Opaque to the static effect walk. Consumers that need to gate on
           possible dynamic effects read ``Attr.HAS_DYNAMIC`` and treat the
           subtree conservatively (``is_pure``, ``program_mutates``,
-          ``auto_flow_atomic``).
+          ``atomic_steps``).
         - A carrier that yields anything other than a Nu term or a Program
           raises ``EvalPromiseError``, the same error a contradicted promise
           does.

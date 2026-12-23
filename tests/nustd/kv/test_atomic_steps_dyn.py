@@ -1,8 +1,7 @@
-"""auto_flow_atomic: MEval branches are opaque and left unwrapped.
+"""atomic_steps: MEval branches are opaque and left unwrapped.
 
-An MEval subtree's effect surface is not visible at compile time. The
-flow-based bottom-up wrapper skips any branch whose effective root
-(through Spans) is an MEval: no Snapshot / Transaction wraps around it.
+An MEval subtree's effect surface is not visible at compile time, so
+nothing is put around it: no Snapshot / Transaction, also under a Span.
 Non-MEval siblings are still wrapped normally.
 """
 
@@ -20,7 +19,7 @@ from nustd.kv import (
     IntRef,
     Snapshot,
     Transaction,
-    auto_flow_atomic,
+    atomic_steps,
 )
 
 
@@ -48,7 +47,7 @@ def test_dyn_branch_is_not_wrapped() -> None:
     ref = Account.balance
     tree = Seq(_write_cmd(ref), MEval(ConstCarrier(Q())))
 
-    out = auto_flow_atomic(tree)
+    out = atomic_steps(tree)
 
     # The Cmd branch is wrapped; the MEval branch is untouched.
     assert len(_collect(out, Transaction)) == 1
@@ -59,7 +58,7 @@ def test_bracket_over_dyn_is_still_skipped_via_span_lookthrough() -> None:
     ref = Account.balance
     tree = Seq(_write_cmd(ref), Bracket(MEval(ConstCarrier(Q()))))
 
-    out = auto_flow_atomic(tree)
+    out = atomic_steps(tree)
 
     # The Cmd branch is wrapped; the Bracket-wrapped-MEval branch is untouched.
     assert len(_collect(out, Transaction)) == 1
@@ -68,13 +67,13 @@ def test_bracket_over_dyn_is_still_skipped_via_span_lookthrough() -> None:
     assert len(_collect(out, Snapshot)) == 0
 
 
-def test_iter_uncovered_stops_at_dyn_boundary() -> None:
-    """MEval opacity: iter_uncovered must not descend into an MEval carrier.
+def test_the_walk_stops_at_dyn_boundary() -> None:
+    """MEval opacity: the walk must not descend into an MEval carrier.
 
     Refs sitting inside the carrier subtree are hidden from the wrap
     decision. Sibling branches still see their own refs normally.
     """
-    from nustd.kv.tree.coverage import iter_uncovered
+    from nustd.kv.tree.coverage import touched
 
     ref = Account.balance
     # Bracket(ref) puts the ref in _children so a naive descent would find
@@ -84,10 +83,10 @@ def test_iter_uncovered_stops_at_dyn_boundary() -> None:
     tree = Seq(dyn_branch, sibling)
 
     # Direct check: MEval is opaque, no refs leak out.
-    assert list(iter_uncovered(dyn_branch, None, ())) == []
+    assert touched(dyn_branch) == {}
 
     # Sibling still visible; wrap decision fires only on the sibling branch.
-    out = auto_flow_atomic(tree)
+    out = atomic_steps(tree)
     assert isinstance(nu.tree.children(out)[0], MEval)
     assert len(_collect(out, Transaction)) == 1
 
@@ -97,7 +96,7 @@ def test_dyn_inside_inner_sequential_does_not_block_outer_wrap() -> None:
     inner = Seq(_write_cmd(ref), MEval(ConstCarrier(Q())))
     tree = Seq(_write_cmd(ref), inner)
 
-    out = auto_flow_atomic(tree)
+    out = atomic_steps(tree)
 
     # Outer Cmd gets wrapped. The inner Flow child is left as-is at outer
     # level (Flow-child rule), but its own Cmd gets wrapped by the recursive

@@ -34,8 +34,8 @@ feed = State.cursor.init(0) >> nu.ForeverDo(
 app = nu.With(
     nustd.kv.rocksdb_navigator(".dbsampled"),
     body=nu.ParallelAsync(
-        nustd.ui.serve(nustd.ui.boot(App.home) >> nustd.kv.auto_flow_atomic(ui)),
-        nustd.kv.auto_flow_atomic(feed),
+        nustd.ui.serve(nustd.ui.boot(App.home) >> nustd.kv.atomic_steps(ui)),
+        nustd.kv.atomic_steps(feed),
     ),
 )
 

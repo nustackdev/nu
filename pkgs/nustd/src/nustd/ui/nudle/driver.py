@@ -106,7 +106,7 @@ def serve(
             nustd.kv.rocksdb_navigator(".db"),
             body=nu.ParallelAsync(
                 nustd.ui.serve(nustd.ui.boot(App.home) >> ui),
-                nustd.kv.auto_flow_atomic(tick),
+                nustd.kv.atomic_steps(tick),
             ),
         )
     """

@@ -4,26 +4,33 @@ The core ``Snapshot`` and ``Transaction`` brackets are shape only: they mark a
 region of the tree and run the body unchanged. The versions here fill that
 shape in against real storage. Each overrides one lifecycle method, ``_open``,
 written as a ``@contextmanager``: it finds the Navigator on the ctx, yields the
-ctx with a handle provided under it for the body, and tears the handle down on
+ctx with the storage open for the body, and closes it on
 the way out. ``Transaction`` also overrides ``_aopen``, so that on an event
 loop it can wait for a storage's writer slot without blocking the loop.
 
-Binding is lazy, through ``ctx.lazy``. A bracket that wraps a body which turns
-out never to touch storage opens nothing, so wrapping generously costs nothing.
-That is what makes ``auto_flow_atomic`` safe to run over a whole tree.
+A handle opens on first use. A bracket that wraps a body which turns out never
+to touch storage opens nothing, so wrapping generously costs nothing. That is
+what makes ``atomic_steps`` safe to run over a whole tree.
 
-The open handles live in the contextmanager's frame, captured by closure. They
-are never put on ``self``, because a Term is immutable and one instance is
-shared across every execution of the program that holds it.
+Brackets merge. One that opens on a storage already open around it opens
+nothing: a ``Transaction`` inside a ``Transaction`` forwards to it, and a
+``Snapshot`` inside either reads through it. So nested transactions are one
+transaction with one commit, at the outermost. Handles are matched by storage,
+not by tag (``nustd.kv.handles``).
 
-``scope`` is a plain data attribute, not part of the lifecycle: a shape tag
-that says which Navigator this boundary is for. In a sharded setup, several
-Navigators sit on the ctx under different tags, and the tag routes the bracket
-to the right one. It is a field of the atom, so a tree rewrite carries it through.
+The open handles live in the contextmanager's frame. They are never put on
+``self``, because a Term is immutable and one instance is shared across every
+execution of the program that holds it.
+
+``scope`` is a plain data attribute, not part of the lifecycle: a root Shape
+that says which Navigator this boundary is for. The Shape's own Navigator is
+looked up first, all its shards when it has any, then the main one. It is a
+field of the atom, so a tree rewrite carries it through.
 """
 
 from __future__ import annotations
 
+from collections.abc import MappingView
 from contextlib import asynccontextmanager, contextmanager
 from typing import TYPE_CHECKING
 
@@ -32,24 +39,27 @@ from nu.core.errors import Retry
 from nu.core.flows.strategy import Sequential
 from nu.core.spans import Snapshot as _CoreSnapshot
 from nu.core.spans import Transaction as _CoreTransaction
+from nu.lang.null import Null
 from nu.lang.sentinels import UNSET, Unset
 from virtuals import Navigator
+from virtuals.container import ContainerNotFoundError
 from virtuals.tkv.storage import (
-    SnapshotProtocol,
     StorageLockTimeoutError,
     StorageTransactionConflictError,
-    TransactionProtocol,
-    WriteSlotProtocol,
 )
+from virtuals.view import Faceted, ViewBase
 
+from ..errors import BracketError, PartialCommitError
+from ..handles import Handles, Joined, OpenSnapshot, OpenTransaction, handles_of
 from ..refs.base import PrimitiveRef, ViewRef
 
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Callable, Hashable, Iterator
+    from collections.abc import AsyncIterator, Callable, Hashable, Iterator, Mapping
 
     from nu.lang import Command, FloatArg, Flow, IntArg, Nu, Span
-    from nu.lang.runtime import Context
+    from nu.lang.runtime import Context, Runtime
+    from virtuals.tkv.storage import StorageProtocol, WriteSlotProtocol
 
 
 __all__ = [
@@ -62,11 +72,6 @@ __all__ = [
 ]
 
 
-def _scope_tags(scope: Hashable | None) -> tuple:
-    """Build scope tags for ctx.get / ctx.lazy."""
-    return (scope,) if scope is not None else ()
-
-
 def _wrap_body(children: tuple[Nu, ...]) -> Nu:
     """Pack a variadic body into a single Span body slot."""
     if len(children) == 1:
@@ -77,72 +82,112 @@ def _wrap_body(children: tuple[Nu, ...]) -> Nu:
 def _has_virtuals_write(node: Nu) -> bool:
     """Whether the subtree writes a kv ref: one sits in a slot its node declares as mutating.
 
-    The same reading ``atomic`` and ``auto_flow_atomic`` make. A write through
+    The same reading ``atomic`` and ``atomic_steps`` make. A write through
     anything else (a mem ref, a form wrapping a kv ref) does not count.
     """
     return nu.tree.has_write_on_fabric(node, (ViewRef, PrimitiveRef))
 
 
-def _scope_navigators(ctx: Context, scope: Hashable | None) -> list[tuple[dict, Navigator]]:
-    """Every Navigator under ``scope``, with its guard predicates (empty if unsharded)."""
-    tags = _scope_tags(scope)
-    return ctx.predicates(Navigator, *tags) or [({}, ctx.get(Navigator, *tags))]
+def _storages(ctx: Context, scope: Hashable | None) -> dict[int, StorageProtocol]:
+    """The storages ``scope`` means here, by id, found the way a ref rooted there finds its Navigator.
 
-
-def _provide_lazy(
-    ctx: Context,
-    protocol: type,
-    scope: Hashable | None,
-    begin: Callable[[Navigator], object],
-    opened: list,
-) -> Context:
-    """Bind ``protocol`` for every Navigator under ``scope``, each opened on first use.
-
-    A sharded setup (predicate-guarded Navigators) gets one guarded binding per
-    shard; otherwise the one Navigator under the tag gets a plain binding.
-    ``begin(nav)`` opens a handle; every handle opened lands in ``opened`` for
-    the caller to close, commit or abort.
-
-    Returns:
-        ``ctx`` with the lazy bindings pushed on top.
+    Several when the Shape is split over shards; shards on one storage count once.
     """
-    tags = _scope_tags(scope)
-    inner = ctx
-    for preds, nav in _scope_navigators(ctx, scope):
+    tags = (scope,) if scope is not None else ()
+    navigators = [nav for _, nav in ctx.predicates(Navigator, *tags)]
+    if not navigators:
+        try:
+            navigators = [ctx.get(Navigator, *tags)]
+        except LookupError:
+            # No Navigator of its own and no plain main one: the main shards, if any.
+            navigators = [nav for _, nav in ctx.predicates(Navigator)]
+            if not navigators:
+                raise
+    return {id(nav.storage): nav.storage for nav in navigators}
 
-        def open_handle(nav: Navigator = nav) -> object:
-            handle = begin(nav)
-            opened.append(handle)
-            return handle
 
-        inner = inner.lazy(protocol, open_handle, *tags, **preds)
-    return inner
+def _read_out(value: object) -> object:
+    """What a bracket yields, every view in it read out: the store closes behind the bracket.
 
-
-class _HeldWriteSlots(dict[int, WriteSlotProtocol]):
-    """Writer slots held for the Transaction body in scope, by ``id(storage)``.
-
-    Bound on the ctx by ``Transaction._aopen`` so a nested
-    Transaction on the same storage borrows the enclosing slot instead of
-    waiting on it, which would wait on itself.
+    Looks through plain lists, tuples and dicts, and turns the live keys,
+    values and items of a view into a list. A value holding no view is handed
+    on as it is. A container never written reads NULL, as ``extract`` has it.
     """
+    if isinstance(value, ViewBase):
+        try:
+            return value.eager.extract() if isinstance(value, Faceted) else value.extract()  # type: ignore[attr-defined]
+        except ContainerNotFoundError as err:
+            if err.site != value.container.site:
+                raise
+            return Null(".".join(map(str, err.site[1:])))
+    if isinstance(value, MappingView):
+        return [_read_out(v) for v in value]
+    kind = type(value)
+    if kind is list or kind is tuple:
+        read = [_read_out(v) for v in value]  # type: ignore[attr-defined]
+        same = all(new is old for new, old in zip(read, value, strict=True))  # type: ignore[call-overload]
+        return value if same else kind(read)  # type: ignore[call-arg]
+    if kind is dict:
+        out = {k: _read_out(v) for k, v in value.items()}  # type: ignore[attr-defined]
+        return value if all(out[k] is value[k] for k in out) else out  # type: ignore[index]
+    return value
 
 
-def _begin_transaction(nav: Navigator, slots: dict[int, WriteSlotProtocol]) -> TransactionProtocol:
-    """Begin a transaction on ``nav``'s storage, handing it the writer slot if one is held.
+class _ReadsOut:
+    """A kv bracket's body slot: its value leaves read out. A stream is drained inside, so it passes."""
 
-    ``slots`` maps ``id(storage)`` to a slot reserved up front by
-    ``Transaction._aopen``. Only a slot still held is handed over; a second
-    transaction on the same storage begins as usual.
+    def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        body, *config = children
+
+        def read_out(rt: Runtime) -> object:
+            return _read_out(body(rt))
+
+        return super()._compile(nid, (read_out, *config))  # type: ignore[misc]
+
+    def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
+        body, *config = children
+
+        async def aread_out(rt: Runtime) -> object:
+            return _read_out(await body(rt))
+
+        return super()._acompile(nid, (aread_out, *config))  # type: ignore[misc]
+
+
+def _abort_all(txns: list, error: BaseException | None = None) -> None:
+    """Abort every one, whatever one of them raises; the first such error is raised at the end."""
+    failure: Exception | None = None
+    for txn in txns:
+        try:
+            txn.abort(error)
+        except Exception as exc:
+            failure = failure or exc
+    if failure is not None:
+        raise failure
+
+
+def _commit_all(txns: list) -> None:
+    """Commit each shard's transaction; once one is lost, abort the rest.
+
+    Raises:
+        PartialCommitError: a commit was lost after another had landed.
+        StorageTransactionAbortedError: a transaction inside failed. Nothing landed.
     """
-    storage = nav.storage
-    slot = slots.get(id(storage))
-    if slot is not None and slot.held:
-        return storage.begin_transaction(write_slot=slot)
-    return storage.begin_transaction()
+    left = list(txns)
+    landed = False
+    try:
+        for txn in txns:
+            txn.check()
+        while left:
+            landed |= left.pop(0).commit()
+    except BaseException as err:
+        _abort_all(left, err)
+        if landed and isinstance(err, CONFLICT_ERRORS):
+            msg = "one shard lost its commit after another had landed"
+            raise PartialCommitError(msg) from err
+        raise
 
 
-class Snapshot(_CoreSnapshot):
+class Snapshot(_ReadsOut, _CoreSnapshot):
     """Gives its body one consistent read view of storage, and closes it after.
 
     Every read inside sees storage as it stood when the snapshot opened, so a
@@ -161,13 +206,15 @@ class Snapshot(_CoreSnapshot):
         - Under a stream body the boundary spans the whole drain, not just
           the call that builds the stream, so the consumer still reads
           against a live snapshot.
-        - With several Navigators bound under the same tag, one snapshot is
-          opened per Navigator and all of them close on exit.
-        - Binds no write handle, so a mutating op placed inside has no
-          transaction of its own to write through.
+        - Inside a ``Transaction`` or another ``Snapshot`` on the same storage
+          it opens nothing and reads through that one, so what is composed
+          from snapshots is one consistent read.
+        - Over a sharded Shape, one snapshot per shard; all close on exit.
+        - Read-only: a mutating op placed inside needs a ``Transaction``.
 
     Yields:
-        The body's own value, unchanged.
+        The body's own value. A live view, or one inside a list, tuple or
+        dict, is read out as plain Python values: the store closes behind it.
 
     Example:
         app = nu.With(
@@ -179,7 +226,7 @@ class Snapshot(_CoreSnapshot):
     def __init__(self, *children: Nu, scope: Hashable | None = None) -> None:
         super().__init__(_wrap_body(children))
         # A field: Term.evolve (used by the bottom-up rewrite in
-        # auto_flow_atomic) copies it across rebuilds. Underscore-named so the
+        # atomic_steps) copies it across rebuilds. Underscore-named so the
         # public ``scope`` stays a read-only property.
         self._scope: Hashable | None = scope
 
@@ -191,17 +238,20 @@ class Snapshot(_CoreSnapshot):
     @contextmanager
     def _open(self, ctx: Context) -> Iterator[Context]:
         """Provide a snapshot, opened on first read, for the body; close it on exit."""
-        snaps: list[SnapshotProtocol] = []
+        around = handles_of(ctx)
+        mine = {
+            key: OpenSnapshot(storage)
+            for key, storage in _storages(ctx, self.scope).items()
+            if around.find(storage) is None
+        }
         try:
-            yield _provide_lazy(
-                ctx, SnapshotProtocol, self.scope, lambda nav: nav.storage.begin_snapshot(), snaps
-            )
+            yield ctx.bind(Handles, around.over(snapshots=mine)) if mine else ctx
         finally:
-            for snap in snaps:
-                snap.close()
+            for snapshot in mine.values():
+                snapshot.close()
 
 
-class Transaction(_CoreTransaction):
+class Transaction(_ReadsOut, _CoreTransaction):
     """Runs its body inside a write transaction: all of it lands, or none of it.
 
     Writes buffer in the transaction and become visible to everyone else at
@@ -228,14 +278,19 @@ class Transaction(_CoreTransaction):
           the stream is built.
         - Aborts on any BaseException, including cancellation, not only on
           Exception.
-        - With several Navigators bound under the same tag, one transaction
-          is opened per Navigator and each commits on its own. Atomicity is
-          per storage, not across them.
+        - Inside another ``Transaction`` on the same storage it is part of
+          that one: it writes through it and commits nothing. When its body
+          raises, the whole transaction is lost, even if the error is caught
+          before it reaches the outer one: that one then raises
+          ``StorageTransactionAbortedError`` instead of committing.
+        - Over a sharded Shape, one transaction per shard and each commits on
+          its own: all or nothing holds per storage, not across them. A shard
+          lost after another landed raises ``PartialCommitError``.
         - Committing can lose to a concurrent writer. Wrap in
           ``RetryOnConflict`` where that is expected.
 
     Yields:
-        The body's own value, unchanged.
+        The body's own value, views read out as ``Snapshot`` does.
 
     Example:
         class State(nu.Shape):
@@ -257,34 +312,59 @@ class Transaction(_CoreTransaction):
         """Shape tag for atomic routing."""
         return self._scope
 
+    #: Set (via ``evolve``) by ``atomic``: the other scopes the term writes, which
+    #: have to mean the same store as this one for all of it to be one commit.
+    _together: tuple[Hashable | None, ...] = ()
+
+    def _written(self, ctx: Context) -> dict[int, StorageProtocol]:
+        """The storages this transaction is on.
+
+        Raises:
+            BracketError: ``atomic`` placed it over writes that turn out to be
+                in different stores.
+        """
+        storages = _storages(ctx, self.scope)
+        for other in self._together:
+            if _storages(ctx, other).keys() != storages.keys():
+                names = " and ".join(
+                    "the untagged store" if s is None else getattr(s, "__name__", repr(s))
+                    for s in (self.scope, other)
+                )
+                msg = (
+                    f"atomic: the term writes {names}, which are different stores; one commit "
+                    "lands in one store, so bracket each write on its own"
+                )
+                raise BracketError(msg)
+        return storages
+
     @contextmanager
     def _open(
-        self, ctx: Context, *, slots: dict[int, WriteSlotProtocol] | None = None
+        self, ctx: Context, *, slots: Mapping[int, WriteSlotProtocol] | None = None
     ) -> Iterator[Context]:
-        """Provide a transaction, opened on first use, for the body; commit on clean exit, abort on error.
+        """Open a transaction on first use, or join the one around it; commit on clean exit, abort on error.
 
         Args:
             ctx: the task's context.
             slots: writer slots already held, by ``id(storage)``, for the
                 transactions to take over. Filled by ``_aopen``.
         """
-        held = slots or {}
-        txns: list[TransactionProtocol] = []
+        around = handles_of(ctx)
+        opened: dict[int, OpenTransaction] = {}
+        txns: list[OpenTransaction | Joined] = []
+        for key, storage in self._written(ctx).items():
+            outer = around.transaction(storage)
+            if outer is not None:
+                txns.append(Joined(outer))
+            else:
+                opened[key] = OpenTransaction(storage, (slots or {}).get(key))
+                txns.append(opened[key])
         try:
-            yield _provide_lazy(
-                ctx,
-                TransactionProtocol,
-                self.scope,
-                lambda nav: _begin_transaction(nav, held),
-                txns,
-            )
-        except BaseException:
-            for txn in txns:
-                txn.abort()
+            yield ctx.bind(Handles, around.over(transactions=opened)) if opened else ctx
+        except BaseException as err:
+            _abort_all(txns, err)
             raise
         else:
-            for txn in txns:
-                txn.commit()
+            _commit_all(txns)
 
     @asynccontextmanager
     async def _aopen(self, ctx: Context) -> AsyncIterator[Context]:
@@ -292,33 +372,23 @@ class Transaction(_CoreTransaction):
 
         Each writable storage's writer slot is waited on here
         (``areserve_write_slot``), so a coroutine never blocks the loop in
-        the sync begin. The
-        lazy transaction takes the slot over and releases it on commit or
-        abort; a slot no transaction took is released on the way out, on
-        any BaseException too. A slot an enclosing Transaction holds is
-        borrowed, not waited on, and left for that Transaction to release.
-        A read-only storage reserves nothing.
+        the sync begin. The transaction takes the slot over and releases it on
+        commit or abort; a slot no transaction took is released on the way
+        out, on any BaseException too. A storage whose transaction is already
+        open around this one is joined, so its slot is not waited on: that
+        would be waiting on itself. A read-only storage reserves nothing.
         """
-        enclosing = ctx.get(_HeldWriteSlots) if ctx.has(_HeldWriteSlots) else {}
-        slots = _HeldWriteSlots()
-        owned: list[WriteSlotProtocol] = []
+        around = handles_of(ctx)
+        slots: dict[int, WriteSlotProtocol] = {}
         try:
-            for _, nav in _scope_navigators(ctx, self.scope):
-                storage = nav.storage
-                key = id(storage)
-                if key in slots:
-                    continue
-                if key in enclosing:
-                    slots[key] = enclosing[key]
-                    continue
-                if storage.read_only:
+            for key, storage in self._written(ctx).items():
+                if storage.read_only or around.transaction(storage) is not None:
                     continue
                 slots[key] = await storage.areserve_write_slot()
-                owned.append(slots[key])
-            with self._open(ctx.bind(_HeldWriteSlots, slots), slots=slots) as inner:
+            with self._open(ctx, slots=slots) as inner:
                 yield inner
         finally:
-            for slot in owned:
+            for slot in slots.values():
                 slot.release()
 
 
@@ -346,12 +416,12 @@ def Atomic(  # noqa: N802 (factory mimics class spelling)
         - The scan reads declared mutation positions off the node classes,
           so it sees only writes already present in the tree at build time.
         - A write counts only where a kv ref itself sits in the mutating
-          slot, as ``atomic`` and ``auto_flow_atomic`` read it. A mem write
+          slot, as ``atomic`` and ``atomic_steps`` read it. A mem write
           (``nu.let``) is no store write, and a form wrapped around a kv ref
           (``nu.Dict(ref).set_item(...)``) hides the ref: write on the ref.
         - It descends through everything, brackets included, so a write
           already covered by a nested Transaction still counts.
-        - For a whole tree rather than one body, ``auto_flow_atomic`` makes
+        - For a whole tree rather than one body, ``atomic_steps`` makes
           the same decision per Flow branch.
 
     Example:
@@ -422,6 +492,10 @@ class RetryOnConflict(Retry):
             ),
         )
     """
+
+    #: Set (via ``evolve``) on the ones ``atomic`` adds, which it takes off again
+    #: inside a bigger ``atomic``: only the outermost commit can be lost.
+    _by_atomic: bool = False
 
     def __init__(
         self,

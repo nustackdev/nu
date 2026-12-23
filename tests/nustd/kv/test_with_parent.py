@@ -68,13 +68,13 @@ def test_a_key_read_from_another_store_places_the_chain():
     assert got == {"got": 5}
 
 
-def test_auto_flow_atomic_brackets_the_parents_store():
+def test_atomic_steps_brackets_the_parents_store():
     value = Counter.value.with_parent(State.cells["c1"])
 
     class Out(nu.Shape):
         got = nu.mem.IntRef.slot()
 
     got: dict = {}
-    body = kv.auto_flow_atomic(value.set(3) >> Out.got.set(value), scope=State)
+    body = kv.atomic_steps(value.set(3) >> Out.got.set(value))
     nu.run(_stores(body), nu.Context().bind(dict, got, Out))
     assert got == {"got": 3}

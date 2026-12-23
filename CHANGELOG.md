@@ -13,6 +13,8 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Transactions on one store nest: inner ones join the outer, one commit in all
+- Rename auto_flow_atomic to atomic_steps
 - Dev runs take virtuals and invisibles from their sibling checkouts
 
 ## 0.10.0 - 2026-12-20

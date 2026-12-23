@@ -164,7 +164,7 @@ ui = App.title.set("Files") >> init >> ship >> (on_select | on_open | on_rename 
 app = nu.With(
     nustd.kv.memory_navigator(),
     body=nustd.ui.serve(
-        nustd.ui.boot(App.title, App.files) >> nustd.kv.auto_flow_atomic(ui), port=8081
+        nustd.ui.boot(App.title, App.files) >> nustd.kv.atomic_steps(ui), port=8081
     ),
 )
 

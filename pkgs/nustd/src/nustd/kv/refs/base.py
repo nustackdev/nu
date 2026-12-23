@@ -27,6 +27,7 @@ from nu.domains.shape.base import StructuredRef
 from nu.lang.null import Null, is_null
 from nu.lang.typeinfo import TypeInfo
 from nustd.kv.errors import NullAddressError
+from nustd.kv.handles import handles_of
 from nustd.kv.paths import ViewPathSer
 from virtuals import Empty as StorageEmpty
 from virtuals import Navigator
@@ -94,19 +95,41 @@ def _resolve_navigator(rt: Runtime, scope: type | None, resolved_path: tuple) ->
     return rt.ctx.get(Navigator, site=site, path=resolved_path)
 
 
-def _resolve_storage_ctx(rt: Runtime, scope: type | None, resolved_path: tuple) -> object:
-    """Resolve storage context (transaction / snapshot) from the runtime ctx."""
+def _resolve_storage_ctx(
+    rt: Runtime, scope: type | None, resolved_path: tuple, nav: Navigator
+) -> object:
+    """The handle open on the storage of ``nav``, the ref's own Navigator.
+
+    A bracket's handle, whatever Shape the bracket was tagged with. With no
+    bracket open there, a transaction or snapshot a host bound on the ctx
+    itself, and only when it is on that same storage.
+
+    Raises:
+        LookupError: nothing is open on the ref's storage.
+    """
+    storage = nav.storage
+    held = handles_of(rt.ctx).find(storage)
+    if held is not None:
+        return held.get()
     tags = (scope,) if scope is not None else ()
-    if not resolved_path:
+    data: dict[str, object] = {}
+    if resolved_path:
+        data = {"site": tuple(addr for addr, _ in resolved_path), "path": resolved_path}
+    bound = None
+    for protocol in (TransactionProtocol, SnapshotProtocol):
         try:
-            return rt.ctx.get(TransactionProtocol, *tags)
-        except (KeyError, LookupError):
-            return rt.ctx.get(SnapshotProtocol, *tags)
-    site = tuple(addr for addr, _ in resolved_path)
-    try:
-        return rt.ctx.get(TransactionProtocol, *tags, site=site, path=resolved_path)
-    except (KeyError, LookupError):
-        return rt.ctx.get(SnapshotProtocol, *tags, site=site, path=resolved_path)
+            bound = rt.ctx.get(protocol, *tags, **data)
+            break
+        except LookupError:
+            continue
+    # A storage fabric that opens late keeps the store it wraps in ``_backing``.
+    if bound is None or bound.storage not in (storage, getattr(storage, "_backing", None)):
+        msg = (
+            f"no bracket is open on the store of {_dotted(scope, resolved_path)}: "
+            "put atomic or atomic_steps around it"
+        )
+        raise LookupError(msg)
+    return bound
 
 
 def _plain(value: object) -> object:
@@ -358,7 +381,7 @@ class ViewRef(_VirtualsRefBase[T], Generic[T]):
         def thunk(rt: Runtime) -> object:
             path = self._resolve_path(rt, nid)
             nav = _resolve_navigator(rt, scope, path)
-            storage_ctx = _resolve_storage_ctx(rt, scope, path)
+            storage_ctx = _resolve_storage_ctx(rt, scope, path, nav)
             view = nav.open_at_path(ViewPathSer(path), storage_ctx)
             return apply_facet(view)
 
@@ -371,7 +394,7 @@ class ViewRef(_VirtualsRefBase[T], Generic[T]):
         async def athunk(rt: Runtime) -> object:
             path = await self._aresolve_path(rt, nid)
             nav = _resolve_navigator(rt, scope, path)
-            storage_ctx = _resolve_storage_ctx(rt, scope, path)
+            storage_ctx = _resolve_storage_ctx(rt, scope, path, nav)
             view = nav.open_at_path(ViewPathSer(path), storage_ctx)
             return apply_facet(view)
 
@@ -396,7 +419,9 @@ class ViewRef(_VirtualsRefBase[T], Generic[T]):
 
     def _open(self, rt: Runtime, path: tuple) -> View:
         nav = _resolve_navigator(rt, self._root_shape, path)
-        return nav.open_at_path(ViewPathSer(path), _resolve_storage_ctx(rt, self._root_shape, path))
+        return nav.open_at_path(
+            ViewPathSer(path), _resolve_storage_ctx(rt, self._root_shape, path, nav)
+        )
 
     def _exists(self, rt: Runtime, nid: int) -> bool:
         """Whether the container is stored: one marker read, nothing extracted."""
@@ -418,7 +443,7 @@ class ViewRef(_VirtualsRefBase[T], Generic[T]):
         created by its parent view so the parent counts or indexes it.
         """
         nav = _resolve_navigator(rt, self._root_shape, path)
-        storage_ctx = _resolve_storage_ctx(rt, self._root_shape, path)
+        storage_ctx = _resolve_storage_ctx(rt, self._root_shape, path, nav)
         if len(path) <= 1:
             return nav.root(storage_ctx)
         return nav.open_at_path(ViewPathSer(path[:-1]), storage_ctx)
@@ -438,7 +463,7 @@ class ViewRef(_VirtualsRefBase[T], Generic[T]):
         context.
         """
         nav = _resolve_navigator(rt, self._root_shape, path)
-        storage_ctx = _resolve_storage_ctx(rt, self._root_shape, path)
+        storage_ctx = _resolve_storage_ctx(rt, self._root_shape, path, nav)
         if len(path) <= 1:
             root = nav.root(storage_ctx)
             root.ensure_created()
@@ -572,7 +597,7 @@ class PrimitiveRef(_VirtualsRefBase[T], Generic[T]):
         read/write split.
         """
         nav = _resolve_navigator(rt, self._root_shape, path)
-        storage_ctx = _resolve_storage_ctx(rt, self._root_shape, path)
+        storage_ctx = _resolve_storage_ctx(rt, self._root_shape, path, nav)
         parent_path = path[:-1]
         if not parent_path:
             return nav.root(storage_ctx)
@@ -584,7 +609,7 @@ class PrimitiveRef(_VirtualsRefBase[T], Generic[T]):
         See the sibling method on ``ViewRef``.
         """
         nav = _resolve_navigator(rt, self._root_shape, path)
-        storage_ctx = _resolve_storage_ctx(rt, self._root_shape, path)
+        storage_ctx = _resolve_storage_ctx(rt, self._root_shape, path, nav)
         parent_path = path[:-1]
         if not parent_path:
             root = nav.root(storage_ctx)

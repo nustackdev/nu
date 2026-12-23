@@ -1,10 +1,10 @@
-"""Virtuals-specific tree meta-passes: atomic wrapping."""
+"""Where brackets go in a tree: ``atomic`` around a term, ``atomic_steps`` around each step of one."""
 
 from .atomic import atomic
-from .auto_flow_atomic import auto_flow_atomic
+from .atomic_steps import atomic_steps
 
 
 __all__ = [
     "atomic",
-    "auto_flow_atomic",
+    "atomic_steps",
 ]

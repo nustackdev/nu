@@ -3,15 +3,16 @@
 Mirrors :mod:`test_ordered` for shape-valued ordered maps: descent to
 sub-fields via ``ref[id].field``, placement with a row value, moves keeping
 the row intact, async path, and the write atoms counting as writes for
-``auto_flow_atomic``.
+``atomic_steps``.
 """
 
 from __future__ import annotations
 
 import pytest
 
+import nu
 from nu import Shape, arun, run
-from nustd.kv import IntRef, OrderedDictRef, StrRef, Transaction, auto_flow_atomic
+from nustd.kv import IntRef, OrderedDictRef, StrRef, Transaction, atomic_steps
 
 
 class Cell(Shape):
@@ -97,7 +98,7 @@ async def test_async_insert_move_first_last(ctx) -> None:
 
 
 # ============================================================================
-# AUTO FLOW ATOMIC
+# ATOMIC STEPS
 # ============================================================================
 
 
@@ -111,5 +112,5 @@ async def test_async_insert_move_first_last(ctx) -> None:
     ids=["insert_before", "insert_after", "move"],
 )
 def test_write_atoms_get_a_transaction(cmd) -> None:
-    out = auto_flow_atomic(cmd)
-    assert isinstance(out, Transaction)
+    (transaction, *_) = nu.tree.children(atomic_steps(cmd))
+    assert isinstance(transaction, Transaction)

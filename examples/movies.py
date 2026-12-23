@@ -444,9 +444,9 @@ app = nu.With(
     nustd.kv.rocksdb_navigator(".dbmovies"),
     body=nu.ParallelAsync(
         nustd.ui.serve(
-            nustd.ui.boot(App.title, App.history, App.page.nav) >> nustd.kv.auto_flow_atomic(ui)
+            nustd.ui.boot(App.title, App.history, App.page.nav) >> nustd.kv.atomic_steps(ui)
         ),
-        nustd.kv.auto_flow_atomic(init),
+        nustd.kv.atomic_steps(init),
     ),
 )
 

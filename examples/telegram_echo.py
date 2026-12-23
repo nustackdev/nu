@@ -54,9 +54,7 @@ app = nu.With(
     nustd.kv.memory_navigator(),
     nustd.http.bind(Bot, base_url=f"https://api.telegram.org/bot{TOKEN}"),
     body=(
-        nustd.kv.auto_flow_atomic(
-            Cursor.offset.init(0) >> nu.ForeverDo(nustd.kv.auto_flow_atomic(tick))
-        )
+        nustd.kv.atomic_steps(Cursor.offset.init(0) >> nu.ForeverDo(nustd.kv.atomic_steps(tick)))
     ),
 )
 

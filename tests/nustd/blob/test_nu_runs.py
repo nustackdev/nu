@@ -435,7 +435,7 @@ def test_one_ref_serves_every_term_of_a_tree_through_a_rewrite(media, run):
     assert sum(node is Media for node in nu.tree.preorder(writes)) == 6
     rebuilt = nu.tree.map_nodes(writes, lambda node: node)
     assert rebuilt is not writes
-    run(nustd.kv.auto_flow_atomic(rebuilt))
+    run(nustd.kv.atomic_steps(rebuilt))
 
     reads = Dict.of(
         a=Media.get(a),

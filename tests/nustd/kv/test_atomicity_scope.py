@@ -10,6 +10,8 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING
 
+from _support.kv_handles import held_on
+
 from nu.context import With
 from nu.core.errors import TryCatch
 from nu.core.flows import Parallel
@@ -18,7 +20,6 @@ from nu.lang import ScalarAction
 from nu.lang.helpers import arun, run
 from nustd.kv import Snapshot, Transaction, memory_navigator
 from virtuals import Navigator
-from virtuals.tkv.storage import SnapshotProtocol, TransactionProtocol
 
 
 if TYPE_CHECKING:
@@ -81,11 +82,11 @@ def test_transaction_is_provided_for_its_body_only() -> None:
     seen: dict = {}
 
     def write(rt: Runtime) -> None:
-        rt.ctx.get(TransactionProtocol).put(KEY, 1)
-        seen["inside"] = rt.ctx.has(TransactionProtocol)
+        held_on(rt).get().put(KEY, 1)
+        seen["inside"] = held_on(rt) is not None
 
     def after(rt: Runtime) -> None:
-        seen["after"] = rt.ctx.has(TransactionProtocol)
+        seen["after"] = held_on(rt) is not None
 
     run(With(memory_navigator(), body=Transaction(_Fn(write)) >> _Fn(after) >> _stored(seen)))
     assert seen == {"inside": True, "after": False, "stored": True}
@@ -95,11 +96,11 @@ def test_transaction_aborts_when_the_body_raises() -> None:
     seen: dict = {}
 
     def write(rt: Runtime) -> None:
-        rt.ctx.get(TransactionProtocol).put(KEY, 1)
+        held_on(rt).get().put(KEY, 1)
         raise ValueError("boom")
 
     def after(rt: Runtime) -> None:
-        seen["after"] = rt.ctx.has(TransactionProtocol)
+        seen["after"] = held_on(rt) is not None
 
     guarded = TryCatch(Transaction(_Fn(write)), catch=_Fn(lambda rt: seen.update(caught=True)))
     run(With(memory_navigator(), body=guarded >> _Fn(after) >> _stored(seen)))
@@ -110,11 +111,11 @@ def test_snapshot_is_provided_for_its_body_only() -> None:
     seen: dict = {}
 
     def read(rt: Runtime) -> None:
-        rt.ctx.get(SnapshotProtocol).get(KEY)
-        seen["inside"] = rt.ctx.was_opened(SnapshotProtocol)
+        held_on(rt).get().get(KEY)
+        seen["inside"] = held_on(rt) is not None
 
     def after(rt: Runtime) -> None:
-        seen["after"] = rt.ctx.has(SnapshotProtocol)
+        seen["after"] = held_on(rt) is not None
 
     run(With(memory_navigator(), body=Snapshot(_Fn(read)) >> _Fn(after)))
     assert seen == {"inside": True, "after": False}
@@ -125,13 +126,13 @@ async def test_a_sibling_arm_never_sees_the_other_arms_transaction() -> None:
     opened, looked = asyncio.Event(), asyncio.Event()
 
     async def write(rt: Runtime) -> None:
-        rt.ctx.get(TransactionProtocol).put(KEY, 1)
+        held_on(rt).get().put(KEY, 1)
         opened.set()
         await looked.wait()
 
     async def look(rt: Runtime) -> None:
         await opened.wait()
-        seen["sibling"] = rt.ctx.has(TransactionProtocol)
+        seen["sibling"] = held_on(rt) is not None
         looked.set()
 
     tree = With(

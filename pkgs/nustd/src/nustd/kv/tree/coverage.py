@@ -1,9 +1,12 @@
-"""What the bracket passes read off a tree: which refs no bracket covers yet.
+"""What ``atomic`` and ``atomic_steps`` read off a term: the Shapes it touches that no bracket covers.
 
-Both passes, ``auto_flow_atomic`` and ``atomic``, walk a term the same way: a
-Ref names the store it reads, a node declares the slots it mutates, an
-enclosing bracket covers the refs of its scope, and a dynamic subtree is
-opaque. This module is that shared walk.
+A kv ref belongs to its root Shape, the one its chain starts at. That Shape is
+the label its bracket carries; which storage the label means is known when the
+program runs. A ref in a slot its node declares as mutating is a write, any
+other is a read. Mem refs are no store and never count.
+
+A bracket covers the refs of its own Shape inside it: a ``Transaction`` reads
+and writes, a ``Snapshot`` reads only.
 """
 
 from __future__ import annotations
@@ -23,94 +26,49 @@ if TYPE_CHECKING:
     from nu.lang import Nu
 
 
-__all__ = [
-    "covered",
-    "dominates",
-    "is_virtuals_ref",
-    "iter_uncovered",
-    "uncovered_scope",
-]
+__all__ = ["is_bracket", "touched"]
 
 
-_VirtualsRef = (ViewRef, PrimitiveRef)
+def is_bracket(node: Nu) -> bool:
+    """Whether ``node`` is a kv ``Snapshot`` or ``Transaction``."""
+    return isinstance(node, (Snapshot, Transaction))
 
 
-def dominates(broader: Hashable | None, specific: Hashable | None) -> bool:
-    """True iff ``broader`` covers everything ``specific`` refers to.
+def touched(term: Nu) -> dict[Hashable | None, bool]:
+    """Each Shape ``term`` touches with no bracket for it, and whether it writes there.
 
-    ``broader`` is a brace scope or the pass scope; ``specific`` is a
-    ref's root shape or the pass scope.
-
-    A universal scope (``None``) dominates any specific scope; a concrete
-    scope dominates only itself.
+    In the order the term first touches them. Dynamic subtrees are opaque:
+    what they touch is not known yet.
     """
-    return broader is None or broader is specific
+    shapes: dict[Hashable | None, bool] = {}
+    for shape, wrote in _uncovered(term, (), top=True):
+        shapes[shape] = shapes.get(shape, False) or wrote
+    return shapes
 
 
-def _covered_by_enclosing(enclosing: tuple, ref_scope: Hashable) -> bool:
-    return any(dominates(s, ref_scope) for s in enclosing)
-
-
-def iter_uncovered(
-    node: Nu,
-    pass_scope: Hashable | None,
-    enclosing: tuple,
-    _top: bool = True,
-) -> Iterator[tuple[object, bool]]:
-    """Yield ``(ref, is_write)`` for uncovered virtuals refs in a subtree.
-
-    Only refs the pass cares about, that no enclosing brace covers.
-
-    Refs are classified as ``nu.tree.node_effects`` binds them: WRITE in a
-    mutation slot of an enclosing op, READ elsewhere, and not at all in a
-    structural slot (address structure, never evaluated). A top-level Ref (a subtree that IS a Ref, e.g. the
-    body of ``Snapshot(view_ref)``) has no enclosing slot context and
-    counts as READ.
-
-    Descends into Snapshot / Transaction bodies with the brace's scope
-    added to ``enclosing``: refs the brace covers are pruned. The
-    body is re-entered as a fresh top-level subtree.
-
-    Dynamic (Sort.DYNAMIC) subtrees are opaque: their effect surface is not
-    visible at compile time, so we don't descend through them. Any refs
-    inside the carrier are hidden from the wrap decision.
-    """
+def _uncovered(
+    node: Nu, around: tuple[tuple[Hashable | None, bool], ...], *, top: bool
+) -> Iterator[tuple[Hashable | None, bool]]:
+    """``(shape, wrote)`` per ref no bracket in ``around``, ``(scope, takes writes)`` each, covers."""
     if nu.tree.is_dynamic(node):
         return
-    if isinstance(node, (Snapshot, Transaction)):
-        inner = (*enclosing, node.scope)
-        for c in nu.tree.children(node):
-            yield from iter_uncovered(c, pass_scope, inner, _top=True)
-        return
-    yield from covered(node, pass_scope, enclosing, _top)
+    if is_bracket(node):
+        around = (*around, (node.scope, isinstance(node, Transaction)))  # type: ignore[attr-defined]
+        top = True
+    else:
+        for ref, wrote in _refs(node, top=top):
+            shape = ref._root_shape
+            if not any(scope is shape and (writes or not wrote) for scope, writes in around):
+                yield shape, wrote
+        top = False
     for child in nu.tree.children(node):
-        yield from iter_uncovered(child, pass_scope, enclosing, _top=False)
+        yield from _uncovered(child, around, top=top)
 
 
-def covered(
-    node: Nu, pass_scope: Hashable | None, enclosing: tuple, top: bool
-) -> Iterator[tuple[object, bool]]:
-    """``(ref, is_write)`` for the uncovered refs ``node`` itself binds, its children aside.
-
-    The per-node step of :func:`iter_uncovered`: the node as a top-level Ref
-    (a READ), then the refs ``nu.tree.node_effects`` binds through its slots.
-    """
-    if top and isinstance(node, _VirtualsRef):
-        ref_scope = node._root_shape
-        if dominates(pass_scope, ref_scope) and not _covered_by_enclosing(enclosing, ref_scope):
-            yield node, False
+def _refs(node: Nu, *, top: bool) -> Iterator[tuple[ViewRef | PrimitiveRef, bool]]:
+    """The kv refs ``node`` itself binds, and whether as a write; at the ``top``, itself, a read."""
+    if top and isinstance(node, (ViewRef, PrimitiveRef)):
+        yield node, False
     for ref, effect in nu.tree.node_effects(node):
-        if isinstance(ref, _VirtualsRef):
-            ref_scope = ref._root_shape
-            if dominates(pass_scope, ref_scope) and not _covered_by_enclosing(enclosing, ref_scope):
-                yield ref, effect is Effect.WRITE
-
-
-def uncovered_scope(scope: Hashable | None, pass_scope: Hashable | None, enclosing: tuple) -> bool:
-    """Whether a ref rooted at ``scope`` is one the pass cares about that no enclosing bracket covers."""
-    return dominates(pass_scope, scope) and not _covered_by_enclosing(enclosing, scope)
-
-
-def is_virtuals_ref(node: object) -> bool:
-    """Whether ``node`` is a ref into a kv store (a virtuals view or primitive ref)."""
-    return isinstance(node, _VirtualsRef)
+        if isinstance(ref, (ViewRef, PrimitiveRef)):
+            yield ref, effect is Effect.WRITE

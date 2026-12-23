@@ -42,7 +42,7 @@ Two things to get right
 - ``root_shape`` is computed from the chain (the owner shape of its top
   ref), so a spliced chain picks up the tag of the parent it landed under
   with nothing to rebuild. It is the tag that routes a write to a navigator
-  and scopes ``auto_flow_atomic``.
+  and scopes ``atomic_steps``.
 """
 
 from __future__ import annotations

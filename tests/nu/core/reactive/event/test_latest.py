@@ -9,6 +9,7 @@ import asyncio
 from typing import TYPE_CHECKING
 
 import pytest
+from _support.kv_handles import held_on
 from _support.reactive import FEED, Body, Feed, start, stop, until
 
 import nu
@@ -21,7 +22,6 @@ from nu.lang import NULL, Attr, Control
 from nu.lang.helpers import compile, validate
 from nustd.kv import IntRef, Snapshot, Transaction, memory_navigator
 from virtuals import Navigator
-from virtuals.tkv.storage import SnapshotProtocol, TransactionProtocol
 
 
 if TYPE_CHECKING:
@@ -273,13 +273,13 @@ async def test_react_latest_restart_unwinds_nested_parallel_and_kv_boundaries():
         return Body(fn)
 
     def write(rt: Runtime) -> None:
-        txn = rt.ctx.get(TransactionProtocol)
+        txn = held_on(rt).get()
         txn.put(key, 1)
         handles["txn"].append(txn)
         handles["storage"].append(rt.ctx.get(Navigator).storage)
 
     def read(rt: Runtime) -> None:
-        snap = rt.ctx.get(SnapshotProtocol)
+        snap = held_on(rt).get()
         snap.get(key)
         handles["snap"].append(snap)
 

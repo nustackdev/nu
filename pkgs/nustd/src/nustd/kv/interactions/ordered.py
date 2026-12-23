@@ -124,7 +124,7 @@ class OrderedInsertBeforeCmd(_InsertBase):
         - Raises ValueError when ``id`` is already present or any operand
           reads NULL, and KeyError when ``anchor`` is not present. None of
           these is swallowed.
-        - Declares slot 0 as a mutation position, so ``auto_flow_atomic``
+        - Declares slot 0 as a mutation position, so ``atomic_steps``
           braces the branch in a Transaction.
         - Never creates the container: the anchor has to exist already, so
           the first id goes in with ``set_item``.
@@ -218,7 +218,7 @@ class OrderedMoveBeforeCmd(_MoveBase):
         - Raises ValueError when either operand reads NULL, and KeyError
           when either id is absent.
         - Moving an id next to itself, or to where it already is, is a no-op.
-        - Declares slot 0 as a mutation position, so ``auto_flow_atomic``
+        - Declares slot 0 as a mutation position, so ``atomic_steps``
           braces the branch in a Transaction.
 
     Yields:
