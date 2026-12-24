@@ -153,8 +153,8 @@ const base: TokenGroup = {
 		code: locked(["JetBrains Mono", ...MONO_FALLBACK], FACES, {
 			description: "JetBrains Mono, ligatures off everywhere",
 		}),
-		display: locked(["Ubuntu Sans", ...SANS_FALLBACK], FACES, {
-			description: "brand surfaces above 32 and the wordmark only",
+		display: locked(["nupen", ...SANS_FALLBACK], FACES, {
+			description: "nupen, not shipped here: brand surfaces above 32 and the wordmark",
 		}),
 		emoji: proposed(
 			["Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "sans-serif"],

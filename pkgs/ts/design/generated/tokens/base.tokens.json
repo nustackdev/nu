@@ -3758,7 +3758,7 @@
 		},
 		"display": {
 			"$value": [
-				"Ubuntu Sans",
+				"nupen",
 				"ui-sans-serif",
 				"system-ui",
 				"-apple-system",
@@ -3769,7 +3769,7 @@
 				"Arial",
 				"sans-serif"
 			],
-			"$description": "brand surfaces above 32 and the wordmark only",
+			"$description": "nupen, not shipped here: brand surfaces above 32 and the wordmark",
 			"$extensions": {
 				"dev.nustack": {
 					"status": "locked",
