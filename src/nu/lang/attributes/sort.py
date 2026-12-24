@@ -48,6 +48,7 @@ __all__ = [
     "MATRIX",
     "Sort",
     "matrix_sort",
+    "promised",
     "subsort",
 ]
 
@@ -201,9 +202,22 @@ MATRIX: dict[Sort, frozenset[Sort]] = {
     # Query, an Action, or a Span over one. A Command or Flow body is refused.
     Sort.FORM: _VALUE | _UNIVERSAL,
     # A Dyn's sole child is its carrier, and the carrier must be value-yielding.
-    # The dyn_carrier_is_scalar law tightens this further to scalar cardinality.
+    # The eval_carrier_is_scalar law tightens this further to scalar cardinality.
     Sort.DYNAMIC: _VALUE | _UNIVERSAL,
 }
+
+
+def promised(program: Program, path: Path, name: str) -> object:
+    """What the Dyn at ``path`` promises of its inner tree's attribute ``name``.
+
+    A Dyn hides its inner tree from every fold; a promise is what is known of
+    it before it is built, and the runtime checks the inner tree against it.
+    None when nothing is promised, and at any node that is not a Dyn.
+    """
+    if program.attr(path, Attr.SORT) != Sort.DYNAMIC:
+        return None
+    promise = getattr(program.terms[program.nid_of(path)], "dyn_promise", None) or {}
+    return promise.get(name)
 
 
 # --- has_command: a sort fold -----------------------------------------------

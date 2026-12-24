@@ -278,13 +278,10 @@ def test_load_never_yields_a_diagnostic() -> None:
         nu.run(nu.MEval(MConstruct(BROKEN)))
 
 
-# --- MEval's placement law, as it lands on a loaded tree -----------------
+# --- where a loaded tree runs --------------------------------------------
 #
-# Recorded, not endorsed. MEval checks the *inner* tree's atoms against where
-# the MEval node itself sits, so a loaded program can be refused for reasons
-# that live entirely in the outer tree. Neither branch is anything MConstruct or
-# Bind(PyBrace, ...) introduces: a plain Literal carrier does the same,
-# and a brace bracket is portable, so it never puts the root on the loop.
+# Where the MEval stands: test_placement has the table. Here, that a construct
+# in between and a brace around it change nothing.
 
 
 def test_a_brace_bracket_does_not_put_the_tree_on_the_loop() -> None:
@@ -296,31 +293,23 @@ def test_a_brace_bracket_does_not_put_the_tree_on_the_loop() -> None:
     assert program.attrs[Attr.ON_LOOP][0] is False
 
 
-async def test_an_async_only_loaded_tree_is_refused_off_the_loop() -> None:
-    # A valid program: MEval checks the core laws before placement, so the
-    # inner tree has to pass them to reach the placement check at all.
-    source = src("""
-        import nu
-
-        def out():
-            return nu.Timeout(5.0, nu.Literal(1))
-    """)
-    with pytest.raises(RuntimeError, match="placed off the event loop"):
-        await nu.arun(nu.MEval(MConstruct(source)))
-
-
-async def test_a_sync_only_loaded_tree_is_refused_on_the_loop() -> None:
-    # Timeout is async-only, so it puts the whole tree on the loop, and the
-    # loaded tree's sync-only atom is then out of place.
-    source = src("""
-        import nu
-        import nustd
-
-        def out():
-            return nustd.time.sleep(0.0)
-    """)
-    with pytest.raises(RuntimeError, match="placed on the event loop"):
-        await nu.arun(nu.Timeout(5.0, nu.MEval(MConstruct(source))))
+@pytest.mark.parametrize(
+    "body",
+    [
+        "nu.Timeout(5.0, nu.Literal(1))",
+        "nustd.time.sleep(0.0)",
+        "nu.Timeout(5.0, nustd.time.sleep(0.0))",
+    ],
+    ids=["async only", "sync only", "both"],
+)
+@pytest.mark.parametrize(
+    "around", [lambda x: x, lambda x: nu.Timeout(5.0, x)], ids=["root", "loop"]
+)
+async def test_a_loaded_tree_runs_under_arun_whatever_atoms_it_holds(body, around) -> None:
+    loaded = MConstruct(f"import nu\nimport nustd\n\ndef out():\n    return {body}\n")
+    term, _ = await nu.arun(loaded)
+    value, _ = await nu.arun(around(nu.MEval(loaded)))
+    assert value == (await nu.arun(around(term)))[0]
 
 
 # --- children and nesting ---------------------------------------------

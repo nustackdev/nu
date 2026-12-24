@@ -60,7 +60,9 @@ def mrun(
         - ``on_error`` catches construction and validation only. What the
           program raises while running propagates.
         - ``skip_validation`` skips the laws only. The schema check, the
-          promise and the sync/async placement checks still run.
+          promise and the sync refusal of async-only atoms still run.
+        - Unpromised, the program runs where this stands, as
+          :class:`~nu.meta.eval.MEval` says.
 
     Returns:
         A Nu yielding what the term yields when driven.

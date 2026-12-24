@@ -33,6 +33,7 @@ from typing import TYPE_CHECKING
 from nu.engine import Attribute, Synthesized
 
 from .names import Attr
+from .sort import promised
 
 
 if TYPE_CHECKING:
@@ -58,17 +59,8 @@ def _own_cardinality(program: Program, path: Path) -> Cardinality:
     slot-fits against. Runtime dispatch then checks the inner tree against the
     same promise.
     """
-    from .sort import Sort
-
-    sort = program.attr(path, Attr.SORT)
-    if sort == Sort.DYNAMIC:
-        nid = program.nid_of(path)
-        promise = getattr(program.terms[nid], "dyn_promise", None) or {}
-        pinned = promise.get("cardinality")
-        if pinned is not None:
-            return pinned
-        return Cardinality.SCALAR
-    return program.attr(path, Attr.CARDINALITY)
+    pinned = promised(program, path, Attr.CARDINALITY)
+    return program.attr(path, Attr.CARDINALITY) if pinned is None else pinned
 
 
 def _resolve_cardinality(own: Cardinality, children: list[Cardinality]) -> Cardinality:
@@ -124,6 +116,6 @@ ATTRIBUTES: tuple[Attribute, ...] = (
         name=Attr.CHILD_CARDINALITY,
         base=_own_cardinality,
         combine=_resolve_cardinality,
-        reads=(Attr.CARDINALITY,),
+        reads=(Attr.CARDINALITY, Attr.SORT),
     ),
 )

@@ -24,7 +24,8 @@ Layered contract:
 - A promise on the MEval term, pinning any subset of ``{sort, cardinality,
   has_async_only_atom, has_sync_only_atom}``. Runtime dispatch validates the
   inner tree's actual attributes against each pinned field and raises with a
-  targeted message on mismatch (see :mod:`nu.meta.eval_promise`).
+  targeted message on mismatch (see :mod:`nu.meta.eval_promise`). Every field
+  but ``sort`` is also the MEval's own value in the outer tree's folds.
 - ``eval_carrier_is_scalar``: the one static law MEval adds. The carrier must
   itself yield a scalar (checked through Span transparency via
   ``CHILD_CARDINALITY``) so the runtime always gets exactly one term or
@@ -38,7 +39,7 @@ Gotchas:
   ``program_mutates``, ``atomic_steps``).
 - Sync entry (``run``, ``eval``) driving an MEval whose inner tree turns out
   to hold an async-only atom raises deep in dispatch. Pin
-  ``has_async_only_atom=False`` on the promise to surface it earlier.
+  ``has_async_only_atom=True`` on the promise to be refused up front.
 """
 
 from __future__ import annotations
@@ -48,6 +49,7 @@ from typing import TYPE_CHECKING, Any
 from nu.engine.compilation import Program
 from nu.engine.structure import Declared
 from nu.lang.attributes import Attr, Cardinality, Sort
+from nu.lang.attributes.execution import async_only_atoms
 from nu.lang.kinds import Interaction
 from nu.lang.nu import Nu
 from nu.lang.sentinels import UNSET, Unset
@@ -79,7 +81,7 @@ class MEval(Interaction):
     This is the one place a Nu tree grows after compile time, so everything
     the static passes would have settled about the inner tree is deferred:
     to the laws and the promise, which are checked once the program is in
-    hand, and to dispatch, which checks the sync/async placement.
+    hand, and to dispatch, which refuses an async-only atom in a sync drive.
 
     Args:
         carrier: a Nu subtree that yields a Nu term, or a compiled
@@ -92,9 +94,8 @@ class MEval(Interaction):
         validate: run the core ``LAWS`` over the inner program before
             driving it: a bool, or a Nu yielding one, read on every drive.
             ``False`` drives it unjudged, the way ``nu.eval`` does; the
-            promise, the schema check and the sync/async placement checks
-            still run, since they guard dispatch rather than judge the
-            program.
+            promise, the schema check and the sync refusal still run,
+            since they guard dispatch rather than judge the program.
 
     Notes:
         - The composition matrix treats an MEval as a universal child: it
@@ -130,15 +131,18 @@ class MEval(Interaction):
         - A carrier that yields anything other than a Nu term or a Program
           raises ``EvalPromiseError``, the same error a contradicted promise
           does.
-        - Under sync dispatch an inner tree holding an async-only atom
-          raises ``RuntimeError`` at evaluation. Pin
-          ``has_async_only_atom=False`` to surface it at the promise check
-          instead, which names the axis rather than the dispatch hop.
-        - Under async dispatch the placement has to agree with the inner
-          tree: an MEval on the event loop (under ``Race``, ``AnyN``,
-          ``ParallelAsync``) cannot host a sync-only inner tree, and one off
-          the loop (under ``ParallelThreaded``) cannot host an async-only
-          one. Either way it raises ``RuntimeError``.
+        - With ``has_async_only_atom`` and ``has_sync_only_atom`` promised,
+          the MEval is planned like any other node: placement, the refusal
+          of a sync ``run`` and the laws of ``ParallelThreaded`` and
+          ``ParallelAsync`` follow from the promise. The smart ``Parallel``
+          refuses an MEval, promised or not.
+        - Unpromised, the inner tree runs where the MEval stands. A sync
+          drive, a worker thread included, refuses an async-only atom with
+          ``RuntimeError``. An async drive takes any atom; a sync-only one
+          may block the loop.
+        - Either way the inner tree is planned from its own root: portable
+          arms of a ``Parallel`` in it take worker threads, if there are
+          any, also where the MEval is on the loop.
         - Nothing the inner tree raises while running is caught here. Wrap
           the MEval in a ``TryCatch`` to keep a dynamic program's failure
           local to the subtree that ran it.
@@ -153,6 +157,8 @@ class MEval(Interaction):
         EvalPromiseError: the carrier yielded neither a term nor a program,
             the program was compiled against another schema, or the inner
             tree contradicts the promise.
+        RuntimeError: the inner tree holds an async-only atom and the drive
+            is sync.
 
     Example:
         >>> src = '''
@@ -238,10 +244,10 @@ class MEval(Interaction):
             inner = carrier(rt)
             inner_program = MEval._resolve_inner(rt, inner, promise, validate=validate(rt))
             if inner_program.attrs[Attr.HAS_ASYNC_ONLY_ATOM][0]:
+                named = ", ".join(async_only_atoms(inner_program))
                 msg = (
-                    "MEval: inner tree holds an async-only atom under sync "
-                    "dispatch; drive via `arun`/`aeval`, or pin "
-                    "`has_async_only_atom=False` on the promise."
+                    f"MEval: the program built at run time is async-only ({named}) and this is "
+                    "a sync run, or a worker thread; drive it with arun, on the event loop."
                 )
                 raise RuntimeError(msg)
             from nu.lang.runtime import Runtime as _Rt
@@ -258,27 +264,6 @@ class MEval(Interaction):
         async def athunk(rt: Runtime) -> object:
             inner = await carrier(rt)
             inner_program = MEval._resolve_inner(rt, inner, promise, validate=await validate(rt))
-            # Placement check: if this MEval is placed on the event loop
-            # (typical under Race/AnyN/ParallelAsync), a sync-only inner
-            # tree cannot run there. Symmetrically, an off-loop MEval
-            # cannot host an async-only inner.
-            on_loop_col = rt.program.attrs.get(Attr.ON_LOOP)
-            on_loop = bool(on_loop_col[nid]) if on_loop_col is not None else False
-            if on_loop and inner_program.attrs[Attr.HAS_SYNC_ONLY_ATOM][0]:
-                msg = (
-                    "MEval: inner tree holds a sync-only atom but this MEval "
-                    "is placed on the event loop (e.g. under Race/AnyN/"
-                    "ParallelAsync). Move the MEval off the loop or drop "
-                    "the sync-only placement."
-                )
-                raise RuntimeError(msg)
-            if not on_loop and inner_program.attrs[Attr.HAS_ASYNC_ONLY_ATOM][0]:
-                msg = (
-                    "MEval: inner tree holds an async-only atom but this "
-                    "MEval is placed off the event loop (e.g. under "
-                    "ParallelThreaded). Move the MEval onto the loop."
-                )
-                raise RuntimeError(msg)
             from nu.lang.runtime import Runtime as _Rt
 
             inner_rt = _Rt(inner_program, rt.ctx, budget=rt.budget)

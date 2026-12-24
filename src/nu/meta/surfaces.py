@@ -243,7 +243,9 @@ class MProgramSurface(Surface):
               first with ``.validate()``, or use ``nu.mrun`` for compile,
               validate and drive in one step.
             - What still runs is dispatch safety: the schema check, the
-              promise, and the sync/async placement checks.
+              promise, and the sync refusal of async-only atoms.
+            - Unpromised, the program runs where this stands, as
+              :class:`~nu.meta.eval.MEval` says.
             - No recompile: ``MEval`` drives the program the chain compiled.
             - The result is one ``MEval``, so the program runs exactly once
               however many places read the yield.

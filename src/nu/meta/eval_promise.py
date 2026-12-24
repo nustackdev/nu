@@ -4,7 +4,8 @@ An MEval's carrier resolves to a Nu term whose shape is unknown at outer
 compile time. A *promise* pins any subset of ``{sort, cardinality,
 has_async_only_atom, has_sync_only_atom}`` in the MEval's fields; the runtime
 validates the inner tree's actual attributes against each pinned field
-and raises :class:`EvalPromiseError` on mismatch.
+and raises :class:`EvalPromiseError` on mismatch. Every field but ``sort`` is
+also the MEval's own value in the outer tree's folds.
 """
 
 from __future__ import annotations
@@ -22,8 +23,8 @@ __all__ = ["PROMISE_FIELDS", "PROMISE_KEY", "EvalPromiseError", "check_promise"]
 
 
 # Field holding the promise dict on an MEval term. The name is shared
-# vocabulary with ``nu.lang.attributes.cardinality`` (which reads the promise's
-# cardinality field to refine CHILD_CARDINALITY without importing MEval).
+# vocabulary with ``nu.lang.attributes`` (whose folds read the promise through
+# ``promised``, without importing MEval).
 PROMISE_KEY = "dyn_promise"
 
 

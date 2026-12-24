@@ -13,6 +13,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Programs built at run time run where they stand, and their promises count in planning
 - Add marketing colors for brand surfaces to the design tokens
 - Rerooting under a parent that is not a ref raises
 - Set nupen as the display face in the design tokens

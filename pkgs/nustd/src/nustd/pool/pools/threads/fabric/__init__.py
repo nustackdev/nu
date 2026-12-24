@@ -48,6 +48,7 @@ from typing import TYPE_CHECKING, ClassVar
 
 from nu.lang import wire
 from nu.lang.attributes import Attr
+from nu.lang.attributes.execution import async_only_atoms
 from nustd.pool.fabric import (
     CarrierBook,
     CarrierGone,
@@ -527,14 +528,7 @@ class ThreadPool(PoolFabric):
 
         program = compile_term(term)
         if program.attrs[Attr.HAS_ASYNC_ONLY_ATOM][0]:
-            culprits = sorted(
-                {
-                    type(t).__name__
-                    for nid, t in enumerate(program.terms)
-                    if program.attr(program.path_of[nid], Attr.REQUIRES_ASYNC)
-                }
-            )
-            named = ", ".join(culprits) or "an async-only atom"
+            named = ", ".join(async_only_atoms(program))
             reason = f"the body is async-only ({named}); a thread runs the sync runner"
             raise Unsupported(self.kind, "dispatch", reason)
         return program

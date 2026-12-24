@@ -15,7 +15,6 @@ from _support.law_terms import Brk, Cmd, FlowS, Q, R, Stream
 from _support.laws import assert_fails, assert_passes, violations
 
 from nu.core.flows import Parallel, ParallelAsync, ParallelThreaded
-from nu.core.flows.parallel import AnyN, Race
 from nu.engine.structure import Declared
 from nu.engine.validation import ValidationError
 from nu.lang import (
@@ -219,9 +218,10 @@ def test_eval_promise_cardinality_mismatch_raises() -> None:
         run(MEval(ConstCarrier(_One()), promise={"cardinality": Cardinality.STREAM}))
 
 
-def test_eval_promise_has_async_only_atom_mismatch_raises() -> None:
+async def test_eval_promise_has_async_only_atom_mismatch_raises() -> None:
+    # Async: a sync run refuses the promised tree before the check.
     with pytest.raises(EvalPromiseError, match="promise mismatch on has_async_only_atom"):
-        run(MEval(ConstCarrier(_One()), promise={"has_async_only_atom": True}))
+        await arun(MEval(ConstCarrier(_One()), promise={"has_async_only_atom": True}))
 
 
 def test_eval_promise_has_sync_only_atom_mismatch_raises() -> None:
@@ -242,6 +242,12 @@ def test_eval_promise_all_axes_pass_when_matched() -> None:
         ),
     )
     assert value == 1
+
+
+def test_a_promised_cardinality_is_what_the_parent_fits_against() -> None:
+    stream = MEval(ConstCarrier(Stream()), promise={"cardinality": Cardinality.STREAM})
+    assert _attr(Brk(stream), Attr.CHILD_CARDINALITY) is Cardinality.STREAM
+    assert _attr(Brk(MEval(ConstCarrier(Stream()))), Attr.CHILD_CARDINALITY) is Cardinality.SCALAR
 
 
 # --- Runtime dispatch: sync entry with async-only inner ----------------
@@ -266,7 +272,7 @@ class _AsyncOnlyLeaf(ScalarQuery):
 
 
 def test_dyn_sync_entry_with_async_only_inner_raises() -> None:
-    with pytest.raises(RuntimeError, match="async-only atom under sync"):
+    with pytest.raises(RuntimeError, match=r"async-only .* sync run"):
         run(MEval(ConstCarrier(_AsyncOnlyLeaf())))
 
 
@@ -275,46 +281,7 @@ def test_dyn_sync_entry_with_async_only_inner_raises() -> None:
 
 async def test_parallel_threaded_over_dyn_with_async_only_inner_raises() -> None:
     tree = ParallelThreaded(MEval(ConstCarrier(_AsyncOnlyLeaf())))
-    with pytest.raises(RuntimeError, match=r"async-only atom under sync"):
-        await arun(tree, max_parallel=2)
-
-
-class _SyncOnlyLeaf(ScalarQuery):
-    """A ScalarQuery declared sync-only; folds into HAS_SYNC_ONLY_ATOM."""
-
-    async_affinity = Declared(value=False)
-
-    def _compile(self, nid, children):
-        def thunk(rt):
-            return 3
-
-        return thunk
-
-    def _acompile(self, nid, children):
-        async def athunk(rt):
-            return 3
-
-        return athunk
-
-
-async def test_parallel_async_over_dyn_with_sync_only_inner_raises() -> None:
-    # ParallelAsync forces the loop; the inner tree is sync-only. The forced
-    # loop-mode + sync_atom_on_loop check surfaces this as an error/warning
-    # during dispatch of the inner program. Confirm the invocation blows up.
-    tree = ParallelAsync(MEval(ConstCarrier(_SyncOnlyLeaf())))
-    with pytest.raises(RuntimeError, match=r"sync-only atom.*on the event loop"):
-        await arun(tree, max_parallel=2)
-
-
-async def test_race_over_dyn_with_sync_only_inner_raises() -> None:
-    tree = Race(MEval(ConstCarrier(_SyncOnlyLeaf())))
-    with pytest.raises(RuntimeError, match=r"sync-only atom.*on the event loop"):
-        await arun(tree, max_parallel=2)
-
-
-async def test_anyn_over_dyn_with_sync_only_inner_raises() -> None:
-    tree = AnyN(MEval(ConstCarrier(_SyncOnlyLeaf())))
-    with pytest.raises(RuntimeError, match=r"sync-only atom.*on the event loop"):
+    with pytest.raises(RuntimeError, match=r"async-only .* sync run"):
         await arun(tree, max_parallel=2)
 
 

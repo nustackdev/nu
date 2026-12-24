@@ -6,6 +6,9 @@ async context). ``has_async_only_atom`` and ``has_sync_only_atom`` fold whether
 a subtree forces or refuses an event loop; ``on_loop`` threads loop placement
 down from the root, resolving per child under a parallel Flow. ``exec_order``
 declares whether a Flow runs its children in sequence or in parallel.
+
+A Dyn hides its inner tree from both folds. What it promises of them counts as
+its own, so the tree around it is planned as if the inner one stood there.
 """
 
 from __future__ import annotations
@@ -35,12 +38,13 @@ from typing import TYPE_CHECKING
 from nu.engine import Attribute, Declared, Inherited, Synthesized
 
 from .names import Attr
+from .sort import promised
 
 
 if TYPE_CHECKING:
     from nu.engine import Path, Program
 
-__all__ = ["ATTRIBUTES", "ExecOrder"]
+__all__ = ["ATTRIBUTES", "ExecOrder", "async_only_atoms"]
 
 
 class ExecOrder(StrEnum):
@@ -51,13 +55,28 @@ class ExecOrder(StrEnum):
 
 
 def _async_only(program: Program, path: Path) -> bool:
-    """A node's sort requires async, so it requires a loop."""
-    return program.attr(path, Attr.REQUIRES_ASYNC)
+    """A node's sort requires async, or a Dyn promises such an atom, so it requires a loop."""
+    return program.attr(path, Attr.REQUIRES_ASYNC) or bool(
+        promised(program, path, Attr.HAS_ASYNC_ONLY_ATOM)
+    )
+
+
+def async_only_atoms(program: Program) -> list[str]:
+    """The kinds in ``program`` that require async, by name: what to blame when it can't have a loop."""
+    return sorted(
+        {
+            type(term).__name__
+            for path, term in zip(program.path_of, program.terms, strict=True)
+            if _async_only(program, path)
+        }
+    )
 
 
 def _sync_only(program: Program, path: Path) -> bool:
-    """A node's sort has no async affinity, so it belongs off a loop."""
-    return not program.attr(path, Attr.ASYNC_AFFINITY)
+    """A node's sort has no async affinity, or a Dyn promises such an atom, so it belongs off a loop."""
+    return not program.attr(path, Attr.ASYNC_AFFINITY) or bool(
+        promised(program, path, Attr.HAS_SYNC_ONLY_ATOM)
+    )
 
 
 def _any(own: bool, children: list[bool]) -> bool:
@@ -96,13 +115,13 @@ ATTRIBUTES: tuple[Attribute, ...] = (
         name=Attr.HAS_ASYNC_ONLY_ATOM,
         base=_async_only,
         combine=_any,
-        reads=(Attr.REQUIRES_ASYNC,),
+        reads=(Attr.REQUIRES_ASYNC, Attr.SORT),
     ),
     Synthesized(
         name=Attr.HAS_SYNC_ONLY_ATOM,
         base=_sync_only,
         combine=_any,
-        reads=(Attr.ASYNC_AFFINITY,),
+        reads=(Attr.ASYNC_AFFINITY, Attr.SORT),
     ),
     Inherited(
         name=Attr.ON_LOOP,
