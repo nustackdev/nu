@@ -13,6 +13,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A ref built under a parent that is not a ref raises
 - Transactions on one store nest: inner ones join the outer, one commit in all
 - Rename auto_flow_atomic to atomic_steps
 - Dev runs take virtuals and invisibles from their sibling checkouts

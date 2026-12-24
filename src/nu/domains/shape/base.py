@@ -58,6 +58,12 @@ class StructuredRef(Ref):
 
     ``children[0]`` = parent (a StructuredRef, or :data:`ANCHOR` at a chain
     root), marked ``structural``. ``children[1]`` = this Ref's address (a value).
+
+    Raises:
+        TypeError: ``parent_ref`` is not a shape ref. A chain ends at the first
+            parent that is none, so everything above it would be dropped and
+            the ref would address the fabric root. A computed place goes in
+            the key: ``ref[nu.If(c, a, b)]``.
     """
 
     _structural = Declared(value=frozenset({0}), name="structural")
@@ -70,6 +76,12 @@ class StructuredRef(Ref):
         owner_shape: type[Shape] | None = None,
         type_info: TypeInfo | None = None,
     ) -> None:
+        if parent_ref is not None and not isinstance(parent_ref, StructuredRef):
+            msg = (
+                f"{type(self).__name__} at {address!r}: the parent must be a shape ref, "
+                f"got {type(parent_ref).__name__}"
+            )
+            raise TypeError(msg)
         parent = parent_ref if parent_ref is not None else ANCHOR
         super().__init__(parent, address)
         # Fields are underscore-named: a public attribute would shadow a slot of

@@ -13,10 +13,15 @@ import nu
 from nu.domains.shape.base import StructuredRef
 from nu.domains.shape.dsl import Shape
 from nu.domains.shape.item import ItemRef
+from nustd import kv, ui
 
 
 class SomeShape(Shape):
     pass
+
+
+class Rows(Shape):
+    rows = kv.DictRef.slot(int)
 
 
 # ---------------------------------------------------------------------------
@@ -69,6 +74,29 @@ def test_root_shape_inherits_from_parent_chain():
 def test_root_shape_is_none_when_no_owner_and_no_parent():
     ref = StructuredRef("x")
     assert ref._root_shape is None
+
+
+@pytest.mark.parametrize("ref_cls", [StructuredRef, nu.IntRef, kv.StrRef, kv.DictRef, ui.TextRef])
+@pytest.mark.parametrize(
+    "parent",
+    [
+        nu.let(lambda k: Rows.rows[k], k="a"),
+        nu.If(True, Rows.rows["a"], Rows.rows["b"]),
+        "rows",
+        Rows,
+    ],
+    ids=["let", "if", "str", "shape-class"],
+)
+def test_a_parent_that_is_no_ref_is_refused(ref_cls, parent):
+    """The chain would end there, and the ref would address the fabric root."""
+    with pytest.raises(TypeError, match="the parent must be a shape ref, got"):
+        ref_cls("name", parent_ref=parent)
+
+
+def test_a_computed_key_under_a_ref_is_fine():
+    child = Rows.rows[nu.If(True, "a", "b")]
+    assert child._parent is not None
+    assert child._root_shape is Rows
 
 
 # ---------------------------------------------------------------------------
