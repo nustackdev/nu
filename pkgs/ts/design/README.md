@@ -8,7 +8,7 @@ Products import outputs only. The generator runs at build time and never ships t
 
 ```
 src/
-  color/          the color generator: engine (OKLCH, WCAG, APCA, CVD), laws, the 25 sub-spheres, eleven domains,
+  color/          the color generator: engine (OKLCH, WCAG, APCA, CVD), laws, the 25 sub-spheres, twelve domains,
                   and the role formula (roles.ts)
   foundations/    type, space, shape, elevation, motion, input: token sources, one file per foundation
   document/       the token document: one DTCG tree from color and foundations, with its scopes

@@ -770,6 +770,38 @@ export type TokenPath =
 	| "color.code.goldenrod.ansi-bright-yellow"
 	| "color.code.cyan.ansi-cyan"
 	| "color.code.cyan.ansi-bright-cyan"
+	| "color.marketing.cobalt.1"
+	| "color.marketing.cobalt.2"
+	| "color.marketing.cobalt.3"
+	| "color.marketing.cobalt.4"
+	| "color.marketing.cobalt.5"
+	| "color.marketing.cobalt.6"
+	| "color.marketing.cobalt.7"
+	| "color.marketing.cobalt.8"
+	| "color.marketing.violet.1"
+	| "color.marketing.violet.2"
+	| "color.marketing.violet.3"
+	| "color.marketing.violet.4"
+	| "color.marketing.violet.5"
+	| "color.marketing.violet.6"
+	| "color.marketing.violet.7"
+	| "color.marketing.violet.8"
+	| "color.marketing.magenta.1"
+	| "color.marketing.magenta.2"
+	| "color.marketing.magenta.3"
+	| "color.marketing.magenta.4"
+	| "color.marketing.magenta.5"
+	| "color.marketing.magenta.6"
+	| "color.marketing.magenta.7"
+	| "color.marketing.magenta.8"
+	| "color.marketing.pink.1"
+	| "color.marketing.pink.2"
+	| "color.marketing.pink.3"
+	| "color.marketing.pink.4"
+	| "color.marketing.pink.5"
+	| "color.marketing.pink.6"
+	| "color.marketing.pink.7"
+	| "color.marketing.pink.8"
 	| "elevation.raised"
 	| "elevation.floating"
 	| "elevation.modal"
@@ -1069,7 +1101,39 @@ export type ColorPath =
 	| "code.goldenrod.ansi-yellow"
 	| "code.goldenrod.ansi-bright-yellow"
 	| "code.cyan.ansi-cyan"
-	| "code.cyan.ansi-bright-cyan";
+	| "code.cyan.ansi-bright-cyan"
+	| "marketing.cobalt.1"
+	| "marketing.cobalt.2"
+	| "marketing.cobalt.3"
+	| "marketing.cobalt.4"
+	| "marketing.cobalt.5"
+	| "marketing.cobalt.6"
+	| "marketing.cobalt.7"
+	| "marketing.cobalt.8"
+	| "marketing.violet.1"
+	| "marketing.violet.2"
+	| "marketing.violet.3"
+	| "marketing.violet.4"
+	| "marketing.violet.5"
+	| "marketing.violet.6"
+	| "marketing.violet.7"
+	| "marketing.violet.8"
+	| "marketing.magenta.1"
+	| "marketing.magenta.2"
+	| "marketing.magenta.3"
+	| "marketing.magenta.4"
+	| "marketing.magenta.5"
+	| "marketing.magenta.6"
+	| "marketing.magenta.7"
+	| "marketing.magenta.8"
+	| "marketing.pink.1"
+	| "marketing.pink.2"
+	| "marketing.pink.3"
+	| "marketing.pink.4"
+	| "marketing.pink.5"
+	| "marketing.pink.6"
+	| "marketing.pink.7"
+	| "marketing.pink.8";
 
 /** Color roles, from the role formula. */
 export type RoleName =
@@ -2370,6 +2434,38 @@ export const cssVar: Record<TokenPath, string> = {
 	"color.code.goldenrod.ansi-bright-yellow": "--code-goldenrod-ansi-bright-yellow",
 	"color.code.cyan.ansi-cyan": "--code-cyan-ansi-cyan",
 	"color.code.cyan.ansi-bright-cyan": "--code-cyan-ansi-bright-cyan",
+	"color.marketing.cobalt.1": "--marketing-cobalt-1",
+	"color.marketing.cobalt.2": "--marketing-cobalt-2",
+	"color.marketing.cobalt.3": "--marketing-cobalt-3",
+	"color.marketing.cobalt.4": "--marketing-cobalt-4",
+	"color.marketing.cobalt.5": "--marketing-cobalt-5",
+	"color.marketing.cobalt.6": "--marketing-cobalt-6",
+	"color.marketing.cobalt.7": "--marketing-cobalt-7",
+	"color.marketing.cobalt.8": "--marketing-cobalt-8",
+	"color.marketing.violet.1": "--marketing-violet-1",
+	"color.marketing.violet.2": "--marketing-violet-2",
+	"color.marketing.violet.3": "--marketing-violet-3",
+	"color.marketing.violet.4": "--marketing-violet-4",
+	"color.marketing.violet.5": "--marketing-violet-5",
+	"color.marketing.violet.6": "--marketing-violet-6",
+	"color.marketing.violet.7": "--marketing-violet-7",
+	"color.marketing.violet.8": "--marketing-violet-8",
+	"color.marketing.magenta.1": "--marketing-magenta-1",
+	"color.marketing.magenta.2": "--marketing-magenta-2",
+	"color.marketing.magenta.3": "--marketing-magenta-3",
+	"color.marketing.magenta.4": "--marketing-magenta-4",
+	"color.marketing.magenta.5": "--marketing-magenta-5",
+	"color.marketing.magenta.6": "--marketing-magenta-6",
+	"color.marketing.magenta.7": "--marketing-magenta-7",
+	"color.marketing.magenta.8": "--marketing-magenta-8",
+	"color.marketing.pink.1": "--marketing-pink-1",
+	"color.marketing.pink.2": "--marketing-pink-2",
+	"color.marketing.pink.3": "--marketing-pink-3",
+	"color.marketing.pink.4": "--marketing-pink-4",
+	"color.marketing.pink.5": "--marketing-pink-5",
+	"color.marketing.pink.6": "--marketing-pink-6",
+	"color.marketing.pink.7": "--marketing-pink-7",
+	"color.marketing.pink.8": "--marketing-pink-8",
 	"elevation.raised": "--elevation-raised",
 	"elevation.floating": "--elevation-floating",
 	"elevation.modal": "--elevation-modal",
@@ -3971,6 +4067,198 @@ export const colors: Record<ModeId, Record<ColorPath, ColorValue>> = {
 			"alpha": 1,
 			"srgb": "#0f8190",
 			"oklch": "oklch(0.5536 0.0927 209.46)"
+		},
+		"marketing.cobalt.1": {
+			"hex": "#e1ecfd",
+			"alpha": 1,
+			"srgb": "#e1ecfd",
+			"oklch": "oklch(0.9399 0.0259 259.05)"
+		},
+		"marketing.cobalt.2": {
+			"hex": "#bcd2f6",
+			"alpha": 1,
+			"srgb": "#bcd2f6",
+			"oklch": "oklch(0.8592 0.0556 260.25)"
+		},
+		"marketing.cobalt.3": {
+			"hex": "#94b8f6",
+			"alpha": 1,
+			"srgb": "#94b8f6",
+			"oklch": "oklch(0.7796 0.0974 261.04)"
+		},
+		"marketing.cobalt.4": {
+			"hex": "#6a9df8",
+			"alpha": 1,
+			"srgb": "#6a9df8",
+			"oklch": "oklch(0.7005 0.145 261.25)"
+		},
+		"marketing.cobalt.5": {
+			"hex": "#4680f1",
+			"alpha": 1,
+			"srgb": "#4680f1",
+			"oklch": "oklch(0.6196 0.1806 262.09)"
+		},
+		"marketing.cobalt.6": {
+			"hex": "#2f67d5",
+			"alpha": 1,
+			"srgb": "#2f67d5",
+			"oklch": "oklch(0.5398 0.1798 262.02)"
+		},
+		"marketing.cobalt.7": {
+			"hex": "#2151af",
+			"alpha": 1,
+			"srgb": "#2151af",
+			"oklch": "oklch(0.4598 0.1592 261.95)"
+		},
+		"marketing.cobalt.8": {
+			"hex": "#183d86",
+			"alpha": 1,
+			"srgb": "#183d86",
+			"oklch": "oklch(0.3799 0.1298 262.04)"
+		},
+		"marketing.violet.1": {
+			"hex": "#ece8fd",
+			"alpha": 1,
+			"srgb": "#ece8fd",
+			"oklch": "oklch(0.9403 0.0284 294.59)"
+		},
+		"marketing.violet.2": {
+			"hex": "#d4c8fa",
+			"alpha": 1,
+			"srgb": "#d4c8fa",
+			"oklch": "oklch(0.8589 0.0697 295.9)"
+		},
+		"marketing.violet.3": {
+			"hex": "#bda9f6",
+			"alpha": 1,
+			"srgb": "#bda9f6",
+			"oklch": "oklch(0.78 0.1097 295.68)"
+		},
+		"marketing.violet.4": {
+			"hex": "#a888f3",
+			"alpha": 1,
+			"srgb": "#a888f3",
+			"oklch": "oklch(0.7009 0.1547 295.95)"
+		},
+		"marketing.violet.5": {
+			"hex": "#9464ee",
+			"alpha": 1,
+			"srgb": "#9464ee",
+			"oklch": "oklch(0.6204 0.1994 296.12)"
+		},
+		"marketing.violet.6": {
+			"hex": "#7c4cd0",
+			"alpha": 1,
+			"srgb": "#7c4cd0",
+			"oklch": "oklch(0.5403 0.194 295.98)"
+		},
+		"marketing.violet.7": {
+			"hex": "#6437ae",
+			"alpha": 1,
+			"srgb": "#6437ae",
+			"oklch": "oklch(0.4597 0.1792 295.89)"
+		},
+		"marketing.violet.8": {
+			"hex": "#4c2985",
+			"alpha": 1,
+			"srgb": "#4c2985",
+			"oklch": "oklch(0.3801 0.1458 296.2)"
+		},
+		"marketing.magenta.1": {
+			"hex": "#f8e4f7",
+			"alpha": 1,
+			"srgb": "#f8e4f7",
+			"oklch": "oklch(0.9404 0.0331 327.36)"
+		},
+		"marketing.magenta.2": {
+			"hex": "#ecc0ea",
+			"alpha": 1,
+			"srgb": "#ecc0ea",
+			"oklch": "oklch(0.859 0.0745 327.66)"
+		},
+		"marketing.magenta.3": {
+			"hex": "#e09cdf",
+			"alpha": 1,
+			"srgb": "#e09cdf",
+			"oklch": "oklch(0.7803 0.1189 327.13)"
+		},
+		"marketing.magenta.4": {
+			"hex": "#d376d2",
+			"alpha": 1,
+			"srgb": "#d376d2",
+			"oklch": "oklch(0.7004 0.1634 327.53)"
+		},
+		"marketing.magenta.5": {
+			"hex": "#c24fc3",
+			"alpha": 1,
+			"srgb": "#c24fc3",
+			"oklch": "oklch(0.6202 0.2007 327.32)"
+		},
+		"marketing.magenta.6": {
+			"hex": "#a33ea3",
+			"alpha": 1,
+			"srgb": "#a33ea3",
+			"oklch": "oklch(0.5409 0.1801 327.71)"
+		},
+		"marketing.magenta.7": {
+			"hex": "#842d85",
+			"alpha": 1,
+			"srgb": "#842d85",
+			"oklch": "oklch(0.4601 0.1606 327.34)"
+		},
+		"marketing.magenta.8": {
+			"hex": "#642265",
+			"alpha": 1,
+			"srgb": "#642265",
+			"oklch": "oklch(0.3799 0.1291 327.15)"
+		},
+		"marketing.pink.1": {
+			"hex": "#fce4ed",
+			"alpha": 1,
+			"srgb": "#fce4ed",
+			"oklch": "oklch(0.9408 0.0287 352.94)"
+		},
+		"marketing.pink.2": {
+			"hex": "#f8bed5",
+			"alpha": 1,
+			"srgb": "#f8bed5",
+			"oklch": "oklch(0.8601 0.0725 353.09)"
+		},
+		"marketing.pink.3": {
+			"hex": "#f297bf",
+			"alpha": 1,
+			"srgb": "#f297bf",
+			"oklch": "oklch(0.7804 0.1188 352.31)"
+		},
+		"marketing.pink.4": {
+			"hex": "#e671a7",
+			"alpha": 1,
+			"srgb": "#e671a7",
+			"oklch": "oklch(0.7002 0.1561 352.91)"
+		},
+		"marketing.pink.5": {
+			"hex": "#da4391",
+			"alpha": 1,
+			"srgb": "#da4391",
+			"oklch": "oklch(0.6204 0.1999 352.8)"
+		},
+		"marketing.pink.6": {
+			"hex": "#b73378",
+			"alpha": 1,
+			"srgb": "#b73378",
+			"oklch": "oklch(0.5404 0.1794 352.82)"
+		},
+		"marketing.pink.7": {
+			"hex": "#952460",
+			"alpha": 1,
+			"srgb": "#952460",
+			"oklch": "oklch(0.4605 0.1582 352.81)"
+		},
+		"marketing.pink.8": {
+			"hex": "#6e2048",
+			"alpha": 1,
+			"srgb": "#6e2048",
+			"oklch": "oklch(0.3794 0.1178 352.58)"
 		}
 	},
 	"dark-1": {
@@ -5533,6 +5821,198 @@ export const colors: Record<ModeId, Record<ColorPath, ColorValue>> = {
 			"alpha": 1,
 			"srgb": "#69d2da",
 			"oklch": "oklch(0.8044 0.0977 202.03)"
+		},
+		"marketing.cobalt.1": {
+			"hex": "#e1ecfd",
+			"alpha": 1,
+			"srgb": "#e1ecfd",
+			"oklch": "oklch(0.9399 0.0259 259.05)"
+		},
+		"marketing.cobalt.2": {
+			"hex": "#bcd2f6",
+			"alpha": 1,
+			"srgb": "#bcd2f6",
+			"oklch": "oklch(0.8592 0.0556 260.25)"
+		},
+		"marketing.cobalt.3": {
+			"hex": "#94b8f6",
+			"alpha": 1,
+			"srgb": "#94b8f6",
+			"oklch": "oklch(0.7796 0.0974 261.04)"
+		},
+		"marketing.cobalt.4": {
+			"hex": "#6a9df8",
+			"alpha": 1,
+			"srgb": "#6a9df8",
+			"oklch": "oklch(0.7005 0.145 261.25)"
+		},
+		"marketing.cobalt.5": {
+			"hex": "#4680f1",
+			"alpha": 1,
+			"srgb": "#4680f1",
+			"oklch": "oklch(0.6196 0.1806 262.09)"
+		},
+		"marketing.cobalt.6": {
+			"hex": "#2f67d5",
+			"alpha": 1,
+			"srgb": "#2f67d5",
+			"oklch": "oklch(0.5398 0.1798 262.02)"
+		},
+		"marketing.cobalt.7": {
+			"hex": "#2151af",
+			"alpha": 1,
+			"srgb": "#2151af",
+			"oklch": "oklch(0.4598 0.1592 261.95)"
+		},
+		"marketing.cobalt.8": {
+			"hex": "#183d86",
+			"alpha": 1,
+			"srgb": "#183d86",
+			"oklch": "oklch(0.3799 0.1298 262.04)"
+		},
+		"marketing.violet.1": {
+			"hex": "#ece8fd",
+			"alpha": 1,
+			"srgb": "#ece8fd",
+			"oklch": "oklch(0.9403 0.0284 294.59)"
+		},
+		"marketing.violet.2": {
+			"hex": "#d4c8fa",
+			"alpha": 1,
+			"srgb": "#d4c8fa",
+			"oklch": "oklch(0.8589 0.0697 295.9)"
+		},
+		"marketing.violet.3": {
+			"hex": "#bda9f6",
+			"alpha": 1,
+			"srgb": "#bda9f6",
+			"oklch": "oklch(0.78 0.1097 295.68)"
+		},
+		"marketing.violet.4": {
+			"hex": "#a888f3",
+			"alpha": 1,
+			"srgb": "#a888f3",
+			"oklch": "oklch(0.7009 0.1547 295.95)"
+		},
+		"marketing.violet.5": {
+			"hex": "#9464ee",
+			"alpha": 1,
+			"srgb": "#9464ee",
+			"oklch": "oklch(0.6204 0.1994 296.12)"
+		},
+		"marketing.violet.6": {
+			"hex": "#7c4cd0",
+			"alpha": 1,
+			"srgb": "#7c4cd0",
+			"oklch": "oklch(0.5403 0.194 295.98)"
+		},
+		"marketing.violet.7": {
+			"hex": "#6437ae",
+			"alpha": 1,
+			"srgb": "#6437ae",
+			"oklch": "oklch(0.4597 0.1792 295.89)"
+		},
+		"marketing.violet.8": {
+			"hex": "#4c2985",
+			"alpha": 1,
+			"srgb": "#4c2985",
+			"oklch": "oklch(0.3801 0.1458 296.2)"
+		},
+		"marketing.magenta.1": {
+			"hex": "#f8e4f7",
+			"alpha": 1,
+			"srgb": "#f8e4f7",
+			"oklch": "oklch(0.9404 0.0331 327.36)"
+		},
+		"marketing.magenta.2": {
+			"hex": "#ecc0ea",
+			"alpha": 1,
+			"srgb": "#ecc0ea",
+			"oklch": "oklch(0.859 0.0745 327.66)"
+		},
+		"marketing.magenta.3": {
+			"hex": "#e09cdf",
+			"alpha": 1,
+			"srgb": "#e09cdf",
+			"oklch": "oklch(0.7803 0.1189 327.13)"
+		},
+		"marketing.magenta.4": {
+			"hex": "#d376d2",
+			"alpha": 1,
+			"srgb": "#d376d2",
+			"oklch": "oklch(0.7004 0.1634 327.53)"
+		},
+		"marketing.magenta.5": {
+			"hex": "#c24fc3",
+			"alpha": 1,
+			"srgb": "#c24fc3",
+			"oklch": "oklch(0.6202 0.2007 327.32)"
+		},
+		"marketing.magenta.6": {
+			"hex": "#a33ea3",
+			"alpha": 1,
+			"srgb": "#a33ea3",
+			"oklch": "oklch(0.5409 0.1801 327.71)"
+		},
+		"marketing.magenta.7": {
+			"hex": "#842d85",
+			"alpha": 1,
+			"srgb": "#842d85",
+			"oklch": "oklch(0.4601 0.1606 327.34)"
+		},
+		"marketing.magenta.8": {
+			"hex": "#642265",
+			"alpha": 1,
+			"srgb": "#642265",
+			"oklch": "oklch(0.3799 0.1291 327.15)"
+		},
+		"marketing.pink.1": {
+			"hex": "#fce4ed",
+			"alpha": 1,
+			"srgb": "#fce4ed",
+			"oklch": "oklch(0.9408 0.0287 352.94)"
+		},
+		"marketing.pink.2": {
+			"hex": "#f8bed5",
+			"alpha": 1,
+			"srgb": "#f8bed5",
+			"oklch": "oklch(0.8601 0.0725 353.09)"
+		},
+		"marketing.pink.3": {
+			"hex": "#f297bf",
+			"alpha": 1,
+			"srgb": "#f297bf",
+			"oklch": "oklch(0.7804 0.1188 352.31)"
+		},
+		"marketing.pink.4": {
+			"hex": "#e671a7",
+			"alpha": 1,
+			"srgb": "#e671a7",
+			"oklch": "oklch(0.7002 0.1561 352.91)"
+		},
+		"marketing.pink.5": {
+			"hex": "#da4391",
+			"alpha": 1,
+			"srgb": "#da4391",
+			"oklch": "oklch(0.6204 0.1999 352.8)"
+		},
+		"marketing.pink.6": {
+			"hex": "#b73378",
+			"alpha": 1,
+			"srgb": "#b73378",
+			"oklch": "oklch(0.5404 0.1794 352.82)"
+		},
+		"marketing.pink.7": {
+			"hex": "#952460",
+			"alpha": 1,
+			"srgb": "#952460",
+			"oklch": "oklch(0.4605 0.1582 352.81)"
+		},
+		"marketing.pink.8": {
+			"hex": "#6e2048",
+			"alpha": 1,
+			"srgb": "#6e2048",
+			"oklch": "oklch(0.3794 0.1178 352.58)"
 		}
 	}
 };

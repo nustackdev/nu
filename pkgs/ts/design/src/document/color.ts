@@ -49,6 +49,7 @@ const SOURCE: Record<string, string> = {
 	identity: "08-identity.md",
 	data: "09-data.md",
 	code: "10-code.md",
+	marketing: "12-marketing.md",
 };
 
 export function colorSource(domain: string): string {
@@ -67,7 +68,7 @@ function itemToken(color: ColorModel, item: ColorItem, source: string, note?: st
 	const t: Token = { $value: value };
 	const description = item.note ?? note;
 	if (description) t.$description = description;
-	// The values ddr-005 locked by eye; the docs state them.
+	// The values ddr-005 and ddr-011 locked by eye; the docs state them.
 	t.$extensions = { "dev.nustack": { status: "locked", source } };
 	return t;
 }

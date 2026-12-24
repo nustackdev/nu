@@ -946,6 +946,43 @@ Values per data-mode; default dark-1.
 | color.code.cyan.ansi-cyan | `--code-cyan-ansi-cyan` | `#0c727b` `oklch(0.5048 0.0835 204.73)` | `#39c5cf` `oklch(0.7555 0.1155 202.14)` | locked |
 | color.code.cyan.ansi-bright-cyan | `--code-cyan-ansi-bright-cyan` | `#0f8190` `oklch(0.5536 0.0927 209.46)` | `#69d2da` `oklch(0.8044 0.0977 202.03)` | locked |
 
+### color.marketing
+
+| token | CSS | light-1 | dark-1 | status |
+| --- | --- | --- | --- | --- |
+| color.marketing.cobalt.1 | `--marketing-cobalt-1` | `#e1ecfd` `oklch(0.9399 0.0259 259.05)` | `#e1ecfd` `oklch(0.9399 0.0259 259.05)` | locked |
+| color.marketing.cobalt.2 | `--marketing-cobalt-2` | `#bcd2f6` `oklch(0.8592 0.0556 260.25)` | `#bcd2f6` `oklch(0.8592 0.0556 260.25)` | locked |
+| color.marketing.cobalt.3 | `--marketing-cobalt-3` | `#94b8f6` `oklch(0.7796 0.0974 261.04)` | `#94b8f6` `oklch(0.7796 0.0974 261.04)` | locked |
+| color.marketing.cobalt.4 | `--marketing-cobalt-4` | `#6a9df8` `oklch(0.7005 0.145 261.25)` | `#6a9df8` `oklch(0.7005 0.145 261.25)` | locked |
+| color.marketing.cobalt.5 | `--marketing-cobalt-5` | `#4680f1` `oklch(0.6196 0.1806 262.09)` | `#4680f1` `oklch(0.6196 0.1806 262.09)` | locked |
+| color.marketing.cobalt.6 | `--marketing-cobalt-6` | `#2f67d5` `oklch(0.5398 0.1798 262.02)` | `#2f67d5` `oklch(0.5398 0.1798 262.02)` | locked |
+| color.marketing.cobalt.7 | `--marketing-cobalt-7` | `#2151af` `oklch(0.4598 0.1592 261.95)` | `#2151af` `oklch(0.4598 0.1592 261.95)` | locked |
+| color.marketing.cobalt.8 | `--marketing-cobalt-8` | `#183d86` `oklch(0.3799 0.1298 262.04)` | `#183d86` `oklch(0.3799 0.1298 262.04)` | locked |
+| color.marketing.violet.1 | `--marketing-violet-1` | `#ece8fd` `oklch(0.9403 0.0284 294.59)` | `#ece8fd` `oklch(0.9403 0.0284 294.59)` | locked |
+| color.marketing.violet.2 | `--marketing-violet-2` | `#d4c8fa` `oklch(0.8589 0.0697 295.9)` | `#d4c8fa` `oklch(0.8589 0.0697 295.9)` | locked |
+| color.marketing.violet.3 | `--marketing-violet-3` | `#bda9f6` `oklch(0.78 0.1097 295.68)` | `#bda9f6` `oklch(0.78 0.1097 295.68)` | locked |
+| color.marketing.violet.4 | `--marketing-violet-4` | `#a888f3` `oklch(0.7009 0.1547 295.95)` | `#a888f3` `oklch(0.7009 0.1547 295.95)` | locked |
+| color.marketing.violet.5 | `--marketing-violet-5` | `#9464ee` `oklch(0.6204 0.1994 296.12)` | `#9464ee` `oklch(0.6204 0.1994 296.12)` | locked |
+| color.marketing.violet.6 | `--marketing-violet-6` | `#7c4cd0` `oklch(0.5403 0.194 295.98)` | `#7c4cd0` `oklch(0.5403 0.194 295.98)` | locked |
+| color.marketing.violet.7 | `--marketing-violet-7` | `#6437ae` `oklch(0.4597 0.1792 295.89)` | `#6437ae` `oklch(0.4597 0.1792 295.89)` | locked |
+| color.marketing.violet.8 | `--marketing-violet-8` | `#4c2985` `oklch(0.3801 0.1458 296.2)` | `#4c2985` `oklch(0.3801 0.1458 296.2)` | locked |
+| color.marketing.magenta.1 | `--marketing-magenta-1` | `#f8e4f7` `oklch(0.9404 0.0331 327.36)` | `#f8e4f7` `oklch(0.9404 0.0331 327.36)` | locked |
+| color.marketing.magenta.2 | `--marketing-magenta-2` | `#ecc0ea` `oklch(0.859 0.0745 327.66)` | `#ecc0ea` `oklch(0.859 0.0745 327.66)` | locked |
+| color.marketing.magenta.3 | `--marketing-magenta-3` | `#e09cdf` `oklch(0.7803 0.1189 327.13)` | `#e09cdf` `oklch(0.7803 0.1189 327.13)` | locked |
+| color.marketing.magenta.4 | `--marketing-magenta-4` | `#d376d2` `oklch(0.7004 0.1634 327.53)` | `#d376d2` `oklch(0.7004 0.1634 327.53)` | locked |
+| color.marketing.magenta.5 | `--marketing-magenta-5` | `#c24fc3` `oklch(0.6202 0.2007 327.32)` | `#c24fc3` `oklch(0.6202 0.2007 327.32)` | locked |
+| color.marketing.magenta.6 | `--marketing-magenta-6` | `#a33ea3` `oklch(0.5409 0.1801 327.71)` | `#a33ea3` `oklch(0.5409 0.1801 327.71)` | locked |
+| color.marketing.magenta.7 | `--marketing-magenta-7` | `#842d85` `oklch(0.4601 0.1606 327.34)` | `#842d85` `oklch(0.4601 0.1606 327.34)` | locked |
+| color.marketing.magenta.8 | `--marketing-magenta-8` | `#642265` `oklch(0.3799 0.1291 327.15)` | `#642265` `oklch(0.3799 0.1291 327.15)` | locked |
+| color.marketing.pink.1 | `--marketing-pink-1` | `#fce4ed` `oklch(0.9408 0.0287 352.94)` | `#fce4ed` `oklch(0.9408 0.0287 352.94)` | locked |
+| color.marketing.pink.2 | `--marketing-pink-2` | `#f8bed5` `oklch(0.8601 0.0725 353.09)` | `#f8bed5` `oklch(0.8601 0.0725 353.09)` | locked |
+| color.marketing.pink.3 | `--marketing-pink-3` | `#f297bf` `oklch(0.7804 0.1188 352.31)` | `#f297bf` `oklch(0.7804 0.1188 352.31)` | locked |
+| color.marketing.pink.4 | `--marketing-pink-4` | `#e671a7` `oklch(0.7002 0.1561 352.91)` | `#e671a7` `oklch(0.7002 0.1561 352.91)` | locked |
+| color.marketing.pink.5 | `--marketing-pink-5` | `#da4391` `oklch(0.6204 0.1999 352.8)` | `#da4391` `oklch(0.6204 0.1999 352.8)` | locked |
+| color.marketing.pink.6 | `--marketing-pink-6` | `#b73378` `oklch(0.5404 0.1794 352.82)` | `#b73378` `oklch(0.5404 0.1794 352.82)` | locked |
+| color.marketing.pink.7 | `--marketing-pink-7` | `#952460` `oklch(0.4605 0.1582 352.81)` | `#952460` `oklch(0.4605 0.1582 352.81)` | locked |
+| color.marketing.pink.8 | `--marketing-pink-8` | `#6e2048` `oklch(0.3794 0.1178 352.58)` | `#6e2048` `oklch(0.3794 0.1178 352.58)` | locked |
+
 ### elevation
 
 | token | CSS | light-1 | dark-1 | status |

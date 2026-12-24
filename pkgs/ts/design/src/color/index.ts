@@ -1,4 +1,4 @@
-// The color generator: the engine, the laws and the eleven domains, built for every mode.
+// The color generator: the engine, the laws and the twelve domains, built for every mode.
 import { type ColorDomain, type ColorModel, MODES, type ModeId, type Ramps } from "../types.ts";
 import * as action from "./domains/action.ts";
 import * as brand from "./domains/brand.ts";
@@ -7,6 +7,7 @@ import * as data from "./domains/data.ts";
 import { arm, DIV, seqFn } from "./domains/data.ts";
 import * as grounds from "./domains/grounds.ts";
 import * as identity from "./domains/identity.ts";
+import * as marketing from "./domains/marketing.ts";
 import * as status from "./domains/status.ts";
 import { DOMAINS, groups, inTube, lch, resetEngine, sealEngine } from "./engine.ts";
 import { resetLaws } from "./laws.ts";
@@ -16,8 +17,8 @@ export { inTube, lch, PATCH, SUB, Σ } from "./engine.ts";
 
 // The experiment's load order (files.js): grounds first, everyone measures against them. Several domains compute at
 // load (status solves the amber ratio, identity its assignment order, data its anchors, code builds both modes), and
-// those calls fill the engine's gamut memo, so the order is part of the values.
-const LOADERS = [grounds, brand, action, status, identity, data, code];
+// those calls fill the engine's gamut memo, so the order is part of the values. Marketing came later and loads last.
+const LOADERS = [grounds, brand, action, status, identity, data, code, marketing];
 
 /**
  * Build every domain in every mode. Each call starts from a fresh engine and replays the experiment: load the domains in

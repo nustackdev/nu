@@ -1,5 +1,5 @@
 {
-	"source": "design-next/08-research/03-experiments/26-color-primitives",
+	"source": "pkgs/ts/design/src/color",
 	"modes": [
 		"light-1",
 		"dark-1"
@@ -4667,6 +4667,458 @@
 						"dark-1": {
 							"ok": true,
 							"value": "markers ΔE 3.6; washes word 1.6, line 2.7"
+						}
+					}
+				}
+			]
+		},
+		"marketing": {
+			"groups": {
+				"light-1": [
+					{
+						"sub": "cobalt",
+						"name": "cobalt",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "1",
+								"hex": "#e1ecfd"
+							},
+							{
+								"idx": "2",
+								"hex": "#bcd2f6"
+							},
+							{
+								"idx": "3",
+								"hex": "#94b8f6"
+							},
+							{
+								"idx": "4",
+								"hex": "#6a9df8"
+							},
+							{
+								"idx": "5",
+								"hex": "#4680f1"
+							},
+							{
+								"idx": "6",
+								"hex": "#2f67d5"
+							},
+							{
+								"idx": "7",
+								"hex": "#2151af"
+							},
+							{
+								"idx": "8",
+								"hex": "#183d86"
+							}
+						]
+					},
+					{
+						"sub": "violet",
+						"name": "violet",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "1",
+								"hex": "#ece8fd"
+							},
+							{
+								"idx": "2",
+								"hex": "#d4c8fa"
+							},
+							{
+								"idx": "3",
+								"hex": "#bda9f6"
+							},
+							{
+								"idx": "4",
+								"hex": "#a888f3"
+							},
+							{
+								"idx": "5",
+								"hex": "#9464ee"
+							},
+							{
+								"idx": "6",
+								"hex": "#7c4cd0"
+							},
+							{
+								"idx": "7",
+								"hex": "#6437ae"
+							},
+							{
+								"idx": "8",
+								"hex": "#4c2985"
+							}
+						]
+					},
+					{
+						"sub": "magenta",
+						"name": "magenta",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "1",
+								"hex": "#f8e4f7"
+							},
+							{
+								"idx": "2",
+								"hex": "#ecc0ea"
+							},
+							{
+								"idx": "3",
+								"hex": "#e09cdf"
+							},
+							{
+								"idx": "4",
+								"hex": "#d376d2"
+							},
+							{
+								"idx": "5",
+								"hex": "#c24fc3"
+							},
+							{
+								"idx": "6",
+								"hex": "#a33ea3"
+							},
+							{
+								"idx": "7",
+								"hex": "#842d85"
+							},
+							{
+								"idx": "8",
+								"hex": "#642265"
+							}
+						]
+					},
+					{
+						"sub": "pink",
+						"name": "pink",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "1",
+								"hex": "#fce4ed"
+							},
+							{
+								"idx": "2",
+								"hex": "#f8bed5"
+							},
+							{
+								"idx": "3",
+								"hex": "#f297bf"
+							},
+							{
+								"idx": "4",
+								"hex": "#e671a7"
+							},
+							{
+								"idx": "5",
+								"hex": "#da4391"
+							},
+							{
+								"idx": "6",
+								"hex": "#b73378"
+							},
+							{
+								"idx": "7",
+								"hex": "#952460"
+							},
+							{
+								"idx": "8",
+								"hex": "#6e2048"
+							}
+						]
+					}
+				],
+				"dark-1": [
+					{
+						"sub": "cobalt",
+						"name": "cobalt",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "1",
+								"hex": "#e1ecfd"
+							},
+							{
+								"idx": "2",
+								"hex": "#bcd2f6"
+							},
+							{
+								"idx": "3",
+								"hex": "#94b8f6"
+							},
+							{
+								"idx": "4",
+								"hex": "#6a9df8"
+							},
+							{
+								"idx": "5",
+								"hex": "#4680f1"
+							},
+							{
+								"idx": "6",
+								"hex": "#2f67d5"
+							},
+							{
+								"idx": "7",
+								"hex": "#2151af"
+							},
+							{
+								"idx": "8",
+								"hex": "#183d86"
+							}
+						]
+					},
+					{
+						"sub": "violet",
+						"name": "violet",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "1",
+								"hex": "#ece8fd"
+							},
+							{
+								"idx": "2",
+								"hex": "#d4c8fa"
+							},
+							{
+								"idx": "3",
+								"hex": "#bda9f6"
+							},
+							{
+								"idx": "4",
+								"hex": "#a888f3"
+							},
+							{
+								"idx": "5",
+								"hex": "#9464ee"
+							},
+							{
+								"idx": "6",
+								"hex": "#7c4cd0"
+							},
+							{
+								"idx": "7",
+								"hex": "#6437ae"
+							},
+							{
+								"idx": "8",
+								"hex": "#4c2985"
+							}
+						]
+					},
+					{
+						"sub": "magenta",
+						"name": "magenta",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "1",
+								"hex": "#f8e4f7"
+							},
+							{
+								"idx": "2",
+								"hex": "#ecc0ea"
+							},
+							{
+								"idx": "3",
+								"hex": "#e09cdf"
+							},
+							{
+								"idx": "4",
+								"hex": "#d376d2"
+							},
+							{
+								"idx": "5",
+								"hex": "#c24fc3"
+							},
+							{
+								"idx": "6",
+								"hex": "#a33ea3"
+							},
+							{
+								"idx": "7",
+								"hex": "#842d85"
+							},
+							{
+								"idx": "8",
+								"hex": "#642265"
+							}
+						]
+					},
+					{
+						"sub": "pink",
+						"name": "pink",
+						"kind": "scale",
+						"items": [
+							{
+								"idx": "1",
+								"hex": "#fce4ed"
+							},
+							{
+								"idx": "2",
+								"hex": "#f8bed5"
+							},
+							{
+								"idx": "3",
+								"hex": "#f297bf"
+							},
+							{
+								"idx": "4",
+								"hex": "#e671a7"
+							},
+							{
+								"idx": "5",
+								"hex": "#da4391"
+							},
+							{
+								"idx": "6",
+								"hex": "#b73378"
+							},
+							{
+								"idx": "7",
+								"hex": "#952460"
+							},
+							{
+								"idx": "8",
+								"hex": "#6e2048"
+							}
+						]
+					}
+				]
+			},
+			"rules": [
+				{
+					"text": "every value is identical in both modes",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "holds"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "holds"
+						}
+					}
+				},
+				{
+					"text": "white on 6 and 7 at least 4.5:1 and Lc 60",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "5.2:1, Lc 81; 7.3:1, Lc 90"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "5.2:1, Lc 81; 7.3:1, Lc 90"
+						}
+					}
+				},
+				{
+					"text": "white on 5 at least 3:1 and Lc 45",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "3.7:1, Lc 70"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "3.7:1, Lc 70"
+						}
+					}
+				},
+				{
+					"text": "on ground-dark: 3 at least 4.5:1 and Lc 60, 2 at least 7:1 and Lc 75",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "8.4:1, Lc 60; 11.3:1, Lc 76"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "8.4:1, Lc 60; 11.3:1, Lc 76"
+						}
+					}
+				},
+				{
+					"text": "4 on ground-dark at least 3:1 and Lc 45",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "6.2:1, Lc 46"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "6.2:1, Lc 46"
+						}
+					}
+				},
+				{
+					"text": "on ground-light: 7 at least 4.5:1 and Lc 75, 6 at least 4.5:1 and Lc 60",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "6.5:1, Lc 77; 4.6:1, Lc 67"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "6.5:1, Lc 77; 4.6:1, Lc 67"
+						}
+					}
+				},
+				{
+					"text": "8 on 1 and 1 on 8 at least 7:1 and Lc 75",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "8.6:1, Lc 81; 8.6:1, Lc 84"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "8.6:1, Lc 81; 8.6:1, Lc 84"
+						}
+					}
+				},
+				{
+					"text": "5 at least 3:1 and Lc 30 on both grounds",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "4.4:1, Lc 34; 3.3:1, Lc 57"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "4.4:1, Lc 34; 3.3:1, Lc 57"
+						}
+					}
+				},
+				{
+					"text": "neighbours on step 5 at least ΔE 8 apart (deuteranopia reported, not gated)",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "ΔE 8.8, deutan 1.1"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "ΔE 8.8, deutan 1.1"
+						}
+					}
+				},
+				{
+					"text": "pink 5 and 6 at least ΔE 8 from status red 9",
+					"results": {
+						"light-1": {
+							"ok": true,
+							"value": "ΔE 12.3"
+						},
+						"dark-1": {
+							"ok": true,
+							"value": "ΔE 11.6"
 						}
 					}
 				}
