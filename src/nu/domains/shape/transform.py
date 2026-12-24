@@ -63,6 +63,13 @@ if TYPE_CHECKING:
 __all__ = ["reroot", "rerooter", "with_parent"]
 
 
+def _check_parent(fn: str, parent: object) -> None:
+    """Refuse a parent that is no shape ref: a chain would end there and resolve at the fabric root."""
+    if not isinstance(parent, StructuredRef):
+        msg = f"{fn}: the parent must be a shape ref, got {type(parent).__name__}"
+        raise TypeError(msg)
+
+
 def reroot(
     root: Nu,
     under: StructuredRef,
@@ -97,6 +104,9 @@ def reroot(
     Returns:
         The rewritten tree. ``root`` itself is untouched.
 
+    Raises:
+        TypeError: ``under`` is not a shape ref.
+
     Example:
         >>> class Section(nu.Shape):
         ...     inp = nu.IntRef.slot()
@@ -108,6 +118,7 @@ def reroot(
         >>> store
         {'sections': {'form': {'inp': 7}}}
     """
+    _check_parent("reroot", under)
 
     def splice(node: StructuredRef) -> Nu:
         kids = children(node)
@@ -154,6 +165,9 @@ def rerooter(
     Returns:
         A transform that re-roots any tree handed to it.
 
+    Raises:
+        TypeError: ``under`` is not a shape ref.
+
     Example:
         >>> class Section(nu.Shape):
         ...     inp = nu.IntRef.slot()
@@ -166,6 +180,7 @@ def rerooter(
         >>> store
         {'sections': {'form': {'inp': 7}}}
     """
+    _check_parent("rerooter", under)
 
     def transform(root: Nu) -> Nu:
         return reroot(root, under, rooted=rooted)
@@ -213,9 +228,7 @@ def with_parent(ref: StructuredRef, parent: StructuredRef) -> StructuredRef:
         >>> store
         {'cells': {'c1': {'value': 3}}}
     """
-    if not isinstance(parent, StructuredRef):
-        msg = f"with_parent: the parent must be a shape ref, got {type(parent).__name__}"
-        raise TypeError(msg)
+    _check_parent("with_parent", parent)
 
     def spine(node: StructuredRef) -> StructuredRef:
         if node._placed:

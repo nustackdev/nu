@@ -7,6 +7,8 @@ child (addresses and MEval carriers included), and identity preservation.
 
 from __future__ import annotations
 
+import pytest
+
 import nu
 from nu.core.flows import Sequential
 from nu.domains.shape import Shape, reroot, rerooter
@@ -179,3 +181,21 @@ def test_rerooter_is_reroot_with_its_policy_bound():
 def test_rerooter_carries_the_predicate():
     transform = rerooter(under(), rooted=lambda _: True)
     assert path(transform(ref("inp"))) == ("inp",)
+
+
+# ---------------------------------------------------------------------------
+# The parent
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "parent",
+    [nu.let(lambda k: ref("sections", owner=Host), k=1), "sections", Host, None],
+    ids=["let", "str", "shape-class", "none"],
+)
+def test_a_parent_that_is_no_ref_is_refused(parent):
+    """The chain would end there and resolve at the fabric root."""
+    with pytest.raises(TypeError, match="reroot: the parent must be a shape ref, got"):
+        reroot(ref("inp").set("x"), parent)
+    with pytest.raises(TypeError, match="rerooter: the parent must be a shape ref, got"):
+        rerooter(parent)

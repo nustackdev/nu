@@ -13,6 +13,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Rerooting under a parent that is not a ref raises
 - Set nupen as the display face in the design tokens
 - A ref built under a parent that is not a ref raises
 - Transactions on one store nest: inner ones join the outer, one commit in all
