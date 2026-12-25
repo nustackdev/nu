@@ -9,7 +9,7 @@ Raise and check:
 
 Policies (spans, transparent over their body):
 
-- ``TryCatch`` - try / catch / finally with a typed error filter.
+- ``TryCatch`` - try / catch / else / finally with a typed error filter.
 - ``Retry`` - re-run the body on failure, with backoff and a typed filter.
 - ``Timeout`` - bound the body in time.
 """

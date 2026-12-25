@@ -97,6 +97,10 @@ CASES = {
         nu.TryCatch(WATCH, catch=State.m.set(1)),
         f"TryCatch({WATCHED}, State!(SetCmd))",
     ),
+    "an else is a step": (
+        nu.TryCatch(WATCH, else_=State.m.set(1)),
+        f"TryCatch({WATCHED}, State!(SetCmd))",
+    ),
     "a timeout around a watch": (nu.Timeout(5, WATCH), f"Timeout({WATCHED})"),
     "a retry sees the lost commit": (nu.Retry(State.n.set(1)), "Retry(State!(SetCmd))"),
     "a let": (

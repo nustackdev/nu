@@ -8,7 +8,7 @@ the wrapper to the body's resolved cardinality.
 
 The atoms:
 
-- ``TryCatch`` - try / catch / finally with a typed error filter.
+- ``TryCatch`` - try / catch / else / finally with a typed error filter.
 - ``Retry`` - re-run the body on failure, with backoff, jitter, a typed filter
   and an exclusion from it, and per-attempt hooks (async path).
 - ``Timeout`` - bound the body by a wall-clock limit (async-only).
@@ -140,11 +140,12 @@ def _guard(
     rt: Runtime,
     body: Callable,
     catch: Callable | None,
+    else_: Callable | None,
     finally_: Callable | None,
     binding: Binding,
     errors: tuple[type[Exception], ...] | None,
 ) -> Iterator:
-    """Drive the stream body; catch swaps in a fallback stream, finally always runs.
+    """Drive the stream body; catch swaps in a fallback stream, else runs once it is drained.
 
     The caught error's frame stays for as long as the fallback stream drains.
     """
@@ -155,6 +156,9 @@ def _guard(
             if catch is None or (errors is not None and not isinstance(exc, errors)):
                 raise
             yield from sync_iter(catch(_caught(rt, binding, exc)))
+        else:
+            if else_ is not None:
+                else_(rt)
     finally:
         if finally_ is not None:
             finally_(rt)
@@ -164,6 +168,7 @@ async def _aguard(
     rt: Runtime,
     body: Callable,
     catch: Callable | None,
+    else_: Callable | None,
     finally_: Callable | None,
     binding: Binding,
     errors: tuple[type[Exception], ...] | None,
@@ -178,30 +183,38 @@ async def _aguard(
                 raise
             async for v in aiter_any(await catch(_caught(rt, binding, exc))):
                 yield v
+        else:
+            if else_ is not None:
+                await else_(rt)
     finally:
         if finally_ is not None:
             await finally_(rt)
 
 
 class TryCatch(Policy):
-    """Runs ``catch`` when the body raises a matching error; ``finally_`` always runs after.
+    """Runs ``catch`` when the body raises a matching error, ``else_`` when it does not raise.
 
-    Python's ``try`` one to one::
+    ``finally_`` always runs after. Python's ``try`` one to one::
 
         try: b / except: h                 TryCatch(b, catch=h)
         try: b / except E: h               TryCatch(b, errors=E, catch=h)
         try: b / except: pass              TryCatch(b, catch=lambda err: nu.Noop())
+        try: b / except: h / else: e       TryCatch(b, catch=h, else_=e)
         try: b / finally: f                TryCatch(b, finally_=f)
         try: b / except E: h / finally: f  TryCatch(b, errors=E, catch=h, finally_=f)
 
-    Children (fixed): ``[body, catch, finally_, errors]``. A
+    One form goes further: ``else_`` needs no ``catch``, where Python wants an
+    ``except`` before its ``else``.
+
+    Children (fixed): ``[body, catch, finally_, errors, else_]``. A
     branch left out is a ``Noop`` slot, and the ``given`` field records which
     were given: a given branch runs whatever it is, ``Noop`` included. Which
     branches exist is structure, read at compile time to shape the thunk;
     ``errors`` is a value, evaluated on every run before the body. ``catch``
     runs on a frame holding the caught error, pushed when it is caught, for
     as long as it runs, a stream catch for its whole drain; ``finally_`` runs
-    after, on success or failure alike.
+    after, on success or failure alike. A stream body has finished once it is
+    drained: ``else_`` runs then, and not when the consumer stops early.
 
     Args:
         body: the guarded Term.
@@ -214,6 +227,9 @@ class TryCatch(Policy):
             them. Left out, any exception; an unmatched one propagates past
             this node untouched. Needs ``catch``: there is nothing to filter
             for without one.
+        else_: runs after a body that finished without raising, before
+            ``finally_``. Its value is dropped, and an error it raises is not
+            caught by ``catch``. Optional.
 
     Notes:
         - The lambda runs once, at construction, and gets a ref to the error,
@@ -232,6 +248,12 @@ class TryCatch(Policy):
 
         >>> nu.run(nu.TryCatch(nu.Div(1, 0), catch=nu.Literal("failed")))[0]
         'failed'
+
+        An else, run once the body is through; the body's value stays:
+
+        >>> nu.run(nu.TryCatch(nu.Div(1, 1), else_=nu.print("done")))[0]
+        done
+        1.0
     """
 
     def __init__(
@@ -240,130 +262,86 @@ class TryCatch(Policy):
         catch: Nu | Callable | Unset = UNSET,
         finally_: Flow | Command | Span | Unset = UNSET,
         errors: Arg[tuple[type[Exception], ...] | type[Exception]] | Unset = UNSET,
+        else_: Flow | Command | Span | Unset = UNSET,
     ) -> None:
         if errors is not UNSET and catch is UNSET:
             msg = "TryCatch: errors= says what catch= handles; pass catch= too"
             raise TypeError(msg)
         given = frozenset(
             name
-            for name, branch in (("catch", catch), ("finally_", finally_))
+            for name, branch in (("catch", catch), ("else_", else_), ("finally_", finally_))
             if branch is not UNSET
         )
         if catch is UNSET:
             bound, self._binding = UNSET, Binding.none()
         else:
             bound, self._binding = Binding.of_lambda("TryCatch", catch, 1)
-        super().__init__(body, _slot(bound), _slot(finally_), _errors_child(errors))
+        super().__init__(body, _slot(bound), _slot(finally_), _errors_child(errors), _slot(else_))
         self.given = given
 
     def _branches(
         self, children: tuple[Callable, ...]
-    ) -> tuple[Callable, Callable | None, Callable | None]:
-        """Resolve ``(body, catch, finally_)`` thunks; a branch not given reads None."""
+    ) -> tuple[Callable, Callable | None, Callable | None, Callable | None]:
+        """Resolve ``(body, catch, else_, finally_)`` thunks; a branch not given reads None."""
         given = self.given
         catch = children[1] if "catch" in given else None
+        else_ = children[4] if "else_" in given else None
         finally_ = children[2] if "finally_" in given else None
-        return children[0], catch, finally_
+        return children[0], catch, else_, finally_
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        body, catch, finally_ = self._branches(children)
+        if not self.given:
+            return children[0]  # nothing to wrap: the body is the whole behaviour
+        body, catch, else_, finally_ = self._branches(children)
         binding = self._binding
         errors_t = children[3]
 
-        if catch is None and finally_ is None:
-            return body  # nothing to wrap: the body is the whole behaviour
-
-        if catch is not None and finally_ is not None:
-
-            def thunk(rt: Runtime) -> object:
-                errors = _errors(errors_t(rt))
-                if rt.program.attrs[Attr.CHILD_CARDINALITY][nid] is Cardinality.STREAM:
-                    return _guard(rt, body, catch, finally_, binding, errors)
+        def thunk(rt: Runtime) -> object:
+            errors = None if catch is None else _errors(errors_t(rt))
+            if rt.program.attrs[Attr.CHILD_CARDINALITY][nid] is Cardinality.STREAM:
+                return _guard(rt, body, catch, else_, finally_, binding, errors)
+            try:
                 try:
-                    try:
-                        return body(rt)
-                    except Exception as exc:
-                        if errors is not None and not isinstance(exc, errors):
-                            raise
-                        return catch(_caught(rt, binding, exc))
-                finally:
-                    finally_(rt)
-
-            return thunk
-
-        if catch is not None:
-
-            def thunk(rt: Runtime) -> object:
-                errors = _errors(errors_t(rt))
-                if rt.program.attrs[Attr.CHILD_CARDINALITY][nid] is Cardinality.STREAM:
-                    return _guard(rt, body, catch, None, binding, errors)
-                try:
-                    return body(rt)
+                    value = body(rt)
                 except Exception as exc:
-                    if errors is not None and not isinstance(exc, errors):
+                    if catch is None or (errors is not None and not isinstance(exc, errors)):
                         raise
                     return catch(_caught(rt, binding, exc))
-
-            return thunk
-
-        def thunk(rt: Runtime) -> object:  # finally_ only
-            if rt.program.attrs[Attr.CHILD_CARDINALITY][nid] is Cardinality.STREAM:
-                return _guard(rt, body, None, finally_, binding, None)
-            try:
-                return body(rt)
+                else:
+                    if else_ is not None:
+                        else_(rt)
+                    return value
             finally:
-                finally_(rt)
+                if finally_ is not None:
+                    finally_(rt)
 
         return thunk
 
     def _acompile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
-        body, catch, finally_ = self._branches(children)
+        if not self.given:
+            return children[0]
+        body, catch, else_, finally_ = self._branches(children)
         binding = self._binding
         errors_t = children[3]
 
-        if catch is None and finally_ is None:
-            return body
-
-        if catch is not None and finally_ is not None:
-
-            async def athunk(rt: Runtime) -> object:
-                errors = _errors(await errors_t(rt))
-                if rt.program.attrs[Attr.CHILD_CARDINALITY][nid] is Cardinality.STREAM:
-                    return _aguard(rt, body, catch, finally_, binding, errors)
+        async def athunk(rt: Runtime) -> object:
+            errors = None if catch is None else _errors(await errors_t(rt))
+            if rt.program.attrs[Attr.CHILD_CARDINALITY][nid] is Cardinality.STREAM:
+                return _aguard(rt, body, catch, else_, finally_, binding, errors)
+            try:
                 try:
-                    try:
-                        return await body(rt)
-                    except Exception as exc:
-                        if errors is not None and not isinstance(exc, errors):
-                            raise
-                        return await catch(_caught(rt, binding, exc))
-                finally:
-                    await finally_(rt)
-
-            return athunk
-
-        if catch is not None:
-
-            async def athunk(rt: Runtime) -> object:
-                errors = _errors(await errors_t(rt))
-                if rt.program.attrs[Attr.CHILD_CARDINALITY][nid] is Cardinality.STREAM:
-                    return _aguard(rt, body, catch, None, binding, errors)
-                try:
-                    return await body(rt)
+                    value = await body(rt)
                 except Exception as exc:
-                    if errors is not None and not isinstance(exc, errors):
+                    if catch is None or (errors is not None and not isinstance(exc, errors)):
                         raise
                     return await catch(_caught(rt, binding, exc))
-
-            return athunk
-
-        async def athunk(rt: Runtime) -> object:  # finally_ only
-            if rt.program.attrs[Attr.CHILD_CARDINALITY][nid] is Cardinality.STREAM:
-                return _aguard(rt, body, None, finally_, binding, None)
-            try:
-                return await body(rt)
+                else:
+                    if else_ is not None:
+                        await else_(rt)
+                    return value
             finally:
-                await finally_(rt)
+                if finally_ is not None:
+                    await finally_(rt)
 
         return athunk
 
