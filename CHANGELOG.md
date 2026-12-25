@@ -13,6 +13,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Catching an error that cannot describe itself keeps that error
 - A guarded body can run a follow-up only when it finished without an error
 - Programs built at run time run where they stand, and their promises count in planning
 - Add marketing colors for brand surfaces to the design tokens

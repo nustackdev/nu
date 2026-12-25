@@ -480,3 +480,17 @@ def test_the_first_four_arguments_keep_their_positions() -> None:
     tree = TryCatch(BoomAction("boom"), Literal(9), _set("done", True), ValueError)
     assert run(tree, ctx)[0] == 9
     assert data["done"] is True
+
+
+@both_drives
+def test_an_error_that_can_not_describe_itself_is_the_one_caught(drive) -> None:
+    class MuteError(Exception):
+        def __str__(self) -> str:
+            raise ValueError("no words")
+
+    error = MuteError()
+    body = _Step([], "body", error=error)
+    assert _value(drive, TryCatch(body, catch=lambda err: nu.Str(err))) == "MuteError"
+    with pytest.raises(MuteError) as raised:
+        _value(drive, TryCatch(body, catch=lambda err: nu.Raise(err)))
+    assert raised.value is error

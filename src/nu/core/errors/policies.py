@@ -112,8 +112,12 @@ class CaughtError(str):
     exception: BaseException
 
     def __new__(cls, exc: BaseException) -> CaughtError:
-        """Wrap ``exc``, taking ``str(exc)`` as the string value."""
-        self = super().__new__(cls, str(exc))
+        """Wrap ``exc``, taking ``str(exc)`` as the string value, or its type's name if that raises."""
+        try:
+            text = str(exc)
+        except Exception:
+            text = type(exc).__name__
+        self = super().__new__(cls, text)
         self.exception = exc
         return self
 
