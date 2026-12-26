@@ -2,8 +2,8 @@
 
 ## Packages shipped from this repo
 
-- **nucore** (kernel) — 0.10.0
-- **nustd** (fabrics) — 0.10.0
+- **nucore** (kernel) — 0.10.1
+- **nustd** (fabrics) — 0.10.1
 - **nudle** — 0.3.0
 - **ui-core** — 0.3.0
 - **design** — 0.1.0
@@ -11,8 +11,9 @@
 
 Below is the changelog for **nu** - the full commit stream. Newest first.
 
-## Unreleased
+## 0.10.1 - 2026-12-26
 
+- Release nu 0.10.1
 - Catching an error that cannot describe itself keeps that error
 - A guarded body can run a follow-up only when it finished without an error
 - Programs built at run time run where they stand, and their promises count in planning
