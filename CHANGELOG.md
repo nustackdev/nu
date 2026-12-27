@@ -11,6 +11,10 @@
 
 Below is the changelog for **nu** - the full commit stream. Newest first.
 
+## Unreleased
+
+- Move docstring inspection out of the kernel, into the docs site tooling
+
 ## 0.10.1 - 2026-12-26
 
 - Release nu 0.10.1

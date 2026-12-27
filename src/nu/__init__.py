@@ -39,7 +39,7 @@ del _version, PackageNotFoundError
 
 # Subpackage namespaces for dot-access.
 # Early group: pure layers with no dependency on the flat root surface.
-from . import context, core, engine, factory, forms, inspect, lang, meta, surfaces, tree
+from . import context, core, engine, factory, forms, lang, meta, surfaces, tree
 from .domains import shape
 
 # The mem fabric builds on the shape domain and the forms, so it comes after.

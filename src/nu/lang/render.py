@@ -35,7 +35,7 @@ no such claims.
 
 Only the ANSI and plain string forms live here; there is no HTML explorer. This
 renders the *tree*, the thing you wrote. What a Nu subject *is* -- its docstring
-contract, args, sections -- is a different question, answered by ``nu.inspect``.
+contract, args, sections -- is a different question, not answered here.
 """
 
 from __future__ import annotations
