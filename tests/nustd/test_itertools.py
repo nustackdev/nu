@@ -16,14 +16,15 @@ from __future__ import annotations
 import asyncio
 import itertools as pit
 import operator
+from contextlib import contextmanager
 
 import pytest
 
 import nu
 import nustd
 from nu.core import Collect
-from nu.lang import Context
-from nu.lang.helpers import arun, run
+from nu.lang import NULL, Context
+from nu.lang.helpers import afirst, arun, compile, first, run
 from nustd.itertools import (
     accumulate,
     batched,
@@ -258,6 +259,76 @@ def test_tee_n() -> None:
 def test_async_chain() -> None:
     got = asyncio.run(amat(chain([1, 2], [3, 4])))
     assert got == list(pit.chain([1, 2], [3, 4]))
+
+
+def _amat_sync(stream: object) -> list:
+    return asyncio.run(amat(stream))
+
+
+BOTH = pytest.mark.parametrize("drain", [mat, _amat_sync], ids=["sync", "async"])
+
+
+def _scope(log: list) -> type[nu.Bracket]:
+    """A bracket over a stream that logs when it opens and closes."""
+
+    class Scope(nu.Bracket):
+        @contextmanager
+        def _open(self, ctx: Context) -> object:
+            log.append("open")
+            try:
+                yield ctx
+            finally:
+                log.append("close")
+
+    return Scope
+
+
+@BOTH
+def test_chain_from_iterable_takes_list_items(drain: object) -> None:
+    assert drain(chain_from_iterable([[1, 2], [], [3]])) == [1, 2, 3]
+
+
+@BOTH
+def test_chain_from_iterable_takes_stream_items(drain: object) -> None:
+    src = [[1, 2], [], [3]]
+    assert drain(chain_from_iterable(nu.Map(nu.Iter(src), lambda xs: nu.Iter(xs)))) == [1, 2, 3]
+    assert drain(chain_from_iterable(nu.Map(nu.Iter([[], []]), lambda xs: nu.Iter(xs)))) == []
+
+
+@BOTH
+def test_chain_from_iterable_raises_on_a_null_item(drain: object) -> None:
+    with pytest.raises(TypeError, match="iteration over <NULL>"):
+        drain(chain_from_iterable(nu.Iter(nu.Literal([[1], NULL]))))
+
+
+def test_chain_from_iterable_closes_the_inner_stream_on_an_early_stop() -> None:
+    log: list = []
+    scope = _scope(log)
+    tree = chain_from_iterable(nu.Map(nu.Iter([[1, 2], [3]]), lambda xs: scope(nu.Iter(xs))))
+    assert first(compile(tree))[0] == 1
+    assert log == ["open", "close"]
+
+
+async def test_chain_from_iterable_closes_the_inner_stream_on_an_early_stop_async() -> None:
+    log: list = []
+    scope = _scope(log)
+    tree = chain_from_iterable(nu.Map(nu.Iter([[1, 2], [3]]), lambda xs: scope(nu.Iter(xs))))
+    # Read before the loop runs again: closed by the walk, not by a finalizer.
+    assert (await afirst(compile(tree)))[0] == 1
+    assert log == ["open", "close"]
+
+
+@BOTH
+def test_chain_from_iterable_passes_an_inner_error_and_closes(drain: object) -> None:
+    log: list = []
+    scope = _scope(log)
+    inner = nu.Map(
+        nu.Iter([[1, 0], [2]]),
+        lambda xs: scope(nu.Map(nu.Iter(xs), lambda x: 1 // nu.Int(x))),
+    )
+    with pytest.raises(ZeroDivisionError):
+        drain(chain_from_iterable(inner))
+    assert log == ["open", "close"]
 
 
 def test_async_count_islice() -> None:

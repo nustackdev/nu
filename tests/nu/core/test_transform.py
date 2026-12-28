@@ -9,6 +9,7 @@ Coverage runs real programs through ``run``.
 from __future__ import annotations
 
 import asyncio
+from contextlib import contextmanager
 
 import pytest
 
@@ -18,7 +19,7 @@ from nu.core.transform import Flatten, Sorted, Unique
 from nu.engine.validation.law import ValidationError
 from nu.forms.collections import List
 from nu.lang import NULL, Attr, Cardinality, Literal
-from nu.lang.helpers import arun, compile, run, validate
+from nu.lang.helpers import afirst, arun, compile, first, run, validate
 
 
 # --- Sorted: iterable in, list out ----------------------------------------
@@ -74,6 +75,101 @@ def test_sorted_function_gives_a_list_form():
 def test_flatten_concatenates_one_level():
     value, _ = run(Collect(Flatten(Iter(Literal([[1, 2], [3], [4, 5]])))))
     assert value == [1, 2, 3, 4, 5]
+
+
+def _drain_sync(stream):
+    return run(Collect(stream))[0]
+
+
+def _drain_async(stream):
+    return asyncio.run(arun(Collect(stream)))[0]
+
+
+BOTH = pytest.mark.parametrize("drain", [_drain_sync, _drain_async], ids=["sync", "async"])
+
+
+def _scope(log):
+    """A bracket over a stream that logs when it opens and closes."""
+
+    class Scope(nu.Bracket):
+        @contextmanager
+        def _open(self, ctx):
+            log.append("open")
+            try:
+                yield ctx
+            finally:
+                log.append("close")
+
+    return Scope
+
+
+@BOTH
+def test_flatten_takes_list_items(drain):
+    assert drain(Flatten(Iter(Literal([[1, 2], [], [3]])))) == [1, 2, 3]
+
+
+@BOTH
+def test_flatten_takes_stream_items(drain):
+    xs, ys = nu.List.of(1, 2).iter(), nu.List.of(10, 20).iter()
+    pairs = xs.map(lambda a: ys.map(lambda b: nu.Int(a) + nu.Int(b))).flatten()
+    assert drain(pairs) == [11, 21, 12, 22]
+
+
+@BOTH
+def test_flatten_skips_empty_inner_streams(drain):
+    assert drain(Flatten(Map(Iter(Literal([[], [1], [], [2, 3], []])), lambda xs: Iter(xs)))) == [
+        1,
+        2,
+        3,
+    ]
+    assert drain(Flatten(Map(Iter(Literal([[], []])), lambda xs: Iter(xs)))) == []
+
+
+@BOTH
+def test_flatten_of_streams_goes_one_level(drain):
+    assert drain(Flatten(Map(Iter(Literal([[[1], [2]], [[3]]])), lambda xs: Iter(xs)))) == [
+        [1],
+        [2],
+        [3],
+    ]
+
+
+@BOTH
+def test_flatten_raises_on_a_null_item(drain):
+    with pytest.raises(TypeError, match="iteration over <NULL>"):
+        drain(Flatten(Iter(Literal([[1], NULL]))))
+
+
+def test_flatten_closes_the_inner_stream_on_an_early_stop():
+    log = []
+    scope = _scope(log)
+    tree = Flatten(Map(Iter(Literal([[1, 2], [3]])), lambda xs: scope(Iter(xs))))
+    assert first(compile(tree))[0] == 1
+    assert log == ["open", "close"]
+
+
+async def test_flatten_closes_the_inner_stream_on_an_early_stop_async():
+    log = []
+    scope = _scope(log)
+    tree = Flatten(Map(Iter(Literal([[1, 2], [3]])), lambda xs: scope(Iter(xs))))
+    # Read before the loop runs again: closed by the walk, not by a finalizer.
+    assert (await afirst(compile(tree)))[0] == 1
+    assert log == ["open", "close"]
+
+
+@BOTH
+def test_flatten_passes_an_inner_error_and_closes_the_inner_stream(drain):
+    log = []
+    scope = _scope(log)
+    tree = Flatten(
+        Map(
+            Iter(Literal([[1, 0], [2]])),
+            lambda xs: scope(Map(Iter(xs), lambda x: 1 // nu.Int(x))),
+        )
+    )
+    with pytest.raises(ZeroDivisionError):
+        drain(tree)
+    assert log == ["open", "close"]
 
 
 def test_unique_drops_repeats_first_seen_order():

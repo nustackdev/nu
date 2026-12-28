@@ -13,6 +13,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- Flattening a stream of streams works in async runs too, as in sync
 - Move docstring inspection out of the kernel, into the docs site tooling
 
 ## 0.10.1 - 2026-12-26

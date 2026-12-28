@@ -26,6 +26,7 @@ given as a plain tree reads no item.
 
 from __future__ import annotations
 
+from contextlib import aclosing
 from typing import TYPE_CHECKING
 
 from nu.lang import ScalarQuery, StreamQuery
@@ -271,12 +272,15 @@ class Flatten(StreamQuery):
 
     Args:
         source: the stream of iterables to flatten. Each item must itself
-            be iterable.
+            be iterable: a value, or a stream (a ``Map`` whose transform
+            yields one).
 
     Notes:
         - Only one level deep - an item that yields more iterables stays
           nested.
         - A NULL sub-item raises, since it is not iterable.
+        - An inner stream is pulled lazily, one at a time, and closed when
+          the flat stream is closed early.
 
     Yields:
         A stream of every item from every sub-iterable of ``source``, in
@@ -305,8 +309,10 @@ class Flatten(StreamQuery):
         async def athunk(rt: Runtime) -> object:
             async def agen() -> object:
                 async for sub in aiter_any(await source(rt)):
-                    for x in sub:
-                        yield x
+                    # closed here, so an early stop closes an inner stream too
+                    async with aclosing(aiter_any(sub)) as items:
+                        async for x in items:
+                            yield x
 
             return agen()
 
