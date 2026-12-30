@@ -90,7 +90,7 @@ export function useNodeSelect<T>(
 		const next = select(node);
 		const prev = last.current;
 		if (prev && equal(prev.value, next)) return prev.value;
-		if (import.meta.env.DEV && !warned.current && isLive(next, node)) {
+		if (process.env.NODE_ENV !== "production" && !warned.current && isLive(next, node)) {
 			warned.current = true;
 			console.warn(
 				`nu.ui [${path.join(" / ")}]: a selector returned a live tree object (a node, ` +

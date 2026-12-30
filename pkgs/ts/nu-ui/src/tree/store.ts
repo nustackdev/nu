@@ -14,7 +14,7 @@ export const tree = createTreeStore({ resolve });
  * explaining. Empty in a production build.
  */
 export function inspectReaders(): ReaderCount[] {
-	if (!import.meta.env.DEV) return [];
+	if (process.env.NODE_ENV === "production") return [];
 	return tree
 		.readers()
 		.sort((a, b) => b.node + b.children + b.each - (a.node + a.children + a.each));
