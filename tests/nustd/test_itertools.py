@@ -284,6 +284,42 @@ def _scope(log: list) -> type[nu.Bracket]:
 
 
 @BOTH
+@pytest.mark.parametrize(
+    ("bounds", "pulled"),
+    [((3,), 3), ((0,), 0), ((2, 4), 4), ((1, 8, 3), 8), ((None, 2), 2)],
+)
+def test_islice_pulls_nothing_past_its_last_item(drain: object, bounds: tuple, pulled: int) -> None:
+    seen: list = []
+    see = nu.host(lambda x: seen.append(x) or x, name="See")
+    source = nu.Map(count(), lambda x: see(x))
+    assert drain(islice(source, *bounds)) == list(pit.islice(range(100), *bounds))
+    # The last item may come before the end that was given.
+    assert len(seen) <= pulled
+
+
+@BOTH
+@pytest.mark.parametrize("bounds", [(-1,), (0, -1), (0, 4, 0), ("x",)])
+def test_islice_refuses_bad_bounds(drain: object, bounds: tuple) -> None:
+    with pytest.raises(ValueError, match="islice"):
+        drain(islice([1, 2], *bounds))
+
+
+@BOTH
+def test_islice_without_an_end_goes_to_the_end(drain: object) -> None:
+    assert drain(islice(range(5), None)) == [0, 1, 2, 3, 4]
+    assert drain(islice(range(5), 1, None)) == [1, 2, 3, 4]
+    assert drain(islice(range(5), 0, None, 2)) == [0, 2, 4]
+
+
+async def test_islice_closes_its_source_when_it_is_done_async() -> None:
+    log: list = []
+    source = _scope(log)(nu.Iter([1, 2, 3]))
+    # Read before the loop runs again: closed by the slice, not by a finalizer.
+    assert await amat(islice(source, 2)) == [1, 2]
+    assert log == ["open", "close"]
+
+
+@BOTH
 def test_chain_from_iterable_takes_list_items(drain: object) -> None:
     assert drain(chain_from_iterable([[1, 2], [], [3]])) == [1, 2, 3]
 

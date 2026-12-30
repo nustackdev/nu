@@ -13,6 +13,7 @@ Below is the changelog for **nu** - the full commit stream. Newest first.
 
 ## Unreleased
 
+- A slice of a stream reads nothing past its end in async runs too
 - Flattening a stream of streams works in async runs too, as in sync
 - Move docstring inspection out of the kernel, into the docs site tooling
 

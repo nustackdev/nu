@@ -250,6 +250,7 @@ class Islice(StreamQuery):
 
     Children: ``[source, *bounds]`` where ``bounds`` is 1-3 ints, read as
     ``stop`` | ``start, stop`` | ``start, stop, step`` (Python's ``islice``).
+    Pulls no item past the last one it yields.
     """
 
     def _compile(self, nid: int, children: tuple[Callable, ...]) -> Callable:
@@ -272,27 +273,23 @@ class Islice(StreamQuery):
 
         async def athunk(rt: Runtime) -> object:
             args = [await b(rt) for b in bounds]
-            if len(args) == 1:
-                start, stop, step = 0, args[0], 1
-            elif len(args) == 2:
-                start, stop, step = args[0], args[1], 1
-            else:
-                start, stop, step = args[0], args[1], args[2]
-            start = 0 if start is None else start
-            step = 1 if step is None else step
+            # the positions to yield, checked as Python checks the bounds
+            wanted = _it.islice(_it.count(), *args)
 
             async def agen() -> object:
-                # lazy: never drains the source past `stop`, so an infinite
-                # source (count/cycle/repeat) is bounded correctly
-                target = start
-                i = 0
-                async for x in aiter_any(await source(rt)):
-                    if stop is not None and i >= stop:
-                        break
-                    if i == target:
-                        yield x
-                        target += step
-                    i += 1
+                at = next(wanted, None)
+                if at is None:
+                    return
+                # closed here, as it is left before its end
+                async with aclosing(aiter_any(await source(rt))) as items:
+                    i = 0
+                    async for x in items:
+                        if i == at:
+                            yield x
+                            at = next(wanted, None)
+                            if at is None:
+                                return
+                        i += 1
 
             return agen()
 
