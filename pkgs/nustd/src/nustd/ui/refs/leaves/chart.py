@@ -77,7 +77,7 @@ XType = Literal["category", "value", "time"]
 
 # --- option merge -------------------------------------------------------------
 #
-# The same rules the browser applies to a `merge` (ui-kit lib/chart/option):
+# The same rules the browser applies to a `merge` (nu-ui):
 # objects merge key by key, a list of components merges item by item (same
 # id, else same name, else the first slot not yet claimed), any other value
 # is replaced.

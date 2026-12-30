@@ -1,7 +1,7 @@
 """ui item refs: every leaf and container is core's item ref, and ``.to`` re-kinds one.
 
 Wire only, through a fake session, no browser. The kind-mismatch refusal
-itself happens in the browser store (ui-core ``tree.ts``); here is the Python
+itself happens in the browser store (nu-ui ``tree.ts``); here is the Python
 end of it, an inbound ``error`` frame surfacing in the log.
 """
 

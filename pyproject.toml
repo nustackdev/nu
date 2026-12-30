@@ -8,8 +8,7 @@ build-backend = "hatchling.build"
 #   src/nu           -> nucore   (the kernel)        import nu
 #   pkgs/nustd       -> nustd    (the fabrics)       import nustd
 #   pkgs/nudle       -> nudle    (the compiled SPA)  import nudle
-#   pkgs/ts/ui-core  -> @nustackdev/ui-core
-#   pkgs/ts/ui-kit   -> @nustackdev/ui-kit
+#   pkgs/ts/nu-ui    -> @nustackdev/nu-ui
 #   pkgs/ts/nudle    -> the vite app; its dist/ is what the nudle wheel ships
 #
 # One distribution, one import name, one tree each. Nothing reaches into

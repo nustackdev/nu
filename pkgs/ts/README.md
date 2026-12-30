@@ -1,41 +1,35 @@
 # pkgs/ts
 
-The TypeScript half of [Nu](https://nustack.dev). One npm workspace, three
-packages.
+The TypeScript half of [Nu](https://nustack.dev). One npm workspace, two packages.
 
-| Directory | Published as                 | What                                                              |
-| --------- | ---------------------------- | ----------------------------------------------------------------- |
-| `ui-core` | `@nustackdev/ui-core` (npm)  | Wire protocol and tree store. No React.                            |
-| `ui-kit`  | `@nustackdev/ui-kit` (npm)   | Design kit: tokens, primitives, node types, tree bindings.         |
-| `nudle`   | not published to npm         | The nudle SPA. Its vite output ships as the `nudle` wheel from `pkgs/nudle`. |
+| Directory | Published as | What |
+| --- | --- | --- |
+| [`nu-ui`](nu-ui/README.md) | `@nustackdev/nu-ui` (npm) | The wire protocol, the tree store, the React hooks over it, and a component for every `ui.*Ref` |
+| `nudle` | not published to npm | The nudle app. Its vite output ships as the `nudle` wheel from `pkgs/nudle` |
 
-Both npm packages ship TypeScript source, so consumers compile it themselves.
-That is how `nuspace` picks them up straight from the registry. The kit's
-styles are the exception: they ship compiled as `dist/styles.css`, so a
-consumer imports them and never scans kit source.
+The components, tokens and fonts are not here. They come from [softstone](https://github.com/nustackdev/softstone), `@softstone/ui` on npm. If a node needs a component that is missing, it goes there first.
 
 ## Working here
 
 ```bash
 make web-install    # npm install across the workspace
 make web-dev        # vite dev server, HMR, ws proxy to :8080
-make web-build      # build the SPA into nudle/dist
+make web-build      # build the app into nudle/dist
 ```
 
 Or from this directory:
 
 ```bash
-npm run typecheck   # tsc --noEmit across all three
-npm run check       # biome
+npm run typecheck                           # types, both packages
+npm run check                               # biome
+npm test --workspace @nustackdev/nu-ui      # unit tests, some in a real Firefox
+npm run storybook --workspace @nustackdev/nu-ui
 ```
 
-One workspace on purpose, so `react` hoists to a single copy. Keep it that
-way: the kit pulls react through its own dependency graph, and a second copy
-makes every hook in a kit component throw. `nuspace` consumes these from the
-registry instead and has to alias react by absolute path to dodge exactly
-that.
+nudle takes `nu-ui` the way any app does: built, from its `dist/`. The `dev`, `build` and `test` scripts of nudle build it first. After an edit in `nu-ui`, run `npm run build --workspace @nustackdev/nu-ui` and a running dev server picks it up. Storybook reads the source and needs no build.
+
+A page needs one copy of react, of `@softstone/ui` and of `@nustackdev/nu-ui`: hooks, contexts and the tree store live in them. That is why the first two are peers of `nu-ui`, and why this is one workspace.
 
 ## Releasing
 
-See [RELEASING.md](RELEASING.md). Tag-based, one workflow per package, and
-`@nustackdev/ui-core` publishes first when both bump.
+See [RELEASING.md](RELEASING.md).

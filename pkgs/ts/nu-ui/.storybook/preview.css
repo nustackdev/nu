@@ -1,0 +1,6 @@
+/* Storybook plays the app: it brings Tailwind and scans our sources itself, so
+ * stories pick up class edits live without a build:css. */
+@import "@softstone/ui/styles.css";
+@import "@softstone/ui/theme.css";
+@import "tailwindcss";
+@import "tw-animate-css";

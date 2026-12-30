@@ -1,12 +1,12 @@
 // Theme for the nudle page: dark or light, flipped by one `.dark` class on
-// <html>, which is what the kit's tokens read.
+// <html>, which is what the tokens of softstone read.
 //
 // With no stored choice the page follows the system theme and keeps in step
 // with it. Once the user flips the toggle, that choice wins and is kept in
 // localStorage. index.html applies the same rule before first paint, so there
 // is no flash; this module owns every change after that.
 
-import { IconButton } from "@nustackdev/ui-kit";
+import { IconButton } from "@softstone/ui";
 import { useSyncExternalStore } from "react";
 
 type Theme = "dark" | "light";

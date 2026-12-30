@@ -4,7 +4,7 @@
 #
 # `nu` tags own release semantics for the whole stack -- this workflow also
 # creates a GitHub Release attached to the tag. Sibling wheels (nudle) and
-# npm packages (ui-core, ui-kit) have their own tags but do not cut releases.
+# the npm package (nu-ui) have their own tags but do not cut releases.
 #
 # Setup once (PyPI trusted publisher / OIDC, no secrets). Do this twice,
 # once per project -- a trusted publisher is registered per PyPI project:

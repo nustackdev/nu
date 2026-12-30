@@ -41,11 +41,8 @@
 			"*/*.ts",
 			"*/*.json",
 			"*.json",
-			"design/scripts/**",
-			"design/test/**",
-			"!design/test/fixtures/**",
-			"!design/generated/**",
-			"!design/src/generated/**"
+			"nu-ui/scripts/**",
+			"nu-ui/.storybook/**"
 		]
 	}
 }

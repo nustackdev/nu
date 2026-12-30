@@ -5,8 +5,7 @@
 // and dispatch; this module owns transport and the connection status, which
 // is the one piece of state that is about the socket and not about the app.
 
-import { decode, encode, type Frame } from "@nustackdev/ui-core";
-import { tree } from "@nustackdev/ui-kit";
+import { decode, encode, type Frame, tree } from "@nustackdev/nu-ui";
 import { useEffect, useState } from "react";
 
 // Exponential backoff with full jitter, base 250ms, cap 10s.

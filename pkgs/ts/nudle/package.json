@@ -5,20 +5,21 @@
 	"version": "0.3.0",
 	"type": "module",
 	"scripts": {
-		"predev": "npm run build:css --prefix ../ui-kit",
+		"predev": "npm run build --prefix ../nu-ui",
 		"dev": "vite",
-		"prebuild": "npm run build:css --prefix ../ui-kit",
+		"prebuild": "npm run build --prefix ../nu-ui",
 		"build": "tsc -b && vite build",
 		"preview": "vite preview",
 		"typecheck": "tsc --noEmit",
 		"check": "biome check .",
 		"check:fix": "biome check --write .",
+		"pretest": "npm run build --prefix ../nu-ui",
 		"test": "vitest run",
 		"test:watch": "vitest"
 	},
 	"dependencies": {
-		"@nustackdev/ui-core": "*",
-		"@nustackdev/ui-kit": "*",
+		"@nustackdev/nu-ui": "*",
+		"@softstone/ui": "^0.1.0",
 		"react": "^19.2.0",
 		"react-dom": "^19.2.0"
 	},

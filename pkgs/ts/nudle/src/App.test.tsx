@@ -3,7 +3,7 @@
 // nodes taking no space, and every plain click on a same-origin link a
 // History push.
 
-import { History, tree } from "@nustackdev/ui-kit";
+import { History, tree } from "@nustackdev/nu-ui";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Shell } from "./App";

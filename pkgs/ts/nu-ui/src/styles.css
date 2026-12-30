@@ -1,0 +1,18 @@
+/* The classes only nodes use, compiled into dist/styles.css
+ * (`npm run build:css`). An app loads softstone's css first, then this one.
+ *
+ * Theme names come from softstone. No preflight and no tokens in here, and
+ * what softstone's css already has is taken out after the build
+ * (scripts/own-css.mjs).
+ *
+ * Scans our sources only, never stories or tests. */
+
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "tw-animate-css";
+@import "@softstone/ui/theme.css";
+
+@source "./";
+@source not "./stories";
+@source not "./**/*.test.{ts,tsx}";

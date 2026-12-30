@@ -22,7 +22,7 @@ __all__ = ["STORIES", "check_fixture", "frame_json"]
 
 
 #: The kit's stories directory.
-STORIES = Path(__file__).resolve().parents[3] / "pkgs/ts/ui-kit/src/stories"
+STORIES = Path(__file__).resolve().parents[3] / "pkgs/ts/nu-ui/src/stories"
 
 #: The env flag every fixture test honors.
 FLAG = "UPDATE_STORY_FIXTURES"

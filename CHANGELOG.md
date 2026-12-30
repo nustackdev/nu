@@ -5,9 +5,7 @@
 - **nucore** (kernel) — 0.10.1
 - **nustd** (fabrics) — 0.10.1
 - **nudle** — 0.3.0
-- **ui-core** — 0.3.0
-- **design** — 0.1.0
-- **ui-kit** — 0.6.0
+- **nu-ui** — 0.1.0
 
 Below is the changelog for **nu** - the full commit stream. Newest first.
 

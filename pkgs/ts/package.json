@@ -1,15 +1,13 @@
 {
 	"name": "nu-ts-workspace",
 	"private": true,
-	"description": "npm workspace root for @nustackdev/ui-core, @nustackdev/design, @nustackdev/ui-kit, and the nudle app.",
+	"description": "npm workspace root for @nustackdev/nu-ui and the nudle app.",
 	"workspaces": [
-		"ui-core",
-		"design",
-		"ui-kit",
+		"nu-ui",
 		"nudle"
 	],
 	"scripts": {
-		"typecheck": "npm run typecheck --workspaces --if-present",
+		"typecheck": "npm run build --workspace @nustackdev/nu-ui && npm run typecheck --workspaces --if-present",
 		"build": "npm run build --workspaces --if-present",
 		"check": "npm run check --workspaces --if-present"
 	}

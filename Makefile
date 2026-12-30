@@ -46,7 +46,7 @@ help:
 	@echo "  make build-all       Build both wheels"
 	@echo ""
 	@echo "$(GREEN)ts workspace:$(NC)"
-	@echo "  make web-install     npm install across pkgs/ts (ui-core, ui-kit, nudle)"
+	@echo "  make web-install     npm install across pkgs/ts (nu-ui, nudle)"
 	@echo "  make web-dev         Run vite dev server (HMR, ws proxy to :8080)"
 	@echo "  make web-build       Build the vite bundle into $(NUDLE_APP)/dist"
 	@echo ""
@@ -150,7 +150,7 @@ endif
 # nudle web + nu wheel
 # =============================================================================
 web-install:
-	@echo "$(BLUE)Installing ts workspace deps (ui-core, ui-kit, nudle)...$(NC)"
+	@echo "$(BLUE)Installing ts workspace deps (nu-ui, nudle)...$(NC)"
 	cd $(TS_ROOT) && npm install
 	@echo "$(GREEN)Installed$(NC)"
 

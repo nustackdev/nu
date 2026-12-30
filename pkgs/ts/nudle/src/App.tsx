@@ -8,7 +8,7 @@
 // to its History and draws the branch (`nustd.ui.route` in Python), so a
 // page switch is a round trip.
 //
-// The whole shell sits in the kit's AnchorCatcher with its default rule, so a
+// The whole shell sits in the AnchorCatcher with its default rule, so a
 // plain click on any same-origin link (a Link, a Button with an href, a
 // NavLink, a markdown link) is a History push, not a page load that drops
 // the socket. Cmd-click and the rest stay the browser's.
@@ -21,16 +21,16 @@
 // cap, no padding. A program frames its content itself, in a Container, and
 // a headless node at the root (Title, History) takes no space.
 
-import type { Path } from "@nustackdev/ui-core";
 import {
 	AnchorCatcher,
 	BareCell,
-	Container,
+	historyNavigation,
 	NodeChildren,
-	Skeleton,
-	StatusPill,
+	type Path,
 	useNodeSelect,
-} from "@nustackdev/ui-kit";
+} from "@nustackdev/nu-ui";
+import "@nustackdev/nu-ui/nodes";
+import { Container, NavigationProvider, Skeleton, StatusPill } from "@softstone/ui";
 import { type Status, useNudleConnection } from "./connect";
 import nuMark from "./nu-mark.svg";
 import { ThemeToggle } from "./theme";
@@ -98,7 +98,12 @@ export function Shell({ status }: { status: Status }) {
 }
 
 function App() {
-	return <Shell status={useNudleConnection()} />;
+	const status = useNudleConnection();
+	return (
+		<NavigationProvider value={historyNavigation}>
+			<Shell status={status} />
+		</NavigationProvider>
+	);
 }
 
 export default App;

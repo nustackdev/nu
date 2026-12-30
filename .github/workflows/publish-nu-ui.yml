@@ -1,0 +1,88 @@
+# Publishes @nustackdev/nu-ui to npm on a tag push like `nu-ui@0.1.0`.
+# Manual "Run workflow" dispatch builds and tests but does NOT publish.
+#
+# Setup once: on npmjs.com, @nustackdev/nu-ui -> Settings -> Trusted
+# publishing, add GitHub Actions with repo nustackdev/nu and workflow
+# publish-nu-ui.yml. No token or secret needed.
+#
+# Release flow:
+#   1. Bump `pkgs/ts/nu-ui/package.json` version.
+#   2. Commit and push to main.
+#   3. `git tag nu-ui@X.Y.Z && git push origin nu-ui@X.Y.Z`.
+name: Publish @nustackdev/nu-ui
+
+on:
+  push:
+    tags: ["nu-ui@*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-nu-ui
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: pkgs/ts
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: pkgs/ts/package-lock.json
+          registry-url: "https://registry.npmjs.org"
+
+      - name: install
+        run: npm ci
+
+      - name: typecheck
+        run: npm run typecheck --workspace @nustackdev/nu-ui
+
+      # The browser tests drive a real Firefox.
+      - name: test
+        run: |
+          npx playwright install --with-deps firefox
+          npm test --workspace @nustackdev/nu-ui
+
+      # `prepack` builds again on publish. Building here too lets a manual run
+      # check what would go out.
+      - name: build
+        run: npm run build --workspace @nustackdev/nu-ui
+
+      - name: verify tarball ships both entries and the css
+        run: |
+          FILES=$(npm pack --dry-run --ignore-scripts --json --workspace @nustackdev/nu-ui | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log([JSON.parse(s)].flat().flatMap(p=>p.files??Object.values(p)[0].files).map(f=>f.path).join("\n")))')
+          for f in dist/index.js dist/index.d.ts dist/nodes/index.js dist/nodes/index.d.ts dist/styles.css; do
+            echo "$FILES" | grep -qx "$f" || { echo "tarball is missing $f"; exit 1; }
+          done
+
+      # Guardrail: refuse to publish if the tag disagrees with package.json.
+      - name: verify tag matches package.json version
+        if: startsWith(github.ref, 'refs/tags/nu-ui@')
+        run: |
+          TAG_VERSION="${GITHUB_REF#refs/tags/nu-ui@}"
+          PKG_VERSION=$(node -p "require('./nu-ui/package.json').version")
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "tag nu-ui@$TAG_VERSION does not match nu-ui/package.json $PKG_VERSION"
+            exit 1
+          fi
+
+      # Trusted publishing: npm trades the job's OIDC token for a one-off
+      # publish credential, no stored secret. Needs npm 11.5.1 or newer, and
+      # signs provenance on its own since the repo is public.
+      - name: npm with trusted publishing
+        if: startsWith(github.ref, 'refs/tags/nu-ui@')
+        run: npm install -g npm@latest
+
+      - name: publish
+        if: startsWith(github.ref, 'refs/tags/nu-ui@')
+        run: npm publish --workspace @nustackdev/nu-ui --access public

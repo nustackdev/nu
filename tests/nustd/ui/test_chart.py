@@ -2,7 +2,7 @@
 
 No browser. A builder's slot is checked for the option it declares, and its
 ``set`` for the merge patch its data hook makes. The samples at the bottom
-are also what the ui-kit's chart stories draw: they read the same props and
+are also what nu-ui's chart stories draw: they read the same props and
 patches from ``chart-samples.json``, so the stories show exactly what Python
 ships. ``UPDATE_CHART_SAMPLES=1`` rewrites that file.
 """

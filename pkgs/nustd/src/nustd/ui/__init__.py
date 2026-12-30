@@ -37,7 +37,7 @@ The uvicorn lifecycle, the book of live connections and the per-connection
 fold live in ``nustd.ws_server``, which knows nothing about ui.
 
 The browser half is not in this package. It lives in the repo's npm workspace
-at ``pkgs/ts`` (``ui-core``, ``ui-kit``, and the ``nudle`` Vite app), and its
+at ``pkgs/ts`` (``nu-ui`` and the ``nudle`` Vite app), and its
 compiled bundle ships as the separate ``nudle`` wheel.
 
 The public entry is ``nustd.ui`` itself: the core fabric, the widget kit, the

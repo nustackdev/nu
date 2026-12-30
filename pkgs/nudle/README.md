@@ -22,8 +22,9 @@ pip install "nustd[ui]"
 
 ## Source
 
-The app lives in the repo's npm workspace at `pkgs/ts/nudle`, beside the two
-packages it builds on, `@nustackdev/ui-core` and `@nustackdev/ui-kit`.
+The app lives in the repo's npm workspace at `pkgs/ts/nudle`, beside
+`@nustackdev/nu-ui`, the package it builds on. The components come from
+`@softstone/ui`.
 `make web-build` produces `pkgs/ts/nudle/dist`, which this wheel
 force-includes at `nudle/build/`.
 

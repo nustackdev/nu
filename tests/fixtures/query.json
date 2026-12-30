@@ -1,5 +1,5 @@
 {
-	"_about": "One query encoding for nu, held by both sides: nustd.ui encode_query / decode_query (tests/nustd/ui/test_history.py) and the ui-kit query helpers (pkgs/ts/ui-kit/src/tree/history.test.tsx). The bytes are URLSearchParams: space is +, letters, digits and *-._ stay, every other UTF-8 byte is %XX. true/false spell true/false, numbers as JS prints them, null drops the key. Decoding keeps the last value of a repeated key.",
+	"_about": "One query encoding for nu, held by both sides: nustd.ui encode_query / decode_query (tests/nustd/ui/test_history.py) and the nu-ui query helpers (pkgs/ts/nu-ui/src/tree/history.test.tsx). The bytes are URLSearchParams: space is +, letters, digits and *-._ stay, every other UTF-8 byte is %XX. true/false spell true/false, numbers as JS prints them, null drops the key. Decoding keeps the last value of a repeated key.",
 	"encode": [
 		{
 			"query": {

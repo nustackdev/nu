@@ -1,7 +1,10 @@
-/* The kit ships compiled: its own classes, tokens, fonts and dark selectors,
- * plus its Tailwind theme so classes here resolve on the kit scale. It goes
- * first so our utilities land after the kit's and win a tie. */
-@import "@nustackdev/ui-kit/styles";
+/* softstone ships compiled: its classes, tokens, fonts and dark selectors, and
+ * its Tailwind theme so classes here resolve on its scale. The nodes add the
+ * classes only they use. Both go first, so our utilities land after them and
+ * win a tie. */
+@import "@softstone/ui/styles.css";
+@import "@nustackdev/nu-ui/styles.css";
+@import "@softstone/ui/theme.css";
 @import "tailwindcss";
 @import "tw-animate-css";
 
